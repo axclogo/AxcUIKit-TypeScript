@@ -1,113 +1,65 @@
-import { useState } from 'react';
-import type { ConditionField } from '@axclogo/uikit/condition';
-import type { PluginPlan, PluginOutput } from '../types.js';
-import { words } from '../core/locales/index.js';
-export function InputBindings({
-	plan,
-	fields,
-	change,
-	language,
-}: {
-	plan: PluginPlan;
-	fields: ConditionField[];
-	change: (inputs: Record<string, string>) => void;
-	language?: 'en' | 'zh-CN';
-}) {
-	const l = words(language);
-	const [key, setKey] = useState(''),
-		[field, setField] = useState('');
-	return (
-		<fieldset>
-			<legend>{l.inputs}</legend>
-			{Object.entries(plan.inputs).map(([k, v]) => (
-				<div className="axc-plugin-row" key={k}>
-					<code>{k}</code> ← {v}
-					<button
-						type="button"
-						aria-label={l.remove + ' ' + k}
-						onClick={() => change(Object.fromEntries(Object.entries(plan.inputs).filter(([n]) => n !== k)))}
-					>
-						{l.remove}
-					</button>
-				</div>
-			))}
-			<div className="axc-plugin-row">
-				<input aria-label={l.key} placeholder={l.key} value={key} onChange={(e) => setKey(e.target.value)} />
-				<select aria-label={l.field} value={field} onChange={(e) => setField(e.target.value)}>
-					<option value="" disabled>
-						{l.field}
-					</option>
-					{fields.map((f) => (
-						<option key={f.name} value={f.name} disabled={f.disabled}>
-							{f.label}
-						</option>
-					))}
-				</select>
-				<button
-					type="button"
-					disabled={
-						!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ||
-						!fields.some((f) => f.name === field && !f.disabled) ||
-						Object.hasOwn(plan.inputs, key)
-					}
-					onClick={() => {
-						change({ ...plan.inputs, [key]: field });
-						setKey('');
-					}}
-				>
-					{l.add}
-				</button>
-			</div>
-		</fieldset>
-	);
-}
+import { Input, Select } from '@douyinfe/semi-ui';
+import type { PluginOutput } from '../types.js';
+import { words as l } from '../core/locales/index.js';
+import { Hint } from './field.js';
+import { EditableList, RemoveButton } from './list.js';
+const outputTypes = ['number', 'string', 'boolean'] as const;
+const typeOptions = outputTypes.map((t) => ({ value: t, label: l.types[t] }));
 export function OutputBindings({
 	outputs,
 	change,
-	language,
+	invalid,
 }: {
 	outputs: PluginOutput[];
 	change: (v: PluginOutput[]) => void;
-	language?: 'en' | 'zh-CN';
+	/** Indexes of outputs whose key cannot form a unique `plugin.*` field. */
+	invalid: ReadonlySet<number>;
 }) {
-	const l = words(language);
 	return (
-		<fieldset>
-			<legend>{l.outputs}</legend>
+		<EditableList
+			title={l.outputs}
+			kind="outputs"
+			columns={[l.outputKey, l.path, l.type]}
+			rows={outputs.length}
+			addText={l.add}
+			onAdd={() => change([...outputs, { key: '', type: 'string', path: '$' }])}
+		>
 			{outputs.map((o, i) => {
 				const edit = (p: Partial<PluginOutput>) => change(outputs.map((v, j) => (j === i ? { ...v, ...p } : v)));
 				return (
-					<div className="axc-plugin-row" key={i}>
-						<input
-							placeholder={l.key}
-							aria-label={l.key}
-							value={o.key}
-							onChange={(e) => edit({ key: e.target.value })}
-						/>
-						<input
-							placeholder={l.path}
+					<div className="axc-plugin-item" key={i}>
+						<Hint message={invalid.has(i) ? l.outputNames : undefined}>
+							<Input
+								size="small"
+								placeholder={l.outputKey}
+								aria-label={l.outputKey}
+								validateStatus={invalid.has(i) ? 'error' : 'default'}
+								value={o.key}
+								onChange={(key) => edit({ key })}
+							/>
+						</Hint>
+						<Input
+							size="small"
+							placeholder={l.pathHint}
 							aria-label={l.path}
 							value={o.path}
-							onChange={(e) => edit({ path: e.target.value })}
+							onChange={(path) => edit({ path })}
 						/>
-						<select
-							aria-label={l.type}
-							value={o.type}
-							onChange={(e) => edit({ type: e.target.value as PluginOutput['type'] })}
-						>
-							{['number', 'string', 'boolean'].map((t) => (
-								<option key={t}>{t}</option>
-							))}
-						</select>
-						<button type="button" onClick={() => change(outputs.filter((_, j) => i !== j))}>
-							{l.remove}
-						</button>
+						<Hint label={l.type}>
+							<Select
+								size="small"
+								optionList={typeOptions}
+								value={o.type}
+								onChange={(type) => edit({ type: type as PluginOutput['type'] })}
+							/>
+						</Hint>
+						<RemoveButton
+							label={l.remove + ' · ' + (o.key || String(i + 1))}
+							onClick={() => change(outputs.filter((_, j) => i !== j))}
+						/>
 					</div>
 				);
 			})}
-			<button type="button" onClick={() => change([...outputs, { key: '', type: 'string', path: '$' }])}>
-				{l.add}
-			</button>
-		</fieldset>
+		</EditableList>
 	);
 }

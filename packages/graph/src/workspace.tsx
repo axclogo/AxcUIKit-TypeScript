@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Card, Collapse, Typography } from '@douyinfe/semi-ui';
 import type {
 	GraphWorkspaceProps,
 	GraphWorkspaceToolbarProps,
@@ -8,7 +9,6 @@ import type {
 	GraphWorkspacePanelSectionProps,
 	GraphWorkspaceSidePanelProps,
 } from './types.js';
-import { PanelToggle } from './ui/controls.js';
 /** Compose a canvas with optional sidebars. An explicitly empty sidebar retains its column. */
 export function GraphWorkspace({
 	children,
@@ -34,7 +34,7 @@ export function GraphWorkspace({
 export function GraphWorkspaceToolbar({ title, className, children }: GraphWorkspaceToolbarProps) {
 	return (
 		<header className={'axc-graph-toolbar ' + (className ?? '')}>
-			<strong>{title}</strong>
+			<Typography.Text strong>{title}</Typography.Text>
 			{children}
 		</header>
 	);
@@ -51,7 +51,7 @@ export function GraphWorkspaceInspector({ children, className }: GraphWorkspaceI
 export function GraphWorkspaceInspectorSection({ title, className, children }: GraphWorkspaceInspectorSectionProps) {
 	return (
 		<section className={'axc-graph-section ' + (className ?? '')}>
-			{title && <strong>{title}</strong>}
+			{title && <Typography.Text strong>{title}</Typography.Text>}
 			{children}
 		</section>
 	);
@@ -66,19 +66,23 @@ export function GraphWorkspacePanelSection({
 	const [expanded, set] = useState(defaultExpanded);
 	return (
 		<section className="axc-graph-panel" data-grow={grow && expanded}>
-			<PanelToggle expanded={expanded} onClick={() => set(!expanded)}>
-				{title}
-			</PanelToggle>
-			{expanded && <div>{children}</div>}
+			<Collapse
+				motion={false}
+				activeKey={expanded ? ['panel'] : []}
+				onChange={(keys) => set((Array.isArray(keys) ? keys : [keys]).length > 0)}
+			>
+				<Collapse.Panel header={title} itemKey="panel">
+					{children}
+				</Collapse.Panel>
+			</Collapse>
 		</section>
 	);
 }
 /** Render a standalone side panel, displaying empty content while children are absent. */
 export function GraphWorkspaceSidePanel({ title, children, empty, className }: GraphWorkspaceSidePanelProps) {
 	return (
-		<aside className={'axc-graph-side ' + (className ?? '')}>
-			<strong>{title}</strong>
+		<Card className={'axc-graph-side ' + (className ?? '')} title={title} bordered={false}>
 			{children ?? empty}
-		</aside>
+		</Card>
 	);
 }

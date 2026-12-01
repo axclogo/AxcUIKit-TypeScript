@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
 	AxcConditionSimulator,
-	AxcUIProvider,
-	zhCN,
 	type AxcConditionEvidence,
 	type AxcConditionSample,
 	type AxcConditionSimulation,
@@ -13,14 +11,15 @@ import {
 	type AxcConditionValue,
 	type ConditionField,
 } from '../src/index.js';
+import { cell, choose } from './controls.js';
 
 afterEach(cleanup);
 
 const fields: ConditionField[] = [
-	{ name: 'score', label: 'Score', dataType: 'number' },
-	{ name: 'country', label: 'Country' },
-	{ name: 'vip', label: 'VIP', dataType: 'boolean' },
-	{ name: 'status', label: 'Status', dataType: 'enum', values: [{ value: 'active', label: 'Active' }] },
+	{ name: 'score', label: '分数', dataType: 'number' },
+	{ name: 'country', label: '国家' },
+	{ name: 'vip', label: '会员', dataType: 'boolean' },
+	{ name: 'status', label: '状态', dataType: 'enum', values: [{ value: 'active', label: '启用' }] },
 ];
 const condition: AxcConditionValue = {
 	combinator: 'and',
@@ -39,8 +38,8 @@ const condition: AxcConditionValue = {
 	],
 };
 const samples: AxcConditionSample[] = [
-	{ id: 'one', label: 'Record one', record: { score: 90, country: 'US', vip: true, status: 'active' } },
-	{ id: 'two', label: 'Record two', record: { score: 70, country: 'CN', vip: false, status: 'active' } },
+	{ id: 'one', label: '记录一', record: { score: 90, country: 'US', vip: true, status: 'active' } },
+	{ id: 'two', label: '记录二', record: { score: 70, country: 'CN', vip: false, status: 'active' } },
 ];
 const blocked: AxcConditionSimulation = {
 	matched: false,
@@ -102,7 +101,7 @@ function Controlled({
 	);
 }
 
-test('runs @axclogo/eval with the selected record and shows the decisive rule and exact short-circuit trace', () => {
+test('runs @axclogo/eval with the selected record and shows the decisive rule and exact short-circuit trace', async () => {
 	const calls: unknown[][] = [];
 	const evidence: AxcConditionEvidence = {
 		snapshotId: 'snapshot',
@@ -124,7 +123,7 @@ test('runs @axclogo/eval with the selected record and shows the decisive rule an
 			onResult={(result, sample) => results.push([result, sample])}
 		/>,
 	);
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
 	assert.equal(calls.length, 1);
 	assert.equal(calls[0][0], condition);
 	assert.deepEqual(calls[0][1], { fields, maxLevels: undefined, allowNot: undefined });
@@ -132,21 +131,19 @@ test('runs @axclogo/eval with the selected record and shows the decisive rule an
 	assert.equal(calls[0][3], false);
 	assert.deepEqual(seenEvidence, [evidence]);
 	assert.deepEqual(results, [[blocked, samples[0]]]);
-	assert.equal(screen.getByRole('status').textContent, 'Not matched');
+	assert.ok(screen.getByText('条件未通过'));
 	const text = document.body.textContent ?? '';
-	assert.match(text, /Decisive conditions/);
-	assert.match(text, /Country · equals · passed/);
-	assert.match(text, /negated group/);
-	assert.match(text, /stopped at child 2/);
-	assert.match(text, /skipped after an OR condition passed/);
-	assert.match(text, /skipped after an AND condition blocked/);
-
-	fireEvent.change(screen.getByRole('combobox', { name: 'Simulation sample' }), { target: { value: 'two' } });
-	assert.equal(screen.queryByRole('status'), null, 'changing the selected record hides the stale result');
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+	assert.match(text, /决定结果的条件/);
+	assert.match(text, /国家 · 等于 · 通过/);
+	assert.match(text, /取反条件组/);
+	assert.match(text, /在第 2 个子条件处停止/);
+	assert.match(text, /前面的“或”条件已通过，未执行/);
+	assert.match(text, /前面的“且”条件已拦截，未执行/);
+	await choose(cell('模拟数据'), '记录二');
+	assert.equal(screen.queryByText('条件未通过'), null, 'changing the selected record hides the stale result');
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
 	assert.equal(calls[1][2], samples[1].record);
 });
-
 test('shows successful empty and skipped-group traces without inventing decisive rules', () => {
 	const value: AxcConditionValue = {
 		combinator: 'or',
@@ -170,10 +167,10 @@ test('shows successful empty and skipped-group traces without inventing decisive
 		decisiveRules: [],
 	};
 	render(<Controlled value={value} simulate={() => result} />);
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-	assert.equal(screen.getByRole('status').textContent, 'Matched');
-	assert.match(document.body.textContent ?? '', /No rule was needed to determine the result/);
-	assert.match(document.body.textContent ?? '', /group · skipped after an OR condition passed/);
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
+	assert.ok(screen.getByText('条件通过'));
+	assert.match(document.body.textContent ?? '', /无需执行具体条件即可确定结果/);
+	assert.match(document.body.textContent ?? '', /条件组 · 前面的“或”条件已通过，未执行/);
 });
 
 test('surfaces evaluator failures and forwards the original thrown value', () => {
@@ -187,8 +184,8 @@ test('surfaces evaluator failures and forwards the original thrown value', () =>
 			onError={(error, sample) => failures.push([error, sample])}
 		/>,
 	);
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-	assert.match(screen.getByRole('alert').textContent ?? '', /"kind":"recordType"/);
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
+	assert.ok(screen.getByText(/"kind":"recordType"/));
 	assert.deepEqual(failures, [[structured, samples[0]]]);
 
 	rerender(
@@ -198,8 +195,8 @@ test('surfaces evaluator failures and forwards the original thrown value', () =>
 			}}
 		/>,
 	);
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-	assert.equal(screen.getByRole('alert').textContent, 'Simulation failed: WASM unavailable');
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
+	assert.ok(screen.getByText('模拟执行失败：WASM unavailable'));
 
 	rerender(
 		<Controlled
@@ -208,8 +205,8 @@ test('surfaces evaluator failures and forwards the original thrown value', () =>
 			}}
 		/>,
 	);
-	fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-	assert.equal(screen.getByRole('alert').textContent, 'Simulation failed: undefined');
+	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
+	assert.ok(screen.getByText('模拟执行失败：undefined'));
 });
 
 test('keeps selection controlled, represents missing samples explicitly, and rejects ambiguous ids', () => {
@@ -223,10 +220,8 @@ test('keeps selection controlled, represents missing samples explicitly, and rej
 			simulate={simulate}
 		/>,
 	);
-	assert.equal(screen.getByRole('combobox').hasAttribute('disabled'), true);
+	assert.ok(cell('模拟数据').querySelector('.semi-select-disabled'));
 	assert.equal(screen.getByRole('button').hasAttribute('disabled'), true);
-	assert.ok(screen.getByRole('option', { name: 'Select a sample' }));
-
 	rerender(
 		<AxcConditionSimulator
 			fields={fields}
@@ -238,9 +233,9 @@ test('keeps selection controlled, represents missing samples explicitly, and rej
 			disabled
 		/>,
 	);
-	assert.ok(screen.getByRole('option', { name: 'Unknown sample: missing' }));
+	assert.ok(cell('模拟数据').querySelector('.semi-select-disabled'));
+	assert.ok(screen.getByText('无效模拟数据：missing'));
 	assert.equal(screen.getByRole('button').hasAttribute('disabled'), true);
-
 	assert.throws(
 		() =>
 			render(
@@ -267,15 +262,4 @@ test('keeps selection controlled, represents missing samples explicitly, and rej
 			),
 		/ids must not be empty/,
 	);
-});
-
-test('uses the active locale for simulator controls and results', () => {
-	render(
-		<AxcUIProvider locale={zhCN}>
-			<Controlled simulate={() => blocked} />
-		</AxcUIProvider>,
-	);
-	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
-	assert.equal(screen.getByRole('status').textContent, '条件未通过');
-	assert.ok(screen.getByRole('combobox', { name: '模拟数据' }));
 });

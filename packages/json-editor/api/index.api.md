@@ -4,26 +4,8 @@
 
 ```ts
 
-import type { ComponentType } from 'react';
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
-
-// @public (undocumented)
-export interface ButtonProps {
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    expanded?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    onClick: () => void;
-    // (undocumented)
-    pressed?: boolean;
-}
-
-// @public (undocumented)
-export const en: JsonEditorLocale;
 
 // @public
 export interface FileInputProps {
@@ -42,32 +24,6 @@ export interface FileInputProps {
     value: string | undefined;
 }
 
-// @public (undocumented)
-export interface InputProps {
-    // (undocumented)
-    describedBy?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    format?: 'date' | 'date-time';
-    // (undocumented)
-    inputMode?: 'decimal';
-    // (undocumented)
-    invalid?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    multiline?: boolean;
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    placeholder?: string;
-    // (undocumented)
-    readOnly?: boolean;
-    // (undocumented)
-    value: string;
-}
-
 // @public
 export class JsonConfigurationError extends TypeError {
     constructor(issues: readonly JsonIssue[]);
@@ -83,83 +39,6 @@ export type JsonContent = {
     kind: 'text';
     text: string;
 };
-
-// @public (undocumented)
-export interface JsonEditorLocale {
-    // (undocumented)
-    add: string;
-    // (undocumented)
-    choose: string;
-    // (undocumented)
-    collapse: string;
-    // (undocumented)
-    deactivate: string;
-    // (undocumented)
-    duplicateKey: string;
-    // (undocumented)
-    empty: string;
-    // (undocumented)
-    enable: string;
-    // (undocumented)
-    expand: string;
-    // (undocumented)
-    extra: string;
-    // (undocumented)
-    false: string;
-    // (undocumented)
-    inactive: string;
-    // (undocumented)
-    invalidNumber: string;
-    // (undocumented)
-    issues: Readonly<Record<JsonIssueCode, string>>;
-    // (undocumented)
-    json: string;
-    // (undocumented)
-    key: string;
-    // (undocumented)
-    missingKey: string;
-    // (undocumented)
-    params: string;
-    // (undocumented)
-    remove: string;
-    // (undocumented)
-    required: string;
-    // (undocumented)
-    true: string;
-    // (undocumented)
-    type: string;
-    // (undocumented)
-    types: Readonly<Record<JsonValueType, string>>;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export function JsonEditorProvider(input: JsonEditorProviderProps): JSX.Element;
-
-// @public (undocumented)
-export interface JsonEditorProviderProps {
-    // (undocumented)
-    children: ReactNode;
-    // (undocumented)
-    locale?: JsonEditorLocale;
-    // (undocumented)
-    slots?: Partial<JsonEditorSlots>;
-}
-
-// @public (undocumented)
-export interface JsonEditorSlots {
-    // (undocumented)
-    Button: ComponentType<ButtonProps>;
-    // (undocumented)
-    FileInput?: ComponentType<FileInputProps>;
-    // (undocumented)
-    Input: ComponentType<InputProps>;
-    // (undocumented)
-    Select: ComponentType<SelectProps>;
-    // (undocumented)
-    SourceEditor: ComponentType<SourceEditorProps>;
-}
 
 // @public (undocumented)
 export interface JsonField extends JsonFieldDefinition {
@@ -215,7 +94,7 @@ export interface JsonIssue {
 }
 
 // @public (undocumented)
-export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'missing_file_slot';
+export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'missing_file_input';
 
 // @public (undocumented)
 export type JsonObject = {
@@ -223,7 +102,7 @@ export type JsonObject = {
 };
 
 // @public
-export function JsonObjectEditor(input: JsonObjectEditorProps): JSX.Element;
+export function JsonObjectEditor(input: JsonObjectEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export type JsonObjectEditorMode = 'params' | 'json';
@@ -268,7 +147,7 @@ export type JsonValue = null | boolean | number | string | JsonObject | JsonValu
 export type JsonValueType = 'string' | 'number' | 'boolean' | 'null' | 'object' | 'array';
 
 // @public
-export function ParamObjectEditor(input: ParamObjectEditorProps): JSX.Element;
+export function ParamObjectEditor(input: ParamObjectEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface ParamObjectEditorProps {
@@ -285,12 +164,14 @@ export interface ParamObjectEditorProps {
     extraLabel?: string;
     // (undocumented)
     fields?: readonly JsonField[];
+    getFileName?: (reference: string) => string;
     // (undocumented)
     onChange: (value: JsonValue) => void;
     // (undocumented)
     onDisabledKeysChange?: (keys: string[]) => void;
     // (undocumented)
     readOnly?: boolean;
+    renderFileInput?: RenderFileInput;
     rootField?: JsonFieldDefinition;
     // (undocumented)
     schemaMode?: 'form' | 'rows';
@@ -305,55 +186,7 @@ export function parseJsonContent(content: JsonContent): JsonValue;
 export function parseJsonValue(value: unknown): JsonValue;
 
 // @public (undocumented)
-export interface SelectOption {
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export type SelectProps = {
-    label: string;
-    options: readonly SelectOption[];
-    describedBy?: string;
-    placeholder?: string;
-    readOnly?: boolean;
-    disabled?: boolean;
-} & ({
-    multiple?: false;
-    value: string | undefined;
-    onChange: (value: string | undefined) => void;
-} | {
-    multiple: true;
-    value: readonly string[];
-    onChange: (value: string[]) => void;
-});
-
-// @public (undocumented)
-export interface SourceEditorProps {
-    // (undocumented)
-    describedBy?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    height?: number | string;
-    // (undocumented)
-    invalid?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    placeholder?: string;
-    // (undocumented)
-    readOnly?: boolean;
-    // (undocumented)
-    value: string;
-}
-
-// @public (undocumented)
-export const zhCN: JsonEditorLocale;
+export type RenderFileInput = (props: FileInputProps) => ReactNode;
 
 // (No @packageDocumentation comment for this package)
 

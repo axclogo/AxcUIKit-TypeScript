@@ -1,7 +1,5 @@
-import { useId, useLayoutEffect, useRef, type ReactNode, type MouseEvent } from 'react';
-import { en } from './core/locales/index.js';
-import { CloseButton } from './ui/controls.js';
-
+import { useEffect, useId, useSyncExternalStore, type ReactNode } from 'react';
+import { SideSheet } from '@douyinfe/semi-ui';
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
 export interface DrawerProps {
 	open: boolean;
@@ -10,18 +8,36 @@ export interface DrawerProps {
 	children: ReactNode;
 	headerActions?: ReactNode;
 	footer?: ReactNode;
+	/** Override the width of any size step with a CSS length or a pixel number. */
+	widths?: Partial<Record<DrawerSize, string | number>>;
+	/** Close on Escape. Nested drawers close from the top one. Default true. */
+	closeOnEsc?: boolean;
+	/** Close when the mask is clicked. Default true. */
+	maskClosable?: boolean;
 	className?: string;
-	closeLabel?: string;
 	onClose: () => void;
 	afterClose?: () => void;
 }
-function outside(e: MouseEvent<HTMLDialogElement>) {
-	if (e.target !== e.currentTarget) return false;
-	const box = e.currentTarget.getBoundingClientRect();
-	return e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom;
+const widths: Record<DrawerSize, string> = {
+	small: 'min(100%, max(360px, 50%))',
+	medium: 'min(100%, max(480px, 66.6667%))',
+	large: 'min(100%, max(720px, calc(100% - 12rem)))',
+	full: '100%',
+};
+// Open drawers in opening order; Escape only reaches the last one.
+const stack: string[] = [];
+const reducedQuery = '(prefers-reduced-motion: reduce)';
+function subscribe(listener: () => void) {
+	const query = window.matchMedia(reducedQuery);
+	query.addEventListener('change', listener);
+	return () => query.removeEventListener('change', listener);
 }
-/** Display a controlled right-side modal. Closing requests go to onClose; afterClose runs after an accepted exit.
- * A title labels the dialog. An unknown size throws TypeError. */
+function reducedMotion() {
+	return window.matchMedia(reducedQuery).matches;
+}
+/** Display a controlled right-side Semi SideSheet. Closing requests (close button, Escape, mask click) go to
+ * onClose; afterClose runs once the exit finishes. Motion is disabled under prefers-reduced-motion.
+ * An unknown size throws TypeError. */
 export function Drawer({
 	open,
 	size,
@@ -29,78 +45,49 @@ export function Drawer({
 	children,
 	headerActions,
 	footer,
+	widths: custom,
+	closeOnEsc = true,
+	maskClosable = true,
 	className,
-	closeLabel = en.close,
 	onClose,
 	afterClose,
 }: DrawerProps) {
-	if (!['small', 'medium', 'large', 'full'].includes(size)) throw new TypeError('Unknown Drawer size: ' + size);
+	if (!(size in widths)) throw new TypeError('Unknown Drawer size: ' + size);
 	const id = useId();
-	const dialog = useRef<HTMLDialogElement>(null);
-	const backdropPress = useRef(false);
-	const finished = useRef(afterClose);
-	useLayoutEffect(() => {
-		finished.current = afterClose;
-	}, [afterClose]);
-	useLayoutEffect(() => {
-		const el = dialog.current!;
+	useEffect(() => {
+		if (!open) return;
+		stack.push(id);
 		return () => {
-			if (el.open) el.close();
+			stack.splice(stack.indexOf(id), 1);
 		};
-	}, []);
-	useLayoutEffect(() => {
-		const el = dialog.current!;
-		el.inert = !open;
-		if (open) {
-			if (!el.open) el.showModal();
-			return;
-		}
-		if (!el.open) return;
-		const close = () => {
-			el.close();
-			finished.current?.();
-		};
-		const slide = el.getAnimations().find((a) => 'transitionProperty' in a && a.transitionProperty === 'transform');
-		if (!slide) {
-			close();
-			return;
-		}
-		slide.addEventListener('finish', close);
-		slide.addEventListener('cancel', close);
-		return () => {
-			slide.removeEventListener('finish', close);
-			slide.removeEventListener('cancel', close);
-		};
-	}, [open]);
+	}, [open, id]);
+	const reduced = useSyncExternalStore(subscribe, reducedMotion);
 	return (
-		<dialog
-			ref={dialog}
-			aria-labelledby={id}
+		<SideSheet
+			visible={open}
+			placement="right"
+			width={custom?.[size] ?? widths[size]}
 			className={['axc-drawer', className].filter(Boolean).join(' ')}
-			data-size={size}
-			data-closing={!open || undefined}
+			motion={!reduced}
+			closeOnEsc={closeOnEsc}
+			maskClosable={maskClosable}
+			bodyStyle={{ overflow: 'auto' }}
+			title={
+				<div className="axc-drawer-title">
+					<div className="axc-drawer-title-text">{title}</div>
+					{headerActions}
+				</div>
+			}
+			footer={footer || undefined}
 			onCancel={(e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				if (open) onClose();
+				if (e?.type === 'keydown' && stack[stack.length - 1] !== id) return;
+				onClose();
 			}}
-			onPointerDown={(e) => {
-				backdropPress.current = outside(e);
-			}}
-			onClick={(e) => {
-				if (open && backdropPress.current && outside(e)) onClose();
-				backdropPress.current = false;
+			afterVisibleChange={(visible) => {
+				if (!visible) afterClose?.();
 			}}
 		>
-			<header className="axc-drawer-header">
-				<div className="axc-drawer-title" id={id} title={typeof title === 'string' ? title : undefined}>
-					{title}
-				</div>
-				{headerActions && <div className="axc-drawer-header-actions">{headerActions}</div>}
-				<CloseButton label={closeLabel} onClick={onClose} />
-			</header>
-			<div className="axc-drawer-body">{children}</div>
-			{footer != null && typeof footer !== 'boolean' && <footer className="axc-drawer-footer">{footer}</footer>}
-		</dialog>
+			{children}
+		</SideSheet>
 	);
 }

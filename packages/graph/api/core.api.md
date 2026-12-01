@@ -4,47 +4,6 @@
 
 ```ts
 
-// @public (undocumented)
-export const en: Locale;
-
-// @public (undocumented)
-export interface Locale {
-    // (undocumented)
-    condition: string;
-    // (undocumented)
-    defaultRule: string;
-    // (undocumented)
-    edit: string;
-    // (undocumented)
-    empty: string;
-    // (undocumented)
-    fit: string;
-    // (undocumented)
-    graph: string;
-    // (undocumented)
-    idle: string;
-    // (undocumented)
-    inspector: string;
-    // (undocumented)
-    layout: string;
-    // (undocumented)
-    loading: string;
-    // (undocumented)
-    nodes: string;
-    // (undocumented)
-    noMatch: string;
-    // (undocumented)
-    readonly: string;
-    // (undocumented)
-    relations: string;
-    // (undocumented)
-    search: string;
-    // (undocumented)
-    zoomIn: string;
-    // (undocumented)
-    zoomOut: string;
-}
-
 // @public
 export function normalizeRelationGraph(input: unknown): RelationGraphModel;
 
@@ -123,9 +82,6 @@ export type RelationGraphSelection = {
     relationType: string;
     type: 'relation';
 };
-
-// @public (undocumented)
-export const zhCN: Locale;
 
 // (No @packageDocumentation comment for this package)
 

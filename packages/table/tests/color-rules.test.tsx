@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { useState } from 'react';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { DataAnalysisTable, type AnalysisConfig, type DataAnalysisField } from '../src/index.js';
 
 afterEach(cleanup);
@@ -44,55 +44,87 @@ function setup() {
 		);
 	}
 	const view = render(<Table />);
-	const click = (name: string | RegExp) => fireEvent.click(view.getByRole('button', { name }));
+	const click = (name: string | RegExp) =>
+		fireEvent.click(screen.getByText(name, { selector: 'button, button *' }).closest('button')!);
+	/** Tinted rows as [row text, color]. */
 	const marked = () =>
-		Array.from(view.container.querySelectorAll('tr[data-color]'), (tr) => [
-			tr.textContent,
-			tr.getAttribute('data-color'),
-		]);
-	click('Color rules');
-	return { view, click, marked, updates };
+		Array.from(view.container.querySelectorAll('tr[data-axc-row]'))
+			.map((tr) => {
+				const cell = tr.querySelector<HTMLElement>('[data-axc-cell]')!;
+				return [tr.textContent, cell.dataset.color];
+			})
+			.filter(([, color]) => color);
+	const dialog = () => screen.getByRole('dialog');
+	const selects = () => within(dialog()).getAllByRole('combobox');
+	/** Choose `option` in the n-th Select of the rule form: 0 field, 1 operator, 2 value (enum), last color. */
+	async function pick(index: number, option: string) {
+		await act(async () => {
+			fireEvent.click(index < 0 ? selects().at(index)! : selects()[index]);
+		});
+		await act(async () => {
+			await screen.findAllByRole('option');
+			fireEvent.click(screen.getAllByRole('option').find((o) => o.textContent === option)!);
+		});
+	}
+	click(/填色规则/);
+	return { view, click, marked, updates, dialog, pick, selects };
 }
-test('select, apply, recolor and remove a rule on a hidden nested field', () => {
-	const { view, click, marked, updates } = setup();
-	assert.equal(view.getAllByRole('radio').length, 5);
-	fireEvent.change(view.getByRole('textbox', { name: 'Value' }), { target: { value: 'First' } });
-	fireEvent.click(view.getByRole('radio', { name: 'Green' }));
-	click('Confirm');
+test('add a rule on a hidden nested field, see rows tinted, then delete it', async () => {
+	const { view, click, marked, updates, dialog, pick } = setup();
+	assert.ok(within(dialog()).getByText('暂无规则'));
+	await pick(0, 'Title');
+	fireEvent.change(within(dialog()).getByRole('textbox'), { target: { value: 'First' } });
+	await pick(-1, '绿');
+	click('添加');
+	assert.ok(within(dialog()).getByText('Title 等于 First 绿'));
+	click('确定');
 	assert.deepEqual(marked(), [['1', 'green']]);
-	const id = updates[0].colorRules[0].id;
-	click('Color rules');
-	assert.ok(view.getByRole('img', { name: 'Green' }));
-	click(/^Edit Title/);
-	assert.ok(view.getByRole('radio', { name: 'Green', checked: true }));
-	fireEvent.click(view.getByRole('radio', { name: 'Blue' }));
-	click('Save');
-	assert.deepEqual(marked(), [['1', 'blue']]);
-	assert.equal(updates[1].colorRules[0].id, id);
-	click('Confirm');
-	assert.equal(updates.length, 2);
-	click('Color rules');
-	click(/^Remove Title/);
+	assert.equal(updates[0].colorRules[0].name, 'Title 等于 First 绿');
+	assert.equal(view.container.querySelectorAll('tr[data-axc-row]').length, 2);
+	click(/填色规则/);
+	fireEvent.click(screen.getByLabelText(/删除 Title/));
+	click('确定');
 	assert.deepEqual(marked(), []);
 });
-test('field inputs retain zero, false, enum IDs and date values and preserve first-match priority', () => {
-	const { view, click, marked, updates } = setup();
-	for (const [i, value, expected] of [
-		[1, '0', 0],
-		[2, '1', false],
-		[3, '0', 2],
-		[4, '2026-01-02', '2026-01-02'],
-		[5, '2026-01-02T10:15', '2026-01-02T10:15'],
-	] as const) {
-		fireEvent.change(view.getByRole('combobox', { name: 'Field' }), { target: { value: String(i) } });
-		fireEvent.change(view.getByLabelText('Value'), { target: { value } });
-		fireEvent.click(view.getByRole('radio', { name: i === 1 ? 'Orange' : 'Blue' }));
-		click('Add');
-		assert.equal(updates.at(-1)?.colorRules.at(-1)?.value, expected);
-		assert.deepEqual(marked(), [['1', 'orange']]);
-	}
-	click(/^Remove Count/);
-	assert.deepEqual(marked(), [['1', 'blue']]);
-	click('Confirm');
-	assert.equal(updates.length, 6);
+test('cancel discards edits; typed values and operators follow the field, first match wins', async () => {
+	const { click, marked, updates, dialog, pick, selects } = setup();
+	const add = async (field: string, input: { text: string } | { option: string }, color: string) => {
+		await pick(0, field);
+		if ('text' in input) fireEvent.change(within(dialog()).getByRole('textbox'), { target: { value: input.text } });
+		else await pick(2, input.option);
+		await pick(-1, color);
+		click('添加');
+	};
+	await pick(0, 'Count');
+	await act(async () => fireEvent.click(selects()[1]));
+	assert.deepEqual(
+		screen.getAllByRole('option').map((o) => o.textContent),
+		['等于', '不等于'],
+	);
+	await act(async () => fireEvent.click(screen.getAllByRole('option')[0]));
+	await add('Count', { text: '0' }, '橙');
+	await add('Enabled', { option: '否' }, '蓝');
+	await add('Code', { option: 'Open' }, '蓝');
+	await add('Date', { text: '2026-01-02' }, '蓝');
+	click('确定');
+	const values = updates.at(-1)!.colorRules.map((r) => {
+		const rule = r.condition.rules[0];
+		return 'rules' in rule ? undefined : rule.value;
+	});
+	assert.deepEqual(values, [0, false, 2, '2026-01-02']);
+	assert.deepEqual(marked(), [['1', 'orange']]);
+	click(/填色规则/);
+	fireEvent.click(screen.getByLabelText(/删除 Count/));
+	click('取消');
+	assert.equal(updates.length, 1);
+	assert.deepEqual(marked(), [['1', 'orange']]);
+});
+test('a number rule needs a numeric value before it can be added', async () => {
+	const { click, dialog, pick } = setup();
+	await pick(0, 'Count');
+	fireEvent.change(within(dialog()).getByRole('textbox'), { target: { value: 'abc' } });
+	assert.equal(screen.getByRole('button', { name: /添加/ }).hasAttribute('disabled'), true);
+	fireEvent.change(within(dialog()).getByRole('textbox'), { target: { value: '3' } });
+	assert.equal(screen.getByRole('button', { name: /添加/ }).hasAttribute('disabled'), false);
+	click('取消');
 });

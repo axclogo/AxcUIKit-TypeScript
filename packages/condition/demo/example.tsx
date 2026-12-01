@@ -1,42 +1,34 @@
-import { AxcUIProvider } from '../src/index.js';
-import { useTheme } from '../../../demo/theme.js';
-import { hostControls } from './host-controls.js';
 import { useRef, useState } from 'react';
+import { Button, Checkbox, RadioGroup, Radio, TextArea, Typography } from '@douyinfe/semi-ui';
 import {
 	AxcCondition,
 	AxcConditionAssist,
-	AxcDecision,
-	AxcDecisionAssist,
-	emptyDecision,
-	en,
-	zhCN,
 	type AxcAssistRequest,
 	type AxcAssistTransport,
-	type AxcDecisionValue,
 	type AxcConditionValue,
 	type ConditionField,
 } from '../src/index.js';
+import { PluginExample } from '../../decision-plugins/demo/example.js';
 import '../src/styles.css';
 import './style.css';
-
 const fields: ConditionField[] = [
-	{ name: 'title', label: 'Title', dataType: 'string' },
-	{ name: 'content', label: 'Content', dataType: 'string' },
-	{ name: 'detail', label: 'Detail', dataType: 'string' },
-	{ name: 'count', label: 'Count', dataType: 'number' },
-	{ name: 'enabled', label: 'Enabled', dataType: 'boolean' },
-	{ name: 'published', label: 'Published at', dataType: 'datetime' },
+	{ name: 'title', label: '标题', dataType: 'string' },
+	{ name: 'content', label: '内容', dataType: 'string' },
+	{ name: 'detail', label: '详情', dataType: 'string' },
+	{ name: 'count', label: '数量', dataType: 'number' },
+	{ name: 'enabled', label: '启用', dataType: 'boolean' },
+	{ name: 'published', label: '发布时间', dataType: 'datetime' },
 ];
-// A mix of types, a nested group and one unfinished rule, so the demo shows inline errors too.
+// A mix of types, a nested group and one unfinished rule, so the demo shows validation marks too.
 const initial: AxcConditionValue = {
 	combinator: 'and',
 	not: false,
 	rules: [
-		{ field: 'title', operator: 'contains', value: 'alpha' },
+		{ field: 'title', operator: 'contains', value: '示例' },
 		{ field: 'count', operator: 'between', value: [1, 10] },
 		{
 			combinator: 'or',
-			not: false,
+			not: true,
 			rules: [
 				{ field: 'enabled', operator: '=', value: true },
 				{ field: 'published', operator: '>', value: '2026-01-01T00:00:00Z' },
@@ -45,20 +37,32 @@ const initial: AxcConditionValue = {
 		{ field: 'content', operator: 'contains', value: '' },
 	],
 };
-const models = [{ id: 'host-model-a', provider: 'Demo', label: 'Manual round trip' }];
-
+const models = [
+	{ id: 'host-model-a', provider: '演示', label: '手动往返' },
+	{ id: 'host-model-b', provider: '演示', label: '手动往返（长上下文）' },
+	{ id: 'host-model-c', provider: '另一供应商', label: '手动往返' },
+];
+/** One Condition page: a fixed condition, or a plugin decision built from the same condition editor. */
 export function ConditionExample() {
-	const [mode, setMode] = useState('condition');
-	const theme = useTheme();
-	const [hostUI, setHostUI] = useState(false);
-	const [chinese, setChinese] = useState(true);
+	const [mode, setMode] = useState<'condition' | 'plugin'>('condition');
+	return (
+		<section className="condition-demo">
+			<RadioGroup
+				className="condition-demo-mode"
+				type="button"
+				value={mode}
+				onChange={(event) => setMode(event.target.value as typeof mode)}
+			>
+				<Radio value="condition">固定条件</Radio>
+				<Radio value="plugin">插件判断</Radio>
+			</RadioGroup>
+			{mode === 'condition' ? <FixedCondition /> : <PluginExample />}
+		</section>
+	);
+}
+function FixedCondition() {
+	const [assisted, setAssisted] = useState(true);
 	const [condition, setCondition] = useState(initial);
-	const [decision, setDecision] = useState<AxcDecisionValue>({
-		...emptyDecision(),
-		model: 'host-model-a',
-		input_fields: ['title'],
-		instruction: 'Does the text match the description?',
-	});
 	const [request, setRequest] = useState<AxcAssistRequest | null>(null);
 	const [response, setResponse] = useState('');
 	const [error, setError] = useState('');
@@ -77,7 +81,7 @@ export function ConditionExample() {
 					() => {
 						waiting.current = null;
 						setRequest(null);
-						reject(new Error('Cancelled'));
+						reject(new Error('已取消'));
 					},
 					{ once: true },
 				);
@@ -86,111 +90,66 @@ export function ConditionExample() {
 	const sample = () =>
 		JSON.stringify(
 			{
-				explanation: 'A hand-written protocol sample, not real model output.',
-				value:
-					mode === 'decision-assist'
-						? {
-								precondition: null,
-								input_fields: ['title'],
-								instruction: 'Does the text match the description? Explain why.',
-								outputs: [],
-								postcondition: null,
-							}
-						: {
-								combinator: 'or',
-								not: false,
-								rules: [
-									{ field: 'title', operator: 'contains', value: 'alpha' },
-									{ field: 'title', operator: 'contains', value: 'beta' },
-								],
-							},
+				explanation: '手写的协议示例，不是真实模型输出。',
+				value: {
+					combinator: 'or',
+					not: false,
+					rules: [
+						{ field: 'title', operator: 'contains', value: '甲' },
+						{ field: 'title', operator: 'contains', value: '乙' },
+					],
+				},
 			},
 			null,
 			2,
 		);
 	return (
-		<section className="condition-demo" data-axc-theme={theme}>
-			<header>
-				<label>
-					<input type="checkbox" checked={hostUI} onChange={(event) => setHostUI(event.target.checked)} />
-					替换按钮控件
-				</label>
-				<label>
-					<input type="checkbox" checked={chinese} onChange={(event) => setChinese(event.target.checked)} />
-					中文 (zh-CN)
-				</label>
-			</header>
-			<nav aria-label="Component">
-				{[
-					['condition', 'AxcCondition'],
-					['condition-assist', 'AxcConditionAssist'],
-					['decision', 'AxcDecision'],
-					['decision-assist', 'AxcDecisionAssist'],
-				].map(([key, label]) => (
-					<button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
-						{label}
-					</button>
-				))}
-			</nav>
-			<section className="example" key={mode}>
-				<AxcUIProvider components={hostUI ? hostControls : undefined} locale={chinese ? zhCN : en}>
-					{mode === 'condition' && <AxcCondition fields={fields} value={condition} onChange={setCondition} />}
-					{mode === 'condition-assist' && (
-						<AxcConditionAssist fields={fields} value={condition} onChange={setCondition} assist={assist} />
-					)}
-					{mode === 'decision' && (
-						<AxcDecision fields={fields} value={decision} onChange={setDecision} models={models} />
-					)}
-					{mode === 'decision-assist' && (
-						<AxcDecisionAssist
-							fields={fields}
-							value={decision}
-							onChange={setDecision}
-							models={models}
-							assist={assist}
-						/>
-					)}
-				</AxcUIProvider>
-			</section>
+		<>
+			<Checkbox checked={assisted} onChange={(event) => setAssisted(Boolean(event.target.checked))}>
+				AI 辅助生成
+			</Checkbox>
+			{assisted ? (
+				<AxcConditionAssist fields={fields} value={condition} onChange={setCondition} assist={assist} />
+			) : (
+				<AxcCondition fields={fields} value={condition} onChange={setCondition} />
+			)}
 			{request && (
 				<section className="protocol">
-					<h2>Host protocol round trip (no model is called)</h2>
-					<p>Send the request to your model, then paste the parsed JSON below, or fill in the sample.</p>
+					<Typography.Title heading={5}>宿主协议往返（不会调用任何模型）</Typography.Title>
+					<Typography.Paragraph>把请求发给你的模型，再粘贴解析后的 JSON，或直接填入示例。</Typography.Paragraph>
 					<details open>
-						<summary>Request</summary>
+						<summary>请求</summary>
 						<pre>{JSON.stringify(request, null, 2)}</pre>
 					</details>
-					<textarea
-						aria-label="Model response JSON"
-						rows={10}
-						value={response}
-						onChange={(e) => setResponse(e.target.value)}
-					/>
-					<button type="button" onClick={() => setResponse(sample())}>
-						Fill in sample
-					</button>
-					<button
-						type="button"
-						onClick={() => {
-							try {
-								const value: unknown = JSON.parse(response);
-								waiting.current?.(value);
-								waiting.current = null;
-								setRequest(null);
-							} catch (reason) {
-								setError(String(reason));
-							}
-						}}
-					>
-						Submit response
-					</button>
-					{error && <p role="alert">{error}</p>}
+					<TextArea rows={10} placeholder="模型响应 JSON" value={response} onChange={setResponse} />
+					<div className="actions">
+						<Button size="small" onClick={() => setResponse(sample())}>
+							填入示例
+						</Button>
+						<Button
+							size="small"
+							theme="solid"
+							onClick={() => {
+								try {
+									const value: unknown = JSON.parse(response);
+									waiting.current?.(value);
+									waiting.current = null;
+									setRequest(null);
+								} catch (reason) {
+									setError(String(reason));
+								}
+							}}
+						>
+							提交响应
+						</Button>
+					</div>
+					{error && <Typography.Text type="danger">{error}</Typography.Text>}
 				</section>
 			)}
 			<details className="protocol">
-				<summary>Current value (in memory only)</summary>
-				<pre>{JSON.stringify(mode.startsWith('condition') ? condition : decision, null, 2)}</pre>
+				<summary>当前条件（仅保存在内存）</summary>
+				<pre>{JSON.stringify(condition, null, 2)}</pre>
 			</details>
-		</section>
+		</>
 	);
 }

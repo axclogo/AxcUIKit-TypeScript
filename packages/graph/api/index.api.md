@@ -7,7 +7,7 @@
 import { Edge } from '@xyflow/react';
 import type { FitViewOptions } from '@xyflow/react';
 import type { HTMLAttributes } from 'react';
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 import { Node as Node_2 } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import type { NodeTypes } from '@xyflow/react';
@@ -87,7 +87,7 @@ export interface ConditionOption {
 export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 // @public
-export function ControlConditionNodeEditor(input: ControlConditionNodeEditorProps): JSX.Element;
+export function ControlConditionNodeEditor(input: ControlConditionNodeEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface ControlConditionNodeEditorProps {
@@ -110,11 +110,8 @@ export interface ControlConditionNodeEditorProps {
 
 export { Edge }
 
-// @public (undocumented)
-export const en: Locale;
-
 // @public
-export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>): JSX.Element | null;
+export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>): JSX_2.Element | null;
 
 // @public (undocumented)
 export type GraphNodeShellProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = NodeProps<GraphWorkbenchNode<T>>;
@@ -152,19 +149,19 @@ export interface GraphNodeViewMeta {
 }
 
 // @public
-export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>): JSX.Element;
+export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>): JSX_2.Element;
 
 // @public (undocumented)
 export type GraphWorkbenchEdge = Edge;
 
 // @public
-export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps): JSX.Element;
+export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export type GraphWorkbenchEditorProps = GraphWorkspaceInspectorProps;
 
 // @public
-export function GraphWorkbenchEditorSection(p: GraphWorkbenchEditorSectionProps): JSX.Element;
+export function GraphWorkbenchEditorSection(p: GraphWorkbenchEditorSectionProps): JSX_2.Element;
 
 // @public (undocumented)
 export type GraphWorkbenchEditorSectionProps = GraphWorkspaceInspectorSectionProps;
@@ -216,8 +213,6 @@ export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWor
     // (undocumented)
     layout?: GraphWorkbenchLayoutOptions;
     // (undocumented)
-    locale?: Locale;
-    // (undocumented)
     mode?: GraphWorkbenchMode;
     // (undocumented)
     nodes: GraphWorkbenchNode<T>[];
@@ -248,7 +243,7 @@ export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWor
 }
 
 // @public
-export function GraphWorkbenchRightSidebarToolbar(input: GraphWorkbenchRightSidebarToolbarProps): JSX.Element;
+export function GraphWorkbenchRightSidebarToolbar(input: GraphWorkbenchRightSidebarToolbarProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface GraphWorkbenchRightSidebarToolbarProps {
@@ -261,16 +256,16 @@ export interface GraphWorkbenchRightSidebarToolbarProps {
 }
 
 // @public
-export function GraphWorkspace(input: GraphWorkspaceProps): JSX.Element;
+export function GraphWorkspace(input: GraphWorkspaceProps): JSX_2.Element;
 
 // @public
-export function GraphWorkspaceCanvas(input: GraphWorkspaceCanvasProps): JSX.Element;
+export function GraphWorkspaceCanvas(input: GraphWorkspaceCanvasProps): JSX_2.Element;
 
 // @public (undocumented)
 export type GraphWorkspaceCanvasProps = HTMLAttributes<HTMLElement>;
 
 // @public
-export function GraphWorkspaceInspector(input: GraphWorkspaceInspectorProps): JSX.Element;
+export function GraphWorkspaceInspector(input: GraphWorkspaceInspectorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface GraphWorkspaceInspectorProps {
@@ -281,7 +276,7 @@ export interface GraphWorkspaceInspectorProps {
 }
 
 // @public
-export function GraphWorkspaceInspectorSection(input: GraphWorkspaceInspectorSectionProps): JSX.Element;
+export function GraphWorkspaceInspectorSection(input: GraphWorkspaceInspectorSectionProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface GraphWorkspaceInspectorSectionProps extends GraphWorkspaceInspectorProps {
@@ -290,7 +285,7 @@ export interface GraphWorkspaceInspectorSectionProps extends GraphWorkspaceInspe
 }
 
 // @public
-export function GraphWorkspacePanelSection(input: GraphWorkspacePanelSectionProps): JSX.Element;
+export function GraphWorkspacePanelSection(input: GraphWorkspacePanelSectionProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface GraphWorkspacePanelSectionProps {
@@ -319,7 +314,7 @@ export interface GraphWorkspaceProps extends Omit<HTMLAttributes<HTMLDivElement>
 }
 
 // @public
-export function GraphWorkspaceSidePanel(input: GraphWorkspaceSidePanelProps): JSX.Element;
+export function GraphWorkspaceSidePanel(input: GraphWorkspaceSidePanelProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface GraphWorkspaceSidePanelProps extends GraphWorkspaceInspectorSectionProps {
@@ -328,48 +323,10 @@ export interface GraphWorkspaceSidePanelProps extends GraphWorkspaceInspectorSec
 }
 
 // @public
-export function GraphWorkspaceToolbar(input: GraphWorkspaceToolbarProps): JSX.Element;
+export function GraphWorkspaceToolbar(input: GraphWorkspaceToolbarProps): JSX_2.Element;
 
 // @public (undocumented)
 export type GraphWorkspaceToolbarProps = GraphWorkspaceInspectorSectionProps;
-
-// @public (undocumented)
-export interface Locale {
-    // (undocumented)
-    condition: string;
-    // (undocumented)
-    defaultRule: string;
-    // (undocumented)
-    edit: string;
-    // (undocumented)
-    empty: string;
-    // (undocumented)
-    fit: string;
-    // (undocumented)
-    graph: string;
-    // (undocumented)
-    idle: string;
-    // (undocumented)
-    inspector: string;
-    // (undocumented)
-    layout: string;
-    // (undocumented)
-    loading: string;
-    // (undocumented)
-    nodes: string;
-    // (undocumented)
-    noMatch: string;
-    // (undocumented)
-    readonly: string;
-    // (undocumented)
-    relations: string;
-    // (undocumented)
-    search: string;
-    // (undocumented)
-    zoomIn: string;
-    // (undocumented)
-    zoomOut: string;
-}
 
 export { Node_2 as Node }
 
@@ -383,7 +340,7 @@ export { OnEdgesChange }
 export { OnNodesChange }
 
 // @public
-export function RelationGraph(p: RelationGraphProps): JSX.Element;
+export function RelationGraph(p: RelationGraphProps): JSX_2.Element;
 
 // @public
 export class RelationGraphDataError extends Error {
@@ -495,8 +452,6 @@ export interface RelationGraphProps {
     // (undocumented)
     layout?: RelationGraphLayout;
     // (undocumented)
-    locale?: Locale;
-    // (undocumented)
     nodeDraggable?: boolean;
     // (undocumented)
     onSelectionChange?: (selection: RelationGraphSelection | null) => void;
@@ -580,9 +535,6 @@ export type RelationGraphSelection = {
 
 // @public (undocumented)
 export type RelationGraphTone = 'blue' | 'cyan' | 'green' | 'orange' | 'purple' | 'red' | 'grey';
-
-// @public (undocumented)
-export const zhCN: Locale;
 
 // (No @packageDocumentation comment for this package)
 

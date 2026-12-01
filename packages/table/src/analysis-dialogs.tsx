@@ -6,7 +6,8 @@ import {
 	type AxcConditionValue,
 	type ConditionField,
 } from '@axclogo/uikit/condition';
-import { useTableUI } from './ui/provider.js';
+import { Modal } from '@douyinfe/semi-ui';
+import { text } from './core/locales/index.js';
 import type { AnalysisConfig, DataAnalysisField } from './types.js';
 export function ConditionDialog({
 	fields,
@@ -19,31 +20,27 @@ export function ConditionDialog({
 	onApply: (v: AnalysisConfig['condition']) => void;
 	onClose: () => void;
 }) {
-	const {
-		controls: { Modal, Button },
-		locale,
-	} = useTableUI();
 	const [draft, setDraft] = useState<AxcConditionValue>(() => value?.query ?? emptyCondition());
 	const invalid = validateCondition(draft, { fields, maxLevels: 6 }, { allowEmpty: true }).length > 0;
 	return (
-		<Modal title={locale.filters} onClose={onClose}>
+		<Modal
+			visible
+			title={text.filters}
+			width={760}
+			onCancel={onClose}
+			okText={text.confirm}
+			cancelText={text.cancel}
+			okButtonProps={{ disabled: invalid }}
+			onOk={() => {
+				onApply(draft.rules.length || draft.not ? { query: draft } : null);
+				onClose();
+			}}
+		>
 			<AxcCondition value={draft} onChange={setDraft} fields={fields} allowEmpty maxLevels={6} />
-			<Button label={locale.cancel} onClick={onClose}>
-				{locale.cancel}
-			</Button>
-			<Button
-				label={locale.confirm}
-				disabled={invalid}
-				onClick={() => {
-					onApply(draft.rules.length || draft.not ? { query: draft } : null);
-					onClose();
-				}}
-			>
-				{locale.confirm}
-			</Button>
 		</Modal>
 	);
 }
+/** Build the filter catalog from the analysis fields. Duplicate names, unknown data types and enums without options throw TypeError. */
 export function conditionCatalog(fields: readonly DataAnalysisField[]): ConditionField[] {
 	const names = new Set<string>();
 	for (const f of fields) {

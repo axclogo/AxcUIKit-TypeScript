@@ -4,12 +4,11 @@
 
 ```ts
 
-import type { ComponentType } from 'react';
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
 
 // @public
-export function AxcAssistAction<T>(input: AxcAssistActionProps<T>): JSX.Element;
+export function AxcAssistAction<T>(input: AxcAssistActionProps<T>): JSX_2.Element;
 
 // @public (undocumented)
 export interface AxcAssistActionProps<T> {
@@ -30,18 +29,6 @@ export interface AxcAssistActionProps<T> {
     transport: AxcAssistTransport;
     // (undocumented)
     validate: (value: T) => AxcIssue[];
-}
-
-// @public
-export interface AxcAssistPromptContext {
-    // (undocumented)
-    allowNot: boolean;
-    current: string;
-    fields: string;
-    // (undocumented)
-    maxLevels: number;
-    // (undocumented)
-    requirement: string;
 }
 
 // @public
@@ -71,34 +58,10 @@ export interface AxcAssistTransport {
 }
 
 // @public
-export interface AxcButtonProps {
-    // (undocumented)
-    children: ReactNode;
-    // (undocumented)
-    className?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label?: string;
-    // (undocumented)
-    onClick: () => void;
-    // (undocumented)
-    tone?: 'default' | 'danger';
-}
+export function AxcCondition(input: AxcConditionProps): JSX_2.Element;
 
 // @public
-export interface AxcCheckboxProps extends AxcControlProps {
-    // (undocumented)
-    checked: boolean;
-    // (undocumented)
-    onChange: (checked: boolean) => void;
-}
-
-// @public
-export function AxcCondition(input: AxcConditionProps): JSX.Element;
-
-// @public
-export function AxcConditionAssist(input: AxcConditionAssistProps): JSX.Element;
+export function AxcConditionAssist(input: AxcConditionAssistProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface AxcConditionAssistProps extends AxcConditionProps {
@@ -204,7 +167,7 @@ export interface AxcConditionSimulation {
 export type AxcConditionSimulationExecutor = (condition: AxcConditionValue, catalog: AxcConditionCatalog, record: Record<string, unknown>, allowEmpty: boolean, evidenceCallback?: (evidence: AxcConditionEvidence) => void) => AxcConditionSimulation;
 
 // @public
-export function AxcConditionSimulator(input: AxcConditionSimulatorProps): JSX.Element;
+export function AxcConditionSimulator(input: AxcConditionSimulatorProps): JSX_2.Element;
 
 // @public
 export interface AxcConditionSimulatorProps extends AxcConditionCatalog {
@@ -249,92 +212,6 @@ export interface AxcConditionValue {
 }
 
 // @public
-export interface AxcControlProps {
-    // (undocumented)
-    className?: string;
-    describedBy?: string;
-    // (undocumented)
-    disabled?: boolean;
-    invalid?: boolean;
-    // (undocumented)
-    label: string;
-}
-
-// @public
-export interface AxcDateInputProps extends AxcControlProps {
-    // (undocumented)
-    kind: 'date' | 'datetime';
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export function AxcDecision(input: AxcDecisionProps): JSX.Element;
-
-// @public
-export function AxcDecisionAssist(input: AxcDecisionAssistProps): JSX.Element;
-
-// @public (undocumented)
-export interface AxcDecisionAssistProps extends AxcDecisionProps {
-    assist: AxcAssistTransport;
-}
-
-// @public
-export interface AxcDecisionField {
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    name: string;
-    // (undocumented)
-    options: string[];
-    // (undocumented)
-    type: 'string' | 'number' | 'boolean' | 'enum';
-}
-
-// @public
-export interface AxcDecisionPlan {
-    // (undocumented)
-    input_fields: string[];
-    // (undocumented)
-    instruction: string;
-    // (undocumented)
-    outputs: AxcDecisionField[];
-    // (undocumented)
-    postcondition: AxcConditionValue | null;
-    // (undocumented)
-    precondition: AxcConditionValue | null;
-}
-
-// @public
-export interface AxcDecisionPromptContext {
-    input: string;
-    // (undocumented)
-    instruction: string;
-}
-
-// @public
-export interface AxcDecisionProps extends AxcConditionCatalog {
-    conditionAssist?: AxcAssistTransport;
-    // (undocumented)
-    disabled?: boolean;
-    models: AxcModelOption[];
-    // (undocumented)
-    onChange?: (value: AxcDecisionValue) => void;
-    // (undocumented)
-    readOnly?: boolean;
-    // (undocumented)
-    value: AxcDecisionValue;
-}
-
-// @public
-export interface AxcDecisionValue extends AxcDecisionPlan {
-    // (undocumented)
-    model: string | null;
-}
-
-// @public
 export interface AxcDecisiveRule {
     // (undocumented)
     matched: boolean;
@@ -344,18 +221,6 @@ export interface AxcDecisiveRule {
 
 // @public
 export type AxcExpectedType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
-
-// @public
-export interface AxcInputProps extends AxcControlProps {
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    placeholder?: string;
-    // (undocumented)
-    type?: 'text' | 'number';
-    // (undocumented)
-    value: string;
-}
 
 // @public
 export type AxcIssue = {
@@ -371,7 +236,7 @@ export type AxcIssue = {
 }[AxcIssueCode];
 
 // @public
-export type AxcIssueCode = 'type' | 'unknownKey' | 'required' | 'empty' | 'duplicate' | 'combinator' | 'tooDeep' | 'negationDisabled' | 'unknownField' | 'unknownOperator' | 'fieldRefInvalid' | 'fieldRefRequired' | 'rangeLength' | 'rangeOrder' | 'option' | 'date' | 'datetime' | 'regex' | 'outputName' | 'enumOptions';
+export type AxcIssueCode = 'type' | 'unknownKey' | 'required' | 'empty' | 'duplicate' | 'combinator' | 'tooDeep' | 'negationDisabled' | 'unknownField' | 'unknownOperator' | 'fieldRefInvalid' | 'fieldRefRequired' | 'rangeLength' | 'rangeOrder' | 'option' | 'date' | 'datetime' | 'regex';
 
 // @public
 export interface AxcIssueParams {
@@ -382,10 +247,6 @@ export interface AxcIssueParams {
     // (undocumented)
     option: {
         value: string;
-    };
-    // (undocumented)
-    outputName: {
-        name: string;
     };
     // (undocumented)
     tooDeep: {
@@ -410,107 +271,6 @@ export interface AxcIssueParams {
 }
 
 // @public
-export interface AxcLocale {
-    code: string;
-    issues: {
-        [C in AxcIssueCode]: (params: C extends keyof AxcIssueParams ? AxcIssueParams[C] : undefined, locale: AxcLocale) => string;
-    };
-    operators: Record<string, string>;
-    // (undocumented)
-    prompts: {
-        conditionAssist: (context: AxcAssistPromptContext) => string;
-        decisionAssist: (context: AxcAssistPromptContext) => string;
-        decisionRun: (context: AxcDecisionPromptContext) => string;
-    };
-    types: Record<AxcExpectedType, string>;
-    // (undocumented)
-    ui: {
-        and: string;
-        or: string;
-        combinator: string;
-        negate: string;
-        addRule: string;
-        addGroup: string;
-        removeRule: string;
-        removeGroup: string;
-        field: string;
-        operator: string;
-        valueSource: string;
-        fixedValue: string;
-        fieldReference: string;
-        referencedField: string;
-        unknownField: (name: string) => string;
-        unknownOperator: (name: string) => string;
-        value: (field: string) => string;
-        rangeFrom: string;
-        rangeTo: string;
-        yes: string;
-        no: string;
-        choose: string;
-        search: (label: string) => string;
-        searchPlaceholder: string;
-        tagInput: (label: string) => string;
-        tagPlaceholder: string;
-        removeTag: (word: string) => string;
-        assistCondition: string;
-        assistDecision: string;
-        assistClose: string;
-        assistModel: string;
-        chooseModel: string;
-        requirement: string;
-        requirementPlaceholder: string;
-        generate: string;
-        cancel: string;
-        assistHint: string;
-        generating: string;
-        assistFailed: (message: string) => string;
-        assistInvalid: string;
-        candidate: string;
-        apply: string;
-        discard: string;
-        precondition: string;
-        preconditionOff: string;
-        aiDecision: string;
-        runModel: string;
-        inputFields: string;
-        instruction: string;
-        fixedOutputs: string;
-        outputName: (index: number) => string;
-        outputLabel: (index: number) => string;
-        outputType: (index: number) => string;
-        outputOptions: (index: number) => string;
-        outputNamePlaceholder: string;
-        outputLabelPlaceholder: string;
-        outputTypes: Record<AxcDecisionField['type'], string>;
-        addOutput: string;
-        removeOutput: string;
-        postcondition: string;
-        postconditionOff: string;
-        postconditionOn: string;
-        aiMatched: string;
-        aiReason: string;
-        aiOutput: (label: string) => string;
-        simulationSample: string;
-        chooseSample: string;
-        unknownSample: (id: string) => string;
-        runSimulation: string;
-        simulationMatched: string;
-        simulationNotMatched: string;
-        simulationFailed: (message: string) => string;
-        simulationDecisiveRules: string;
-        simulationNoDecisiveRules: string;
-        simulationTrace: string;
-        simulationGroup: string;
-        simulationNegated: string;
-        simulationPassed: string;
-        simulationBlocked: string;
-        simulationSkippedAnd: string;
-        simulationSkippedOr: string;
-        simulationShortCircuit: (position: number) => string;
-    };
-}
-
-// @public
 export interface AxcModelOption {
     // (undocumented)
     id: string;
@@ -518,28 +278,6 @@ export interface AxcModelOption {
     label: string;
     // (undocumented)
     provider?: string;
-}
-
-// @public
-export interface AxcModelSelectProps extends AxcControlProps {
-    // (undocumented)
-    models: AxcModelOption[];
-    // (undocumented)
-    onChange: (value: string | null) => void;
-    // (undocumented)
-    value: string | null;
-}
-
-// @public
-export interface AxcMultiSelectProps extends AxcControlProps {
-    // (undocumented)
-    onChange: (value: string[]) => void;
-    // (undocumented)
-    options: ConditionOption[];
-    // (undocumented)
-    searchable?: boolean;
-    // (undocumented)
-    value: string[];
 }
 
 // @public
@@ -561,69 +299,6 @@ export interface AxcRule {
 export type AxcSchema = Record<string, unknown>;
 
 // @public
-export interface AxcSelectProps extends AxcControlProps {
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    options: ConditionOption[];
-    searchable?: boolean;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export interface AxcTagsProps extends AxcControlProps {
-    // (undocumented)
-    onChange: (value: string[]) => void;
-    // (undocumented)
-    value: string[];
-}
-
-// @public
-export interface AxcTextAreaProps extends AxcControlProps {
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    placeholder?: string;
-    // (undocumented)
-    rows?: number;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export interface AxcUIComponents {
-    // (undocumented)
-    Button: ComponentType<AxcButtonProps>;
-    // (undocumented)
-    Checkbox: ComponentType<AxcCheckboxProps>;
-    // (undocumented)
-    DateInput: ComponentType<AxcDateInputProps>;
-    // (undocumented)
-    Input: ComponentType<AxcInputProps>;
-    ModelSelect?: ComponentType<AxcModelSelectProps>;
-    // (undocumented)
-    MultiSelect: ComponentType<AxcMultiSelectProps>;
-    // (undocumented)
-    Select: ComponentType<AxcSelectProps>;
-    // (undocumented)
-    Tags: ComponentType<AxcTagsProps>;
-    // (undocumented)
-    TextArea: ComponentType<AxcTextAreaProps>;
-}
-
-// @public
-export function AxcUIProvider(input: AxcUIProviderProps): JSX.Element;
-
-// @public (undocumented)
-export interface AxcUIProviderProps {
-    // (undocumented)
-    children: ReactNode;
-    components?: Partial<AxcUIComponents>;
-    locale?: AxcLocale;
-}
-
-// @public
 export class AxcValidationError extends Error {
     constructor(issues: AxcIssue[]);
     // (undocumented)
@@ -631,7 +306,7 @@ export class AxcValidationError extends Error {
 }
 
 // @public
-export function conditionAssistRequest(model: string, requirement: string, current: AxcConditionValue, catalog: AxcConditionCatalog, locale?: AxcLocale): AxcAssistRequest;
+export function conditionAssistRequest(model: string, requirement: string, current: AxcConditionValue, catalog: AxcConditionCatalog): AxcAssistRequest;
 
 // @public
 export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
@@ -685,38 +360,10 @@ export function conditionSchema(catalog: AxcConditionCatalog): AxcSchema;
 export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 // @public
-export function decisionAssistRequest(model: string, requirement: string, current: AxcDecisionPlan, catalog: AxcConditionCatalog, locale?: AxcLocale): AxcAssistRequest;
-
-// @public
-export function decisionFields(outputs: AxcDecisionField[], locale?: AxcLocale): ConditionField[];
-
-// @public
-export function decisionPlan(value: AxcDecisionValue): AxcDecisionPlan;
-
-// @public
-export function decisionRequest(value: AxcDecisionValue, input: Record<string, unknown>, catalog: AxcConditionCatalog, locale?: AxcLocale): {
-    model: string;
-    response_schema: AxcSchema;
-    prompt: string;
-};
-
-// @public
-export function decisionResultSchema(outputs: AxcDecisionField[]): AxcSchema;
-
-// @public
-export function decisionSchema(catalog: AxcConditionCatalog): AxcSchema;
-
-// @public
 export const emptyCondition: () => AxcConditionValue;
 
 // @public
-export const emptyDecision: () => AxcDecisionValue;
-
-// @public
-export const en: AxcLocale;
-
-// @public
-export function formatIssue(issue: AxcIssue, locale: AxcLocale): string;
+export function formatIssue(issue: AxcIssue): string;
 
 // @public
 export function formatPath(path: AxcPath): string;
@@ -731,34 +378,7 @@ export function parseCondition(value: unknown, catalog: AxcConditionCatalog, opt
 export function parseConditionResult(input: unknown, catalog: AxcConditionCatalog): AxcAssistResult<AxcConditionValue>;
 
 // @public
-export function parseDecision(value: unknown, catalog: AxcConditionCatalog, models: AxcModelOption[]): AxcDecisionValue;
-
-// @public
-export function parseDecisionOutput(input: unknown, outputs: AxcDecisionField[]): Record<string, unknown> & {
-    matched: boolean;
-    reason: string;
-};
-
-// @public
-export function parseDecisionPlan(value: unknown, catalog: AxcConditionCatalog): AxcDecisionPlan;
-
-// @public
-export function parseDecisionResult(input: unknown, catalog: AxcConditionCatalog): AxcAssistResult<AxcDecisionPlan>;
-
-// @public
-export const useAxcLocale: () => AxcLocale;
-
-// @public
 export function validateCondition(value: unknown, catalog: AxcConditionCatalog, options?: AxcConditionOptions): AxcIssue[];
-
-// @public
-export function validateDecision(value: unknown, catalog: AxcConditionCatalog, models: AxcModelOption[]): AxcIssue[];
-
-// @public
-export function validateDecisionPlan(value: unknown, catalog: AxcConditionCatalog): AxcIssue[];
-
-// @public
-export const zhCN: AxcLocale;
 
 // (No @packageDocumentation comment for this package)
 

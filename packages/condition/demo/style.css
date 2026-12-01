@@ -1,49 +1,26 @@
 .condition-demo {
-	padding: 16px;
-	border-radius: 8px;
-}
-.condition-demo[data-axc-theme='dark'] {
-	background: #20242b;
-	color: #e4e9f0;
-}
-.condition-demo > header,
-.condition-demo > nav {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
+	align-items: flex-start;
 	gap: 12px;
-	margin-bottom: 16px;
+	padding: 16px;
 }
-.condition-demo > nav button[aria-pressed='true'] {
-	color: var(--gallery-accent);
-	border-color: currentColor;
+.condition-demo > :not(.condition-demo-mode) {
+	align-self: stretch;
 }
 .condition-demo .protocol {
-	margin-top: 16px;
-}
-.condition-demo .protocol textarea {
-	width: 100%;
-	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 .condition-demo .protocol pre {
+	max-height: 380px;
+	margin: 0;
+	overflow: auto;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	max-height: 380px;
-	overflow: auto;
 }
-/* The demo host button does not use axc-native-control, so default control styles must not reach it. */
-.demo-host-button {
-	border: 2px solid #8d53db;
-	border-radius: 18px;
-	padding: 7px 14px;
-	background: #f3eaff;
-	color: #572691;
-	font: inherit;
-	cursor: pointer;
-}
-.demo-host-button[data-tone='danger'] {
-	color: #aa2030;
-}
-.demo-host-button:disabled {
-	opacity: 0.5;
-	cursor: default;
+.condition-demo .actions {
+	display: flex;
+	gap: 8px;
 }

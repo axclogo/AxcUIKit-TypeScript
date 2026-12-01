@@ -1,20 +1,23 @@
-import { RefreshButton } from './table-task.js';
 import { useMemo, useState } from 'react';
-import { useTableUI } from './ui/provider.js';
+import { Button, Cascader, Input, InputGroup, Modal, RadioGroup, Radio, Space, Typography } from '@douyinfe/semi-ui';
+import { IconFilter, IconSearch, IconSetting, IconColorPalette } from '@douyinfe/semi-icons';
+import { TablePager } from './pagination.js';
+import { RefreshButton } from './table-task.js';
 import { TableBody } from './BaseTable.js';
-import { useCellFormatter } from './DataTable.js';
+import { cellFormatter } from './DataTable.js';
 import { ColumnSettings } from './column-settings.js';
 import { ConditionDialog, conditionCatalog } from './analysis-dialogs.js';
 import { ColorsDialog } from './color-rules-dialog.js';
-import { columnWidths, cellValue, matchesColor, tableHeight } from './core/columns.js';
+import { columnWidths, cellValue, matchesColorCondition } from './core/columns.js';
+import { text } from './core/locales/index.js';
 import type { AnalysisConfig, DataAnalysisTableProps, TableDensity } from './types.js';
+const densities = ['compact', 'normal', 'spacious'] as const;
+/** Cascader values for the whole-row scope and for groups; Semi shows nothing for an empty value. */
+const allFields = 'scope:all',
+	groupValue = (group: string) => 'group:' + group;
 /** Compose a controlled analysis view. Invalid field catalogs, duplicate keys and invalid widths throw TypeError. */
-export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
+export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<Row>) {
 	const { config, fields, columns, onConfigChange: emit } = p;
-	const {
-		controls: { Button, Select, Modal, Input, Pagination },
-		locale,
-	} = useTableUI();
 	const [dialog, open] = useState<'filters' | 'columns' | 'colors'>(),
 		[term, setTerm] = useState(config.keyword),
 		[previous, setPrevious] = useState(config.keyword);
@@ -22,9 +25,7 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 		setTerm(config.keyword);
 		setPrevious(config.keyword);
 	}
-	const [sortDraft, setSortDraft] = useState<string>();
-	const options = useMemo(() => conditionCatalog(fields), [fields]),
-		format = useCellFormatter();
+	const options = useMemo(() => conditionCatalog(fields), [fields]);
 	const all = columns.map((c) => c.key),
 		map = new Map(columns.map((c) => [c.key, c]));
 	const ordered = [...config.columns.order, ...all.filter((k) => !config.columns.order.includes(k))];
@@ -41,14 +42,14 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 		fixed: Object.hasOwn(config.columns.fixed, c.key) ? config.columns.fixed[c.key] : c.fixed,
 	}));
 	const measuredWidths = columnWidths(effective, config.columns.widths);
+	const setColumns = (change: Partial<AnalysisConfig['columns']>) =>
+		emit({ ...config, columns: { ...config.columns, ...change } });
 	const resetColumns = () =>
 		setColumns({
 			visible: defaults,
 			order: defaults,
 			widths: Object.fromEntries(
-				effective
-					.filter((c) => c.fixed && !c.actionLayout && c.width === undefined)
-					.map((c) => [c.key, measuredWidths[c.key]]),
+				effective.filter((c) => c.fixed && c.width === undefined).map((c) => [c.key, measuredWidths[c.key]]),
 			),
 		});
 	const display = new Map(effective.map((c) => [c.key, c]));
@@ -56,10 +57,8 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 		.filter((k) => visible.includes(k))
 		.map((k) => {
 			const c = display.get(k)!;
-			return { ...c, render: format(c) };
+			return { ...c, render: cellFormatter(c, p) };
 		});
-	const setColumns = (change: Partial<AnalysisConfig['columns']>) =>
-		emit({ ...config, columns: { ...config.columns, ...change } });
 	const sortables = fields.filter((f) => f.sortable),
 		colors = fields.filter((f) => f.colorable || f.conditionable);
 	const primary = config.sorters[0],
@@ -73,109 +72,148 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 	const submit = () => {
 		const keyword = (p.searchMode === 'submit' ? term : config.keyword).trim();
 		if (p.searchMode === 'submit' && keyword !== config.keyword) emit({ ...config, keyword });
-		p.onSearch?.(keyword);
+		p.onSearch?.(keyword, config.searchField);
 	};
-	const directions = [
-		{ value: 'asc', label: locale.asc },
-		{ value: 'desc', label: locale.desc },
+	const searchables = fields.filter((f) => f.searchable);
+	const scopeField = searchables.find((f) => f.name === config.searchField);
+	if (config.searchField !== undefined && !scopeField)
+		throw new TypeError('searchField is not a searchable field: ' + config.searchField);
+	const groups = [...new Set(searchables.flatMap((f) => (f.group === undefined ? [] : [f.group])))];
+	const scopeTree = [
+		{ value: allFields, label: text.allFields },
+		...searchables.filter((f) => f.group === undefined).map((f) => ({ value: f.name, label: f.label })),
+		...groups.map((group) => ({
+			value: groupValue(group),
+			label: group,
+			children: searchables.filter((f) => f.group === group).map((f) => ({ value: f.name, label: f.label })),
+		})),
 	];
+	const scope = !scopeField
+		? [allFields]
+		: scopeField.group === undefined
+			? [scopeField.name]
+			: [groupValue(scopeField.group), scopeField.name];
+	const setScope = (path: readonly unknown[] | undefined) => {
+		const field = String(path?.at(-1) ?? allFields);
+		const { searchField: _previous, ...rest } = config;
+		emit(field === allFields ? rest : { ...rest, searchField: field });
+	};
+	const search = (
+		<Input
+			size="small"
+			// Semi sizes inputs, also inside InputGroup, through their own width style.
+			style={{ width: 220 }}
+			prefix={<IconSearch />}
+			showClear
+			aria-label={p.searchPlaceholder ?? text.search}
+			placeholder={p.searchPlaceholder ?? text.search}
+			value={p.searchMode === 'submit' ? term : config.keyword}
+			onChange={(keyword) => {
+				setTerm(keyword);
+				if (p.searchMode !== 'submit') emit({ ...config, keyword });
+			}}
+			onEnterPress={submit}
+		/>
+	);
 	const rowColor = (row: Row) =>
 		config.colorRules.find((rule) =>
-			matchesColor(cellValue(row, map.get(rule.field)?.dataIndex ?? rule.field), rule.operator, rule.value),
+			matchesColorCondition((field) => cellValue(row, map.get(field)?.dataIndex ?? field), rule.condition),
 		)?.color;
+	const filtered = config.condition !== null;
 	return (
-		<section className={'axc-table-analysis ' + (p.className ?? '')} style={{ height: tableHeight(p) }}>
-			{p.title}
-			{p.summary}
+		<section className={['axc-table-analysis', p.className].filter(Boolean).join(' ')}>
+			{(p.title || p.summary) && (
+				<div className="axc-table-header">
+					{p.title && <Typography.Title heading={5}>{p.title}</Typography.Title>}
+					{p.summary && <Typography.Text type="secondary">{p.summary}</Typography.Text>}
+				</div>
+			)}
 			{typeof p.savedViewTabs === 'function' ? p.savedViewTabs(commands) : p.savedViewTabs}
-			<div className="axc-table-tools">
+			<Space wrap className="axc-table-tools">
 				{p.toolbarStart}
 				{p.searchBefore}
-				<span
-					onKeyDown={(e) => {
-						if (e.key === 'Enter') submit();
-					}}
-				>
-					<Input
-						label={p.searchPlaceholder ?? locale.search}
-						value={p.searchMode === 'submit' ? term : config.keyword}
-						onChange={(keyword) => {
-							setTerm(keyword);
-							if (p.searchMode !== 'submit') emit({ ...config, keyword });
-						}}
-					/>
-				</span>
+				{searchables.length > 0 ? (
+					<InputGroup size="small">
+						<Cascader
+							size="small"
+							filterTreeNode
+							aria-label={text.searchScope}
+							style={{ width: 120 }}
+							treeData={scopeTree}
+							value={scope}
+							// A single-choice Cascader passes the label path; only the field label is shown.
+							displayRender={(labels) => (Array.isArray(labels) ? labels.at(-1) : null)}
+							onChange={(path) => setScope(path as readonly unknown[] | undefined)}
+						/>
+						{search}
+					</InputGroup>
+				) : (
+					search
+				)}
 				{(p.searchMode === 'submit' || p.onSearch) && (
-					<Button label={locale.search} onClick={submit}>
-						{locale.search}
+					<Button size="small" icon={<IconSearch />} onClick={submit}>
+						{text.search}
 					</Button>
 				)}
 				{p.enableAdvancedFilter !== false && options.length > 0 && (
-					<Button label={locale.filters} onClick={commands.openFilter}>
-						{locale.filters}
+					<Button
+						size="small"
+						icon={<IconFilter />}
+						type={filtered ? 'primary' : 'tertiary'}
+						theme={filtered ? 'light' : undefined}
+						onClick={commands.openFilter}
+					>
+						{text.filters}
 					</Button>
 				)}
-				{sortables.length > 0 &&
-					(p.sortControl === 'cascader' ? (
-						<details
-							onToggle={(e) => {
-								if (e.currentTarget.open) setSortDraft(primary?.field);
-							}}
-						>
-							<summary>{locale.sort}</summary>
-							{sortables.map((f) => (
-								<Button key={f.name} label={f.label} onClick={() => setSortDraft(f.name)}>
-									{f.label}
-								</Button>
-							))}
-							{sortDraft &&
-								directions.map((d) => (
-									<Button key={d.value} label={d.label} onClick={() => sort(sortDraft, d.value as 'asc' | 'desc')}>
-										{d.label}
-									</Button>
-								))}
-							<Button label={locale.clear} onClick={() => sort(undefined, 'asc')}>
-								{locale.clear}
-							</Button>
-						</details>
-					) : (
-						<>
-							<Select
-								label={locale.sort}
-								value={primary?.field}
-								options={[
-									{ value: '', label: locale.clear },
-									...sortables.map((f) => ({ value: f.name, label: f.label })),
-								]}
-								onChange={(v) => sort(v === '' ? undefined : (v as string | undefined), primary?.direction ?? 'desc')}
-							/>
-							<Select
-								label={locale.direction}
-								options={directions}
-								disabled={!primary}
-								value={primary?.direction}
-								onChange={(v) => sort(primary.field, v as 'asc' | 'desc')}
-							/>
-						</>
-					))}
-				<Select
-					label={locale.density}
+				{sortables.length > 0 && (
+					<Cascader
+						size="small"
+						showClear
+						filterTreeNode
+						placeholder={text.sort}
+						aria-label={text.sort}
+						style={{ width: 160 }}
+						value={primary ? [primary.field, primary.direction] : undefined}
+						treeData={sortables.map((f) => ({
+							value: f.name,
+							label: f.label,
+							children: [
+								{ value: 'asc', label: text.asc },
+								{ value: 'desc', label: text.desc },
+							],
+						}))}
+						onChange={(v) => {
+							const [field, direction] = (v ?? []) as string[];
+							sort(field, direction === 'asc' ? 'asc' : 'desc');
+						}}
+					/>
+				)}
+				<RadioGroup
+					type="button"
+					buttonSize="small"
+					aria-label={text.density}
 					value={config.rowHeight}
-					options={(['compact', 'normal', 'spacious'] as const).map((v) => ({ value: v, label: locale[v] }))}
-					onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
-				/>
-				<Button label={locale.columns} onClick={commands.openColumnSettings}>
-					{locale.columns}
+					onChange={(e) => emit({ ...config, rowHeight: e.target.value as TableDensity })}
+				>
+					{densities.map((d) => (
+						<Radio key={d} value={d}>
+							{text[d]}
+						</Radio>
+					))}
+				</RadioGroup>
+				<Button size="small" icon={<IconSetting />} onClick={commands.openColumnSettings}>
+					{text.columns}
 				</Button>
 				{p.enableColorRules !== false && colors.length > 0 && (
-					<Button label={locale.colors} onClick={commands.openColorRules}>
-						{locale.colors}
+					<Button size="small" icon={<IconColorPalette />} onClick={commands.openColorRules}>
+						{text.colors}
 					</Button>
 				)}
 				{p.toolbarLeft}
-				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} />}
+				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} onError={p.onActionError} />}
 				{p.toolbarRight}
-			</div>
+			</Space>
 			{p.notice}
 			<TableBody
 				rows={p.rows}
@@ -183,10 +221,13 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 				columns={rendered}
 				density={config.rowHeight}
 				actions={p.actions}
+				actionOverflow={p.actionOverflow}
+				onActionError={p.onActionError}
 				selection={p.selection}
 				selectionActions={p.batchActions}
 				loading={p.loading}
 				virtualized={p.virtualized}
+				height={p.height}
 				onRowClick={p.onRowClick}
 				className={p.tableClassName}
 				columnSizing={{
@@ -195,7 +236,7 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 				}}
 				rowColor={rowColor}
 			/>
-			{p.pagination && <Pagination {...p.pagination} />}
+			{p.pagination && <TablePager {...p.pagination} />}
 			{dialog === 'filters' && (
 				<ConditionDialog
 					fields={options}
@@ -213,10 +254,22 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 				/>
 			)}
 			{dialog === 'columns' && (
-				<Modal title={locale.columns} onClose={() => open(undefined)}>
-					<Button label={locale.allColumns} onClick={() => setColumns({ visible: all })}>
-						{locale.allColumns}
-					</Button>
+				<Modal
+					visible
+					title={text.columns}
+					width={480}
+					cancelText={text.cancel}
+					onCancel={() => open(undefined)}
+					footer={
+						<>
+							<Button onClick={() => setColumns({ visible: all })}>{text.allColumns}</Button>
+							<Button onClick={resetColumns}>{text.reset}</Button>
+							<Button theme="solid" type="primary" onClick={() => open(undefined)}>
+								{text.confirm}
+							</Button>
+						</>
+					}
+				>
 					<ColumnSettings
 						columns={ordered.map((k) => display.get(k)!)}
 						visible={visible}
@@ -231,12 +284,6 @@ export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>) {
 							})
 						}
 					/>
-					<Button label={locale.reset} onClick={resetColumns}>
-						{locale.reset}
-					</Button>
-					<Button label={locale.confirm} onClick={() => open(undefined)}>
-						{locale.confirm}
-					</Button>
 				</Modal>
 			)}
 		</section>

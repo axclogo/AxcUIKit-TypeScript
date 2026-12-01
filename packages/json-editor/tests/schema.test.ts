@@ -9,7 +9,7 @@ import {
 	type JsonIssue,
 	type JsonValue,
 } from '../src/core';
-import { en, zhCN } from '../src';
+import { words } from '../src/core/locales';
 
 function schemaIssue(schema: unknown, issue: JsonIssue) {
 	assert.throws(
@@ -19,8 +19,7 @@ function schemaIssue(schema: unknown, issue: JsonIssue) {
 			assert.ok(error instanceof JsonConfigurationError);
 			assert.deepEqual(error.issues, [issue]);
 			assert.match(error.message, new RegExp(issue.code));
-			assert.ok(en.issues[issue.code]);
-			assert.ok(zhCN.issues[issue.code]);
+			assert.ok(words.issues[issue.code]);
 			return true;
 		},
 	);

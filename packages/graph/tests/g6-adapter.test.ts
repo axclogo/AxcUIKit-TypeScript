@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { relationGraphRendererNodeId } from '../src/core/selection.js';
+import { fitRelationGraphView } from '../src/relation/g6-options.js';
 import {
 	RELATION_GRAPH_CARD_NODE_TYPE,
 	relationGraphToG6Data,
@@ -140,6 +141,13 @@ test('renders optional record colors and centered labels', () => {
 	assert.equal(data.nodes?.[1]?.style?.stroke, '#1677ff');
 });
 
+test('bottom labels stay centered below the node instead of overlapping it', () => {
+	const data = relationGraphToG6Data({ nodes: [{ id: 'a', name: 'Below' }], relations: [] }, { theme });
+	const style = data.nodes?.[0]?.style;
+	assert.equal(style?.labelPlacement, 'bottom');
+	assert.equal(style?.labelTextAlign, 'center');
+	assert.equal(style?.labelTextBaseline, 'top');
+});
 test('keeps the complete centered node label across all wrapped lines', () => {
 	const name = 'A long label with emoji 🌳 across multiple lines';
 	const data = relationGraphToG6Data(
@@ -235,4 +243,24 @@ test('renders card nodes with configurable content lines and a corner badge', ()
 	assert.equal((style as Record<string, unknown>)?.cornerText, 'X');
 	assert.equal((style as Record<string, unknown>)?.cornerPlacement, 'left-top');
 	assert.equal(style?.halo, true);
+});
+test('fitting keeps small graphs at natural size and large graphs above the minimum zoom', async () => {
+	const zoomTo: number[] = [];
+	const viewport = (fitted: number): Parameters<typeof fitRelationGraphView>[0] => {
+		let zoom = 1;
+		return {
+			fitView: async () => {
+				zoom = fitted;
+			},
+			getZoom: () => zoom,
+			zoomTo: async (next: number) => {
+				zoomTo.push(next);
+				zoom = next;
+			},
+		};
+	};
+	await fitRelationGraphView(viewport(2.4));
+	await fitRelationGraphView(viewport(0.8), 0.5);
+	await fitRelationGraphView(viewport(0.2), 0.5);
+	assert.deepEqual(zoomTo, [1, 0.5]);
 });

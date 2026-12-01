@@ -1,7 +1,15 @@
 import type { DecisionPlugin, PluginConfig, PluginEditorProps, ResourceService } from '../types.js';
 import { httpRequest, javascript, requiredText, validateHttp } from '../execute.js';
+import { Input, Select, TextArea } from '@douyinfe/semi-ui';
 import { PluginTextAssist, Source } from './editors.js';
-import { words } from '../core/locales/index.js';
+import { Field, Hint } from './field.js';
+import { EditableList, RemoveButton } from './list.js';
+import { words as l } from '../core/locales/index.js';
+const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => ({ value: m, label: m }));
+const sources = [
+	{ value: 'literal', label: l.literal },
+	{ value: 'input', label: l.input },
+];
 function TextField({
 	p,
 	name,
@@ -17,152 +25,176 @@ function TextField({
 		change = (v: string) => p.onChange({ ...p.config, [name]: v });
 	return (
 		<>
-			<label>
-				{label}
-				{source ? (
-					<Source value={value} label={label} onChange={change} />
-				) : (
-					<textarea value={value} onChange={(e) => change(e.target.value)} />
-				)}
-			</label>
+			<Field label={label} required tall>
+				{() =>
+					source ? (
+						<Source value={value} label={label} onChange={change} />
+					) : (
+						<TextArea rows={3} aria-label={label} value={value} onChange={change} />
+					)
+				}
+			</Field>
 			{p.assist && (
-				<PluginTextAssist
-					assist={p.assist}
-					language={p.language}
-					value={value}
-					onApply={change}
-					target={label}
-					context={{ inputs: p.inputs, outputs: p.outputs }}
-				/>
+				<div className="axc-plugin-indent">
+					<PluginTextAssist
+						assist={p.assist}
+						value={value}
+						onApply={change}
+						target={label}
+						context={{ inputs: p.inputs, outputs: p.outputs }}
+					/>
+				</div>
 			)}
 		</>
 	);
 }
 function Params({ p, name }: { p: PluginEditorProps; name: 'query' | 'headers' }) {
-	const l = words(p.language),
-		rows = p.config[name] as PluginConfig[];
+	const rows = p.config[name] as PluginConfig[];
 	const update = (next: PluginConfig[]) => p.onChange({ ...p.config, [name]: next });
+	const inputs = Object.keys(p.inputs).map((k) => ({ value: k, label: k }));
 	return (
-		<fieldset>
-			<legend>{l[name]}</legend>
+		<EditableList
+			title={l[name]}
+			kind="params"
+			columns={[l.key, l.valueSource, l.value]}
+			rows={rows.length}
+			addText={l.add}
+			onAdd={() => update([...rows, { key: '', source: 'literal', value: '' }])}
+		>
 			{rows.map((row, i) => {
 				const patch = (change: PluginConfig) => update(rows.map((v, j) => (i === j ? { ...v, ...change } : v)));
 				return (
-					<div key={i} className="axc-plugin-row">
-						<input aria-label={l.key} value={row.key as string} onChange={(e) => patch({ key: e.target.value })} />
-						<select
-							aria-label={l.source}
-							value={row.source as string}
-							onChange={(e) => patch({ source: e.target.value, value: '' })}
-						>
-							<option value="literal">{l.literal}</option>
-							<option value="input">{l.input}</option>
-						</select>
+					<div key={i} className="axc-plugin-item">
+						<Input
+							size="small"
+							aria-label={l.key}
+							placeholder={l.key}
+							value={row.key as string}
+							onChange={(key) => patch({ key })}
+						/>
+						<Hint label={l.valueSource}>
+							<Select
+								size="small"
+								optionList={sources}
+								value={row.source as string}
+								onChange={(source) => patch({ source: String(source), value: '' })}
+							/>
+						</Hint>
 						{row.source === 'input' ? (
-							<select
-								aria-label={l.value}
-								value={row.value as string}
-								onChange={(e) => patch({ value: e.target.value })}
-							>
-								<option value="" disabled>
-									{l.input}
-								</option>
-								{Object.keys(p.inputs).map((k) => (
-									<option key={k}>{k}</option>
-								))}
-							</select>
+							<Hint label={l.value}>
+								<Select
+									size="small"
+									placeholder={l.input}
+									optionList={inputs}
+									value={(row.value as string) || undefined}
+									onChange={(value) => patch({ value: String(value) })}
+								/>
+							</Hint>
 						) : (
-							<input
+							<Input
+								size="small"
 								aria-label={l.value}
+								placeholder={l.value}
 								value={row.value as string}
-								onChange={(e) => patch({ value: e.target.value })}
+								onChange={(value) => patch({ value })}
 							/>
 						)}
-						<button type="button" onClick={() => update(rows.filter((_, j) => j !== i))}>
-							{l.remove}
-						</button>
+						<RemoveButton
+							label={l.remove + ' · ' + ((row.key as string) || String(i + 1))}
+							onClick={() => update(rows.filter((_, j) => j !== i))}
+						/>
 					</div>
 				);
 			})}
-			<button type="button" onClick={() => update([...rows, { key: '', source: 'literal', value: '' }])}>
-				{l.add}
-			</button>
-		</fieldset>
+		</EditableList>
 	);
 }
 function HttpEditor(p: PluginEditorProps) {
-	const l = words(p.language);
 	return (
 		<>
-			<label>
-				{l.method}
-				<select value={p.config.method as string} onChange={(e) => p.onChange({ ...p.config, method: e.target.value })}>
-					{['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => (
-						<option key={m}>{m}</option>
-					))}
-				</select>
-			</label>
-			<label>
-				{l.url}
-				<input
-					type="url"
-					value={p.config.url as string}
-					onChange={(e) => p.onChange({ ...p.config, url: e.target.value })}
-				/>
-			</label>
+			<Field label={l.request} required>
+				{() => (
+					<div className="axc-plugin-inline">
+						<Hint label={l.method}>
+							<Select
+								size="small"
+								optionList={methods}
+								value={p.config.method as string}
+								onChange={(method) => p.onChange({ ...p.config, method: String(method) })}
+							/>
+						</Hint>
+						<Input
+							size="small"
+							className="axc-plugin-grow"
+							aria-label={l.url}
+							placeholder={l.url}
+							value={p.config.url as string}
+							onChange={(url) => p.onChange({ ...p.config, url })}
+						/>
+					</div>
+				)}
+			</Field>
 			<Params p={p} name="query" />
 			<Params p={p} name="headers" />
-			<label>
-				{l.body}
-				<textarea
-					value={p.config.body as string}
-					placeholder={l.bodyHint}
-					onChange={(e) => p.onChange({ ...p.config, body: e.target.value })}
-				/>
-			</label>
+			<Field label={l.body} tall>
+				{() => (
+					<TextArea
+						rows={3}
+						aria-label={l.body}
+						value={p.config.body as string}
+						placeholder={l.bodyHint}
+						onChange={(body) => p.onChange({ ...p.config, body })}
+					/>
+				)}
+			</Field>
 		</>
 	);
 }
 function JsEditor(p: PluginEditorProps) {
-	return <TextField p={p} name="code" label={words(p.language).code} source />;
+	return <TextField p={p} name="code" label={l.code} source />;
 }
 function ResourceEditor({
 	id,
 	service,
 	...p
 }: PluginEditorProps & { id: 'ai' | 'model' | 'script'; service?: ResourceService }) {
-	const l = words(p.language);
 	const resources = service?.resources;
 	const selected = resources?.findIndex((r) => r.id === p.config.id && r.version === p.config.version) ?? -1;
+	const options = (resources ?? []).map((resource, index) => ({
+		value: index,
+		label: `${resource.label} · ${resource.version}`,
+	}));
 	return (
 		<>
-			<label>
-				{l.resource}
-				<select
-					disabled={!resources?.length}
-					value={selected}
-					onChange={(e) => {
-						const resource = resources![Number(e.target.value)];
-						p.onChange({ ...p.config, id: resource.id, version: resource.version });
-					}}
-				>
-					<option value={-1} disabled>
-						{p.config.id
-							? `${p.config.id} · ${p.config.version}`
-							: resources?.length
-								? l.required
-								: resources
-									? l.empty
-									: l.catalog}
-					</option>
-					{resources?.map((resource, index) => (
-						<option value={index} key={JSON.stringify([resource.id, resource.version])}>
-							{resource.label} · {resource.version}
-						</option>
-					))}
-				</select>
-			</label>
-			{service?.actions}
+			<Field label={l.resource} required>
+				{() => (
+					<div className="axc-plugin-inline">
+						<Hint label={l.resource} message={selected < 0 && resources?.length ? l.required : undefined}>
+							<Select
+								size="small"
+								disabled={!resources?.length}
+								validateStatus={selected < 0 && resources?.length ? 'error' : 'default'}
+								optionList={options}
+								value={selected < 0 ? undefined : selected}
+								placeholder={
+									p.config.id
+										? `${p.config.id} · ${p.config.version}`
+										: resources?.length
+											? l.required
+											: resources
+												? l.empty
+												: l.catalog
+								}
+								onChange={(index) => {
+									const resource = resources![Number(index)];
+									p.onChange({ ...p.config, id: resource.id, version: resource.version });
+								}}
+							/>
+						</Hint>
+						{service?.actions}
+					</div>
+				)}
+			</Field>
 			{id === 'ai' && <TextField p={p} name="prompt" label={l.prompt} />}
 		</>
 	);
@@ -172,9 +204,8 @@ function ResourceEditor({
  * Missing integrations and invalid configurations throw TypeError; host invocation failures propagate.
  */
 export function builtinDecisionPlugins(
-	options: { language?: 'en' | 'zh-CN'; ai?: ResourceService; model?: ResourceService; script?: ResourceService } = {},
+	options: { ai?: ResourceService; model?: ResourceService; script?: ResourceService } = {},
 ): DecisionPlugin[] {
-	const l = words(options.language);
 	const resource = (id: 'ai' | 'model' | 'script'): DecisionPlugin => {
 		const service = options[id];
 		const resources = service?.resources;

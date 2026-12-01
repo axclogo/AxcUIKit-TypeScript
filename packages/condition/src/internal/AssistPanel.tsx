@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ModelSelect, Button, TextArea } from '../ui/controls.js';
-import { useAxcLocale } from '../ui/provider.js';
-import type { AxcAssistRequest, AxcAssistResult, AxcAssistTransport } from '../core/types.js';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Button, Cascader, TextArea, Typography } from '@douyinfe/semi-ui';
+import { ui } from '../core/locales/index.js';
+import type { AxcAssistRequest, AxcModelOption, AxcAssistResult, AxcAssistTransport } from '../core/types.js';
 import { AxcValidationError, type AxcIssue } from '../core/issues.js';
-import { Issues } from './Issues.js';
+import { messages } from './Hint.js';
 
 export interface AxcAssistActionProps<T> {
 	transport: AxcAssistTransport;
@@ -18,6 +18,21 @@ export interface AxcAssistActionProps<T> {
 	onApply: (value: T) => void;
 }
 
+/** Provider → model tree; a model without provider sits at the top level. */
+function modelTree(models: AxcModelOption[]) {
+	const tree: { value: string; label: string; children?: { value: string; label: string }[] }[] = [];
+	for (const model of models) {
+		if (!model.provider) {
+			tree.push({ value: model.id, label: model.label });
+			continue;
+		}
+		const key = `provider:${model.provider}`;
+		let group = tree.find((node) => node.value === key);
+		if (!group) tree.push((group = { value: key, label: model.provider, children: [] }));
+		group.children!.push({ value: model.id, label: model.label });
+	}
+	return tree;
+}
 type Failure = { message: string } | { issues: AxcIssue[] };
 
 /**
@@ -35,7 +50,6 @@ export function AxcAssistAction<T>({
 	preview,
 	onApply,
 }: AxcAssistActionProps<T>) {
-	const locale = useAxcLocale();
 	const [open, setOpen] = useState(false);
 	const [model, setModel] = useState<string | null>(null);
 	const [requirement, setRequirement] = useState('');
@@ -55,6 +69,7 @@ export function AxcAssistAction<T>({
 		setFailure(null);
 		return () => active.current?.abort();
 	}, [currentText, disabled, transport]);
+	const tree = useMemo(() => modelTree(transport.models), [transport.models]);
 	const ready = !disabled && !busy && Boolean(requirement.trim()) && transport.models.some((item) => item.id === model);
 	const generate = async () => {
 		const controller = new AbortController();
@@ -83,6 +98,8 @@ export function AxcAssistAction<T>({
 	return (
 		<div className="axc-assist">
 			<Button
+				size="small"
+				theme="borderless"
 				disabled={disabled}
 				onClick={() => {
 					if (open) {
@@ -92,60 +109,73 @@ export function AxcAssistAction<T>({
 					setOpen(!open);
 				}}
 			>
-				{open ? locale.ui.assistClose : label}
+				{open ? ui.assistClose : label}
 			</Button>
 			{open && (
 				<div className="axc-panel">
-					<ModelSelect
-						label={locale.ui.assistModel}
-						models={transport.models}
-						value={model}
-						onChange={setModel}
-						disabled={busy || disabled}
-					/>
-					<TextArea
-						label={locale.ui.requirement}
-						value={requirement}
-						disabled={busy || disabled}
-						rows={3}
-						placeholder={locale.ui.requirementPlaceholder}
-						onChange={setRequirement}
-					/>
+					<span role="group" aria-label={ui.assistModel}>
+						<Cascader
+							size="small"
+							filterTreeNode
+							style={{ width: '100%' }}
+							disabled={busy || disabled}
+							placeholder={ui.chooseModel}
+							treeData={tree}
+							value={model ?? undefined}
+							onChange={(next) => setModel(String(Array.isArray(next) ? next[next.length - 1] : next))}
+						/>
+					</span>
+					<span role="group" aria-label={ui.requirement}>
+						<TextArea
+							value={requirement}
+							disabled={busy || disabled}
+							rows={3}
+							placeholder={ui.requirementPlaceholder}
+							onChange={setRequirement}
+						/>
+					</span>
 					<div className="axc-toolbar">
-						<Button disabled={!ready} onClick={() => void generate()}>
-							{locale.ui.generate}
+						<Button size="small" theme="borderless" type="primary" disabled={!ready} onClick={() => void generate()}>
+							{ui.generate}
 						</Button>
-						{busy && <Button onClick={cancel}>{locale.ui.cancel}</Button>}
+						{busy && (
+							<Button size="small" theme="borderless" onClick={cancel}>
+								{ui.cancel}
+							</Button>
+						)}
+						<Typography.Text type="tertiary" size="small">
+							{busy ? ui.generating : ui.assistHint}
+						</Typography.Text>
 					</div>
-					<small>{locale.ui.assistHint}</small>
-					{busy && <p role="status">{locale.ui.generating}</p>}
 					{failure && 'message' in failure && (
-						<p role="alert" className="axc-error">
-							{locale.ui.assistFailed(failure.message)}
-						</p>
+						<Typography.Text type="danger">{ui.assistFailed(failure.message)}</Typography.Text>
 					)}
 					{failure && 'issues' in failure && (
-						<div className="axc-error">
-							<p role="alert">{locale.ui.assistInvalid}</p>
-							<Issues issues={failure.issues} />
-						</div>
+						<Typography.Text type="danger">
+							{ui.assistInvalid} {messages(failure.issues)}
+						</Typography.Text>
 					)}
 					{candidate && (
-						<div className="axc-panel axc-candidate">
-							<strong>{locale.ui.candidate}</strong>
-							<p>{candidate.explanation}</p>
+						<div className="axc-panel">
+							<Typography.Text strong>{ui.candidate}</Typography.Text>
+							<Typography.Paragraph>{candidate.explanation}</Typography.Paragraph>
 							{preview(candidate.value, (value) => setCandidate({ ...candidate, value }))}
 							<div className="axc-toolbar">
 								<Button
+									size="small"
+									theme="borderless"
+									type="primary"
 									disabled={disabled || candidateIssues.length > 0}
 									onClick={() => {
 										onApply(candidate.value);
 										setCandidate(null);
 									}}
 								>
-									{locale.ui.apply}
+									{ui.apply}
 								</Button>
-								<Button onClick={() => setCandidate(null)}>{locale.ui.discard}</Button>
+								<Button size="small" theme="borderless" onClick={() => setCandidate(null)}>
+									{ui.discard}
+								</Button>
 							</div>
 						</div>
 					)}

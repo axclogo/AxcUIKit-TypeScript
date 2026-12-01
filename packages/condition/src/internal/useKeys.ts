@@ -7,11 +7,14 @@ import { useRef } from 'react';
  * way, keys survive when the length is unchanged and are regenerated otherwise.
  */
 export function useKeys(items: readonly unknown[]) {
-	const state = useRef<{
-		items: readonly unknown[];
-		keys: number[];
-		pending?: { items: readonly unknown[]; keys: number[] };
-	}>(null);
+	const state = useRef<
+		| {
+				items: readonly unknown[];
+				keys: number[];
+				pending?: { items: readonly unknown[]; keys: number[] };
+		  }
+		| undefined
+	>(undefined);
 	const counter = useRef(0);
 	let current = state.current;
 	if (!current || current.items !== items) {

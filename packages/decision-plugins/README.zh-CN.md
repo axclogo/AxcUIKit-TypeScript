@@ -2,13 +2,15 @@
 
 [English](README.md)
 
-受控 React 编辑器：可选前置条件、一个选中的插件、必填后置条件。入口为 `@axclogo/uikit/decision-plugins`；普通条件编辑仍可通过 `@axclogo/uikit/condition` 独立使用。
+基于 Semi UI 的受控 React 编辑器：可选前置条件、一个选中的插件、必填后置条件。界面为中文。入口为 `@axclogo/uikit/decision-plugins`；普通条件编辑仍可通过 `@axclogo/uikit/condition` 独立使用。
 
 ## 安装与接入
 
 ```sh
-npm install @axclogo/uikit @axclogo/eval react react-dom
+npm install @axclogo/uikit @axclogo/eval react react-dom @douyinfe/semi-ui@2.79.0 @douyinfe/semi-icons@2.79.0
 ```
+
+需要 React 18。宿主应用负责引入 Semi 的主题。内嵌的代码和 JSON 视图随 `document.body` 的 `theme-mode` 属性切换明暗。
 
 Eval 版本须包含 `pluginInput`、`validatePlugin`、`projectPluginOutputs`、`evaluatePlugin` 四个导出。Eval 由应用显式安装；其 npm 入口需要支持 WebAssembly 的浏览器打包器，无需单独调用初始化函数。
 
@@ -46,7 +48,6 @@ export function RuleEditor() {
 	});
 	return (
 		<PluginDecisionEditor
-			language="zh-CN"
 			value={plan}
 			onChange={setPlan}
 			catalog={catalog}
@@ -58,11 +59,11 @@ export function RuleEditor() {
 }
 ```
 
-`newPluginPlan` 创建包含空后置条件的草稿，执行、保存前须补全。传入 `onSave` 后显示保存操作，保存前会校验完整规则。`language` 支持 `en`、`zh-CN`。
+`newPluginPlan` 创建包含空后置条件的草稿，执行、保存前须补全。传入 `onSave` 后显示保存操作，保存前会校验完整规则。
 
 ## 五种预置插件与职责边界
 
-`builtinDecisionPlugins({ language, ai, model, script })` 返回五个插件描述。开发者将要开放的插件传给编辑器；开放入口不代表已经接通执行能力。
+`builtinDecisionPlugins({ ai, model, script })` 返回五个插件描述。开发者将要开放的插件传给编辑器；开放入口不代表已经接通执行能力。
 
 | ID           | 配置                                        | 执行方式                                                   |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------- |
@@ -75,14 +76,15 @@ export function RuleEditor() {
 资源服务的结构相同：
 
 ```tsx
+import { Button } from '@douyinfe/semi-ui';
 import type { ResourceService } from '@axclogo/uikit/decision-plugins';
 
 const service: ResourceService = {
 	resources: [{ id: 'classifier', version: '1', label: '分类器' }],
 	actions: (
-		<button type="button" onClick={openUploadDialog}>
+		<Button size="small" onClick={openUploadDialog}>
 			上传模型
-		</button>
+		</Button>
 	),
 	invoke: (resource, { config, input, signal }) => invokeHostModel(resource, config, input, signal),
 };
@@ -96,7 +98,7 @@ const service: ResourceService = {
 
 ## 入参、JSONPath 与后置条件
 
-`inputs` 把插件参数名映射到原始字段的准确名称，例如 `{ minimum: 'minimum' }`。插件的 `input` 只包含映射的值；后置条件仍能使用原始记录字段。
+插件直接读取原始记录。编辑器把每个未禁用、名称为 ASCII 标识符的目录字段按原名传给插件，因此输出和保存的规则中 `inputs` 为 `{ minimum: 'minimum', ... }`，插件代码用 `input.minimum` 读取。没有单独的入参映射步骤，插件卡片会列出可用的 `input.*` 名称。其他名称的字段不传给插件，但前置和后置条件仍可使用。不经编辑器构建规则的宿主需自行设置 `inputs`。
 
 假设插件返回 `{ data: { score: 92 } }`，配置 `{ key: 'score', path: '$.data.score', type: 'number' }`，后置条件便可选择 `plugin.score`。它既能比较固定值，也能通过 `valueSource: 'field'` 比较原始字段，例如 `plugin.score >= minimum`。
 
@@ -120,11 +122,11 @@ JavaScript 填写函数体，例如 `return { score: input.minimum + 1 };`，支
 
 `DecisionPlugin` 定义 `id`、`label`、`initialConfig`、`renderEditor`、`validate`、`execute`。ID 非空且唯一。`validate` 对错误配置抛错，`execute` 返回 JSON 或拒绝调用。接入未就绪时通过 `unavailable` 提供原因；`requireTest` 可启用与 HTTP 相同的测试后保存要求。
 
-`renderEditor(props)` 是渲染回调，不是 React 组件：返回稳定组件元素，在该组件内部使用 hooks。`props` 包含 `config`、`onChange`、`inputs`、`outputs`，以及可选的 `assist`、`language`。仅持久化 JSON 配置；临时编辑状态、执行函数、凭据不放入规则。
+`renderEditor(props)` 是渲染回调，不是 React 组件：返回稳定组件元素，在该组件内部使用 hooks。`props` 包含 `config`、`onChange`、`inputs`、`outputs`，以及可选的 `assist`。控件请使用 Semi（`size="small"`），以保持与内置编辑器一致的紧凑布局。仅持久化 JSON 配置；临时编辑状态、执行函数、凭据不放入规则。
 
 `assist` 使用 Condition 入口的 `AxcAssistTransport`，不传则关闭辅助功能。`models` 目录和 `generate(request, signal)` 均由宿主提供；`generate` 返回符合请求 schema 的已解析 JSON。这个辅助编写接口与返回原始文本的 AI 判断插件执行接口分开。
 
-辅助功能可生成前置条件、后置条件、AI 提示词和 JavaScript 源码。自定义插件也可使用 `PluginTextAssist`，传入 `assist`、`context`、`value`、`target`、`language`、`onApply`。文本草稿格式为 `{ explanation: string, value: string }`，用户审核并明确采用后才写回配置。辅助生成不自动执行代码，也不代替条件判断。
+辅助功能可生成前置条件、后置条件、AI 提示词和 JavaScript 源码。自定义插件也可使用 `PluginTextAssist`，传入 `assist`、`context`、`value`、`target`、`onApply`。文本草稿格式为 `{ explanation: string, value: string }`，用户审核并明确采用后才写回配置。辅助生成不自动执行代码，也不代替条件判断。
 
 ## 运行与留证
 

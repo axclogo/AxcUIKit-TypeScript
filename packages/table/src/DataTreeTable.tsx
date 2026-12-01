@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import { TableBody, useSelection } from './BaseTable.js';
-import { useCellFormatter } from './DataTable.js';
-import { useTableUI } from './ui/provider.js';
+import { cellFormatter } from './DataTable.js';
 import type { TableKey } from './core/index.js';
 import { mapRowAction, BatchBar } from './actions.js';
-import { tableHeight } from './core/columns.js';
 import { indexRows } from './core/selection.js';
 import type { DataTreeTableProps, TreeLocation, TreeMove, TableDrop, TableColumn } from './types.js';
-
 interface Branch<Row> extends TreeLocation<Row> {
 	children?: readonly Row[];
+	branches?: Branch<Row>[];
 	subtreeHeight: number;
 }
 function treeModel<Row>(
@@ -19,7 +17,7 @@ function treeModel<Row>(
 ) {
 	const byKey = new Map<TableKey, Branch<Row>>();
 	const rows = new Map<TableKey, Row>();
-	const visit = (siblings: readonly Row[], path: readonly TableKey[]) => {
+	const visit = (siblings: readonly Row[], path: readonly TableKey[], branches: Branch<Row>[]) => {
 		const keys = indexRows(siblings, rowKey);
 		let height = 0,
 			index = 0;
@@ -43,16 +41,21 @@ function treeModel<Row>(
 			};
 			byKey.set(key, item);
 			rows.set(key, row);
-			if (children?.length) item.subtreeHeight = 1 + visit(children, item.path);
+			branches.push(item);
+			if (children?.length) {
+				item.branches = [];
+				item.subtreeHeight = 1 + visit(children, item.path, item.branches);
+			}
 			height = Math.max(height, item.subtreeHeight);
 		}
 		return height;
 	};
-	visit(nodes, []);
-	return { byKey, rows };
+	const roots: Branch<Row>[] = [];
+	visit(nodes, [], roots);
+	return { byKey, rows, roots };
 }
-/** Render a tree through BaseTable. Duplicate keys, non-array children and conflicting expansion inputs throw TypeError. */
-export function DataTreeTable<Row>(props: DataTreeTableProps<Row>) {
+/** Render a tree on Semi Table. Duplicate keys, non-array children and conflicting expansion inputs throw TypeError. */
+export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>) {
 	const { nodes, rowKey, childrenKey, dragDrop, columns } = props;
 	const model = useMemo(() => treeModel(nodes, rowKey, childrenKey), [nodes, rowKey, childrenKey]);
 	if (
@@ -67,12 +70,11 @@ export function DataTreeTable<Row>(props: DataTreeTableProps<Row>) {
 			: (props.defaultExpandedRowKeys ?? []),
 	);
 	const keys = new Set(props.expandedRowKeys ?? initial);
-	const locations = new Map([...model.byKey].map(([k, n]) => [k, { ...n, expanded: n.hasChildren && keys.has(k) }]));
-	const visible = [...locations.values()].filter((n) => n.path.slice(0, -1).every((k) => keys.has(k)));
-	const toggle = (n: Branch<Row>) => {
+	const location = (n: Branch<Row>): Branch<Row> => ({ ...n, expanded: n.hasChildren && keys.has(n.rowKey) });
+	const toggle = (n: Branch<Row>, expanded: boolean) => {
 		const next = new Set(keys);
-		if (next.has(n.rowKey)) next.delete(n.rowKey);
-		else next.add(n.rowKey);
+		if (expanded) next.add(n.rowKey);
+		else next.delete(n.rowKey);
 		const value = [...next];
 		if (props.expandedRowKeys === undefined) setInitial(value);
 		props.onExpandedRowKeysChange?.(
@@ -80,35 +82,19 @@ export function DataTreeTable<Row>(props: DataTreeTableProps<Row>) {
 			value.filter((k) => model.rows.has(k)).map((k) => model.rows.get(k)!),
 		);
 	};
-	const format = useCellFormatter(),
-		{
-			controls: { Button },
-			locale,
-		} = useTableUI();
-	const expansion = props.expandColumnKey ?? columns[0]?.key;
-	const adapted: TableColumn<Branch<Row>>[] = columns.map((c) => {
-		const render = format(c);
-		const { className, tooltip } = c;
+	const adapted: TableColumn<Branch<Row>>[] = columns.map((c, position) => {
+		const render = cellFormatter(c, props);
 		return {
 			...c,
 			dataIndex: ['row', ...(typeof c.dataIndex === 'object' ? c.dataIndex : [c.dataIndex ?? c.key])],
-			className: typeof className === 'function' ? (n) => className(n.row, n.rowIndex) : className,
-			tooltip: typeof tooltip === 'function' ? (cell) => tooltip({ ...cell.row, value: cell.value }) : tooltip,
 			render: ({ row: n, value }) => {
-				const content = render({ ...n, value });
-				if (c.key !== expansion) return content;
+				const content = render({ ...location(n), value });
+				if (position !== 0 || !n.children || !props.childCount) return content;
+				const count = typeof props.childCount === 'function' ? props.childCount(n.row, n.children) : n.children.length;
 				return (
-					<span style={{ paddingInlineStart: n.depth * (props.indentSize ?? 16) }}>
-						{n.hasChildren && (
-							<Button label={n.expanded ? locale.collapse : locale.expand} onClick={() => toggle(n)}>
-								{n.expanded ? '▾' : '▸'}
-							</Button>
-						)}
-						{content}
-						{n.children && props.childCount && (
-							<> ({typeof props.childCount === 'function' ? props.childCount(n.row, n.children) : n.children.length})</>
-						)}
-					</span>
+					<>
+						{content} ({count})
+					</>
 				);
 			},
 		};
@@ -132,35 +118,36 @@ export function DataTreeTable<Row>(props: DataTreeTableProps<Row>) {
 	};
 	const actions = props.actions?.map((a) => mapRowAction(a, (item: Branch<Row>) => item.row));
 	return (
-		<section
-			className={'axc-table-tree ' + (props.className ?? '')}
-			style={{ ...props.style, height: tableHeight(props) ?? props.style?.height }}
-		>
-			<BatchBar actions={props.batchActions} context={selection.context} />
+		<section className={['axc-table-tree', props.className].filter(Boolean).join(' ')}>
+			<BatchBar actions={props.batchActions} context={selection.context} onError={props.onActionError} />
 			<TableBody<Branch<Row>>
 				resolveTreeDrop
 				{...props}
-				rows={visible}
+				rows={model.roots}
 				rowKey="rowKey"
 				columns={adapted}
 				actions={actions}
 				className={undefined}
-				style={undefined}
-				fillHeight={false}
-				height={undefined}
+				tree={{
+					flat: [...model.byKey.values()],
+					childrenName: 'branches',
+					expanded: [...keys],
+					indentSize: props.indentSize,
+					expandOnRowClick: props.expandOnRowClick,
+					onToggle: toggle,
+				}}
 				selection={
 					s && {
 						selectedRowKeys: selection.keys,
 						columnWidth: s.columnWidth,
-						canSelect: (n) => s.canSelect?.(n, n.rowIndex) ?? true,
+						canSelect: (n) => s.canSelect?.(location(n), n.rowIndex) ?? true,
 						onChange: selection.change,
 					}
 				}
 				rowDragDrop={
 					dragDrop && {
 						allowedPositions: dragDrop.allowedPositions ?? ['before', 'inside', 'after'],
-						columnWidth: dragDrop.columnWidth,
-						canDrag: (n) => dragDrop.canDrag?.(n.row) ?? true,
+						canDrag: (n) => dragDrop.canDrag?.(location(n.row)) ?? true,
 						canDrop: (drop) => {
 							const m = move(drop);
 							return !!m && (dragDrop.canDrop?.(m) ?? true);
@@ -168,10 +155,7 @@ export function DataTreeTable<Row>(props: DataTreeTableProps<Row>) {
 						onDrop: (drop) => dragDrop.onMove(move(drop)!),
 					}
 				}
-				onRowClick={(n, _i, e) => {
-					if (n.hasChildren && props.expandOnRowClick !== false) toggle(n);
-					props.onRowClick?.(n.row, n.rowIndex, e);
-				}}
+				onRowClick={(n, _i, e) => props.onRowClick?.(n.row, n.rowIndex, e)}
 			/>
 		</section>
 	);

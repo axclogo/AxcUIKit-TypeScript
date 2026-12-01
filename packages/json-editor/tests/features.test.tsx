@@ -1,28 +1,53 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
 import {
 	JsonConfigurationError,
-	JsonEditorProvider,
 	JsonObjectEditor,
 	ParamObjectEditor,
 	jsonSchemaToField,
-	zhCN,
 	type FileInputProps,
-	type InputProps,
 	type JsonContent,
 	type JsonFieldDefinition,
 	type JsonObjectEditorProps,
 	type JsonValue,
 } from '../src';
-
+import {
+	button,
+	change,
+	combo,
+	input,
+	mode,
+	pick,
+	selectedText,
+	setSource,
+	source,
+	sourceText,
+	switchOf,
+} from './helpers';
 afterEach(cleanup);
-const change = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } });
-const input = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
-const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
-const select = (name: string) => screen.getByRole<HTMLSelectElement>('combobox', { name });
-
+const files = new Map<string, File>();
+function renderFile({ label, describedBy, value, path, onChange, disabled }: FileInputProps): ReactNode {
+	return (
+		<input
+			aria-label={label}
+			aria-describedby={describedBy}
+			data-path={JSON.stringify(path)}
+			data-value={value}
+			type="file"
+			disabled={disabled}
+			onChange={(event) => {
+				const file = event.currentTarget.files?.[0];
+				if (!file) return;
+				const reference = 'host:' + file.name;
+				files.set(reference, file);
+				onChange(reference);
+			}}
+		/>
+	);
+}
+const getFileName = (reference: string) => files.get(reference)?.name ?? reference;
 function Host({
 	initial,
 	onValue,
@@ -43,9 +68,8 @@ function Host({
 		/>
 	);
 }
-
 for (const initial of [{ x: '' }, [], '', 0, false, null]) {
-	test(`root ${JSON.stringify(initial)} edits and switches modes without losing falsy values`, () => {
+	test(`root ${JSON.stringify(initial)} edits and switches modes without losing falsy values`, async () => {
 		const changes: JsonContent[] = [];
 		const valid: JsonValue[] = [];
 		render(
@@ -56,62 +80,61 @@ for (const initial of [{ x: '' }, [], '', 0, false, null]) {
 			/>,
 		);
 		assert.equal(screen.queryByRole('textbox', { name: 'JSON' }), null);
-		fireEvent.click(button('JSON'));
-		assert.equal(input('JSON').value, JSON.stringify(initial, null, 2));
+		fireEvent.click(mode('JSON'));
+		const editor = await source();
+		assert.equal(sourceText(editor), JSON.stringify(initial, null, 2));
 		for (const text of ['null', 'false', '0', '""', '[]', '{}']) {
-			change(input('JSON'), text + ' ');
+			setSource(await source(), text + ' ');
 			assert.deepEqual(valid.at(-1), JSON.parse(text));
-			fireEvent.click(button('Parameters'));
+			fireEvent.click(mode('参数'));
 			assert.equal(screen.queryByRole('textbox', { name: 'JSON' }), null);
-			fireEvent.click(button('JSON'));
-			assert.equal(input('JSON').value, text);
+			fireEvent.click(mode('JSON'));
+			assert.equal(sourceText(await source()), text);
 		}
-		change(input('JSON'), '{');
-		assert.equal(button('Parameters').disabled, true);
+		const current = await source();
+		setSource(current, '{');
+		assert.equal(mode('参数').disabled, true);
 		const count = valid.length;
-		change(input('JSON'), '1e999');
-		assert.equal(button('Parameters').disabled, true);
+		setSource(current, '1e999');
+		assert.equal(mode('参数').disabled, true);
 		assert.equal(valid.length, count);
-		change(input('JSON'), '0');
-		fireEvent.click(button('Parameters'));
-		change(input('Value'), '-');
-		assert.equal(button('JSON').disabled, true);
+		setSource(current, '0');
+		fireEvent.click(mode('参数'));
+		change(input('值'), '-');
+		assert.equal(mode('JSON').disabled, true);
 		assert.deepEqual(valid.at(-1), 0);
-		change(input('Value'), '2');
+		change(input('值'), '2');
 		assert.deepEqual(changes.at(-1), { kind: 'value', value: 2 });
-		change(select('Type · Value'), 'array');
-		fireEvent.click(button('Add · Value'));
+		await pick('类型 · 值', '数组');
+		fireEvent.click(button('添加 · 值'));
 		change(input('1'), 'item');
 		assert.deepEqual(valid.at(-1), ['item']);
-		change(select('Type · Value'), 'boolean');
-		change(select('Value'), 'true');
+		await pick('类型 · 值', '布尔值');
+		fireEvent.click(switchOf('值'));
 		assert.equal(valid.at(-1), true);
-		change(select('Type · Value'), 'null');
+		await pick('类型 · 值', '空值');
 		assert.equal(valid.at(-1), null);
-		assert.equal(screen.queryByRole('button', { name: 'Remove · Value' }), null);
+		assert.equal(screen.queryByRole('button', { name: '删除 · 值' }), null);
 	});
-
 	for (const access of ['readOnly', 'disabled'] as const) {
-		test(`${access} applies to root ${JSON.stringify(initial)} and its source mode`, () => {
+		test(`${access} applies to root ${JSON.stringify(initial)} and its source mode`, async () => {
 			const edits: JsonContent[] = [];
 			const view = render(<Host initial={initial} {...{ [access]: true }} onValue={(next) => edits.push(next)} />);
 			if (access === 'disabled') {
-				assert.equal(select('Type · Value').disabled, true);
-				assert.equal(button('JSON').disabled, true);
-				fireEvent.click(button('JSON'));
+				assert.equal(combo('类型 · 值').getAttribute('aria-disabled'), 'true');
+				assert.equal(mode('JSON').disabled, true);
 				view.rerender(<Host initial={initial} disabled mode="json" onValue={(next) => edits.push(next)} />);
-				assert.equal(input('JSON').disabled, true);
+				assert.equal((await source()).getAttribute('aria-disabled'), 'true');
 			} else {
-				assert.equal(screen.queryByRole('combobox', { name: 'Type · Value' }), null);
-				fireEvent.click(button('JSON'));
-				assert.equal(input('JSON').readOnly, true);
-				fireEvent.click(button('Parameters'));
+				assert.equal(screen.queryByRole('combobox', { name: '类型 · 值' }), null);
+				fireEvent.click(mode('JSON'));
+				assert.equal((await source()).getAttribute('aria-readonly'), 'true');
+				fireEvent.click(mode('参数'));
 			}
 			assert.deepEqual(edits, []);
 		});
 	}
 }
-
 const nestedSchema = {
 	type: 'object',
 	additionalProperties: false,
@@ -138,13 +161,12 @@ const nestedSchema = {
 };
 const nested = jsonSchemaToField(nestedSchema);
 const nestedValue = { config: { rows: [{ loose: 'keep' }], free: { text: 'schema-free' } }, hidden: true };
-
-test('generated nested metadata edits defaults, required labels, structured enums and schema-free descendants', () => {
+test('generated nested metadata edits defaults, required labels, structured enums and schema-free descendants', async () => {
 	const values: JsonValue[] = [];
 	render(<Host initial={nestedValue} rootField={nested} onValidValueChange={(value) => values.push(value)} />);
 	assert.equal(input('Count').placeholder, '3');
 	assert.equal(input('Count').value, '');
-	assert.equal(screen.getByLabelText('Required').textContent, ' *');
+	assert.equal(screen.getByLabelText('必填').textContent, '*');
 	assert.equal(
 		document.getElementById(input('Count').getAttribute('aria-describedby') ?? '')?.textContent,
 		'Number of copies',
@@ -152,10 +174,9 @@ test('generated nested metadata edits defaults, required labels, structured enum
 	assert.equal(input('text').value, 'schema-free');
 	assert.equal(screen.queryByRole('textbox', { name: 'loose' }), null);
 	assert.deepEqual(values, []);
-	fireEvent.click(button('Add · Count'));
+	fireEvent.click(button('添加 · Count'));
 	assert.equal(input('Count').value, '3');
 	change(input('text'), 'edited');
-	const choice = select('Choice');
 	for (const [label, value] of [
 		['null', null],
 		['false', false],
@@ -164,28 +185,28 @@ test('generated nested metadata edits defaults, required labels, structured enum
 		['{"x":1}', { x: 1 }],
 		['[2]', [2]],
 	] as const) {
-		change(choice, within(choice).getByRole<HTMLOptionElement>('option', { name: label }).value);
+		await pick('Choice', label);
 		assert.deepEqual(values.at(-1), {
 			config: { rows: [{ loose: 'keep', count: 3, choice: value }], free: { text: 'edited' } },
 			hidden: true,
 		});
 	}
 	change(input('Count'), '1e');
-	assert.equal(button('JSON').disabled, true);
+	assert.equal(mode('JSON').disabled, true);
 	change(input('Count'), '4');
-	fireEvent.click(button('Remove · Count'));
+	fireEvent.click(button('删除 · Count'));
 	assert.equal(input('Count').value, ''); // Required is a marker, not a validation gate.
-	fireEvent.click(button('JSON'));
-	change(input('JSON'), '{');
-	assert.equal(button('Parameters').disabled, true);
-	change(input('JSON'), '{"config":{"rows":[{"count":"wrong type","choice":17}]}}');
-	fireEvent.click(button('Parameters'));
+	fireEvent.click(mode('JSON'));
+	const editor = await source();
+	setSource(editor, '{');
+	assert.equal(mode('参数').disabled, true);
+	setSource(editor, '{"config":{"rows":[{"count":"wrong type","choice":17}]}}');
+	fireEvent.click(mode('参数'));
 	assert.equal(input('Count').value, 'wrong type');
-	assert.equal(within(select('Choice')).getByRole<HTMLOptionElement>('option', { name: '17' }).selected, true);
+	assert.equal(selectedText('Choice'), '17');
 	change(input('Count'), 'still a string');
 	assert.deepEqual(values.at(-1), { config: { rows: [{ count: 'still a string', choice: 17 }] } });
 });
-
 for (const access of ['readOnly', 'disabled'] as const) {
 	test(`generated nested metadata honor ${access}`, () => {
 		render(
@@ -198,98 +219,44 @@ for (const access of ['readOnly', 'disabled'] as const) {
 		);
 		assert.equal(input('Count')[access], true);
 		if (access === 'readOnly') {
-			assert.equal(screen.queryByRole('button', { name: 'Remove · Count' }), null);
-			assert.equal(screen.getByRole('status', { name: 'Choice' }).textContent, 'null');
-			fireEvent.click(button('JSON'));
-			assert.equal(input('JSON').readOnly, true);
-			fireEvent.click(button('Parameters'));
+			assert.equal(screen.queryByRole('button', { name: '删除 · Count' }), null);
+			assert.equal(screen.queryByRole('combobox', { name: 'Choice' }), null);
+			assert.ok(screen.getByText('null'));
+			fireEvent.click(mode('JSON'));
+			fireEvent.click(mode('参数'));
 		} else {
-			assert.equal(select('Choice').disabled, true);
-			assert.equal(button('Add · rows').disabled, true);
-			fireEvent.click(button('Add · rows'));
-			assert.equal(button('JSON').disabled, true);
+			assert.equal(combo('Choice').getAttribute('aria-disabled'), 'true');
+			assert.equal(button('添加 · rows').disabled, true);
+			assert.equal(mode('JSON').disabled, true);
 		}
 	});
 }
-
-function FormatInput({ label, value, onChange, format, readOnly, disabled }: InputProps) {
-	return (
-		<input
-			aria-label={label}
-			data-format={format}
-			value={value}
-			readOnly={readOnly}
-			disabled={disabled}
-			onChange={(event) => onChange(event.currentTarget.value)}
-		/>
-	);
-}
-
-test('root array item defaults and formats reach replaceable controls without date normalization', () => {
+test('root array item defaults and formats keep date strings unchanged', async () => {
 	const values: JsonContent[] = [];
 	const rootField = jsonSchemaToField({
 		type: 'array',
 		items: { type: 'string', format: 'date-time', default: '2026-11-25T13:00:00+08:00' },
 	});
-	render(
-		<JsonEditorProvider slots={{ Input: FormatInput }}>
-			<Host initial={[]} rootField={rootField} onValue={(next) => values.push(next)} />
-		</JsonEditorProvider>,
-	);
-	fireEvent.click(button('Add · Value'));
-	assert.equal(input('1').dataset.format, 'date-time');
+	render(<Host initial={[]} rootField={rootField} onValue={(next) => values.push(next)} />);
+	fireEvent.click(button('添加 · 值'));
 	assert.deepEqual(values.at(-1), { kind: 'value', value: ['2026-11-25T13:00:00+08:00'] });
-	change(input('1'), 'host validates dates');
-	fireEvent.click(button('JSON'));
-	fireEvent.click(button('Parameters'));
-	assert.equal(input('1').value, 'host validates dates');
+	fireEvent.click(mode('JSON'));
+	assert.match(sourceText(await source()), /2026-11-25T13:00:00\+08:00/);
 });
-
-const files = new Map<string, File>();
-function FileSlot({ label, describedBy, value, path, onChange, readOnly, disabled }: FileInputProps) {
-	if (readOnly)
-		return (
-			<output aria-label={label} aria-describedby={describedBy}>
-				{value === undefined ? '' : files.get(value)?.name}
-			</output>
-		);
-	return (
-		<input
-			aria-label={label}
-			aria-describedby={describedBy}
-			data-path={JSON.stringify(path)}
-			type="file"
-			disabled={disabled}
-			onChange={(event) => {
-				const file = event.currentTarget.files?.[0];
-				if (!file) return;
-				const reference = 'host:' + file.name;
-				files.set(reference, file);
-				onChange(reference);
-			}}
-		/>
-	);
-}
 const fileField: JsonFieldDefinition = {
 	type: 'object',
 	fields: [{ name: 'docs', type: 'array', items: { type: 'file', label: 'Document', description: 'Pick a document' } }],
 };
-
-test('file slot stores references, inherits providers, displays names read-only, and follows source edits', () => {
+test('file prop stores references, shows names read-only with Typography.Text, and follows source edits', async () => {
 	const values: JsonContent[] = [];
 	const props = {
 		initial: { docs: ['host:old'] },
 		rootField: fileField,
+		renderFileInput: renderFile,
+		getFileName,
 		onValue: (next: JsonContent) => values.push(next),
 	};
-	const tree = (access = {}) => (
-		<JsonEditorProvider slots={{ FileInput: FileSlot }}>
-			<JsonEditorProvider>
-				<Host {...props} {...access} />
-			</JsonEditorProvider>
-		</JsonEditorProvider>
-	);
-	const view = render(tree());
+	const view = render(<Host {...props} />);
 	const picker = screen.getByLabelText<HTMLInputElement>('Document');
 	assert.equal(picker.type, 'file');
 	assert.equal(picker.dataset.path, '["docs",0]');
@@ -298,34 +265,44 @@ test('file slot stores references, inherits providers, displays names read-only,
 	fireEvent.change(picker, { target: { files: [file] } });
 	assert.equal(files.get('host:report.txt'), file);
 	assert.deepEqual(values.at(-1), { kind: 'value', value: { docs: ['host:report.txt'] } });
-	fireEvent.click(button('JSON'));
-	assert.match(input('JSON').value, /host:report.txt/);
-	change(input('JSON'), '{');
-	assert.equal(button('Parameters').disabled, true);
-	change(input('JSON'), '{"docs":[42]}');
-	fireEvent.click(button('Parameters'));
+	fireEvent.click(mode('JSON'));
+	const editor = await source();
+	assert.match(sourceText(editor), /host:report.txt/);
+	setSource(editor, '{');
+	assert.equal(mode('参数').disabled, true);
+	setSource(editor, '{"docs":[42]}');
+	fireEvent.click(mode('参数'));
 	assert.equal(input('Document').value, '42'); // Host owns type validation.
-	change(select('Type · Document'), 'string');
+	await pick('类型 · Document', '字符串');
 	assert.equal(screen.getByLabelText<HTMLInputElement>('Document').type, 'file');
 	fireEvent.change(screen.getByLabelText('Document'), { target: { files: [file] } });
-	view.rerender(tree({ readOnly: true }));
-	assert.equal(screen.getByRole('status', { name: 'Document' }).textContent, 'report.txt');
-	assert.ok(screen.getByText('host:report.txt'));
-	assert.equal(screen.queryByDisplayValue('host:report.txt'), null);
+	view.rerender(<Host {...props} readOnly />);
+	const name = screen.getByText('report.txt');
+	assert.ok(name.classList.contains('semi-typography'));
 	assert.equal(view.container.querySelector('input[type=file]'), null);
 	const count = values.length;
-	fireEvent.click(button('JSON'));
-	assert.equal(input('JSON').readOnly, true);
-	fireEvent.click(button('Parameters'));
-	view.rerender(tree({ disabled: true }));
+	fireEvent.click(mode('JSON'));
+	assert.equal((await source()).getAttribute('aria-readonly'), 'true');
+	fireEvent.click(mode('参数'));
+	view.rerender(<Host {...props} disabled />);
 	assert.equal(screen.getByLabelText<HTMLInputElement>('Document').disabled, true);
-	assert.equal(button('Remove · Document').disabled, true);
-	fireEvent.click(button('Remove · Document'));
-	assert.equal(button('JSON').disabled, true);
+	assert.equal(button('删除 · Document').disabled, true);
+	assert.equal(mode('JSON').disabled, true);
 	assert.equal(values.length, count);
 });
-
-test('missing file slots and duplicate nested field names produce structured TypeErrors even in source mode', () => {
+test('read-only file fields show the reference itself when the host gives no name lookup', () => {
+	render(
+		<ParamObjectEditor
+			value={{ a: 'ref-1' }}
+			onChange={() => {}}
+			readOnly
+			renderFileInput={renderFile}
+			fields={[{ name: 'a', type: 'file' }]}
+		/>,
+	);
+	assert.ok(screen.getByText('ref-1').classList.contains('semi-typography'));
+});
+test('missing file props and duplicate nested field names produce structured TypeErrors even in source mode', () => {
 	for (const access of [{}, { readOnly: true }, { disabled: true }]) {
 		assert.throws(
 			() =>
@@ -342,7 +319,7 @@ test('missing file slots and duplicate nested field names produce structured Typ
 				assert.ok(error instanceof JsonConfigurationError);
 				assert.ok(error instanceof TypeError);
 				assert.deepEqual(error.issues, [
-					{ code: 'missing_file_slot', path: ['fields', 'docs', 'items'], params: { slot: 'FileInput' } },
+					{ code: 'missing_file_input', path: ['fields', 'docs', 'items'], params: { prop: 'renderFileInput' } },
 				]);
 				return true;
 			},
@@ -366,8 +343,7 @@ test('missing file slots and duplicate nested field names produce structured Typ
 		},
 	);
 });
-
-test('root toggles are controlled, retain absent names, and never edit data across rename, deletion or mode switches', () => {
+test('root toggles are controlled, retain absent names, and never edit data across rename, deletion or mode switches', async () => {
 	const changes: JsonContent[] = [];
 	const keys: string[][] = [];
 	const props = {
@@ -377,52 +353,49 @@ test('root toggles are controlled, retain absent names, and never edit data acro
 		onValue: (next: JsonContent) => changes.push(next),
 	};
 	const view = render(<Host {...props} />);
-	assert.equal(screen.getAllByText('Inactive').length, 1);
-	assert.equal(screen.getAllByRole('button', { name: 'Enable · a' }).length, 1);
-	fireEvent.click(button('Enable · a'));
+	assert.equal(screen.getAllByRole('switch', { name: /^启用 · / }).length, 1);
+	assert.equal(switchOf('启用 · a').getAttribute('aria-checked'), 'false');
+	fireEvent.click(switchOf('启用 · a'));
 	assert.deepEqual(keys, [['ghost', 'ghost']]);
 	assert.equal(changes.length, 0);
-	assert.ok(button('Enable · a')); // Host has not accepted the new controlled list.
+	assert.ok(switchOf('启用 · a')); // Host has not accepted the new controlled list.
 	view.rerender(<Host {...props} disabledKeys={keys[0]} />);
-	fireEvent.click(button('Deactivate · nested'));
+	fireEvent.click(switchOf('停用 · nested'));
 	assert.deepEqual(keys.at(-1), ['ghost', 'ghost', 'nested']);
-	const rootKey = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Key' })[0];
+	const rootKey = screen.getAllByRole<HTMLInputElement>('textbox', { name: '参数名' })[0];
 	change(rootKey, 'renamed');
-	fireEvent.click(button('Remove · renamed'));
+	fireEvent.click(button('删除 · renamed'));
 	assert.deepEqual(changes.at(-1), { kind: 'value', value: { nested: { a: 'child' } } });
 	assert.equal(keys.length, 2);
-	fireEvent.click(button('JSON'));
-	change(input('JSON'), 'invalid');
-	assert.equal(button('Parameters').disabled, true);
-	change(input('JSON'), '[1]');
-	fireEvent.click(button('Parameters'));
-	assert.equal(screen.queryByRole('button', { name: /Deactivate|Enable/ }), null);
-	fireEvent.click(button('JSON'));
-	change(input('JSON'), '{"a":"returned"}');
-	fireEvent.click(button('Parameters'));
+	fireEvent.click(mode('JSON'));
+	const editor = await source();
+	setSource(editor, 'invalid');
+	assert.equal(mode('参数').disabled, true);
+	setSource(editor, '[1]');
+	fireEvent.click(mode('参数'));
+	assert.equal(screen.queryByRole('switch', { name: /停用|启用/ }), null);
+	fireEvent.click(mode('JSON'));
+	setSource(await source(), '{"a":"returned"}');
+	fireEvent.click(mode('参数'));
 	view.rerender(<Host {...props} readOnly />);
-	assert.ok(screen.getByText('Inactive'));
-	assert.equal(screen.queryByRole('button', { name: /Deactivate|Enable/ }), null);
+	assert.equal(screen.queryByRole('switch', { name: /停用|启用/ }), null);
+	assert.ok(document.querySelector('[data-inactive]'));
 	view.rerender(<Host {...props} disabled />);
-	assert.equal(button('Enable · a').disabled, true);
-	fireEvent.click(button('Enable · a'));
+	assert.equal(switchOf('启用 · a').getAttribute('aria-disabled'), 'true');
+	fireEvent.click(switchOf('启用 · a'));
 	assert.equal(keys.length, 2);
 	view.rerender(
-		<JsonEditorProvider locale={zhCN}>
-			<ParamObjectEditor
-				value={{ a: 1 }}
-				onChange={() => assert.fail('unexpected edit')}
-				disabledKeys={['a']}
-				fields={[{ name: 'a', label: 'A' }]}
-				onDisabledKeysChange={(next) => keys.push(next)}
-			/>
-		</JsonEditorProvider>,
+		<ParamObjectEditor
+			value={{ a: 1 }}
+			onChange={() => assert.fail('unexpected edit')}
+			disabledKeys={['a']}
+			fields={[{ name: 'a', label: 'A' }]}
+			onDisabledKeysChange={(next) => keys.push(next)}
+		/>,
 	);
-	assert.ok(screen.getByText('已停用'));
-	fireEvent.click(button('启用 · A'));
+	fireEvent.click(switchOf('启用 · A'));
 	assert.deepEqual(keys.at(-1), []);
 });
-
 test('standalone roots retain numeric drafts and array identity across external refreshes', () => {
 	let value: JsonValue = ['first', 'second'];
 	const props = () => ({
@@ -441,22 +414,21 @@ test('standalone roots retain numeric drafts and array identity across external 
 	assert.equal(document.activeElement, second);
 	value = 0;
 	view.rerender(<ParamObjectEditor {...props()} />);
-	change(input('Value'), '-');
+	change(input('值'), '-');
 	assert.equal(value, 0);
-	assert.ok(screen.getByRole('alert'));
+	assert.equal(input('值').getAttribute('aria-invalid'), 'true');
 	view.rerender(<ParamObjectEditor {...props()} />);
-	assert.equal(input('Value').value, '-');
-	change(input('Value'), '-0');
+	assert.equal(input('值').value, '-');
+	change(input('值'), '-0');
 	assert.ok(Object.is(value, -0));
 	value = false;
 	view.rerender(<ParamObjectEditor {...props()} />);
-	change(select('Value'), 'true');
+	fireEvent.click(switchOf('值'));
 	assert.equal(value, true);
 	value = null;
 	view.rerender(<ParamObjectEditor {...props()} />);
-	assert.ok(screen.getByText('Null', { selector: 'span' }));
+	assert.ok(screen.getByText('空值', { selector: '.semi-typography' }));
 });
-
 test('manual metadata and schema additionalProperties apply at every object depth without dropping extras', () => {
 	const metadata: JsonFieldDefinition = {
 		type: 'object',
@@ -486,12 +458,12 @@ test('manual metadata and schema additionalProperties apply at every object dept
 	const view = render(<ParamObjectEditor {...props()} />);
 	assert.equal(input('Note').tagName, 'TEXTAREA');
 	assert.equal(input('Note').placeholder, 'hint');
-	assert.ok(screen.getByLabelText('Required'));
-	assert.equal(screen.queryByRole('combobox', { name: 'rootExtra' }), null);
-	fireEvent.click(button('Add · Note'));
+	assert.equal(screen.queryByLabelText('必填'), null); // Extra parameters are named by their key only.
+	assert.equal(screen.queryByRole('switch', { name: 'rootExtra' }), null);
+	fireEvent.click(button('添加 · Note'));
 	assert.deepEqual(value, { outer: { dynamic: { hidden: 5, note: 'hint' } }, rootExtra: true });
 	view.rerender(<ParamObjectEditor {...props()} allowExtraParams />);
-	assert.equal(select('rootExtra').value, 'true');
+	assert.equal(switchOf('rootExtra').getAttribute('aria-checked'), 'true');
 	assert.equal(screen.queryByRole('textbox', { name: 'hidden' }), null);
 	view.rerender(<ParamObjectEditor {...props()} readOnly />);
 	assert.equal(input('Note').readOnly, true);
@@ -507,61 +479,64 @@ test('manual metadata and schema additionalProperties apply at every object dept
 			rootField={schemaMetadata}
 		/>,
 	);
-	fireEvent.click(button('Add · Parameters'));
-	change(input('Key'), 'extra');
+	fireEvent.click(button('添加 · 参数'));
+	change(input('参数名'), 'extra');
 	assert.deepEqual(value, { extra: 7 });
 	change(input('extra'), '-');
 	assert.deepEqual(value, { extra: 7 });
-	assert.ok(screen.getByRole('alert'));
+	assert.equal(input('extra').getAttribute('aria-invalid'), 'true');
 });
-
-test('missing and root file values use the slot without coercion and round-trip as strings', () => {
+test('missing and root file values use the host prop without coercion and round-trip as strings', async () => {
 	const values: JsonContent[] = [];
 	const view = render(
-		<JsonEditorProvider slots={{ FileInput: FileSlot }}>
-			<Host initial={{}} fields={[{ name: 'upload', type: 'file' }]} onValue={(next) => values.push(next)} />
-		</JsonEditorProvider>,
+		<Host
+			initial={{}}
+			fields={[{ name: 'upload', type: 'file' }]}
+			renderFileInput={renderFile}
+			onValue={(next) => values.push(next)}
+		/>,
 	);
 	assert.equal(values.length, 0);
+	assert.equal(screen.getByLabelText<HTMLInputElement>('upload').dataset.value, undefined);
 	fireEvent.change(screen.getByLabelText('upload'), { target: { files: [new File(['data'], 'new.txt')] } });
 	assert.deepEqual(values.at(-1), { kind: 'value', value: { upload: 'host:new.txt' } });
 	view.unmount();
 	render(
-		<JsonEditorProvider slots={{ FileInput: FileSlot }}>
-			<Host initial="host:new.txt" rootField={{ type: 'file' }} onValue={(next) => values.push(next)} />
-		</JsonEditorProvider>,
+		<Host
+			initial="host:new.txt"
+			rootField={{ type: 'file' }}
+			renderFileInput={renderFile}
+			onValue={(next) => values.push(next)}
+		/>,
 	);
-	fireEvent.change(screen.getByLabelText('Value'), { target: { files: [new File(['root'], 'root.txt')] } });
+	fireEvent.change(screen.getByLabelText('值'), { target: { files: [new File(['root'], 'root.txt')] } });
 	assert.deepEqual(values.at(-1), { kind: 'value', value: 'host:root.txt' });
-	fireEvent.click(button('JSON'));
-	assert.equal(input('JSON').value, '"host:root.txt"');
-	fireEvent.click(button('Parameters'));
-	assert.equal(screen.getByLabelText<HTMLInputElement>('Value').type, 'file');
+	fireEvent.click(mode('JSON'));
+	assert.equal(sourceText(await source()), '"host:root.txt"');
+	fireEvent.click(mode('参数'));
+	assert.equal(screen.getByLabelText<HTMLInputElement>('值').type, 'file');
 });
-
-test('file slots distinguish unnamed draft paths from existing empty-string property names', () => {
+test('file prop distinguishes unnamed draft paths from existing empty-string property names', () => {
 	const changes: JsonValue[] = [];
 	render(
-		<JsonEditorProvider slots={{ FileInput: FileSlot }}>
-			<ParamObjectEditor
-				value={{ '': 'host:empty' }}
-				onChange={(value) => changes.push(value)}
-				rootField={{ type: 'object', additionalProperties: { type: 'file', label: 'Attachment' } }}
-			/>
-		</JsonEditorProvider>,
+		<ParamObjectEditor
+			value={{ '': 'host:empty' }}
+			onChange={(value) => changes.push(value)}
+			renderFileInput={renderFile}
+			rootField={{ type: 'object', additionalProperties: { type: 'file', label: 'Attachment' } }}
+		/>,
 	);
-	assert.equal(screen.getByLabelText<HTMLInputElement>('Attachment').dataset.path, '[""]');
-	fireEvent.click(button('Add · Parameters'));
-	const unnamed = screen.getAllByLabelText<HTMLInputElement>('Attachment')[1];
+	assert.equal(screen.getByLabelText<HTMLInputElement>('值').dataset.path, '[""]');
+	fireEvent.click(button('添加 · 参数'));
+	const unnamed = screen.getAllByLabelText<HTMLInputElement>('值')[1];
 	assert.equal(unnamed.dataset.path, undefined);
 	fireEvent.change(unnamed, { target: { files: [new File(['draft'], 'draft.txt')] } });
 	assert.equal(changes.length, 0);
-	change(screen.getAllByRole('textbox', { name: 'Key' })[1], 'named');
+	change(screen.getAllByRole('textbox', { name: '参数名' })[1], 'named');
 	assert.equal(unnamed.dataset.path, '["named"]');
 	assert.deepEqual(changes, [{ '': 'host:empty', named: 'host:draft.txt' }]);
 });
-
-test('empty select placeholders preserve missing values and roots have no clear action', () => {
+test('empty select placeholders preserve missing values and roots have no clear action', async () => {
 	const changes: JsonValue[] = [];
 	const view = render(
 		<ParamObjectEditor
@@ -570,12 +545,19 @@ test('empty select placeholders preserve missing values and roots have no clear 
 			fields={[{ name: 'choice', default: '', options: [{ value: '', label: 'Empty string' }] }]}
 		/>,
 	);
-	const choice = select('choice');
-	assert.equal(within(choice).getByRole<HTMLOptionElement>('option', { name: '' }).selected, true);
+	assert.equal(selectedText('choice'), '');
 	assert.equal(changes.length, 0);
-	change(choice, '0');
+	await pick('choice', 'Empty string');
 	assert.deepEqual(changes.at(-1), { choice: '' });
-	change(choice, '');
+	view.rerender(
+		<ParamObjectEditor
+			value={{ choice: '' }}
+			onChange={(value) => changes.push(value)}
+			fields={[{ name: 'choice', default: '', options: [{ value: '', label: 'Empty string' }] }]}
+		/>,
+	);
+	fireEvent.mouseEnter(combo('choice'));
+	await act(async () => fireEvent.click(combo('choice').querySelector('.semi-select-clear')!));
 	assert.deepEqual(changes.at(-1), {});
 	view.rerender(
 		<ParamObjectEditor
@@ -584,7 +566,69 @@ test('empty select placeholders preserve missing values and roots have no clear 
 			rootField={{ options: [{ value: null }, { value: false }, { value: 0 }] }}
 		/>,
 	);
-	assert.equal(within(select('Value')).queryByRole('option', { name: 'Choose a value' }), null);
-	change(select('Value'), '0');
+	fireEvent.mouseEnter(combo('值'));
+	assert.equal(combo('值').querySelector('.semi-select-clear'), null);
+	await pick('值', 'null');
 	assert.equal(changes.at(-1), null);
+});
+test('rows show icon actions, option fields skip the type picker, and adding to a collapsed list expands it', () => {
+	let value: JsonValue = { tags: ['a'], mode: 'x' };
+	const props = () => ({
+		value,
+		onChange: (next: JsonValue) => {
+			value = next;
+		},
+		fields: [
+			{ name: 'tags', type: 'array' as const, items: { type: 'string' as const } },
+			{ name: 'mode', options: [{ value: 'x', label: 'X' }] },
+		],
+	});
+	const view = render(<ParamObjectEditor {...props()} />);
+	const remove = button('删除 · tags');
+	assert.equal(remove.textContent, '');
+	assert.ok(remove.querySelector('svg'));
+	assert.equal(screen.queryByRole('combobox', { name: '类型 · mode' }), null);
+	assert.equal(selectedText('mode'), 'X');
+	assert.deepEqual(
+		Array.from(view.container.querySelectorAll('.axc-json-head > span'), (cell) => cell.textContent),
+		['参数名', '类型', '值', ''],
+	);
+	fireEvent.click(button('收起 · tags'));
+	assert.equal(screen.queryByRole('textbox', { name: '1' }), null);
+	fireEvent.click(button('添加 · tags'));
+	assert.deepEqual(value, { tags: ['a', ''], mode: 'x' });
+	view.rerender(<ParamObjectEditor {...props()} />);
+	assert.equal(button('收起 · tags').getAttribute('aria-expanded'), 'true');
+	assert.equal(input('2').value, '');
+});
+test('field descriptions sit behind an info icon and still describe the value control', () => {
+	const view = render(
+		<ParamObjectEditor
+			value={{ title: 'Guide' }}
+			onChange={() => {}}
+			fields={[{ name: 'title', label: 'Title', description: 'Shown in lists' }]}
+		/>,
+	);
+	const info = view.container.querySelector('.axc-json-info');
+	assert.ok(info);
+	const description = document.getElementById(input('Title').getAttribute('aria-describedby') ?? '');
+	assert.equal(description?.textContent, 'Shown in lists');
+});
+test('required markers and key errors use tooltips, never extra rows', async () => {
+	render(<ParamObjectEditor value={{ a: '1' }} onChange={() => {}} fields={[{ name: 'title', required: true }]} />);
+	const star = screen.getByLabelText('必填');
+	assert.equal(star.textContent, '*');
+	assert.equal(star.nextElementSibling?.textContent, 'title');
+	await act(async () => fireEvent.mouseEnter(star));
+	await waitFor(() =>
+		assert.ok([...document.querySelectorAll('.semi-tooltip-content')].some((node) => node.textContent === '必填')),
+	);
+	fireEvent.click(button('添加 · 额外参数'));
+	const before = document.querySelectorAll('.axc-json-line').length;
+	change(screen.getAllByRole<HTMLInputElement>('textbox', { name: '参数名' })[1], 'a');
+	assert.equal(document.querySelectorAll('.axc-json-line').length, before);
+	assert.equal(
+		screen.getAllByRole<HTMLInputElement>('textbox', { name: '参数名' })[0].getAttribute('aria-invalid'),
+		'true',
+	);
 });

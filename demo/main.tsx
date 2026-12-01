@@ -1,25 +1,21 @@
-import { PluginExample } from '../packages/decision-plugins/demo/example.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Radio, RadioGroup, Tag, Typography } from '@douyinfe/semi-ui';
+import { IconDesktop, IconMoon, IconSun } from '@douyinfe/semi-icons';
 import { createRoot } from 'react-dom/client';
 import { ConditionExample } from '../packages/condition/demo/example.js';
 import { JsonExample } from '../packages/json-editor/demo/example.js';
 import { GraphExample } from '../packages/graph/demo/example.js';
 import { CrudExample } from '../packages/table/demo/crud.js';
 import { TableExample } from '../packages/table/demo/example.js';
-import { setThemePreference, useTheme, useThemePreference, type ThemePreference } from './theme.js';
+import { setThemePreference, useThemePreference, type ThemePreference } from './theme.js';
+// Like a host application, the gallery loads Semi's stylesheet once.
+import '@douyinfe/semi-ui/dist/css/semi.min.css';
 import './style.css';
 
 import { DrawerExample } from '../packages/drawer/demo/example.js';
 import { CodeExample } from '../packages/code-editor/demo/example.js';
 
 const examples = {
-	'decision-plugins': {
-		name: 'Condition · Plugins',
-		title: '插件判断',
-		description: '配置前置条件、测试插件，再用输出字段和原始数据判断。模型、已有脚本和辅助生成使用本地演示回调。',
-		component: PluginExample,
-		icon: 'M3 5h18v5H3zM3 14h18v5H3z',
-	},
 	drawer: {
 		name: 'Drawer',
 		title: '详情抽屉',
@@ -37,7 +33,7 @@ const examples = {
 	condition: {
 		name: 'Condition',
 		title: '条件选择器',
-		description: '组合条件、切换决策模式，展开当前值查看生成的规则。',
+		description: '固定条件直接组合规则；插件判断在前置、插件和后置条件中复用同一个条件编辑器。',
 		component: ConditionExample,
 		icon: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',
 	},
@@ -70,64 +66,36 @@ const examples = {
 		icon: 'M6 7l10 8M7 17l8-10M3 4h5v5H3zM15 3h5v5h-5zM15 15h5v5h-5zM3 15h5v5H3z',
 	},
 };
-const themeChoices: { value: ThemePreference; label: string; icon: string }[] = [
-	{
-		value: 'light',
-		label: '浅色',
-		icon: 'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
-	},
-	{ value: 'system', label: '跟随系统', icon: 'M3 5h18v11H3zM8 20h8M12 16v4' },
-	{ value: 'dark', label: '深色', icon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z' },
+const themeChoices: { value: ThemePreference; label: string; icon: ReactNode }[] = [
+	{ value: 'light', label: '浅色', icon: <IconSun /> },
+	{ value: 'system', label: '跟随系统', icon: <IconDesktop /> },
+	{ value: 'dark', label: '深色', icon: <IconMoon /> },
 ];
 function ThemeSwitch() {
 	const current = useThemePreference();
 	return (
-		<div className="theme-switch" role="group" aria-label="颜色主题">
+		<RadioGroup
+			type="button"
+			aria-label="颜色主题"
+			value={current}
+			onChange={(event) => setThemePreference(event.target.value as ThemePreference)}
+		>
 			{themeChoices.map(({ value, label, icon }) => (
-				<button
-					type="button"
-					key={value}
-					title={label}
-					aria-label={label}
-					aria-pressed={current === value}
-					onClick={() => setThemePreference(value)}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						width="16"
-						height="16"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						aria-hidden="true"
-					>
-						<path d={icon} />
-					</svg>
-				</button>
+				<Radio key={value} value={value} aria-label={label}>
+					{icon}
+				</Radio>
 			))}
-		</div>
+		</RadioGroup>
 	);
 }
 type Page = keyof typeof examples;
-const pages: Page[] = [
-	'condition',
-	'decision-plugins',
-	'json-editor',
-	'table',
-	'table-crud',
-	'graph',
-	'drawer',
-	'code-editor',
-];
+const pages: Page[] = ['condition', 'json-editor', 'table', 'table-crud', 'graph', 'drawer', 'code-editor'];
 function pageFromHash(): Page {
 	const id = window.location.hash.slice(1);
 	return pages.find((key) => key === id) ?? 'table';
 }
 function Gallery() {
 	const [page, setPage] = useState(pageFromHash);
-	const theme = useTheme();
 	useEffect(() => {
 		const navigate = () => setPage(pageFromHash());
 		window.addEventListener('hashchange', navigate);
@@ -154,7 +122,6 @@ function Gallery() {
 					AxcUIKit
 				</div>
 				<nav aria-label="组件示例">
-					<h2>组件示例</h2>
 					{pages.map((key) => (
 						<a key={key} href={'#' + key} aria-current={key === page ? 'page' : undefined}>
 							<svg
@@ -178,14 +145,13 @@ function Gallery() {
 			<main className="gallery-main">
 				<header className="gallery-intro">
 					<div className="gallery-intro-top">
-						<code>@axclogo/uikit/{page === 'table-crud' ? 'table' : page}</code>
+						<Tag color="indigo">@axclogo/uikit/{page === 'table-crud' ? 'table' : page}</Tag>
 						<ThemeSwitch />
 					</div>
-					<h1>{title}</h1>
-					<p>{description}</p>
+					<Typography.Title heading={2}>{title}</Typography.Title>
+					<Typography.Paragraph type="tertiary">{description}</Typography.Paragraph>
 				</header>
-				{/* The G6 canvas reads its colors from CSS variables when it mounts, so it remounts on theme change. */}
-				<div className="gallery-preview" key={page === 'graph' ? page + theme : page}>
+				<div className="gallery-preview" key={page}>
 					<Example />
 				</div>
 			</main>

@@ -35,7 +35,7 @@ function itemSchema(field: ConditionField): AxcSchema {
  * `$defs` entries `<prefix>1` … `<prefix>N`, one group schema per depth (JSON Schema has no depth counter).
  * Each depth accepts `rule` or the next depth's group; the deepest accepts only `rule`.
  */
-export function groupDefs(prefix: string, catalog: AxcConditionCatalog, rule: AxcSchema): Record<string, AxcSchema> {
+function groupDefs(prefix: string, catalog: AxcConditionCatalog, rule: AxcSchema): Record<string, AxcSchema> {
 	const maxLevels = checkCatalog(catalog);
 	const defs: Record<string, AxcSchema> = {};
 	for (let depth = 1; depth <= maxLevels; depth++)

@@ -9,9 +9,9 @@ const walk = (dir) =>
 	);
 const NATIVE = ['input', 'select', 'textarea', 'button', 'option', 'form'];
 const TEXT_ATTRIBUTES = ['label', 'placeholder', 'title', 'aria-label', 'alt'];
-const UI_ENTRIES = ['src/ui/controls.tsx', 'src/ui/types.ts', 'src/ui/provider.tsx'];
+const SEMI = ['@douyinfe/semi-ui', '@douyinfe/semi-icons'];
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
-const CODEMIRROR = ['@codemirror/lang-json', '@uiw/react-codemirror'];
+const CODEMIRROR = ['@codemirror/lang-json', '@codemirror/language', '@lezer/highlight', '@uiw/react-codemirror'];
 const GRAPH_PEERS = ['@antv/g6', '@xyflow/react', '@dagrejs/dagre'];
 const failures = [];
 
@@ -23,7 +23,6 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 		const text = readFileSync(sourcePath, 'utf8');
 		const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 		const core = file.startsWith('src/core/');
-		const ui = file.startsWith('src/ui/');
 		const fail = (node, message) => {
 			const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
 			failures.push(`${sourcePath}:${line + 1}: ${message}`);
@@ -33,15 +32,7 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 		const visit = (node) => {
 			if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
 				const tag = node.tagName.getText(source);
-				if (NATIVE.includes(tag) && !ui)
-					fail(node, `<${tag}> must be rendered through the UI adapter (src/ui/controls)`);
-				if (tag === 'button') {
-					const type = node.attributes.properties.find(
-						(attr) => ts.isJsxAttribute(attr) && attr.name.getText(source) === 'type',
-					);
-					if (!type || !type.initializer || !ts.isStringLiteral(type.initializer) || type.initializer.text !== 'button')
-						fail(node, '<button> needs a literal type="button" so it never submits a host form');
-				}
+				if (NATIVE.includes(tag)) fail(node, `<${tag}> must be a Semi UI control`);
 			}
 			if (ts.isJsxText(node) && /\p{L}/u.test(node.text))
 				fail(node, `hard-coded text "${node.text.trim()}"; use the locale`);
@@ -67,15 +58,12 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 				specifier = node.arguments[0].text;
 			if (specifier) {
 				if (!specifier.startsWith('.')) {
-					const allowed = ['react', 'react/jsx-runtime'];
+					const allowed = ['react', 'react/jsx-runtime', ...SEMI];
 					if (component === 'json-editor' && file === 'src/codemirror.tsx')
 						allowed.push('@codemirror/lang-json', '@axclogo/uikit/code-editor');
-					if (
-						component === 'json-editor' &&
-						file === 'src/ui/types.ts' &&
-						ts.isImportDeclaration(node) &&
-						node.importClause?.isTypeOnly
-					)
+					if (component === 'json-editor' && file === 'src/JsonObjectEditor.tsx')
+						allowed.push('@axclogo/uikit/json-editor/codemirror');
+					if (component === 'json-editor' && ts.isImportDeclaration(node) && node.importClause?.isTypeOnly)
 						allowed.push('@axclogo/uikit/code-editor');
 					if (component === 'decision-plugins')
 						allowed.push(
@@ -83,8 +71,9 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 							'@axclogo/uikit/code-editor',
 							'@axclogo/uikit/json-editor/codemirror',
 						);
-					if (component === 'code-editor') allowed.push('@uiw/react-codemirror');
-					if (component === 'table') allowed.push('@axclogo/uikit/condition', '@tanstack/virtual-core');
+					if (component === 'code-editor')
+						allowed.push('@uiw/react-codemirror', '@codemirror/language', '@lezer/highlight');
+					if (component === 'table') allowed.push('@axclogo/uikit/condition');
 					if (component === 'graph') allowed.push('@axclogo/uikit/condition', ...GRAPH_PEERS);
 					if (core || !allowed.includes(specifier)) fail(node, `dependency not allowed: ${specifier}`);
 				} else {
@@ -92,12 +81,6 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 					if (!target.startsWith('src/')) fail(node, `import escapes src/: ${specifier}`);
 					if (target === 'src/codemirror') fail(node, 'import the CodeMirror adapter through its package subpath');
 					if (core && !target.startsWith('src/core/')) fail(node, `src/core must not import ${specifier}`);
-					if (
-						!ui &&
-						target.startsWith('src/ui/') &&
-						!UI_ENTRIES.some((entry) => entry.replace(/\.tsx?$/, '') === target)
-					)
-						fail(node, `import controls through src/ui/controls, types or provider, not ${specifier}`);
 				}
 			}
 			ts.forEachChild(node, visit);
@@ -106,10 +89,42 @@ for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer',
 	}
 }
 
+// Semi owns control styling: package styles only lay out their own classes with Semi tokens.
+const STYLE_VIOLATIONS = [
+	[/\.semi-/, 'overrides a Semi class'],
+	[/!important/, 'uses !important'],
+	[/#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, 'hard-codes a color; use a Semi token'],
+	[/(^|[},])\s*(html|body|:root|\*)\s*[{,[:.]/m, 'styles a global element'],
+];
+for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins']) {
+	for (const sourcePath of walk('packages/' + component + '/src')) {
+		const text = readFileSync(sourcePath, 'utf8');
+		if (/@douyinfe\/semi-(ui|icons)\/(dist|lib)\//.test(text))
+			failures.push(`${sourcePath}: import Semi only by package name; the host loads Semi CSS`);
+		if (!sourcePath.endsWith('.css')) continue;
+		const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+		for (const [pattern, message] of STYLE_VIOLATIONS)
+			if (pattern.test(css)) failures.push(`${sourcePath}: ${message}`);
+	}
+}
+// Every complete Semi token a package reads must exist in the oldest supported Semi stylesheet.
+const semiTokens = new Set(
+	readFileSync('node_modules/@douyinfe/semi-ui/dist/css/semi.min.css', 'utf8').match(/--semi-[\w-]+(?=:)/g),
+);
+for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins']) {
+	for (const sourcePath of walk('packages/' + component + '/src')) {
+		for (const [, token] of readFileSync(sourcePath, 'utf8').matchAll(/var\((--semi-[\w-]*\w)[,)]/g))
+			if (!semiTokens.has(token)) failures.push(`${sourcePath}: ${token} is not a Semi UI 2.79.0 token`);
+	}
+}
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-if (Object.keys(pkg.dependencies ?? {}).some((name) => ![...CODEMIRROR, '@tanstack/virtual-core'].includes(name)))
+if (Object.keys(pkg.dependencies ?? {}).some((name) => !CODEMIRROR.includes(name)))
 	failures.push('package.json: unexpected runtime dependency');
-if (Object.keys(pkg.peerDependencies ?? {}).some((name) => !['react', 'react-dom', ...GRAPH_PEERS].includes(name)))
+if (
+	Object.keys(pkg.peerDependencies ?? {}).some(
+		(name) => !['react', 'react-dom', ...SEMI, ...GRAPH_PEERS].includes(name),
+	)
+)
 	failures.push('package.json: unexpected peer dependency');
 
 if (failures.length) {

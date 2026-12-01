@@ -10,12 +10,12 @@ Focused React and TypeScript editors for application data. Build query filters a
 
 | Module                                                    | Includes                                                                                                                                        | Import                            |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| [Condition](./packages/condition/README.md)               | Query builder, condition and decision editors, strict validation, AI-assisted drafts, and sample simulation through `@axclogo/eval`.            | `@axclogo/uikit/condition`        |
+| [Condition](./packages/condition/README.md)               | Query builder and condition editor, strict validation, AI-assisted drafts, and sample simulation through `@axclogo/eval`.                       | `@axclogo/uikit/condition`        |
 | [JSON Editor](./packages/json-editor/README.md)           | Any JSON root, recursive field metadata, JSON Schema conversion, host file controls, property switches, and optional CodeMirror source editing. | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.md) | Precondition, five built-in plugins, required postcondition, JSONPath output mapping and simulation.                                            | `@axclogo/uikit/decision-plugins` |
 | [Table](./packages/table/README.md)                       | Flat, tree, analysis and CRUD tables with reorder, visibility and color controls.                                                               | `@axclogo/uikit/table`            |
 | [Graph](./packages/graph/README.md)                       | Relation viewer and editable graph workspace.                                                                                                   | `@axclogo/uikit/graph`            |
-| [Drawer](./packages/drawer/README.md)                     | Animated modal drawer with fixed title, close button and optional footer.                                                                       | `@axclogo/uikit/drawer`           |
+| [Drawer](./packages/drawer/README.md)                     | Semi SideSheet drawer with size steps, fixed title, close button and optional footer.                                                           | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)           | Shared CodeMirror editor with host-selected language extensions.                                                                                | `@axclogo/uikit/code-editor`      |
 
 ## Installation
@@ -24,12 +24,18 @@ Focused React and TypeScript editors for application data. Build query filters a
 npm install @axclogo/uikit
 ```
 
-The package requires Node.js 22.18 or later and supports React 18.3 and React 19. React and React DOM are peer
-dependencies; an application that does not already provide them can install all three together:
+The package requires Node.js 22.18 or later. React 18.3, React DOM and Semi UI (`@douyinfe/semi-ui` and
+`@douyinfe/semi-icons` `^2.79.0`, developed and tested on 2.79.0) are peer dependencies. Semi UI 2.79.0 does not run on
+React 19, so the components support React 18 only:
 
 ```sh
-npm install @axclogo/uikit react react-dom
+npm install @axclogo/uikit react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyinfe/semi-icons@2.79.0
 ```
+
+The application loads Semi's stylesheet once (`@douyinfe/semi-ui/dist/css/semi.min.css`), provides a Semi
+`LocaleProvider` if it needs one, and switches dark mode with `body[theme-mode="dark"]`. UIKit never imports Semi CSS,
+never overrides `.semi-*` classes and takes every color from Semi tokens, so its components follow the host theme.
+Component text is Chinese.
 
 Pin an exact npm version when the application needs controlled upgrades, for example
 `npm install @axclogo/uikit@0.7.0`. TypeScript declarations are included. There is intentionally no `@axclogo/uikit` root
@@ -59,6 +65,7 @@ bundle, and parse a draft before persisting it:
 
 ```tsx
 import { useState } from 'react';
+import { Button } from '@douyinfe/semi-ui';
 import {
 	AxcCondition,
 	emptyCondition,
@@ -69,8 +76,8 @@ import {
 import '@axclogo/uikit/condition/styles.css';
 
 const fields: ConditionField[] = [
-	{ name: 'title', label: 'Title' },
-	{ name: 'price', label: 'Price', dataType: 'number' },
+	{ name: 'title', label: '标题' },
+	{ name: 'price', label: '价格', dataType: 'number' },
 ];
 
 export function FilterEditor({ onSave }: { onSave: (value: AxcConditionValue) => void }) {
@@ -78,9 +85,7 @@ export function FilterEditor({ onSave }: { onSave: (value: AxcConditionValue) =>
 	return (
 		<>
 			<AxcCondition fields={fields} value={value} onChange={setValue} />
-			<button type="button" onClick={() => onSave(parseCondition(value, { fields }))}>
-				Save
-			</button>
+			<Button onClick={() => onSave(parseCondition(value, { fields }))}>保存</Button>
 		</>
 	);
 }
@@ -99,23 +104,22 @@ export function SettingsEditor() {
 }
 ```
 
-The standard JSON editor loads without CodeMirror. To use CodeMirror for source mode, import
-`CodeMirrorSourceEditor` from `@axclogo/uikit/json-editor/codemirror` and supply it through `JsonEditorProvider`. The
+The JSON editor loads CodeMirror lazily, only when source mode is first shown. The
 Condition simulator similarly does not bundle evaluation; applications explicitly supply the compatible `@axclogo/eval`
-function. Complete contracts and adapter examples live in the component guides above.
+function. Complete contracts live in the component guides above.
 
 ## Shared design principles
 
 - Editors take controlled data and emit changes as values. Applications own persistence, execution, network requests, and authorization; the optional simulator delegates to the evaluator function supplied by the application.
-- Core modules parse and validate data independently of React. Validation errors have structured issues suitable for localization.
-- Native controls and English and Chinese locales are available by default. Providers let applications supply controls from their design system. Module styles are scoped.
-- Each module owns its public API, tests, and documentation. See the component guide for data contracts and adapter examples.
+- Core modules parse and validate data independently of React. Validation errors are structured issues with stable codes, paths and params.
+- Controls are Semi UI components configured through their public props. Module styles only lay out their own classes with Semi tokens.
+- Each module owns its public API, tests, and documentation. See the component guide for data contracts.
 
 [Repository architecture](./docs/architecture.md) · [Release process](./docs/releasing.md) · [Contributor rules](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/AGENTS.md) · [Changelog](./CHANGELOG.md)
 
 ## Contributing
 
-Use Node.js 22.18 or later. Run `npm ci` to install and build, and `npm run verify` to run formatting, type, boundary, lint, unused-code, React 18/19, API, and bundle checks. Use `npm run dev` to open the interactive Condition, JSON Editor, Table and Graph gallery at [localhost:5178](http://127.0.0.1:5178).
+Use Node.js 22.18 or later. Run `npm ci` to install and build, and `npm run verify` to run formatting, type, boundary, lint, unused-code, React 18 tests, API, and bundle checks. Use `npm run dev` to open the interactive Condition, JSON Editor, Table and Graph gallery at [localhost:5178](http://127.0.0.1:5178).
 
 [MIT license](./LICENSE)
 
@@ -125,6 +129,6 @@ Version 0.7.0 adds flat, tree, analysis and CRUD tables with explicit row keys. 
 
 Use `@axclogo/uikit/graph/core` for relation parsing or `@axclogo/uikit/graph` with `@axclogo/uikit/graph/styles.css` for graph canvases. Install `@antv/g6@5.1.1` for RelationGraph. For GraphWorkbench install `@xyflow/react@12.11.1` and `@dagrejs/dagre@3.1.4`, then import `@xyflow/react/dist/style.css`. See the [graph guide and example](./packages/graph/README.md).
 
-Drawer and Code Editor are available from `@axclogo/uikit/drawer` and `@axclogo/uikit/code-editor`. Import `@axclogo/uikit/drawer/styles.css` for the drawer. [Drawer guide](./packages/drawer/README.md) · [Code Editor guide](./packages/code-editor/README.md)
+Drawer and Code Editor are available from `@axclogo/uikit/drawer` and `@axclogo/uikit/code-editor`. Import `@axclogo/uikit/drawer/styles.css` for the drawer layout. [Drawer guide](./packages/drawer/README.md) · [Code Editor guide](./packages/code-editor/README.md)
 
-For the plugin gallery, build AxcEval 0.4 with `wasm-pack build crates/axc-eval-wasm --target web --out-dir ../../pkg-web`, then run `npm run demo:eval -- /path/to/AxcEval/pkg-web` in UIKit. Run `npm run dev` and open [Condition · Plugins](http://127.0.0.1:5178/#decision-plugins). The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
+For the plugin gallery, build AxcEval 0.4 with `wasm-pack build crates/axc-eval-wasm --target web --out-dir ../../pkg-web`, then run `npm run demo:eval -- /path/to/AxcEval/pkg-web` in UIKit. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.

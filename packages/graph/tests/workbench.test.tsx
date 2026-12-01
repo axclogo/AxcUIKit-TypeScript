@@ -30,7 +30,7 @@ test('condition default switch emits original rule and sidebar commands retain i
 			/>
 		</>,
 	);
-	fireEvent.click(v.getByRole('checkbox'));
+	fireEvent.click(v.getByRole('switch', { name: '默认条件' }));
 	assert.deepEqual(change, { rule, isDefault: false });
 	fireEvent.click(v.getByRole('button', { name: 'Add item' }));
 	assert.equal(clicked, 1);

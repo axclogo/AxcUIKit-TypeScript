@@ -4,37 +4,17 @@
 
 ```ts
 
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 
 // @public
-export function CodeMirrorSourceEditor(props: CodeMirrorSourceEditorProps): JSX.Element;
+export function CodeMirrorSourceEditor(props: CodeMirrorSourceEditorProps): JSX_2.Element;
 
+// Warning: (ae-forgotten-export) The symbol "SourceTextProps" needs to be exported by the entry point codemirror.d.ts
+//
 // @public (undocumented)
-export interface CodeMirrorSourceEditorProps extends SourceEditorProps {
+export interface CodeMirrorSourceEditorProps extends SourceTextProps {
     // (undocumented)
     theme?: 'light' | 'dark' | 'none';
-}
-
-// @public (undocumented)
-export interface SourceEditorProps {
-    // (undocumented)
-    describedBy?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    height?: number | string;
-    // (undocumented)
-    invalid?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    onChange: (value: string) => void;
-    // (undocumented)
-    placeholder?: string;
-    // (undocumented)
-    readOnly?: boolean;
-    // (undocumented)
-    value: string;
 }
 
 // (No @packageDocumentation comment for this package)

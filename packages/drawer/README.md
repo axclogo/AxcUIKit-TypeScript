@@ -1,29 +1,25 @@
 # Drawer
 
-A controlled right-side modal with a pinned title and close button, one scrollable body and an optional pinned footer. Import the stylesheet once.
+A controlled right-side panel built on Semi UI `SideSheet`. Requires `@douyinfe/semi-ui` 2.79.0 and React 18. Import the stylesheet once; it only lays out the title row.
 
 ```tsx
 import { useState } from 'react';
+import { Button } from '@douyinfe/semi-ui';
 import { Drawer } from '@axclogo/uikit/drawer';
 import '@axclogo/uikit/drawer/styles.css';
-
 export function Details() {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
-			<button type="button" onClick={() => setOpen(true)}>
-				View details
-			</button>
-			<Drawer open={open} size="medium" title="Document" onClose={() => setOpen(false)}>
-				<p>Document details</p>
+			<Button onClick={() => setOpen(true)}>查看详情</Button>
+			<Drawer open={open} size="medium" title="文档" onClose={() => setOpen(false)}>
+				<p>文档详情</p>
 			</Drawer>
 		</>
 	);
 }
 ```
 
-Use `headerActions` for actions beside the title and `footer` for bottom actions. Omit the footer to give the body the remaining height. Set `closeLabel` for a localized accessible name. Small and medium occupy half and two thirds of a desktop viewport, subject to 360px and 480px minimums. Large leaves a configurable `--axc-drawer-large-inset` (12rem by default) with a 720px minimum. Full occupies the whole viewport. Below or at 480px all sizes fill the viewport.
-
-Close, Escape and a backdrop click request closure through `onClose`. The panel slides from the right as the backdrop fades in. Both reverse on dismissal. Keep the drawer mounted and set `open` to false to run its exit animation; `afterClose` runs once it finishes. Reduced-motion preferences skip animation. A reopened drawer cancels an unfinished exit. The native modal dialog manages focus and stacking. Place nested modal dialogs or portaled controls in a compatible modal layer; a popup portaled to the document body outside a modal dialog is inert. Put normal flow content directly in the body to use its scrolling.
-
+Use `headerActions` for actions beside the title and `footer` for bottom actions. Small and medium occupy half and two thirds of the viewport, with 360px and 480px minimums. Large leaves 12rem of the viewport with a 720px minimum. Full occupies the whole viewport. Pass `widths` (a CSS length or pixel number per size) to replace any step. An unknown `size` throws `TypeError`.
+The close button, Escape and a mask click request closure through `onClose`. Set `closeOnEsc={false}` or `maskClosable={false}` to ignore Escape or mask clicks. The body scrolls on its own while the header and footer stay fixed. Keep the drawer mounted and set `open` to false to run the exit animation; `afterClose` runs once it finishes. Motion is turned off under a reduced-motion preference. Nested drawers are separate `SideSheet` layers, and Escape closes only the top one.
 [Public interface](api/index.api.md)

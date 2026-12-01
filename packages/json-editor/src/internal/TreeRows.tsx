@@ -1,23 +1,30 @@
 import { useId } from 'react';
+import {
+	IconDelete,
+	IconInfoCircle,
+	IconPlus,
+	IconTreeTriangleDown,
+	IconTreeTriangleRight,
+} from '@douyinfe/semi-icons';
+import { Button, Input, Select, Switch, Tooltip, Typography } from '@douyinfe/semi-ui';
 import type { JsonField, JsonFieldDefinition, JsonPath, JsonValueType } from '../core/index.js';
-import { useJsonEditorContext } from '../ui/provider.js';
+import { words } from '../core/locales/index.js';
+import { Hint } from './Hint.js';
 import { hasOptions, ValueEditor, type Editability } from './ValueEditor.js';
 import { declaredType, duplicates, initialValue, newFieldValue, newNode, toDraft, type Node } from './tree.js';
-
 const types: readonly JsonValueType[] = ['string', 'number', 'boolean', 'null', 'object', 'array'];
-
 interface ObjectSettings {
 	allowExtraParams?: boolean;
 	scope: string;
 	disabledKeys?: readonly string[];
 	onDisabledKeysChange?: (keys: string[]) => void;
 }
-
 interface RowProps {
 	node: Node;
 	access: Editability;
 	onReplace: (node: Node, onlyExpansion?: boolean) => void;
 	onRemove?: () => void;
+	depth: number;
 	duplicate?: boolean;
 	index?: number;
 	field?: JsonFieldDefinition;
@@ -30,12 +37,13 @@ interface RowProps {
 	inactive?: boolean;
 	onToggle?: () => void;
 }
-
+/** One aligned line (expander, name, type, value, actions) followed by the expanded children. */
 export function TreeRow({
 	node,
 	access,
 	onReplace,
 	onRemove,
+	depth,
 	duplicate,
 	index,
 	field,
@@ -48,115 +56,187 @@ export function TreeRow({
 	inactive,
 	onToggle,
 }: RowProps) {
-	const {
-		slots: { Input, Select, Button },
-		locale,
-	} = useJsonEditorContext();
-	const issueId = useId();
 	const descriptionId = useId();
-	const label =
-		field?.label ??
-		fieldName ??
-		(root ? locale.value : index === undefined ? node.key || locale.value : String(index + 1));
+	const typeLabelId = useId();
+	const editableKey = fieldName === undefined && !root && index === undefined;
+	// A parameter row names itself by its key, never by the label of the field that declared the parent.
+	const label = editableKey
+		? node.key || words.value
+		: (field?.label ?? fieldName ?? (root ? words.value : index === undefined ? words.value : String(index + 1)));
 	const missingKey = !root && node.key === undefined && node.origin !== undefined && index === undefined;
-	const keyIssue = duplicate ? locale.duplicateKey : missingKey ? locale.missingKey : undefined;
+	const keyIssue = duplicate ? words.duplicateKey : missingKey ? words.missingKey : undefined;
 	const present = fieldPresent ?? true;
 	const { draft } = node;
 	const container = draft.type === 'array' || draft.type === 'object' ? draft : undefined;
-	const canToggle = present && container && !hasOptions(field, draft, present);
-	const canChooseType = !field?.type || (present && draft.type !== declaredType(field));
+	const options = hasOptions(field, draft, present);
+	const canToggle = present && container !== undefined && !options;
+	// Option lists define the value, so a type picker only appears to repair values outside the declared type.
+	const canChooseType = !options && (!field?.type || (present && draft.type !== declaredType(field)));
+	const settings = objectSettings ?? { scope: label };
+	const extrasAllowed = settings.allowExtraParams ?? field?.additionalProperties !== false;
+	const canAdd = canToggle && !access.readOnly && (container.type === 'array' || extrasAllowed);
 	const replace = (patch: Partial<Node>) => onReplace({ ...node, ...patch });
-
+	const add = () => {
+		if (!container) return;
+		const template = container.type === 'array' ? field?.items : field?.additionalProperties;
+		const child = newNode(
+			container.type === 'array' ? String(container.children.length) : undefined,
+			typeof template === 'object' ? newFieldValue(template) : '',
+		);
+		replace({ expanded: true, draft: { ...container, children: [...container.children, child] } });
+	};
+	const shownType = field?.type === 'file' || options ? undefined : present ? draft.type : field && declaredType(field);
+	const name = root && field?.label === undefined ? words.root : label;
+	const hasName = !editableKey;
 	return (
-		<div
-			className={form ? 'axc-json-row axc-json-field' : 'axc-json-row'}
-			data-inactive={inactive || undefined}
-			data-root={root || undefined}
-		>
-			<div className="axc-json-row-controls">
-				{(fieldName !== undefined || root || index !== undefined || field) && (
-					<span className="axc-json-field-name">
-						{label}
-						{field?.required && (
-							<span className="axc-json-required" aria-label={locale.required}>
-								{' *'}
+		<div className={form ? 'axc-json-row axc-json-field' : 'axc-json-row'} data-root={root || undefined}>
+			<div className="axc-json-line" data-inactive={inactive || undefined} data-absent={!present || undefined}>
+				<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
+					{canToggle ? (
+						<Tooltip content={node.expanded ? words.collapse : words.expand}>
+							<Button
+								theme="borderless"
+								type="tertiary"
+								size="small"
+								icon={node.expanded ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+								aria-label={(node.expanded ? words.collapse : words.expand) + ' · ' + label}
+								aria-expanded={node.expanded}
+								disabled={access.disabled}
+								onClick={() => onReplace({ ...node, expanded: !node.expanded }, true)}
+							/>
+						</Tooltip>
+					) : (
+						<span className="axc-json-expander-space" />
+					)}
+					{field?.required && hasName && (
+						<Tooltip content={words.required}>
+							<Typography.Text type="danger" className="axc-json-required" aria-label={words.required}>
+								*
+							</Typography.Text>
+						</Tooltip>
+					)}
+					{editableKey ? (
+						<Hint message={keyIssue}>
+							<Input
+								size="small"
+								aria-label={words.key}
+								aria-invalid={keyIssue ? true : undefined}
+								value={node.key ?? ''}
+								placeholder={words.key}
+								validateStatus={keyIssue ? 'error' : 'default'}
+								readonly={access.readOnly}
+								disabled={access.disabled}
+								onChange={(key) => replace({ key: key === '' ? undefined : key })}
+							/>
+						</Hint>
+					) : (
+						<Typography.Text className="axc-json-field-name" type={index === undefined ? undefined : 'tertiary'}>
+							<span title={name}>{name}</span>
+						</Typography.Text>
+					)}
+					{field?.description && hasName && (
+						<>
+							<Tooltip content={field.description}>
+								<span className="axc-json-info">
+									<Typography.Text type="tertiary">
+										<IconInfoCircle size="small" />
+									</Typography.Text>
+								</span>
+							</Tooltip>
+							<span className="axc-json-hidden" id={descriptionId}>
+								{field.description}
 							</span>
-						)}
-					</span>
-				)}
-				{fieldName === undefined && !root && index === undefined && (
-					<div className="axc-json-key">
-						<Input
-							{...access}
-							label={locale.key}
-							describedBy={keyIssue ? issueId : undefined}
-							value={node.key ?? ''}
-							invalid={Boolean(keyIssue)}
-							onChange={(key) => replace({ key: key === '' ? undefined : key })}
-						/>
-						{keyIssue && (
-							<span className="axc-json-error" id={issueId} role="alert">
-								{keyIssue}
-							</span>
-						)}
-					</div>
-				)}
-				{inactive && <span className="axc-json-description">{locale.inactive}</span>}
-				{onToggle && !access.readOnly && (
-					<Button
-						label={(inactive ? locale.enable : locale.deactivate) + ' · ' + label}
-						pressed={!inactive}
-						disabled={access.disabled}
-						onClick={onToggle}
-					/>
-				)}
-				{canChooseType && (
-					<Select
-						{...access}
-						label={locale.type + ' · ' + label}
-						value={draft.type}
-						options={types.map((type) => ({ value: type, label: locale.types[type] }))}
-						onChange={(type) => {
-							const nextType = type as JsonValueType;
-							if (nextType !== draft.type) replace({ draft: toDraft(initialValue(nextType)), expanded: true });
-						}}
-					/>
-				)}
-				<ValueEditor
-					node={node}
-					field={field}
-					present={present}
-					label={label}
-					path={path}
-					describedBy={field?.description ? descriptionId : undefined}
-					access={access}
-					onDraft={(next) => replace({ draft: next })}
-					onRemove={onRemove}
-				/>
-				{canToggle && (
-					<Button
-						label={(node.expanded ? locale.collapse : locale.expand) + ' · ' + label}
-						expanded={node.expanded}
-						disabled={access.disabled}
-						onClick={() => onReplace({ ...node, expanded: !node.expanded }, true)}
-					/>
-				)}
-				{!access.readOnly &&
-					(present
-						? onRemove && <Button label={locale.remove + ' · ' + label} disabled={access.disabled} onClick={onRemove} />
-						: field && (
-								<Button
-									label={locale.add + ' · ' + label}
-									disabled={access.disabled}
-									onClick={() => replace({ draft: toDraft(newFieldValue(field)) })}
-								/>
-							))}
-			</div>
-			{field?.description && (
-				<div className="axc-json-description" id={descriptionId}>
-					{field.description}
+						</>
+					)}
 				</div>
-			)}
+				<div className="axc-json-type">
+					{canChooseType && !access.readOnly ? (
+						<>
+							<span className="axc-json-hidden" id={typeLabelId}>
+								{words.type + ' · ' + label}
+							</span>
+							<Select
+								size="small"
+								filter
+								style={{ width: '100%' }}
+								aria-labelledby={typeLabelId}
+								disabled={access.disabled || access.readOnly}
+								value={draft.type}
+								optionList={types.map((type) => ({ value: type, label: words.types[type] }))}
+								onChange={(type) => {
+									const nextType = type as JsonValueType;
+									if (nextType !== draft.type) replace({ draft: toDraft(initialValue(nextType)), expanded: true });
+								}}
+							/>
+						</>
+					) : (
+						shownType && <Typography.Text type="tertiary">{words.types[shownType]}</Typography.Text>
+					)}
+				</div>
+				<div className="axc-json-cell">
+					<ValueEditor
+						node={node}
+						field={field}
+						present={present}
+						label={label}
+						path={path}
+						describedBy={field?.description && hasName ? descriptionId : undefined}
+						access={access}
+						onDraft={(next) => replace({ draft: next })}
+						onRemove={onRemove}
+					/>
+				</div>
+				<div className="axc-json-actions">
+					{onToggle && !access.readOnly && (
+						<Switch
+							size="small"
+							aria-label={(inactive ? words.enable : words.deactivate) + ' · ' + label}
+							checked={!inactive}
+							disabled={access.disabled}
+							onChange={onToggle}
+						/>
+					)}
+					{canAdd && (
+						<Tooltip content={words.add}>
+							<Button
+								theme="borderless"
+								size="small"
+								icon={<IconPlus />}
+								aria-label={words.add + ' · ' + (container.type === 'array' ? label : settings.scope)}
+								disabled={access.disabled}
+								onClick={add}
+							/>
+						</Tooltip>
+					)}
+					{!access.readOnly &&
+						(present
+							? onRemove && (
+									<Tooltip content={words.remove}>
+										<Button
+											theme="borderless"
+											size="small"
+											type="danger"
+											icon={<IconDelete />}
+											aria-label={words.remove + ' · ' + label}
+											disabled={access.disabled}
+											onClick={onRemove}
+										/>
+									</Tooltip>
+								)
+							: field && (
+									<Tooltip content={words.add}>
+										<Button
+											theme="borderless"
+											size="small"
+											icon={<IconPlus />}
+											aria-label={words.add + ' · ' + label}
+											disabled={access.disabled}
+											onClick={() => replace({ draft: toDraft(newFieldValue(field)) })}
+										/>
+									</Tooltip>
+								))}
+				</div>
+			</div>
 			{container &&
 				canToggle &&
 				node.expanded &&
@@ -164,11 +244,13 @@ export function TreeRow({
 					<ObjectRows
 						nodes={container.children}
 						access={access}
+						depth={depth + 1}
 						fields={field?.fields}
-						additionalProperties={field?.additionalProperties}
+						extrasAllowed={extrasAllowed}
+						extraField={typeof field?.additionalProperties === 'object' ? field.additionalProperties : undefined}
 						form={form}
 						path={path}
-						settings={objectSettings ?? { scope: label }}
+						settings={settings}
 						onChange={(children) => replace({ draft: { ...container, children } })}
 						onExpand={(children) => onReplace({ ...node, draft: { ...container, children } }, true)}
 					/>
@@ -176,9 +258,9 @@ export function TreeRow({
 					<TreeRows
 						nodes={container.children}
 						access={access}
+						depth={depth + 1}
 						array
 						field={field?.items}
-						scope={label}
 						path={path}
 						form={form}
 						onChange={(children) => replace({ draft: { ...container, children } })}
@@ -188,17 +270,15 @@ export function TreeRow({
 		</div>
 	);
 }
-
 interface RowsProps {
 	nodes: Node[];
 	access: Editability;
-	scope: string;
+	depth: number;
 	onChange: (nodes: Node[]) => void;
 	onExpand: (nodes: Node[]) => void;
 	path: JsonPath | undefined;
 	form?: boolean;
 }
-
 function toggles(node: Node, settings: ObjectSettings) {
 	const key = node.origin?.key;
 	if (key === undefined) return {};
@@ -211,20 +291,22 @@ function toggles(node: Node, settings: ObjectSettings) {
 			: undefined,
 	};
 }
-
 function ObjectRows({
 	nodes,
 	access,
+	depth,
 	fields = [],
-	additionalProperties,
+	extrasAllowed,
+	extraField,
 	form,
 	path,
 	settings,
 	onChange,
 	onExpand,
-}: Omit<RowsProps, 'scope'> & {
+}: RowsProps & {
 	fields?: readonly JsonField[];
-	additionalProperties?: boolean | JsonFieldDefinition;
+	extrasAllowed: boolean;
+	extraField?: JsonFieldDefinition;
 	settings: ObjectSettings;
 }) {
 	const grouped = new Map(fields.map((field) => [field.name, field]));
@@ -260,6 +342,7 @@ function ObjectRows({
 						<TreeRow
 							key={field.name}
 							node={row}
+							depth={depth}
 							field={field}
 							fieldName={field.name}
 							fieldPresent={current !== undefined}
@@ -273,17 +356,16 @@ function ObjectRows({
 					);
 				})}
 			</div>
-			{(settings.allowExtraParams ?? additionalProperties !== false) && (
+			{extrasAllowed && extras.length > 0 && (
 				<div className="axc-json-extra">
-					{fields.length > 0 && form && <div className="axc-json-extra-label">{settings.scope}</div>}
 					<TreeRows
 						nodes={extras}
 						access={access}
-						scope={settings.scope}
+						depth={depth}
 						path={path}
 						form={form}
 						repeated={repeated}
-						field={typeof additionalProperties === 'object' ? additionalProperties : undefined}
+						field={extraField}
 						settings={settings}
 						onChange={(next) => onChange([...nodes.filter((node) => !extras.includes(node)), ...next])}
 						onExpand={(next) => onExpand([...nodes.filter((node) => !extras.includes(node)), ...next])}
@@ -293,13 +375,12 @@ function ObjectRows({
 		</div>
 	);
 }
-
 function TreeRows({
 	nodes,
 	access,
+	depth,
 	array,
 	field,
-	scope,
 	path,
 	form,
 	settings,
@@ -312,10 +393,6 @@ function TreeRows({
 	settings?: ObjectSettings;
 	repeated?: ReadonlySet<string>;
 }) {
-	const {
-		slots: { Button },
-		locale,
-	} = useJsonEditorContext();
 	return (
 		<div className="axc-json-children">
 			{nodes.map((node, index) => {
@@ -329,6 +406,7 @@ function TreeRows({
 					<TreeRow
 						key={node.id}
 						node={node}
+						depth={depth}
 						access={access}
 						index={array ? index : undefined}
 						field={field}
@@ -341,15 +419,6 @@ function TreeRows({
 					/>
 				);
 			})}
-			{!access.readOnly && (
-				<Button
-					label={locale.add + ' · ' + scope}
-					disabled={access.disabled}
-					onClick={() =>
-						onChange([...nodes, newNode(array ? String(nodes.length) : undefined, field ? newFieldValue(field) : '')])
-					}
-				/>
-			)}
 		</div>
 	);
 }

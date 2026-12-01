@@ -7,8 +7,10 @@ A controlled React editor for an optional precondition, one selected plugin, and
 ## Install and connect
 
 ```sh
-npm install @axclogo/uikit @axclogo/eval react react-dom
+npm install @axclogo/uikit @axclogo/eval react react-dom @douyinfe/semi-ui@2.79.0 @douyinfe/semi-icons@2.79.0
 ```
+
+React 18 is required. The host application loads the Semi theme. Embedded code and JSON views follow the `theme-mode` attribute of `document.body`. The UI is in Chinese.
 
 Use an Eval release that exports `pluginInput`, `validatePlugin`, `projectPluginOutputs`, and `evaluatePlugin`. Eval is an explicit application dependency. Its npm entry requires a browser bundler with WebAssembly support; it needs no separate initialization call.
 
@@ -57,11 +59,11 @@ export function RuleEditor() {
 }
 ```
 
-`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action. `language` accepts `en` or `zh-CN`.
+`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action.
 
 ## Presets and application responsibilities
 
-`builtinDecisionPlugins({ language, ai, model, script })` returns five descriptors. Pass only the descriptors your application enables to the editor. Enabling a mode does not create a working integration.
+`builtinDecisionPlugins({ ai, model, script })` returns five descriptors. Pass only the descriptors your application enables to the editor. Enabling a mode does not create a working integration.
 
 | ID           | Configuration                               | Execution                                                           |
 | ------------ | ------------------------------------------- | ------------------------------------------------------------------- |
@@ -74,14 +76,15 @@ export function RuleEditor() {
 Each resource service uses this shape:
 
 ```tsx
+import { Button } from '@douyinfe/semi-ui';
 import type { ResourceService } from '@axclogo/uikit/decision-plugins';
 
 const service: ResourceService = {
 	resources: [{ id: 'classifier', version: '1', label: 'Classifier' }],
 	actions: (
-		<button type="button" onClick={openUploadDialog}>
+		<Button size="small" onClick={openUploadDialog}>
 			Upload model
-		</button>
+		</Button>
 	),
 	invoke: (resource, { config, input, signal }) => invokeHostModel(resource, config, input, signal),
 };
@@ -91,11 +94,11 @@ const service: ResourceService = {
 
 After an upload, fetch the new catalog and rebuild the descriptors with the updated `resources`. The stable preset editor preserves its mounted controls and configuration. A missing or retired selection remains visible until the user chooses another; it is not replaced automatically. `actions` is an optional host-owned slot, including when the catalog is missing or empty. Memoize descriptors until services or catalogs change so active execution is not invalidated by unrelated parent renders.
 
-An absent catalog reports “Resource catalog is not connected”; an absent invoker reports “Execution service is not connected”. An empty catalog displays no selectable resources. These are distinct states. Invocation errors propagate; no replacement model, mock answer or default selection is inferred.
+An absent catalog reports “未接入资源目录”; an absent invoker reports “未接入执行接口”. An empty catalog displays no selectable resources. These are distinct states. Invocation errors propagate; no replacement model, mock answer or default selection is inferred.
 
 ## Inputs, output paths and postconditions
 
-`inputs` maps plugin argument names to exact original field names: `{ minimum: 'minimum' }`. Plugins receive only those mapped values in `input`. The original record remains available to the postcondition.
+Plugins read the record directly. The editor binds every enabled catalog field whose name is an ASCII identifier under its own name, so `inputs` in emitted and saved plans is `{ minimum: 'minimum', ... }` and plugin code reads `input.minimum`. There is no separate input mapping step; the plugin card lists the available `input.*` names. Fields with other names are not passed to plugins but remain available to both conditions. Hosts that build plans without the editor set `inputs` themselves.
 
 A returned JSON object such as `{ data: { score: 92 } }` can declare `{ key: 'score', path: '$.data.score', type: 'number' }`. The postcondition then sees `plugin.score` alongside original fields, allowing a literal comparison or `plugin.score >= minimum` with `valueSource: 'field'`.
 
@@ -119,11 +122,11 @@ The JavaScript preset accepts a function body such as `return { score: input.min
 
 A `DecisionPlugin` defines `id`, `label`, `initialConfig`, `renderEditor`, `validate` and `execute`. Its ID must be nonempty and unique. `validate` throws on incorrect configuration; `execute` returns JSON or rejects. `unavailable` supplies a reason when an integration is disconnected. `requireTest` enables the same successful-test-before-save gate used by HTTP.
 
-`renderEditor(props)` is a render callback, not a React component: return a stable component element, and place hooks inside that component. `props` supplies `config`, `onChange`, `inputs`, `outputs`, optional `assist` and `language`. Keep editor-only state out of `config`. Persist only JSON; execution functions and credentials belong outside the rule.
+`renderEditor(props)` is a render callback, not a React component: return a stable component element, and place hooks inside that component. `props` supplies `config`, `onChange`, `inputs`, `outputs`, and optional `assist`. Build controls with Semi at `size="small"` to match the compact built-in editors. Keep editor-only state out of `config`. Persist only JSON; execution functions and credentials belong outside the rule.
 
 The optional `assist` prop uses `AxcAssistTransport` from the Condition entry. Omit it to disable assistance. Its `models` list and `generate(request, signal)` callback are host-owned; `generate` returns parsed JSON matching the requested response schema. This authoring callback is separate from the AI decision plugin, whose invocation returns raw text.
 
-Assistance can draft preconditions, postconditions, AI prompts and JavaScript source. Custom editors can reuse `PluginTextAssist` with `assist`, `context`, `value`, `target`, `language` and `onApply`. Text drafts have `{ explanation: string, value: string }`; the user reviews and explicitly adopts a draft before configuration changes. Assistance does not execute generated code or decide a match.
+Assistance can draft preconditions, postconditions, AI prompts and JavaScript source. Custom editors can reuse `PluginTextAssist` with `assist`, `context`, `value`, `target` and `onApply`. Text drafts have `{ explanation: string, value: string }`; the user reviews and explicitly adopts a draft before configuration changes. Assistance does not execute generated code or decide a match.
 
 ## Runtime and evidence
 

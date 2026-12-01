@@ -38,7 +38,7 @@ export type JsonIssueCode =
 	| 'unsupported_schema_keyword'
 	| 'unsupported_schema_value'
 	| 'duplicate_field'
-	| 'missing_file_slot';
+	| 'missing_file_input';
 export type JsonPath = readonly (string | number)[];
 
 export interface JsonIssue {

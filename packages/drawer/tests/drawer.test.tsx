@@ -1,91 +1,83 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Drawer } from '../src/index.js';
 afterEach(cleanup);
-test('close requests remain controlled, with optional footer and one completion per accepted exit', () => {
-	let requests = 0,
-		exits = 0;
-	const props = {
-		size: 'medium' as const,
-		title: 'Report',
-		onClose: () => {
-			requests++;
-		},
-		afterClose: () => {
-			exits++;
-		},
-	};
-	const view = render(
-		<Drawer {...props} open footer={<button type="button">Save</button>}>
-			Details
+const props = { size: 'medium' as const, title: '报告', onClose: () => {} };
+test('the close button requests closure and the drawer stays controlled', () => {
+	let requests = 0;
+	render(
+		<Drawer {...props} open onClose={() => requests++} footer={<span>页脚</span>}>
+			详情
 		</Drawer>,
 	);
-	const dialog = view.getByRole('dialog', { name: 'Report' });
-	Object.defineProperty(dialog, 'getAnimations', { value: () => [] });
-	fireEvent.click(view.getByRole('button', { name: 'Close' }));
+	assert.ok(screen.getByText('详情'));
+	assert.ok(screen.getByText('页脚'));
+	fireEvent.click(document.querySelector('.semi-sidesheet-close')!);
 	assert.equal(requests, 1);
-	assert.ok(dialog.hasAttribute('open'));
-	const cancel = new Event('cancel', { cancelable: true });
-	fireEvent(dialog, cancel);
-	assert.ok(cancel.defaultPrevented);
+	assert.ok(screen.getByText('详情'));
+});
+test('Escape and a mask click request closure', () => {
+	let requests = 0;
+	render(
+		<Drawer {...props} open onClose={() => requests++}>
+			详情
+		</Drawer>,
+	);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	fireEvent.click(document.querySelector('.semi-sidesheet-mask')!);
 	assert.equal(requests, 2);
-	view.rerender(
-		<Drawer {...props} open={false}>
-			Details
-		</Drawer>,
-	);
-	assert.equal(dialog.hasAttribute('open'), false);
-	assert.equal(exits, 1);
-	view.rerender(
-		<Drawer {...props} open>
-			Details
-		</Drawer>,
-	);
-	assert.equal(view.queryByRole('button', { name: 'Save' }), null);
-	assert.equal(exits, 1);
 });
-test('escape requests from a nested dialog reach only its owner', () => {
-	let outer = 0,
-		inner = 0;
-	const v = render(
-		<Drawer open size="large" title="Outer" onClose={() => outer++}>
-			<Drawer open size="small" title="Inner" onClose={() => inner++}>
-				Version
-			</Drawer>
+test('closeOnEsc and maskClosable can be turned off', () => {
+	const calls: string[] = [];
+	render(
+		<Drawer {...props} open closeOnEsc={false} maskClosable={false} onClose={() => calls.push('outer')}>
+			详情
 		</Drawer>,
 	);
-	fireEvent(v.getByRole('dialog', { name: 'Inner' }), new Event('cancel', { bubbles: true, cancelable: true }));
-	assert.deepEqual([outer, inner], [0, 1]);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	fireEvent.click(document.querySelector('.semi-sidesheet-mask')!);
+	assert.deepEqual(calls, []);
 });
-
-test('reopening during exit cancels completion and keeps the modal open', () => {
-	const done: string[] = [];
+test('host widths replace the default size steps', () => {
+	render(
+		<Drawer {...props} open widths={{ medium: 555 }}>
+			详情
+		</Drawer>,
+	);
+	assert.equal((document.querySelector('.semi-sidesheet-inner') as HTMLElement).style.width, '555px');
+});
+test('header actions render beside the title and a false footer renders none', () => {
+	render(
+		<Drawer {...props} open headerActions={<span>历史</span>} footer={false}>
+			内容
+		</Drawer>,
+	);
+	assert.ok(screen.getByText('历史'));
+	assert.equal(document.querySelector('.semi-sidesheet-footer'), null);
+});
+test('afterClose runs once after an accepted exit', async () => {
+	let exits = 0;
 	const drawer = (open: boolean) => (
-		<Drawer
-			open={open}
-			size="small"
-			title="Item"
-			onClose={() => {}}
-			afterClose={() => done.push('closed')}
-			footer={false}
-		>
-			Content
+		<Drawer {...props} open={open} afterClose={() => exits++}>
+			内容
 		</Drawer>
 	);
 	const view = render(drawer(true));
-	const dialog = view.getByRole('dialog');
-	assert.equal(dialog.querySelector('footer'), null);
-	const slide = Object.assign(new EventTarget(), { transitionProperty: 'transform' });
-	Object.defineProperty(dialog, 'getAnimations', { value: () => [slide] });
 	view.rerender(drawer(false));
-	assert.ok(dialog.hasAttribute('open'));
-	view.rerender(drawer(true));
-	slide.dispatchEvent(new Event('cancel'));
-	assert.ok(dialog.hasAttribute('open'));
-	assert.deepEqual(done, []);
-	view.rerender(drawer(false));
-	slide.dispatchEvent(new Event('finish'));
-	assert.deepEqual(done, ['closed']);
-	assert.equal(dialog.hasAttribute('open'), false);
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	for (const node of document.querySelectorAll('.semi-sidesheet-inner, .semi-sidesheet-mask'))
+		fireEvent.animationEnd(node);
+	assert.equal(exits, 1);
+});
+test('an unknown size throws', () => {
+	assert.throws(
+		() =>
+			render(
+				<Drawer {...props} open size={'huge' as 'small'}>
+					x
+				</Drawer>,
+			),
+		TypeError,
+	);
 });

@@ -19,24 +19,33 @@ import type {
 	GraphWorkbenchLayoutOptions,
 } from './types.js';
 import { layoutNodes, layoutOptions } from './layout.js';
-import { useGraphLocale } from './graph-locale.js';
+import { Empty, Tag, Typography } from '@douyinfe/semi-ui';
+import { text } from './core/locales/index.js';
+import { GraphAlert } from './notice.js';
 
 export function NodeShell<T extends GraphWorkbenchNodeData>({ data, selected, isConnectable }: GraphNodeShellProps<T>) {
-	const v = data.view,
-		locale = useGraphLocale();
+	const v = data.view;
 	return (
 		<div className="axc-graph-node" data-selected={selected} data-tone={v.color} data-size={v.size}>
 			<Handle isConnectable={isConnectable} type="target" position={Position.Left} />
 			<header>
 				{v.icon}
 				<div>
-					<strong>{v.title}</strong>
-					{v.subtitle && <small>{v.subtitle}</small>}
+					<Typography.Text strong ellipsis={{ showTooltip: true }}>
+						{v.title}
+					</Typography.Text>
+					{v.subtitle && (
+						<Typography.Text type="tertiary" size="small" ellipsis={{ showTooltip: true }}>
+							{v.subtitle}
+						</Typography.Text>
+					)}
 				</div>
 			</header>
-			{v.showStatus !== false && <span>{locale.idle}</span>}
+			{v.showStatus !== false && <Tag size="small">{text.idle}</Tag>}
 			{v.badges?.slice(0, 4).map((b, i) => (
-				<span key={i}>{b}</span>
+				<Tag key={i} size="small">
+					{b}
+				</Tag>
 			))}
 			{[v.metrics, v.details].map((group, i) =>
 				group?.length ? (
@@ -133,8 +142,7 @@ function useLayout<T extends GraphWorkbenchNodeData>(
 	};
 }
 function Canvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
-	const locale = useGraphLocale(),
-		locked = p.mode === 'readonly';
+	const locked = p.mode === 'readonly';
 	const arranged = useLayout(p.nodes, p.edges, p.layout);
 	const types = useMemo(() => ({ default: NodeShell, ...p.nodeTypes }), [p.nodeTypes]);
 	const instance = useReactFlow(),
@@ -193,16 +201,16 @@ function Canvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
 			{p.showMiniMap !== false && <MiniMap pannable zoomable />}
 			{arranged.error !== undefined && (
 				<Panel position="top-center">
-					<div role="alert">{arranged.error}</div>
+					<GraphAlert>{arranged.error}</GraphAlert>
 				</Panel>
 			)}
-			{!p.nodes.length && <Panel position="top-center">{p.empty ?? locale.empty}</Panel>}
+			{!p.nodes.length && <Panel position="top-center">{p.empty ?? <Empty description={text.empty} />}</Panel>}
 		</ReactFlow>
 	);
 }
 export function FlowCanvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
 	const issue = useMemo(() => topologyIssue(p.nodes, p.edges), [p.nodes, p.edges]);
-	if (issue) return <div role="alert">{issue}</div>;
+	if (issue) return <GraphAlert>{issue}</GraphAlert>;
 	return (
 		<ReactFlowProvider>
 			<Canvas {...p} />

@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-	{ ignores: ['**/dist/', '**/node_modules/', 'tests/react18/', '**/docs/'] },
+	{ ignores: ['**/dist/', '**/node_modules/'] },
 	{ linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
 	...tseslint.configs.strict,
 	{

@@ -5,28 +5,35 @@ import { RELATION_GRAPH_IDLE_STATE, relationGraphElementStates } from '../core/s
 
 const RELATION_GRAPH_VIEWPORT_ANIMATION = { duration: 180 };
 
+/** Read the canvas palette from the Semi CSS variables in effect at the element. */
 export function readTheme(el: HTMLElement): RelationGraphTheme {
 	const css = getComputedStyle(el);
-	const value = (key: string, initial: string) => css.getPropertyValue('--axc-graph-' + key).trim() || initial;
-	const tone = (name: string, fill: string, stroke: string) => ({
-		fill: value(name + '-fill', fill),
-		stroke: value(name, stroke),
+	const value = (name: string) =>
+		css
+			.getPropertyValue('--semi-' + name)
+			.replace(/\s+/g, ' ')
+			.trim();
+	const tone = (fill: string, stroke: string) => ({ fill: value(fill), stroke: value(stroke) });
+	// Semi palette variables hold bare "r,g,b" channels.
+	const palette = (fill: string, stroke: string) => ({
+		fill: `rgb(${value(fill)})`,
+		stroke: `rgb(${value(stroke)})`,
 	});
 	return {
-		background: value('bg', '#fff'),
-		border: value('border', '#d4d8de'),
-		primary: value('blue', '#2563eb'),
-		primarySoft: value('blue-fill', '#deebff'),
-		text: value('text', '#253349'),
-		textMuted: value('muted', '#536277'),
+		background: value('color-bg-0'),
+		border: value('color-border'),
+		primary: value('color-primary'),
+		primarySoft: value('color-primary-light-default'),
+		text: value('color-text-0'),
+		textMuted: value('color-text-2'),
 		tones: {
-			blue: tone('blue', '#deebff', '#2563eb'),
-			cyan: tone('cyan', '#d7f9fa', '#13868b'),
-			green: tone('green', '#d9f7e7', '#228650'),
-			orange: tone('orange', '#ffedd5', '#b45309'),
-			purple: tone('purple', '#f3e8ff', '#9333ea'),
-			red: tone('red', '#fee2e2', '#dc2626'),
-			grey: tone('grey', '#edf0f4', '#586578'),
+			blue: tone('color-primary-light-default', 'color-primary'),
+			cyan: palette('cyan-1', 'cyan-5'),
+			green: tone('color-success-light-default', 'color-success'),
+			orange: tone('color-warning-light-default', 'color-warning'),
+			purple: palette('purple-1', 'purple-5'),
+			red: tone('color-danger-light-default', 'color-danger'),
+			grey: tone('color-fill-0', 'color-text-2'),
 		},
 	};
 }
@@ -172,8 +179,10 @@ export async function applyRelationGraphSelection(
 	await graph.setElementState(relationGraphElementStates(model, selection), false);
 }
 
-export async function fitRelationGraphView(graph: Graph, minimumZoom?: number) {
+/** Fits the graph into the canvas without enlarging a small graph past its natural size. */
+export async function fitRelationGraphView(graph: Pick<Graph, 'fitView' | 'getZoom' | 'zoomTo'>, minimumZoom?: number) {
 	await graph.fitView({ when: 'always' }, RELATION_GRAPH_VIEWPORT_ANIMATION);
+	if (graph.getZoom() > 1) await graph.zoomTo(1, RELATION_GRAPH_VIEWPORT_ANIMATION);
 	if (minimumZoom !== undefined && graph.getZoom() < minimumZoom) {
 		await graph.zoomTo(minimumZoom, RELATION_GRAPH_VIEWPORT_ANIMATION);
 	}

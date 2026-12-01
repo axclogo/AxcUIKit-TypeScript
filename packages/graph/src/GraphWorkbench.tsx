@@ -8,10 +8,10 @@ import {
 	GraphWorkspaceInspector,
 	GraphWorkspaceInspectorSection,
 } from './workspace.js';
-import { GraphLocale, useGraphLocale } from './graph-locale.js';
-import { en } from './core/index.js';
+import { Button, Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
 import { AxcCondition } from '@axclogo/uikit/condition';
-import { GraphButton, GraphSwitch } from './ui/controls.js';
+import { text } from './core/locales/index.js';
+import { GraphAlert, GraphBusy } from './notice.js';
 import type {
 	ControlConditionNodeEditorProps,
 	GraphWorkbenchProps,
@@ -42,8 +42,7 @@ function useCanvas() {
 }
 /** Render a controlled React Flow canvas. Invalid layout options throw TypeError; rendering and topology errors are visible in the canvas. */
 export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
-	const locale = p.locale ?? en,
-		{ module, error } = useCanvas();
+	const { module, error } = useCanvas();
 	const panels = (side: 'left' | 'right') => {
 		const palette = p.palette !== undefined && (p.palettePlacement ?? 'left') === side,
 			inspect = p.inspector !== undefined && (p.inspectorPlacement ?? 'left') === side;
@@ -51,12 +50,12 @@ export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbench
 		return (
 			<>
 				{palette && (
-					<GraphWorkspacePanelSection title={locale.nodes} grow={!inspect}>
+					<GraphWorkspacePanelSection title={text.nodes} grow={!inspect}>
 						{p.palette}
 					</GraphWorkspacePanelSection>
 				)}
 				{inspect && (
-					<GraphWorkspacePanelSection title={p.inspectorTitle ?? locale.inspector} grow>
+					<GraphWorkspacePanelSection title={p.inspectorTitle ?? text.inspector} grow>
 						{p.inspector}
 					</GraphWorkspacePanelSection>
 				)}
@@ -64,36 +63,28 @@ export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbench
 		);
 	};
 	return (
-		<GraphLocale.Provider value={locale}>
-			<GraphWorkspace
-				className={p.className}
-				leftSidebar={panels('left')}
-				rightSidebar={panels('right')}
-				rightSidebarSize={p.rightSidebarSize}
-				toolbar={
-					<GraphWorkspaceToolbar title={p.title ?? locale.graph}>
-						<span>{locale[p.mode ?? 'edit']}</span>
-						{p.toolbar}
-					</GraphWorkspaceToolbar>
-				}
-			>
-				<GraphWorkspaceCanvas>
-					{error !== undefined ? (
-						<div role="alert">{error}</div>
-					) : module ? (
-						<module.FlowCanvas {...p} />
-					) : (
-						<div role="status">{locale.loading}</div>
-					)}
-				</GraphWorkspaceCanvas>
-			</GraphWorkspace>
-		</GraphLocale.Provider>
+		<GraphWorkspace
+			className={p.className}
+			leftSidebar={panels('left')}
+			rightSidebar={panels('right')}
+			rightSidebarSize={p.rightSidebarSize}
+			toolbar={
+				<GraphWorkspaceToolbar title={p.title ?? text.graph}>
+					<Tag>{text[p.mode ?? 'edit']}</Tag>
+					{p.toolbar}
+				</GraphWorkspaceToolbar>
+			}
+		>
+			<GraphWorkspaceCanvas>
+				{error !== undefined ? <GraphAlert>{error}</GraphAlert> : module ? <module.FlowCanvas {...p} /> : <GraphBusy />}
+			</GraphWorkspaceCanvas>
+		</GraphWorkspace>
 	);
 }
 /** Render the standard node view and connection handles inside a React Flow node. */
 export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>) {
 	const { module, error } = useCanvas();
-	return error !== undefined ? <div role="alert">{error}</div> : module ? <module.NodeShell {...p} /> : null;
+	return error !== undefined ? <GraphAlert>{error}</GraphAlert> : module ? <module.NodeShell {...p} /> : null;
 }
 /** Group editor controls inside the common inspector. */
 export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps) {
@@ -108,9 +99,9 @@ export function GraphWorkbenchRightSidebarToolbar({ items }: GraphWorkbenchRight
 	return (
 		<div className="axc-graph-sidebar-actions">
 			{items.map((i) => (
-				<GraphButton key={i.key} onClick={i.onClick}>
+				<Button key={i.key} size="small" onClick={i.onClick}>
 					{i.label}
-				</GraphButton>
+				</Button>
 			))}
 		</div>
 	);
@@ -124,15 +115,18 @@ export function ControlConditionNodeEditor({
 	maxLevels = 6,
 	onChange,
 }: ControlConditionNodeEditorProps) {
-	const locale = useGraphLocale();
 	return (
-		<GraphWorkbenchEditorSection title={locale.condition}>
+		<GraphWorkbenchEditorSection title={text.condition}>
 			{showDefaultSwitch && (
-				<GraphSwitch
-					label={locale.defaultRule}
-					checked={isDefault}
-					onChange={(v) => onChange({ rule, isDefault: v })}
-				/>
+				<Space>
+					<Switch
+						size="small"
+						aria-label={text.defaultRule}
+						checked={isDefault}
+						onChange={(v) => onChange({ rule, isDefault: v })}
+					/>
+					<Typography.Text>{text.defaultRule}</Typography.Text>
+				</Space>
 			)}
 			{(!showDefaultSwitch || !isDefault) && (
 				<AxcCondition

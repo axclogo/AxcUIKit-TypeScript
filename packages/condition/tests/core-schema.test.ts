@@ -3,10 +3,8 @@ import test from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import {
 	conditionSchema,
-	decisionSchema,
 	operatorsFor,
 	validateCondition,
-	validateDecisionPlan,
 	type AxcConditionCatalog,
 	type ConditionField,
 	type ConditionOperator,
@@ -138,38 +136,9 @@ test('semantic checks the schema cannot express are parser-only (documented)', (
 });
 
 test('empty catalogs produce a valid schema that accepts nothing', () => {
-	for (const schema of [conditionSchema({ fields: [] }), decisionSchema({ fields: [] })]) {
-		assert.ok(ajv.compile(schema));
-		assert.equal(ajv.validate(schema, group({ field: 'a', operator: '=', value: 'a' })), false);
-	}
+	const schema = conditionSchema({ fields: [] });
+	assert.ok(ajv.compile(schema));
+	assert.equal(ajv.validate(schema, group({ field: 'a', operator: '=', value: 'a' })), false);
 	const noOptions = { fields: [{ name: 'k', label: 'K', dataType: 'enum' as const, values: [] }] };
 	assert.equal(ajv.validate(conditionSchema(noOptions), group({ field: 'k', operator: '=', value: '' })), false);
-});
-
-test('decision schema and parser agree on plans', () => {
-	const plan = {
-		precondition: group(validRules[0]),
-		input_fields: ['title', 'count'],
-		instruction: 'Judge',
-		outputs: [{ name: 'category', label: 'Category', type: 'enum', options: ['a', 'b'] }],
-		postcondition: group(
-			{ field: 'ai.category', operator: '=', value: 'a' },
-			{ field: 'ai.matched', operator: '=', value: true },
-		),
-	};
-	const schema = decisionSchema(catalog);
-	assert.equal(ajv.validate(schema, plan), true, ajv.errorsText());
-	assert.deepEqual(validateDecisionPlan(plan, catalog), []);
-	const broken = {
-		'model in plan': { ...plan, model: 'm' },
-		'no input fields': { ...plan, input_fields: [] },
-		'unknown input field': { ...plan, input_fields: ['nope'] },
-		'bad output name': { ...plan, outputs: [{ name: 'Bad', label: 'x', type: 'string', options: [] }] },
-		'blank instruction': { ...plan, instruction: ' ' },
-		'empty precondition': { ...plan, precondition: group() },
-	};
-	for (const [name, value] of Object.entries(broken)) {
-		assert.equal(ajv.validate(schema, value), false, `schema accepted ${name}`);
-		assert.notEqual(validateDecisionPlan(value, catalog).length, 0, `parser accepted ${name}`);
-	}
 });

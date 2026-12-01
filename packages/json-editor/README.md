@@ -1,47 +1,35 @@
 # JSON editor
 
-A controlled React editor for any JSON value: object, array, string, number, boolean or null. `ParamObjectEditor` renders a tree; `JsonObjectEditor` adds JSON source mode. The component names remain unchanged. Import the stylesheet explicitly.
+A controlled React editor for any JSON value: object, array, string, number, boolean or null. `ParamObjectEditor` renders a tree; `JsonObjectEditor` adds JSON source mode. The editors are built from Semi UI components and their text is Chinese.
 
 ## Install
 
 ```sh
-npm install @axclogo/uikit
+npm install @axclogo/uikit @douyinfe/semi-ui @douyinfe/semi-icons
 ```
 
-React and React DOM are peer dependencies. Import the editors from `@axclogo/uikit/json-editor`, React-free parsing from
-`@axclogo/uikit/json-editor/core`, styles from `@axclogo/uikit/json-editor/styles.css`, and the optional CodeMirror adapter from
-`@axclogo/uikit/json-editor/codemirror`. The standard editor does not load CodeMirror unless that adapter is imported.
+React, React DOM, `@douyinfe/semi-ui` and `@douyinfe/semi-icons` (2.79.0) are peer dependencies. The host imports `semi.min.css` once, provides its own `LocaleProvider`, and switches dark mode with `body[theme-mode="dark"]`; the library neither imports Semi CSS nor wraps providers. Import the editors from `@axclogo/uikit/json-editor`, React-free parsing from `@axclogo/uikit/json-editor/core` and the layout stylesheet from `@axclogo/uikit/json-editor/styles.css`. Source mode loads `@axclogo/uikit/json-editor/codemirror` (CodeMirror) lazily the first time it is shown, so the tree editor never loads CodeMirror at import time.
 
 ```tsx
 import { useState } from 'react';
-import {
-	JsonEditorProvider,
-	JsonObjectEditor,
-	zhCN,
-	type JsonContent,
-	type JsonField,
-} from '@axclogo/uikit/json-editor';
+import { JsonObjectEditor, type JsonContent, type JsonField } from '@axclogo/uikit/json-editor';
 import '@axclogo/uikit/json-editor/styles.css';
-
 const fields: JsonField[] = [
-	{ name: 'enabled', label: 'Enabled', type: 'boolean' },
+	{ name: 'enabled', label: '启用', type: 'boolean' },
 	{ name: 'timeouts', type: 'object', fields: [{ name: 'seconds', type: 'number', default: 3, required: true }] },
-	{ name: 'tags', type: 'array', items: { type: 'string', description: 'A tag', default: 'new' } },
+	{ name: 'tags', type: 'array', items: { type: 'string', description: '标签', default: 'new' } },
 ];
-
 export function Settings() {
 	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: { enabled: false, timeouts: {} } });
 	const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
 	return (
-		<JsonEditorProvider locale={zhCN}>
-			<JsonObjectEditor
-				content={content}
-				onChange={setContent}
-				fields={fields}
-				disabledKeys={disabledKeys}
-				onDisabledKeysChange={setDisabledKeys}
-			/>
-		</JsonEditorProvider>
+		<JsonObjectEditor
+			content={content}
+			onChange={setContent}
+			fields={fields}
+			disabledKeys={disabledKeys}
+			onDisabledKeysChange={setDisabledKeys}
+		/>
 	);
 }
 ```
@@ -59,9 +47,9 @@ Definitions recursively support:
 - `label`, `description`, `type`, `required`, `options`, `default`, `multiline`, `multiple`, and `format` at each level.
 - `additionalProperties`: `true` or omitted permits schema-free extra properties; `false` hides their tree controls while preserving data; a definition applies metadata to every extra property.
 
-`required` only displays a marker. Type mismatches remain editable with their actual JSON type. Hosts own required/type/enum/format/business validation. `options` accepts any JSON value (including null and structured values); labels are optional. Existing out-of-list values remain selectable. `multiple` selects an array of option values. Defaults appear as primitive placeholders and are applied only through explicit Add actions, including adding array elements. Refreshing values or metadata never writes defaults.
+`required` only displays a red `*` immediately left of the name, with a `必填` tooltip. Type mismatches remain editable with their actual JSON type. Hosts own required/type/enum/format/business validation. `options` accepts any JSON value (including null and structured values); labels are optional. Existing out-of-list values remain selectable. `multiple` selects an array of option values. Defaults appear as primitive placeholders and are applied only through explicit Add actions, including adding array elements. Refreshing values or metadata never writes defaults.
 
-`format: 'date' | 'date-time'` is passed to the Input slot. Native controls remain text inputs, preserving full date-time offsets, fractional seconds and invalid strings without normalization. Hosts can supply date pickers that preserve the same string contract.
+`format: 'date' | 'date-time'` shows a Semi `DatePicker`. Values outside the format (invalid strings, offsets) stay as supplied until the user picks a date.
 
 `schemaMode="form"` displays field labels and extra-group labels; `"rows"` uses compact rows. `allowExtraParams` overrides root `additionalProperties` visibility only; it never deletes hidden values. `emptyLabel` names the schema-free root add group; `extraLabel` names the root extras group. Nested metadata controls its own extra properties. Identity, focus and expansion survive equal-value refreshes and ordinary external updates.
 
@@ -75,9 +63,9 @@ Definitions recursively support:
 
 ## Root property switches
 
-`disabledKeys?: readonly string[]` and `onDisabledKeysChange?: (keys: string[]) => void` are controlled presentation state. Supplying a callback shows enable/deactivate buttons for existing root object properties; the list alone can display inactive state. Buttons never change `value` or call `onChange`. Inactive properties remain editable; hosts decide their execution, persistence or validation semantics.
+`disabledKeys?: readonly string[]` and `onDisabledKeysChange?: (keys: string[]) => void` are controlled presentation state. Supplying a callback shows a Semi `Switch` for existing root object properties; the list alone dims inactive rows. Switches never change `value` or call `onChange`. Inactive properties remain editable; hosts decide their execution, persistence or validation semantics.
 
-Only the toggled name is added or removed. Missing names, order and unrelated duplicates remain as supplied. Renaming/deleting a property, changing the root type or switching modes does not clean up the list. Nested properties and array elements have no switches. Read-only mode shows inactive state without switch actions; disabled mode disables actions. Source mode edits JSON only; the host retains the separate list.
+Only the toggled name is added or removed. Missing names, order and unrelated duplicates remain as supplied. Renaming/deleting a property, changing the root type or switching modes does not clean up the list. Nested properties and array elements have no switches. Read-only mode shows inactive (dimmed) rows without switches; disabled mode disables actions. Source mode edits JSON only; the host retains the separate list.
 
 ## JSON Schema conversion
 
@@ -120,7 +108,7 @@ Supported keywords/forms:
 | `enum`                 | Nonempty array of any finite JSON values, mapped to options without coercion.                                                                             |
 | `title`, `description` | String label/description annotations.                                                                                                                     |
 | `default`              | Any finite JSON value, preserved as metadata.                                                                                                             |
-| `format`               | `date` or `date-time`, retained for Input adapters.                                                                                                       |
+| `format`               | `date` or `date-time`; the value renders as a Semi DatePicker.                                                                                            |
 | `additionalProperties` | Boolean or recursively converted schema, controlling extra-property presentation only.                                                                    |
 
 An empty schema or boolean `true` produces unconstrained metadata. Boolean `false` schemas are unsupported (except `additionalProperties: false`), because the editor does not represent an always-rejecting validator.
@@ -139,11 +127,10 @@ Failures throw `JsonConfigurationError extends TypeError` with `issues: readonly
 
 ## File fields
 
-`type: 'file'` stores an opaque string reference. File objects, uploading, lifetime management and display names belong to the host. Supply `JsonEditorProvider.slots.FileInput`; there is no native or text-input fallback for this field. Missing slots throw `JsonConfigurationError` with `missing_file_slot`, a metadata path, and `{ slot: 'FileInput' }`, including read-only, disabled and source views.
-
-The exported slot interface is:
+`type: 'file'` stores an opaque string reference. File objects, uploading, lifetime management and display names belong to the host. Pass the host's picker through the typed `renderFileInput` prop of `ParamObjectEditor` or `JsonObjectEditor`; there is no fallback control. A file field without `renderFileInput` throws `JsonConfigurationError` (a `TypeError`) with `missing_file_input`, a metadata path and `{ prop: 'renderFileInput' }`, including in read-only, disabled and source views.
 
 ```ts
+type RenderFileInput = (props: FileInputProps) => ReactNode;
 interface FileInputProps {
 	label: string;
 	describedBy?: string;
@@ -155,71 +142,51 @@ interface FileInputProps {
 }
 ```
 
-`value: undefined` means a missing field, distinct from an empty reference. `path` is the current JSON value path; it is undefined while this value or an ancestor belongs to an unnamed object draft. An unnamed draft is never reported as an empty-string property. The adapter calls `onChange` only when it has a reference string. It must honor disabled and readOnly. In read-only mode the editor renders the reference and the slot renders the host's display name without a picker. A value of another JSON type is displayed as that actual type for host correction, not coerced into a reference.
-
-This host example keeps files in memory. A persistent application should replace the map with its own file service and durable references, handling upload errors within the slot.
+`value: undefined` means a missing field, distinct from an empty reference. `path` is the current JSON value path; it is undefined while this value or an ancestor belongs to an unnamed object draft. Call `onChange` only with a reference string. Honor `disabled`. In read-only mode the editor does not call `renderFileInput`: it shows the file name with `Typography.Text`, taken from the optional `getFileName(reference)` prop (default: the reference). A value of another JSON type is displayed as that actual type for host correction, not coerced into a reference.
+This example keeps files in memory with Semi's `Upload`. A persistent application replaces the map with its own file service and durable references.
 
 ```tsx
 import { useState } from 'react';
-import { JsonEditorProvider, ParamObjectEditor, type FileInputProps, type JsonValue } from '@axclogo/uikit/json-editor';
-
-const files = new Map<string, File>();
-
-function HostFileInput({ label, describedBy, value, onChange, readOnly, disabled }: FileInputProps) {
-	const file = value === undefined ? undefined : files.get(value);
-	if (readOnly) {
-		return (
-			<output aria-label={label} aria-describedby={describedBy}>
-				{file?.name}
-			</output>
-		);
-	}
+import { Button, Upload } from '@douyinfe/semi-ui';
+import { ParamObjectEditor, type FileInputProps, type JsonValue } from '@axclogo/uikit/json-editor';
+const files = new Map<string, string>();
+function renderFileInput({ label, value, onChange, disabled }: FileInputProps) {
 	return (
-		<label>
-			{label}
-			{file?.name}
-			<input
-				type="file"
-				aria-label={label}
-				aria-describedby={describedBy}
-				disabled={disabled}
-				onChange={(event) => {
-					const selected = event.currentTarget.files?.[0];
-					if (!selected) return;
-					const reference = crypto.randomUUID();
-					files.set(reference, selected);
-					onChange(reference);
-				}}
-			/>
-		</label>
+		<Upload
+			action="#"
+			showUploadList={false}
+			disabled={disabled}
+			beforeUpload={({ file }) => {
+				const reference = crypto.randomUUID();
+				files.set(reference, file.name);
+				onChange(reference);
+				return { shouldUpload: false };
+			}}
+		>
+			<Button size="small" aria-label={label} disabled={disabled}>
+				{value === undefined ? '选择文件' : files.get(value)}
+			</Button>
+		</Upload>
 	);
 }
-
 export function AttachmentEditor() {
 	const [value, setValue] = useState<JsonValue>({});
 	return (
-		<JsonEditorProvider slots={{ FileInput: HostFileInput }}>
-			<ParamObjectEditor value={value} onChange={setValue} fields={[{ name: 'attachment', type: 'file' }]} />
-		</JsonEditorProvider>
+		<ParamObjectEditor
+			value={value}
+			onChange={setValue}
+			fields={[{ name: 'attachment', type: 'file' }]}
+			renderFileInput={renderFileInput}
+			getFileName={(reference) => files.get(reference) ?? reference}
+		/>
 	);
 }
 ```
 
-## Replacing controls
+## Appearance
 
-`JsonEditorProvider` accepts a subset of Input, Select, Button, SourceEditor and FileInput. Nested providers inherit remaining slots and locale. Define replacements at module scope to preserve identity. Callbacks receive typed values, not DOM/library events; select option IDs are opaque strings. Select adapters emit only supplied option IDs; a single select may emit undefined only when a placeholder is offered. Adapters forward label/describedBy and honor readOnly/disabled. Native buttons have `type="button"`. Both `en` and `zhCN` cover all UI and issue messages.
-
-```tsx
-import { JsonEditorProvider } from '@axclogo/uikit/json-editor';
-import { CodeMirrorSourceEditor } from '@axclogo/uikit/json-editor/codemirror';
-
-const slots = { SourceEditor: CodeMirrorSourceEditor };
-export function Editors({ children }: { children: React.ReactNode }) {
-	return <JsonEditorProvider slots={slots}>{children}</JsonEditorProvider>;
-}
-```
-
-The CodeMirror slot uses the shared Code Editor and the official JSON language. Its `SourceEditorProps` type uses the same text-control contract. The optional CodeMirror slot supports `theme="light"`, `"dark"` or `"none"` through a wrapper. Theme native UI with `--axc-json-text`, `--axc-json-muted`, `--axc-json-border`, `--axc-json-error`, `--axc-json-highlight`, and `--axc-json-surface`. Styling remains scoped to the editor.
+The tree is one aligned grid with a header: an expand/collapse triangle, then the parameter name, its type and its value. Declared field names are fixed text; only the names of extra parameters are editable. A new parameter shows only its key `Input` (placeholder 参数名). Key errors (duplicate or missing) and invalid numbers mark the `Input` with `validateStatus="error"` and show the message in a tooltip on hover or focus; they never add a row. A `description` sits behind an info icon with a tooltip and is linked to the value control through `aria-describedby`. Declared types appear as text; a type `Select` appears only for free-form values or to repair a value outside its declared type. Add, delete and expand actions are borderless `Button`s with icons and tooltips; adding to a collapsed container expands it. Booleans use `Switch`, option lists use a searchable `Select`, multi-line text uses `TextArea`, and the 参数/JSON switch is a `RadioGroup type="button"`.
+The stylesheet only lays components out; colors and borders come from Semi tokens, so dark mode follows `body[theme-mode="dark"]`. The CodeMirror source view follows the same attribute. `readOnly` shows option values as text and file names with `Typography.Text`.
 
 ## Parsing outside React
 
@@ -235,7 +202,7 @@ try {
 }
 ```
 
-`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_slot` identifies missing file adapters. These join the three Schema issue codes above. No version field or editor-only state is persisted.
+`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`. These join the three Schema issue codes above. No version field or editor-only state is persisted.
 
 ## Migrating from 0.4
 

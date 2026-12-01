@@ -17,11 +17,7 @@ export const indexKey: RowKey<Row> = (_row: Row, index: number) => index;
 // @ts-expect-error An unvalidated value cannot identify a row.
 export const unknownKey: RowKey<{ id: unknown }> = 'id';
 const table = { rowKey, rows: [{ id: 1 }], columns: [{ key: 'id' }] } satisfies BaseTableProps<Row>;
-export const grouped: BaseTableProps<Row> = { rowKey, groups: [], columns: [] };
-// @ts-expect-error A table has one source of rows.
-export const invalidSource: BaseTableProps<Row> = { ...table, groups: [] };
-// @ts-expect-error Height is either measured from the parent or explicit.
-export const invalidHeight: BaseTableProps<Row> = { ...table, fillHeight: true, height: 80 };
+export const scrolled: BaseTableProps<Row> = { ...table, height: 320, virtualized: true };
 const conflictingSelection = { selectedRowKeys: [], defaultSelectedRowKeys: [] };
 // @ts-expect-error Controlled and initial keys cannot be combined.
 export const invalidSelection: BaseTableProps<Row>['selection'] = conflictingSelection;

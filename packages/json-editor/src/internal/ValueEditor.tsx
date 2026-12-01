@@ -1,25 +1,22 @@
-import { useId } from 'react';
+import { DatePicker, Input, Select, Switch, TextArea, Typography } from '@douyinfe/semi-ui';
+import { useContext, useId } from 'react';
 import type { JsonFieldDefinition, JsonFieldOption, JsonPath, JsonValue } from '../core/index.js';
-import { useJsonEditorContext } from '../ui/provider.js';
+import { words } from '../core/locales/index.js';
+import { Hint } from './Hint.js';
+import { FileInputContext } from './context.js';
 import { equal, isValidNumber, readDraft, toDraft, validDraft, type Node } from './tree.js';
-
 export interface Editability {
 	readOnly?: boolean;
 	disabled?: boolean;
 }
-
 type Primitive = boolean | number | string;
-
 function isPrimitive(value: JsonValue | undefined): value is Primitive {
 	return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
-
 function fieldPlaceholder(field: JsonFieldDefinition | undefined) {
 	return isPrimitive(field?.default) ? String(field.default) : undefined;
 }
-
 type OptionsField = JsonFieldDefinition & { options: readonly JsonFieldOption[] };
-
 function OptionsEditor({
 	field,
 	draft,
@@ -39,10 +36,7 @@ function OptionsEditor({
 	onChange: (value: JsonValue | undefined) => void;
 	removable: boolean;
 }) {
-	const {
-		slots: { Select },
-		locale,
-	} = useJsonEditorContext();
+	const labelId = useId();
 	const selected = !present
 		? []
 		: draft.type === 'array' && field.multiple
@@ -57,32 +51,53 @@ function OptionsEditor({
 		value: String(index),
 	}));
 	const values = selected.map((value) => String(options.findIndex((option) => equal(option.value, value))));
+	const shared = {
+		'aria-labelledby': labelId,
+		'aria-describedby': describedBy,
+		size: 'small',
+		filter: true,
+		style: { width: '100%' },
+		disabled: access.disabled || access.readOnly,
+		optionList: choices,
+		placeholder: fieldPlaceholder(field) ?? words.choose,
+	} as const;
+	if (access.readOnly) {
+		const names = values.map((id) => choices[Number(id)].label);
+		return <Typography.Text>{names.join(words.separator)}</Typography.Text>;
+	}
+	const name = (
+		<span className="axc-json-hidden" id={labelId}>
+			{label}
+		</span>
+	);
 	if (field.multiple) {
 		return (
-			<Select
-				{...access}
-				label={label}
-				describedBy={describedBy}
-				options={choices}
-				multiple
-				value={values}
-				onChange={(next) => onChange(next.map((id) => options[Number(id)].value))}
-			/>
+			<>
+				{name}
+				<Select
+					{...shared}
+					multiple
+					maxTagCount={3}
+					showClear
+					value={values}
+					onChange={(next) => onChange((next as string[]).map((id) => options[Number(id)].value))}
+				/>
+			</>
 		);
 	}
 	return (
-		<Select
-			{...access}
-			label={label}
-			describedBy={describedBy}
-			placeholder={removable ? (fieldPlaceholder(field) ?? locale.choose) : undefined}
-			options={choices}
-			value={values[0]}
-			onChange={(id) => onChange(id === undefined ? undefined : options[Number(id)].value)}
-		/>
+		<>
+			{name}
+			<Select
+				{...shared}
+				showClear={removable}
+				value={values[0]}
+				onChange={(id) => onChange(id === undefined || id === '' ? undefined : options[Number(id as string)].value)}
+				onClear={() => onChange(undefined)}
+			/>
+		</>
 	);
 }
-
 export function hasOptions(
 	field: JsonFieldDefinition | undefined,
 	draft: Node['draft'],
@@ -93,7 +108,7 @@ export function hasOptions(
 	if (field.multiple) return draft.type === 'array' && draft.children.every((child) => validDraft(child.draft));
 	return validDraft(draft);
 }
-
+const valid = (text: string) => text !== '' && Number.isFinite(new Date(text).getTime());
 export function ValueEditor({
 	node,
 	field,
@@ -115,28 +130,23 @@ export function ValueEditor({
 	onRemove?: () => void;
 	path: JsonPath | undefined;
 }) {
-	const {
-		slots: { Input, Select, FileInput },
-		locale,
-	} = useJsonEditorContext();
+	const files = useContext(FileInputContext);
 	const { draft } = node;
-	const issueId = useId();
+	const locked = access.disabled || access.readOnly;
 	if (field?.type === 'file' && draft.type === 'string') {
-		// Public editor entries have already checked that every file field has this slot.
-		const FileControl = FileInput!;
-		return (
-			<div className="axc-json-value">
-				{access.readOnly && present && <output>{draft.text}</output>}
-				<FileControl
-					{...access}
-					label={label}
-					describedBy={describedBy}
-					path={path}
-					value={present ? draft.text : undefined}
-					onChange={(text) => onDraft({ type: 'string', text })}
-				/>
-			</div>
-		);
+		if (access.readOnly)
+			return present ? (
+				<Typography.Text>{files.getName ? files.getName(draft.text) : draft.text}</Typography.Text>
+			) : null;
+		// Public editor entries have already checked that the host supplied a file picker.
+		return files.render!({
+			disabled: access.disabled,
+			label,
+			describedBy,
+			path,
+			value: present ? draft.text : undefined,
+			onChange: (text) => onDraft({ type: 'string', text }),
+		});
 	}
 	if (field && hasOptions(field, draft, present)) {
 		return (
@@ -152,50 +162,75 @@ export function ValueEditor({
 			/>
 		);
 	}
+	const shared = {
+		'aria-label': label,
+		'aria-describedby': describedBy,
+		size: 'small',
+		style: { width: '100%' },
+	} as const;
 	if (draft.type === 'boolean') {
 		return (
-			<Select
-				{...access}
-				label={label}
-				describedBy={describedBy}
-				value={present ? String(draft.value) : undefined}
-				options={[
-					{ value: 'true', label: locale.true },
-					{ value: 'false', label: locale.false },
-				]}
-				placeholder={field && onRemove ? (fieldPlaceholder(field) ?? locale.choose) : undefined}
-				onChange={(value) =>
-					value === undefined ? onRemove!() : onDraft({ type: 'boolean', value: value === 'true' })
+			<Switch
+				size="small"
+				aria-label={label}
+				aria-describedby={describedBy}
+				checked={present && draft.value}
+				disabled={locked}
+				onChange={(value) => onDraft({ type: 'boolean', value })}
+			/>
+		);
+	}
+	if (draft.type === 'string' && (field?.format === 'date' || field?.format === 'date-time')) {
+		const dateTime = field.format === 'date-time';
+		return (
+			<DatePicker
+				{...shared}
+				type={dateTime ? 'dateTime' : 'date'}
+				format={dateTime ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd'}
+				disabled={locked}
+				placeholder={fieldPlaceholder(field)}
+				value={present && valid(draft.text) ? (dateTime ? new Date(draft.text) : draft.text) : undefined}
+				onChange={(next, text) =>
+					onDraft({
+						type: 'string',
+						text: next instanceof Date && dateTime ? next.toISOString() : typeof text === 'string' ? text : '',
+					})
 				}
 			/>
 		);
 	}
-	if (draft.type === 'string' || draft.type === 'number') {
-		const invalid = present && draft.type === 'number' && !isValidNumber(draft.text);
-		const type = draft.type;
-		const description = [describedBy, invalid ? issueId : undefined].filter(Boolean).join(' ') || undefined;
+	if (draft.type === 'string') {
+		const Control = field?.multiline ? TextArea : Input;
 		return (
-			<div className="axc-json-value">
-				<Input
-					{...access}
-					label={label}
-					describedBy={description}
-					value={present ? draft.text : ''}
-					placeholder={fieldPlaceholder(field)}
-					onChange={(text) => onDraft({ type, text })}
-					format={type === 'string' ? field?.format : undefined}
-					multiline={type === 'string' && field?.multiline}
-					inputMode={type === 'number' ? 'decimal' : undefined}
-					invalid={invalid}
-				/>
-				{invalid && (
-					<span className="axc-json-error" id={issueId} role="alert">
-						{locale.invalidNumber}
-					</span>
-				)}
-			</div>
+			<Control
+				{...shared}
+				autosize={field?.multiline ? { minRows: 1 } : undefined}
+				value={present ? draft.text : ''}
+				placeholder={fieldPlaceholder(field)}
+				readonly={access.readOnly}
+				disabled={access.disabled}
+				onChange={(text: string) => onDraft({ type: 'string', text })}
+			/>
 		);
 	}
-	if (draft.type === 'null' && present) return <span>{locale.types.null}</span>;
+	if (draft.type === 'number') {
+		const invalid = present && !isValidNumber(draft.text);
+		return (
+			<Hint message={invalid ? words.invalidNumber : undefined}>
+				<Input
+					{...shared}
+					inputMode="decimal"
+					aria-invalid={invalid ? true : undefined}
+					value={present ? draft.text : ''}
+					placeholder={fieldPlaceholder(field)}
+					readonly={access.readOnly}
+					disabled={access.disabled}
+					validateStatus={invalid ? 'error' : 'default'}
+					onChange={(text) => onDraft({ type: 'number', text })}
+				/>
+			</Hint>
+		);
+	}
+	if (draft.type === 'null' && present) return <Typography.Text type="tertiary">{words.types.null}</Typography.Text>;
 	return null;
 }

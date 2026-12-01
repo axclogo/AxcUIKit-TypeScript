@@ -1,74 +1,81 @@
 import { useState } from 'react';
-import { Drawer, zhCN, type DrawerSize } from '../src/index.js';
+import { Button, Checkbox, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
+import { Drawer, type DrawerSize } from '../src/index.js';
 import '../src/styles.css';
-
+const sizes: DrawerSize[] = ['small', 'medium', 'large', 'full'];
 export function DrawerExample() {
 	const [open, setOpen] = useState(false),
 		[history, setHistory] = useState(false),
 		[toolbar, setToolbar] = useState(true),
-		[size, setSize] = useState<DrawerSize>('medium');
+		[size, setSize] = useState<DrawerSize>('medium'),
+		[closeOnEsc, setCloseOnEsc] = useState(true),
+		[maskClosable, setMaskClosable] = useState(true),
+		[closedCount, setClosedCount] = useState(0);
 	const [saved, setSaved] = useState('界面设计指南'),
 		[draft, setDraft] = useState(saved);
 	return (
 		<div className="drawer-example">
-			<div className="sample-switch">
-				<label>
-					宽度{' '}
-					<select value={size} onChange={(e) => setSize(e.target.value as DrawerSize)}>
-						{(['small', 'medium', 'large', 'full'] as const).map((s) => (
-							<option key={s}>{s}</option>
-						))}
-					</select>
-				</label>
-				<label>
-					<input type="checkbox" checked={toolbar} onChange={(e) => setToolbar(e.target.checked)} />
+			<Space className="sample-switch">
+				<Select
+					size="small"
+					prefix="宽度"
+					value={size}
+					optionList={sizes.map((s) => ({ value: s, label: s }))}
+					onChange={(value) => setSize(value as DrawerSize)}
+				/>
+				<Checkbox checked={closeOnEsc} onChange={(e) => setCloseOnEsc(!!e.target.checked)}>
+					Esc 关闭
+				</Checkbox>
+				<Checkbox checked={maskClosable} onChange={(e) => setMaskClosable(!!e.target.checked)}>
+					点击遮罩关闭
+				</Checkbox>
+				<Checkbox checked={toolbar} onChange={(e) => setToolbar(!!e.target.checked)}>
 					底部工具栏
-				</label>
-			</div>
-			<h2>{saved}</h2>
-			<button
-				type="button"
+				</Checkbox>
+			</Space>
+			<Typography.Title heading={2}>{saved}</Typography.Title>
+			<Typography.Text type="tertiary">关闭动画结束后通知宿主：已通知 {closedCount} 次</Typography.Text>
+			<Button
+				theme="solid"
 				onClick={() => {
 					setDraft(saved);
 					setOpen(true);
 				}}
 			>
 				打开详情
-			</button>
+			</Button>
 			<Drawer
 				open={open}
 				size={size}
 				title={saved}
-				closeLabel={zhCN.close}
+				closeOnEsc={closeOnEsc}
+				maskClosable={maskClosable}
 				onClose={() => setOpen(false)}
+				afterClose={() => setClosedCount((n) => n + 1)}
 				headerActions={
-					<button type="button" onClick={() => setHistory(true)}>
+					<Button size="small" onClick={() => setHistory(true)}>
 						查看历史版本
-					</button>
+					</Button>
 				}
 				footer={
 					toolbar ? (
-						<>
-							<button type="button" onClick={() => setOpen(false)}>
-								取消
-							</button>
-							<button
-								type="button"
+						<Space>
+							<Button onClick={() => setOpen(false)}>取消</Button>
+							<Button
+								theme="solid"
 								onClick={() => {
 									setSaved(draft);
 									setOpen(false);
 								}}
 							>
 								保存
-							</button>
-						</>
+							</Button>
+						</Space>
 					) : undefined
 				}
 			>
-				<label>
-					文档标题 <input value={draft} onChange={(e) => setDraft(e.target.value)} />
-				</label>
-				<h3>修订记录</h3>
+				<Input prefix="文档标题" value={draft} onChange={setDraft} />
+				<Typography.Title heading={5}>修订记录</Typography.Title>
 				<ol>
 					{Array.from({ length: 36 }, (_, i) => (
 						<li key={i}>
@@ -76,7 +83,7 @@ export function DrawerExample() {
 						</li>
 					))}
 				</ol>
-				<Drawer open={history} size="small" title="历史版本" closeLabel={zhCN.close} onClose={() => setHistory(false)}>
+				<Drawer open={history} size="small" title="历史版本" onClose={() => setHistory(false)}>
 					<p>上一版：{saved}</p>
 				</Drawer>
 			</Drawer>

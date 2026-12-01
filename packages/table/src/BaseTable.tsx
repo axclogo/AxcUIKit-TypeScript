@@ -1,10 +1,18 @@
-import { ActionLayout, useActionWidths } from './action-layout.js';
-import { DragHandle } from './ui/controls.js';
-import { useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { useTableUI } from './ui/provider.js';
+import { Button, Table, Typography } from '@douyinfe/semi-ui';
+import { IconHandle } from '@douyinfe/semi-icons';
+import {
+	useMemo,
+	useRef,
+	useState,
+	type ComponentProps,
+	type CSSProperties,
+	type PointerEvent,
+	type ReactNode,
+} from 'react';
 import { indexRows, togglePageSelection } from './core/selection.js';
-import { cellValue, columnWidths, positive, tableHeight } from './core/columns.js';
-import type { TableKey } from './core/index.js';
+import { cellValue, clampWidth, columnWidths, positive } from './core/columns.js';
+import { text } from './core/locales/index.js';
+import type { RowKey, TableKey } from './core/index.js';
 import type {
 	TableAction,
 	TableBatchContext,
@@ -12,15 +20,30 @@ import type {
 	BaseTableProps,
 	DropPosition,
 	TableColumn,
+	TableDensity,
 	TableDrop,
 } from './types.js';
-import { ActionButtons, BatchBar } from './actions.js';
-import { useRowWindow } from './use-window.js';
-
-const densityHeight = { compact: 30, normal: 44, spacious: 68 };
+import { ActionButtons, BatchBar, actionsWidth, checkActions } from './actions.js';
+type SemiColumn = NonNullable<ComponentProps<typeof Table>['columns']>[number];
 const dropPositions: DropPosition[] = ['before', 'inside', 'after'];
-function id(key: TableKey) {
+/** Semi Table's own sizes: `small` is its tightest, `default` its loosest. */
+const densitySize = { compact: 'small', normal: 'middle', spacious: 'default' } as const;
+const densityRow = { compact: 30, normal: 45, spacious: 53 } as const;
+const tints = {
+	red: 'danger',
+	orange: 'warning',
+	green: 'success',
+	blue: 'primary',
+	grey: 'tertiary',
+} as const;
+type RowTint = keyof typeof tints;
+const selectionWidth = 40;
+/** Semi needs string row keys. The key type is part of the id so `1` and `'1'` stay different rows. */
+function keyId(key: TableKey) {
 	return typeof key + ':' + key;
+}
+function readKey<Row>(row: Row, rowKey: RowKey<Row>): TableKey {
+	return typeof rowKey === 'function' ? rowKey(row) : (row[rowKey] as TableKey);
 }
 export function useSelection<Row, Item = Row>(
 	selection: TableSelection<Row, Item> | undefined,
@@ -71,99 +94,60 @@ function capture(
 	el.addEventListener('pointerup', finish);
 	el.addEventListener('lostpointercapture', lost);
 }
-type Entry<Row> =
-	| { group: true; title: React.ReactNode; key: string }
-	| { group: false; row: Row; rowIndex: number; rowKey: TableKey; key: string };
-/** Render a keyed table. Invalid keys, widths, state modes or action configuration throw TypeError. */
-export function BaseTable<Row>(props: BaseTableProps<Row>) {
+/** Options only the composed tables pass to the shared engine. */
+export interface TableBodyExtras<Row> {
+	rowColor?: (row: Row) => RowTint | undefined;
+	resolveTreeDrop?: boolean;
+	selectionActions?: readonly TableAction<TableBatchContext<Row>>[];
+	/** Tree rows nest under `childrenName`; `flat` lists every node in preorder. */
+	tree?: {
+		flat: readonly Row[];
+		childrenName: string;
+		expanded: readonly TableKey[];
+		indentSize?: number;
+		expandOnRowClick?: boolean;
+		onToggle: (row: Row, expanded: boolean) => void;
+	};
+}
+/** Render a keyed table on Semi Table. Invalid keys, widths, state modes or action configuration throw TypeError. */
+export function BaseTable<Row extends object>(props: BaseTableProps<Row>) {
 	return <TableBody {...props} />;
 }
-
-export function TableBody<Row>(
-	props: BaseTableProps<Row> & {
-		rowColor?: (row: Row) => string | undefined;
-		resolveTreeDrop?: boolean;
-		selectionActions?: readonly TableAction<TableBatchContext<Row>>[];
-	},
-) {
-	const { columns, selection, rowDragDrop: drag, columnSizing, actions } = props;
-	const {
-		controls: { Checkbox, Empty, Loading, Tooltip },
-		locale,
-		onActionError,
-	} = useTableUI();
-	if ((props.rows === undefined) === (props.groups === undefined))
-		throw new TypeError('Supply exactly one of rows and groups');
-	const density = props.density ?? 'normal';
-	if (!Object.hasOwn(densityHeight, density)) throw new TypeError('Unknown density: ' + density);
-	positive('rowHeight', props.rowHeight);
+export function TableBody<Row extends object>(props: BaseTableProps<Row> & TableBodyExtras<Row>) {
+	const { columns, selection, rowDragDrop: drag, columnSizing, actions, onActionError, tree } = props;
+	const density: TableDensity = props.density ?? 'compact';
+	if (!Object.hasOwn(densitySize, density)) throw new TypeError('Unknown density: ' + density);
 	positive('selection.columnWidth', selection?.columnWidth);
-	positive('rowDragDrop.columnWidth', drag?.columnWidth);
 	if (drag?.allowedPositions?.some((p) => !dropPositions.includes(p)))
 		throw new TypeError('Invalid rowDragDrop.allowedPositions');
 	if (actions?.length && !onActionError) throw new TypeError('actions require onActionError');
-	const height = props.rowHeight ?? densityHeight[density];
+	if (props.virtualized && typeof props.height !== 'number')
+		throw new TypeError('virtualized requires a numeric height');
+	checkActions(actions);
+	const all = tree?.flat ?? props.rows;
 	const model = useMemo(() => {
-		const rows = props.rows ?? props.groups!.flatMap((g) => g.rows);
-		const index = indexRows(rows, props.rowKey);
-		const items = Array.from(index, ([rowKey, row], rowIndex) => ({
-			group: false as const,
-			row,
-			rowKey,
-			rowIndex,
-			key: id(rowKey),
-		}));
-		let offset = 0;
-		const entries: Entry<Row>[] = props.groups
-			? props.groups.flatMap<Entry<Row>>((g) => {
-					const start = offset;
-					offset += g.rows.length;
-					return [{ group: true, title: g.title, key: 'group:' + id(g.key) }, ...items.slice(start, offset)];
-				})
-			: items;
-		return { index, items, entries, keys: entries.map((e) => e.key) };
-	}, [props.rows, props.groups, props.rowKey]);
+		const index = indexRows(all, props.rowKey);
+		const items = Array.from(index, ([rowKey, row], rowIndex) => ({ row, rowKey, rowIndex }));
+		return { index, items, positions: new Map(items.map((i) => [keyId(i.rowKey), i])) };
+	}, [all, props.rowKey]);
 	const state = useSelection(selection, model.index);
-	const selected = new Set(state.keys);
 	const selectable = model.items
 		.filter((i) => !selection?.canSelect || selection.canSelect(i.row, i.rowIndex))
 		.map((i) => i.rowKey);
-	const selectableSet = new Set(selectable);
-	const count = selectable.filter((k) => selected.has(k)).length;
 	const [localWidths, setWidths] = useState<Record<string, number>>({});
-	const [preview, setPreview] = useState<{ key: string; width: number }>();
 	const widths = columnWidths(columns, columnSizing?.widths ?? localWidths);
-	if (preview) widths[preview.key] = preview.width;
-	const scroll = useRef<HTMLDivElement>(null);
-	const intrinsic = useActionWidths(scroll, !!props.virtualized);
-	const actionWidth = intrinsic.get('__actions') ?? 80;
-	for (const c of columns) if (c.actionLayout) widths[c.key] = intrinsic.get(c.key) ?? 64;
-	const engine = useRowWindow(scroll, model.keys, height, !!props.virtualized);
-	const items = props.virtualized ? engine.getVirtualItems() : undefined;
-	const commit = (key: string, width: number) => {
-		const next = { ...widths, [key]: width };
-		setPreview(undefined);
-		if (!columnSizing?.widths) setWidths(next);
-		columnSizing?.onResizeEnd?.(key, width, next);
+	const root = useRef<HTMLDivElement>(null);
+	// Semi Table briefly renders the previous dataSource after `rows` change, so a row may be missing from the new model.
+	const locate = (row: Row) => {
+		const key = readKey(row, props.rowKey);
+		return model.positions.get(keyId(key)) ?? { row, rowKey: key, rowIndex: -1 };
 	};
-	const resize = (e: PointerEvent<HTMLElement>, c: TableColumn<Row>) => {
-		e.preventDefault();
-		const initial = e.clientX,
-			start = widths[c.key];
-		const value = (x: number) => Math.max(c.minWidth ?? 1, Math.min(c.maxWidth ?? Infinity, start + x - initial));
-		capture(
-			e,
-			(p) => setPreview({ key: c.key, width: value(p.clientX) }),
-			(p) => commit(c.key, value(p.clientX)),
-			() => setPreview(undefined),
-		);
-	};
-	const [hover, setHover] = useState<{ key: TableKey; position: DropPosition }>();
+	const [hover, setHover] = useState<{ id: string; position: DropPosition }>();
 	const startDrag = (e: PointerEvent<HTMLElement>, source: (typeof model.items)[number]) => {
 		e.preventDefault();
-		const locate = (event: globalThis.PointerEvent): TableDrop<Row> | undefined => {
+		const find = (event: globalThis.PointerEvent): TableDrop<Row> | undefined => {
 			const tr = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-axc-row]');
-			if (!tr || tr.closest('.axc-table') !== scroll.current) return;
+			if (!tr || !root.current?.contains(tr)) return;
 			const target = model.items[Number(tr.dataset.axcRow)];
 			if (target.rowKey === source.rowKey) return;
 			const rect = tr.getBoundingClientRect(),
@@ -184,12 +168,12 @@ export function TableBody<Row>(
 		capture(
 			e,
 			(p) => {
-				const next = locate(p);
-				setHover(next && { key: next.target.rowKey, position: next.position });
+				const next = find(p);
+				setHover(next && { id: keyId(next.target.rowKey), position: next.position });
 			},
 			(p) => {
 				setHover(undefined);
-				const next = locate(p);
+				const next = find(p);
 				if (next) {
 					void Promise.resolve()
 						.then(() => drag!.onDrop(next))
@@ -206,194 +190,194 @@ export function TableBody<Row>(
 	const left = columns.filter((c) => c.fixed === 'left'),
 		right = columns.filter((c) => c.fixed === 'right');
 	const ordered = [...left, ...columns.filter((c) => !c.fixed), ...right];
-	const selectionWidth = selection?.columnWidth ?? 40,
-		dragWidth = drag?.columnWidth ?? 32;
-	const leftBase =
-		(selection ? selectionWidth : 0) +
-		(drag ? dragWidth : 0) +
-		(actions?.length && fixedAction === 'left' ? actionWidth : 0);
-	const style = (c: TableColumn<Row>): CSSProperties => {
-		const i = (c.fixed === 'left' ? left : right).indexOf(c);
-		const offset =
-			c.fixed === 'left'
-				? leftBase + left.slice(0, i).reduce((v, k) => v + widths[k.key], 0)
-				: (actions?.length && fixedAction === 'right' ? actionWidth : 0) +
-					right.slice(i + 1).reduce((v, k) => v + widths[k.key], 0);
+	const handle = (item: (typeof model.items)[number]): ReactNode => (
+		<Button
+			size="small"
+			theme="borderless"
+			type="tertiary"
+			className="axc-table-handle"
+			icon={<IconHandle />}
+			aria-label={text.moveRow + ' ' + item.rowKey}
+			disabled={!!drag?.canDrag && !drag.canDrag(item)}
+			onPointerDown={(e: PointerEvent<HTMLElement>) => startDrag(e, item)}
+		/>
+	);
+	const cellProps = (record?: Row) => {
+		const item = locate(record!);
+		const color = props.rowColor?.(record!);
+		const drop = hover?.id === keyId(item.rowKey) ? hover.position : undefined;
+		const style: CSSProperties = {};
+		// The tint is translucent, so it is layered over the table background to keep fixed cells opaque.
+		if (color) {
+			const tint = 'var(--semi-color-' + tints[color] + '-light-default)';
+			style.background = 'linear-gradient(' + tint + ', ' + tint + '), var(--semi-color-bg-1)';
+		}
+		if (drop) {
+			const edge = 'var(--semi-color-primary)';
+			style.boxShadow =
+				drop === 'before'
+					? 'inset 0 2px ' + edge
+					: drop === 'after'
+						? 'inset 0 -2px ' + edge
+						: 'inset 0 0 0 1px ' + edge;
+		}
+		return { 'data-axc-cell': '', 'data-color': color, style };
+	};
+	const dataColumns = ordered.map((c: TableColumn<Row>, position): SemiColumn => {
 		return {
+			key: c.key,
+			title: c.title ?? c.key,
 			width: widths[c.key],
-			textAlign: c.align,
-			...(c.fixed && { position: 'sticky', [c.fixed]: offset, zIndex: 1 }),
+			fixed: c.fixed,
+			align: c.align,
+			resize: c.resizable !== false,
+			render: (_value: unknown, record: Row) => {
+				const item = locate(record);
+				const value = cellValue(record, c.dataIndex ?? c.key);
+				const shown = c.render
+					? c.render({ value, row: record, rowIndex: item.rowIndex })
+					: value == null
+						? ''
+						: String(value);
+				const cell = c.ellipsis ? (
+					<Typography.Text ellipsis={{ showTooltip: true }} className="axc-table-ellipsis">
+						{shown}
+					</Typography.Text>
+				) : (
+					shown
+				);
+				return (
+					<div className="axc-table-cell">
+						{drag && position === 0 ? (
+							<span className="axc-table-lead">
+								{handle(item)}
+								{cell}
+							</span>
+						) : (
+							cell
+						)}
+					</div>
+				);
+			},
+			onCell: cellProps,
 		};
-	};
-	const extra = (width: number, offset: number): CSSProperties => ({
-		width,
-		minWidth: width,
-		position: 'sticky',
-		left: offset,
-		zIndex: 1,
 	});
-	const acStyle: CSSProperties = fixedAction
-		? {
-				position: 'sticky',
-				[fixedAction]: fixedAction === 'left' ? (drag ? dragWidth : 0) + (selection ? selectionWidth : 0) : 0,
-				zIndex: 1,
-			}
-		: {};
-	const main = (entry: Entry<Row>, i: number) => {
-		const measure = props.virtualized ? engine.measureElement : undefined;
-		if (entry.group)
-			return (
-				<tr key={entry.key} data-index={i} ref={measure}>
-					<th colSpan={columns.length + Number(!!selection) + Number(!!drag) + Number(!!actions?.length)}>
-						{entry.title}
-					</th>
-				</tr>
-			);
-		const { row, rowIndex, rowKey } = entry;
-		const action = actions?.length ? (
-			<td style={acStyle}>
-				<ActionButtons column="__actions" item={row} actions={actions} />
-			</td>
-		) : null;
-		return (
-			<tr
-				key={entry.key}
-				data-index={i}
-				ref={measure}
-				data-axc-row={rowIndex}
-				data-color={props.rowColor?.(row)}
-				data-drop={hover?.key === rowKey ? hover.position : undefined}
-				style={{ height }}
-				onClick={(e) => {
-					if (
-						!(e.target as Element).closest('button,a,input,select,textarea,[role="button"],[data-interactive]') &&
-						!window.getSelection()?.toString()
-					)
-						props.onRowClick?.(row, rowIndex, e);
-				}}
-			>
-				{selection && (
-					<td data-interactive="" style={extra(selectionWidth, 0)}>
-						<Checkbox
-							label={locale.select + ' ' + rowKey}
-							value={selected.has(rowKey)}
-							disabled={!selectableSet.has(rowKey)}
-							onChange={(checked) => state.change(togglePageSelection(state.keys, [rowKey], checked))}
-						/>
-					</td>
-				)}
-				{drag && (
-					<td style={extra(dragWidth, selection ? selectionWidth : 0)}>
-						<DragHandle
-							label={locale.drag + ' ' + rowKey}
-							disabled={drag.canDrag && !drag.canDrag(entry)}
-							onPointerDown={(e) => startDrag(e, entry)}
-						/>
-					</td>
-				)}
-				{fixedAction === 'left' && action}
-				{ordered.map((c) => {
-					const value = cellValue(row, c.dataIndex ?? c.key),
-						ctx = { value, row, rowIndex };
-					const content = c.render ? c.render(ctx) : value == null ? '' : String(value);
-					const cell = c.actionLayout ? <ActionLayout column={c.key}>{content}</ActionLayout> : content;
-					const label = c.ellipsis ? <span className="axc-table-ellipsis">{cell}</span> : cell;
-					return (
-						<td
-							key={c.key}
-							style={style(c)}
-							className={typeof c.className === 'function' ? c.className(row, rowIndex) : c.className}
-						>
-							{c.tooltip ? (
-								<Tooltip content={typeof c.tooltip === 'function' ? c.tooltip(ctx) : cell}>{label}</Tooltip>
-							) : (
-								label
-							)}
-						</td>
-					);
-				})}
-				{fixedAction !== 'left' && action}
-			</tr>
-		);
+	const actionWidth = actions?.length
+		? actionsWidth(
+				actions,
+				model.items.map((i) => i.row),
+				props.actionOverflow,
+			)
+		: 0;
+	const actionColumn: SemiColumn[] = actions?.length
+		? [
+				{
+					key: '__actions',
+					title: text.actions,
+					width: actionWidth,
+					fixed: fixedAction || undefined,
+					resize: false,
+					render: (_value: unknown, record: Row) => (
+						<div className="axc-table-cell">
+							<ActionButtons actions={actions} item={record} onError={onActionError} overflow={props.actionOverflow} />
+						</div>
+					),
+					onCell: cellProps,
+				},
+			]
+		: [];
+	const semiColumns = fixedAction === 'left' ? [...actionColumn, ...dataColumns] : [...dataColumns, ...actionColumn];
+	const pinned = fixedAction !== false && actions?.length ? true : ordered.some((c) => c.fixed);
+	const totalWidth =
+		(selection ? (selection.columnWidth ?? selectionWidth) : 0) +
+		actionWidth +
+		ordered.reduce((total, c) => total + widths[c.key], 0);
+	const resize = (column: SemiColumn) => {
+		const key = String(column.key);
+		const declared = columns.find((c) => c.key === key);
+		return declared && typeof column.width === 'number' ? { width: clampWidth(declared, column.width) } : {};
 	};
-	const actionHead = actions?.length ? <th style={acStyle}>{locale.actions}</th> : null;
+	const done = (column: SemiColumn) => {
+		const next = resize(column);
+		const key = String(column.key);
+		if (typeof next.width === 'number') {
+			const all = { ...widths, [key]: next.width };
+			if (!columnSizing?.widths) setWidths(all);
+			columnSizing?.onResizeEnd?.(key, next.width, all);
+		}
+		return next;
+	};
+	const records = useMemo(() => [...props.rows], [props.rows]);
 	const table = (
 		<div
-			ref={scroll}
+			ref={root}
 			className={['axc-table', props.className].filter(Boolean).join(' ')}
-			style={{ ...props.style, height: tableHeight(props) ?? props.style?.height }}
-			aria-busy={props.loading}
+			data-density={density}
+			style={props.style}
 		>
-			<table
-				style={{
-					width:
-						Object.values(widths).reduce((total, width) => total + width, 0) +
-						(drag ? dragWidth : 0) +
-						(selection ? selectionWidth : 0) +
-						(actions?.length ? actionWidth : 0),
+			<Table
+				size={densitySize[density]}
+				columns={semiColumns}
+				dataSource={records}
+				rowKey={(row) => keyId(readKey(row as Row, props.rowKey))}
+				loading={props.loading}
+				empty={props.empty}
+				showHeader={props.showHeader}
+				pagination={false}
+				childrenRecordName={tree?.childrenName}
+				expandedRowKeys={tree?.expanded.map(keyId)}
+				indentSize={tree?.indentSize ?? 16}
+				expandRowByClick={tree ? tree.expandOnRowClick !== false : undefined}
+				onExpand={(expanded, record) => {
+					if (tree && expanded !== undefined && record) tree.onToggle(record as Row, expanded);
 				}}
-			>
-				<colgroup>
-					{selection && <col style={{ width: selectionWidth }} />}
-					{drag && <col style={{ width: dragWidth }} />}
-					{fixedAction === 'left' && actions?.length ? <col style={{ width: actionWidth }} /> : null}
-					{ordered.map((c) => (
-						<col key={c.key} style={{ width: widths[c.key] }} />
-					))}
-					{fixedAction !== 'left' && actions?.length ? <col style={{ width: actionWidth }} /> : null}
-				</colgroup>
-				{props.showHeader !== false && (
-					<thead>
-						<tr>
-							{selection && (
-								<th style={extra(selectionWidth, 0)}>
-									<Checkbox
-										label={locale.selectAll}
-										value={count > 0 && count === selectable.length}
-										indeterminate={count > 0 && count < selectable.length}
-										disabled={!selectable.length}
-										onChange={(v) => state.change(togglePageSelection(state.keys, selectable, v))}
-									/>
-								</th>
-							)}
-							{drag && <th style={extra(dragWidth, selection ? selectionWidth : 0)} />}
-							{fixedAction === 'left' && actionHead}
-							{ordered.map((c) => (
-								<th key={c.key} style={style(c)} className={c.headerClassName}>
-									{c.title ?? c.key}
-									{!c.actionLayout && c.resizable !== false && (
-										<span
-											role="separator"
-											aria-orientation="vertical"
-											aria-label={locale.resize + ' ' + c.key}
-											className="axc-table-resize"
-											onPointerDown={(e) => resize(e, c)}
-										/>
-									)}
-								</th>
-							))}
-							{fixedAction !== 'left' && actionHead}
-						</tr>
-					</thead>
-				)}
-				<tbody>
-					{items?.length ? <tr aria-hidden="true" style={{ height: items[0].start }} /> : null}
-					{items ? items.map((v) => main(model.entries[v.index], v.index)) : model.entries.map(main)}
-					{items?.length ? (
-						<tr aria-hidden="true" style={{ height: engine.getTotalSize() - items[items.length - 1].end }} />
-					) : null}
-				</tbody>
-			</table>
-			{props.loading ? (
-				<Loading label={locale.loading} />
-			) : (
-				!model.items.length && <Empty>{props.empty ?? locale.empty}</Empty>
-			)}
+				resizable={columns.some((c) => c.resizable !== false) ? { onResize: resize, onResizeStop: done } : false}
+				virtualized={props.virtualized ? { itemSize: densityRow[density] } : undefined}
+				scroll={{ x: pinned ? totalWidth : undefined, y: props.height }}
+				rowSelection={
+					selection
+						? {
+								width: selection.columnWidth ?? selectionWidth,
+								fixed: fixedAction === 'left' || left.length > 0,
+								onCell: cellProps,
+								renderCell: ({ originNode }) => <div className="axc-table-cell">{originNode}</div>,
+								selectedRowKeys: state.keys.map(keyId),
+								getCheckboxProps: (record) => {
+									const item = locate(record as Row);
+									return {
+										'aria-label': text.selectRow + ' ' + item.rowKey,
+										disabled: !!selection.canSelect && !selection.canSelect(item.row, item.rowIndex),
+									};
+								},
+								onSelect: (record, checked) =>
+									state.change(togglePageSelection(state.keys, [locate(record as Row).rowKey], !!checked)),
+								onSelectAll: (checked) => state.change(togglePageSelection(state.keys, selectable, !!checked)),
+							}
+						: undefined
+				}
+				onRow={(record) => {
+					const row = record as Row;
+					const item = locate(row);
+					return {
+						'data-axc-row': item.rowIndex,
+						onClick: (e: React.MouseEvent) => {
+							if (
+								(e.target as Element).closest('[data-axc-cell]') &&
+								!(e.target as Element).closest('button,a,input,select,textarea,[role="button"]') &&
+								!window.getSelection()?.toString()
+							)
+								props.onRowClick?.(row, item.rowIndex, e);
+						},
+					};
+				}}
+			/>
 		</div>
 	);
 	return (
 		<>
-			{props.selectionActions && <BatchBar actions={props.selectionActions} context={state.context} />}
+			{props.selectionActions && (
+				<BatchBar actions={props.selectionActions} context={state.context} onError={onActionError} />
+			)}
 			{table}
 		</>
 	);

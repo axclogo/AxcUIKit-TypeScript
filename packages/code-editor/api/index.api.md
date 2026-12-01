@@ -5,10 +5,10 @@
 ```ts
 
 import { Extension } from '@uiw/react-codemirror';
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 
 // @public
-export function CodeEditor(input: CodeEditorProps): JSX.Element;
+export function CodeEditor(input: CodeEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'> {
@@ -34,6 +34,7 @@ export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'> {
 
 // @public (undocumented)
 export interface SourceTextProps {
+    autoGrow?: boolean;
     // (undocumented)
     describedBy?: string;
     // (undocumented)
@@ -44,6 +45,10 @@ export interface SourceTextProps {
     invalid?: boolean;
     // (undocumented)
     label: string;
+    // (undocumented)
+    maxHeight?: number | string;
+    // (undocumented)
+    minHeight?: number | string;
     // (undocumented)
     onChange: (value: string) => void;
     // (undocumented)

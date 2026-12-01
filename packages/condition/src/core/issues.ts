@@ -3,7 +3,7 @@ export type AxcPath = Array<string | number>;
 
 /**
  * Stable, language-neutral reason for a validation failure. Hosts branch on `code`;
- * the human-readable text comes from a locale (`formatIssue`).
+ * the Chinese text comes from `formatIssue`.
  */
 export type AxcIssueCode =
 	| 'type'
@@ -23,9 +23,7 @@ export type AxcIssueCode =
 	| 'option'
 	| 'date'
 	| 'datetime'
-	| 'regex'
-	| 'outputName'
-	| 'enumOptions';
+	| 'regex';
 
 /** Expected JSON type reported by the `type` issue. */
 export type AxcExpectedType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
@@ -39,7 +37,6 @@ export interface AxcIssueParams {
 	unknownField: { field: string };
 	unknownOperator: { operator: string };
 	option: { value: string };
-	outputName: { name: string };
 }
 
 /** One validation problem. Validators report every problem they can find, not just the first. */

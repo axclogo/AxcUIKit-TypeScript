@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button, Checkbox, Select, Spin, TextArea, Typography } from '@douyinfe/semi-ui';
 import {
 	AxcCondition,
 	AxcConditionAssist,
-	AxcUIProvider,
 	emptyCondition,
-	en,
-	zhCN,
 	type AxcAssistTransport,
 	type AxcConditionCatalog,
 	type AxcConditionValue,
 } from '@axclogo/uikit/condition';
-import { words } from '../core/locales/index.js';
+import { words as l } from '../core/locales/index.js';
 import type {
 	DecisionPlugin,
 	PluginConfig,
@@ -19,9 +17,10 @@ import type {
 	PluginJson,
 	PluginPlan,
 } from '../types.js';
-import { newPluginPlan, pluginFields, registerDecisionPlugins, runPluginDecision } from '../runtime.js';
+import { newPluginPlan, pluginFields, recordInputs, registerDecisionPlugins, runPluginDecision } from '../runtime.js';
 import { JsonView } from './editors.js';
-import { InputBindings, OutputBindings } from './mappings.js';
+import { Field, Hint } from './field.js';
+import { OutputBindings } from './mappings.js';
 export interface PluginDecisionEditorProps {
 	value: PluginPlan;
 	onChange: (plan: PluginPlan) => void;
@@ -31,8 +30,11 @@ export interface PluginDecisionEditorProps {
 	evaluator: PluginEvaluator;
 	samples: readonly { id: string; label: string; record: PluginConfig }[];
 	assist?: AxcAssistTransport;
-	language?: 'en' | 'zh-CN';
 	onEvidence?: (snapshot: PluginRunEvidence) => void;
+}
+function sameInputs(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
+	const keys = Object.keys(a);
+	return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && b[key] === a[key]);
 }
 function message(e: unknown) {
 	return e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
@@ -44,11 +46,18 @@ function project(evaluator: PluginEvaluator, plan: PluginPlan, raw: PluginJson) 
 		return { error: message(e) };
 	}
 }
+const sources = [
+	{ value: 'live', label: l.live },
+	{ value: 'mock', label: l.mock },
+];
 type TestResult = { key: string; raw: PluginJson };
 type RunResult = Awaited<ReturnType<typeof runPluginDecision>>;
-function Editor(p: PluginDecisionEditorProps) {
-	const { value: plan, onChange, assist, catalog, evaluator, language } = p,
-		l = words(language);
+/** Edit a controlled version-one plan. Save validates the complete rule. Standalone tests do not invoke either gate. */
+export function PluginDecisionEditor(p: PluginDecisionEditorProps) {
+	const { onChange, assist, catalog, evaluator } = p;
+	// Plugins read the record directly: every eligible catalog field is bound under its own name.
+	const inputs = recordInputs(catalog.fields);
+	const plan = sameInputs(p.value.inputs, inputs) ? p.value : { ...p.value, inputs };
 	const registry = registerDecisionPlugins(p.plugins),
 		plugin = registry.get(plan.plugin);
 	const [sampleId, setSample] = useState(p.samples[0]?.id ?? '');
@@ -88,12 +97,17 @@ function Editor(p: PluginDecisionEditorProps) {
 	const preview = testedNow ? project(evaluator, plan, testedNow.raw) : undefined;
 	const postFields = pluginFields(catalog.fields, plan).map((field, index) => ({
 		...field,
-		label: (index < catalog.fields.length ? l.field : l.outputs) + ' / ' + field.label,
+		// Source fields keep their labels; plugin outputs name the plugin result they come from.
+		label: index < catalog.fields.length ? field.label : l.outputs + ' · ' + field.name.slice('plugin.'.length),
 	}));
-	const names = new Set<string>();
-	const invalidNames =
-		plan.outputs.some((o) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.key)) ||
-		postFields.some((f) => names.has(f.name) || !names.add(f.name));
+	const counts = new Map<string, number>();
+	for (const f of postFields) counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
+	const badOutputs = new Set(
+		plan.outputs.flatMap((o, i) =>
+			!/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.key) || (counts.get('plugin.' + o.key) ?? 0) > 1 ? [i] : [],
+		),
+	);
+	const invalidNames = badOutputs.size > 0 || [...counts.values()].some((n) => n > 1);
 	function condition(value: AxcConditionValue, part: 'precondition' | 'postcondition') {
 		const props = {
 			...catalog,
@@ -152,161 +166,195 @@ function Editor(p: PluginDecisionEditorProps) {
 		p.onSave!(plan);
 		setFeedback(l.saved);
 	}
+	const modes = [
+		...(plugin ? [] : [{ value: plan.plugin, label: plan.plugin, disabled: true }]),
+		...p.plugins.map((v) => ({ value: v.id, label: v.label })),
+	];
+	const failure = (text: string) => (
+		<div role="alert">
+			<Typography.Text type="danger" size="small">
+				{text}
+			</Typography.Text>
+		</div>
+	);
 	return (
 		<section className="axc-plugin-editor">
-			<label>
-				{l.mode}
-				<select value={plan.plugin} onChange={(e) => onChange(newPluginPlan(registry.get(e.target.value)!))}>
-					{!plugin && (
-						<option value={plan.plugin} disabled>
-							{plan.plugin}
-						</option>
-					)}
-					{p.plugins.map((v) => (
-						<option key={v.id} value={v.id}>
-							{v.label}
-						</option>
-					))}
-				</select>
-			</label>
+			<Field label={l.mode}>
+				{() => (
+					<Hint label={l.mode}>
+						<Select
+							size="small"
+							optionList={modes}
+							value={plan.plugin}
+							onChange={(id) => onChange({ ...newPluginPlan(registry.get(String(id))!), inputs })}
+						/>
+					</Hint>
+				)}
+			</Field>
 			{!plugin ? (
-				<p role="alert">
-					{l.missing} · {plan.plugin}
-				</p>
+				failure(l.missing + ' · ' + plan.plugin)
 			) : (
 				<>
-					<fieldset>
-						<legend>
-							<label>
-								<input
-									type="checkbox"
-									checked={plan.precondition !== null}
-									onChange={(e) => patch({ precondition: e.target.checked ? emptyCondition() : null })}
-								/>
-								{l.pre}
-							</label>
-						</legend>
+					<div className="axc-plugin-section">
+						<Checkbox
+							checked={plan.precondition !== null}
+							onChange={(e) => patch({ precondition: e.target.checked ? emptyCondition() : null })}
+						>
+							{l.pre}
+						</Checkbox>
 						{plan.precondition && condition(plan.precondition, 'precondition')}
-					</fieldset>
-					<fieldset>
-						<legend>{plugin.label}</legend>
-						<InputBindings
-							plan={plan}
-							fields={catalog.fields}
-							change={(inputs) => patch({ inputs })}
-							language={language}
-						/>
+					</div>
+					<div className="axc-plugin-section">
+						<Typography.Text strong>{plugin.label}</Typography.Text>
+						{Object.keys(inputs).length > 0 && (
+							<div className="axc-plugin-available">
+								<span>{l.available}</span>
+								{Object.keys(inputs).map((name) => (
+									<code key={name}>{'input.' + name}</code>
+								))}
+							</div>
+						)}
 						{plugin.renderEditor({
 							config: plan.config,
 							onChange: (config) => patch({ config }),
 							inputs: plan.inputs,
 							outputs: plan.outputs,
 							assist,
-							language,
 						})}
-						{plugin.unavailable && <p role="alert">{plugin.unavailable}</p>}
-						<label>
-							{l.sample}
-							<select value={sampleId} onChange={(e) => setSample(e.target.value)}>
-								<option value="" disabled>
-									{l.sample}
-								</option>
-								{p.samples.map((s) => (
-									<option key={s.id} value={s.id}>
-										{s.label}
-									</option>
-								))}
-							</select>
-						</label>
-						<button type="button" disabled={!sample || busy || !!plugin.unavailable} onClick={() => void task(false)}>
-							{l.test}
-						</button>
+						{plugin.unavailable && failure(plugin.unavailable)}
+						<Field label={l.sample} required>
+							{() => (
+								<div className="axc-plugin-inline">
+									<Hint label={l.sample}>
+										<Select
+											size="small"
+											placeholder={l.sample}
+											optionList={p.samples.map((s) => ({ value: s.id, label: s.label }))}
+											value={sampleId || undefined}
+											onChange={(id) => setSample(String(id))}
+										/>
+									</Hint>
+									<Button
+										size="small"
+										theme="borderless"
+										disabled={!sample || busy || !!plugin.unavailable}
+										onClick={() => void task(false)}
+									>
+										{l.test}
+									</Button>
+								</div>
+							)}
+						</Field>
 						{testedNow && (
-							<>
-								<h4>{l.response}</h4>
-								<JsonView value={testedNow.raw} label={l.response} />
-							</>
+							<Field label={l.response} tall>
+								{() => <JsonView value={testedNow.raw} label={l.response} />}
+							</Field>
 						)}
-						<OutputBindings outputs={plan.outputs} change={(outputs) => patch({ outputs })} language={language} />
+						<OutputBindings outputs={plan.outputs} change={(outputs) => patch({ outputs })} invalid={badOutputs} />
 						{preview &&
 							(preview.error === undefined ? (
-								<JsonView value={preview.outputs} label={l.preview} />
+								<Field label={l.preview} tall>
+									{() => <JsonView value={preview.outputs} label={l.preview} />}
+								</Field>
 							) : (
-								<p role="alert">{preview.error}</p>
+								failure(preview.error)
 							))}
-					</fieldset>
-					<fieldset>
-						<legend>{l.post}</legend>
-						{invalidNames ? <p role="alert">{l.outputNames}</p> : condition(plan.postcondition, 'postcondition')}
-					</fieldset>
-					<div className="axc-plugin-row">
-						<label>
-							{l.source}
-							<select value={source} onChange={(e) => setSource(e.target.value as 'live' | 'mock')}>
-								<option value="live">{l.live}</option>
-								<option value="mock">{l.mock}</option>
-							</select>
-						</label>
-						<button
-							type="button"
-							disabled={busy || !sample || (source === 'live' && !!plugin.unavailable) || invalidNames}
-							onClick={() => void task(true)}
-						>
-							{l.run}
-						</button>
-						{busy && (
-							<button
-								type="button"
-								onClick={() => {
-									pending.current?.abort();
-									pending.current = null;
-									setBusy(false);
-								}}
-							>
-								{l.cancel}
-							</button>
-						)}
-						{p.onSave && (
-							<button
-								type="button"
-								disabled={
-									!!plugin.unavailable || invalidNames || busy || !!preview?.error || (plugin.requireTest && !testedNow)
-								}
-								onClick={save}
-							>
-								{l.save}
-							</button>
-						)}
 					</div>
-					{plugin.requireTest && !testedNow && <small>{l.tested}</small>}
+					<div className="axc-plugin-section">
+						<Typography.Text strong>{l.post}</Typography.Text>
+						{invalidNames ? failure(l.outputNames) : condition(plan.postcondition, 'postcondition')}
+					</div>
+					<Field label={l.source}>
+						{() => (
+							<div className="axc-plugin-inline">
+								<Hint label={l.source}>
+									<Select
+										size="small"
+										optionList={sources}
+										value={source}
+										onChange={(v) => setSource(v as 'live' | 'mock')}
+									/>
+								</Hint>
+								<Button
+									size="small"
+									theme="borderless"
+									type="primary"
+									disabled={busy || !sample || (source === 'live' && !!plugin.unavailable) || invalidNames}
+									onClick={() => void task(true)}
+								>
+									{l.run}
+								</Button>
+								{busy && (
+									<Button
+										size="small"
+										theme="borderless"
+										onClick={() => {
+											pending.current?.abort();
+											pending.current = null;
+											setBusy(false);
+										}}
+									>
+										{l.cancel}
+									</Button>
+								)}
+								<span className="axc-plugin-spacer" />
+								{plugin.requireTest && !testedNow && (
+									<Typography.Text type="tertiary" size="small">
+										{l.tested}
+									</Typography.Text>
+								)}
+								{p.onSave && (
+									<Button
+										size="small"
+										theme="borderless"
+										type="primary"
+										disabled={
+											!!plugin.unavailable ||
+											invalidNames ||
+											busy ||
+											!!preview?.error ||
+											(plugin.requireTest && !testedNow)
+										}
+										onClick={save}
+									>
+										{l.save}
+									</Button>
+								)}
+							</div>
+						)}
+					</Field>
 					{source === 'mock' && (
-						<label>
-							{l.raw}
-							<textarea value={mock} onChange={(e) => setMock(e.target.value)} />
-						</label>
+						<Field label={l.raw} tall>
+							{() => <TextArea rows={3} aria-label={l.raw} value={mock} onChange={setMock} />}
+						</Field>
 					)}
-					{busy && <p role="status">{l.pending}</p>}
-					{error && <p role="alert">{error}</p>}
-					{feedback && <p role="status">{feedback}</p>}
+					{busy && (
+						<div role="status" className="axc-plugin-busy">
+							<Spin size="small" />
+							<Typography.Text type="tertiary" size="small">
+								{l.pending}
+							</Typography.Text>
+						</div>
+					)}
+					{error && failure(error)}
+					{feedback && (
+						<div role="status">
+							<Typography.Text type="success" size="small">
+								{feedback}
+							</Typography.Text>
+						</div>
+					)}
 					{report?.key === runKey && (
 						<>
-							<h4>
+							<Typography.Title heading={6}>
 								{report.value.status === 'skipped' ? l.skipped : report.value.matched ? l.matched : l.unmatched} ·{' '}
 								{source === 'mock' ? l.mock : l.live}
-							</h4>
+							</Typography.Title>
 							<JsonView value={report.value} label={l.result} />
 						</>
 					)}
 				</>
 			)}
 		</section>
-	);
-}
-/** Edit a controlled version-one plan. Save validates the complete rule. Standalone tests do not invoke either gate. */
-export function PluginDecisionEditor(props: PluginDecisionEditorProps) {
-	return (
-		<AxcUIProvider locale={props.language === 'zh-CN' ? zhCN : en}>
-			<Editor {...props} />
-		</AxcUIProvider>
 	);
 }

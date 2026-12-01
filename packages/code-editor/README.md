@@ -15,10 +15,10 @@ export function Query() {
 }
 ```
 
-The SQL extension provides dialect support and schema-aware completion. Markdown and JSON use `markdown()` and `json()` from their official language packages. Extra CodeMirror extensions can supply completion sources and diagnostics. The editor accepts a CSS height or a pixel number, supports light/dark themes, and allows the Tab key to move focus. Read-only content remains selectable. Disabled editors leave the tab sequence. Mod-Enter invokes the supplied run callback and Mod-S invokes the save callback. The application owns execution, persistence and error reporting.
+The SQL extension provides dialect support and schema-aware completion. Markdown and JSON use `markdown()` and `json()` from their official language packages. Extra CodeMirror extensions can supply completion sources and diagnostics. Without a `theme`, the frame, gutter, selection, cursor and active line use Semi tokens, so the editor follows the host's `body[theme-mode]` switch. Pass `light`, `dark` or `none` to use the CodeMirror themes instead. The editor accepts a CSS height or a pixel number; set `autoGrow` with `minHeight` and `maxHeight` to size it to its content. Tab moves focus. Read-only content remains selectable. Disabled editors leave the tab sequence. Mod-Enter invokes the supplied run callback and Mod-S invokes the save callback. The application owns execution, persistence and error reporting.
 
 The shared text-control contract is exported as `SourceTextProps`.
 
-For structured JSON, use `JsonObjectEditor`; its optional `json-editor/codemirror` slot binds this editor to the JSON extension. JSON parsing, invalid text and parameter-mode switching belong to the JSON editor. Its native entry stays independent of CodeMirror.
+For structured JSON, use the JSON editor's source editor, which renders this component with the JSON extension. JSON parsing and invalid text belong to the JSON editor.
 
 [Public interface](api/index.api.md)

@@ -2,11 +2,11 @@ import type { AxcAssistRequest, AxcAssistResult, AxcConditionCatalog, AxcConditi
 import { closedObject, conditionSchema } from './condition-schema.js';
 import { validateCondition } from './condition.js';
 import { checkCatalog } from './catalog.js';
-import { en, type AxcAssistPromptContext, type AxcLocale } from './locale.js';
+import { conditionAssistPrompt, type AxcAssistPromptContext } from './locales/index.js';
 import { checkObject, checkText, collect, ensureValid, prefixIssues, type AxcIssue } from './issues.js';
 
 /** Wraps `target` in the `{ explanation, value }` envelope and renders the prompt. */
-export function buildAssistRequest(
+function buildAssistRequest(
 	model: string,
 	requirement: string,
 	current: unknown,
@@ -38,7 +38,7 @@ export function buildAssistRequest(
 }
 
 /**
- * Request for generating a plain condition. The prompt comes from `locale.prompts.conditionAssist`.
+ * Request for generating a plain condition. The prompt is written in Chinese.
  * Throws `AxcValidationError` (`required` at `model` / `requirement`) when either is blank.
  */
 export function conditionAssistRequest(
@@ -46,20 +46,12 @@ export function conditionAssistRequest(
 	requirement: string,
 	current: AxcConditionValue,
 	catalog: AxcConditionCatalog,
-	locale: AxcLocale = en,
 ): AxcAssistRequest {
-	return buildAssistRequest(
-		model,
-		requirement,
-		current,
-		catalog,
-		conditionSchema(catalog),
-		locale.prompts.conditionAssist,
-	);
+	return buildAssistRequest(model, requirement, current, catalog, conditionSchema(catalog), conditionAssistPrompt);
 }
 
 /** Validates the `{ explanation, value }` envelope; issues inside `value` are prefixed with `value`. */
-export function validateAssistResult(input: unknown, validate: (value: unknown) => AxcIssue[]): AxcIssue[] {
+function validateAssistResult(input: unknown, validate: (value: unknown) => AxcIssue[]): AxcIssue[] {
 	const [issues, report] = collect();
 	if (checkObject(input, ['explanation', 'value'], [], report)) {
 		checkText(input.explanation, ['explanation'], report);

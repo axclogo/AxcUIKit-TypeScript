@@ -11,7 +11,7 @@ import type {
 	OnEdgesChange,
 	OnNodesChange,
 } from '@xyflow/react';
-import type { RelationGraphInput, RelationGraphNode, RelationGraphRelation, Locale } from './core/index.js';
+import type { RelationGraphInput, RelationGraphNode, RelationGraphRelation } from './core/index.js';
 export type { Edge, Node, OnConnect, OnNodesChange, OnEdgesChange } from '@xyflow/react';
 export type RelationGraphTone = 'blue' | 'cyan' | 'green' | 'orange' | 'purple' | 'red' | 'grey';
 export type RelationGraphNodeShape = 'card' | 'circle' | 'diamond' | 'hexagon' | 'rect';
@@ -58,7 +58,6 @@ export type RelationGraphLayout =
 	  };
 
 export interface RelationGraphProps {
-	locale?: Locale;
 	className?: string;
 	data: RelationGraphInput;
 	empty?: ReactNode;
@@ -120,7 +119,6 @@ export type GraphWorkbenchNode<T extends GraphWorkbenchNodeData = GraphWorkbench
 export type GraphWorkbenchEdge = Edge;
 
 export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> {
-	locale?: Locale;
 	nodes: GraphWorkbenchNode<T>[];
 	edges: GraphWorkbenchEdge[];
 	nodeTypes?: NodeTypes;

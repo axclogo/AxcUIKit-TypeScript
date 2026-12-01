@@ -137,8 +137,9 @@ function nodeData(node: RelationGraphNode, options: RelationGraphAdapterOptions)
 			labelText:
 				labelPlacement === 'center' ? centeredLabel.text : view.subtitle ? `${node.name}\n${view.subtitle}` : node.name,
 			labelPlacement,
-			labelTextBaseline: labelPlacement === 'center' ? 'middle' : undefined,
-			labelTextAlign: labelPlacement === 'center' ? 'center' : undefined,
+			// G6 merges these over its placement defaults, so an undefined value would erase them.
+			labelTextBaseline: labelPlacement === 'center' ? 'middle' : 'top',
+			labelTextAlign: 'center',
 			labelOffsetY: labelPlacement === 'center' ? 0 : 6,
 			labelFill: options.theme.text,
 			labelFontSize: 12,

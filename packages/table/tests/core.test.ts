@@ -21,14 +21,14 @@ test('row identity is explicit and unique across the current dataset', () => {
 	}
 });
 
-import { columnWidths, cellValue, tableHeight } from '../src/core/columns.js';
+import { columnWidths, cellValue, matchesColorCondition } from '../src/core/columns.js';
 test('column bounds, explicit widths and numeric path segments', () => {
 	const columns = [
 		{ key: 'a', minWidth: 20, maxWidth: 100 },
 		{ key: 'b', width: 80, fixed: 'left' as const },
 		{ key: 'c', minWidth: 190 },
 		{ key: 'd', maxWidth: 25 },
-		{ key: 'e', actionLayout: true, fixed: 'right' as const },
+		{ key: 'e', width: 160, fixed: 'right' as const },
 	];
 	assert.deepEqual({ ...columnWidths(columns, { a: 64 }) }, { a: 64, b: 80, c: 190, d: 25, e: 160 });
 	assert.equal(columnWidths([{ key: 'e', fixed: 'right' }], { e: 10 }).e, 10);
@@ -45,7 +45,26 @@ test('column bounds, explicit widths and numeric path segments', () => {
 	assert.equal(cellValue({ items: [{ v: false }] }, ['items', 0, 'v']), false);
 	assert.equal(cellValue({ items: null }, ['items', 0]), undefined);
 	assert.equal(cellValue([42], 0), 42);
-	assert.equal(tableHeight({ fillHeight: true }), '100%');
-	assert.equal(tableHeight({ height: 12 }), 12);
-	assert.throws(() => tableHeight({ fillHeight: true, height: 72 }), { name: 'TypeError', message: /fillHeight/ });
+});
+test('color conditions combine rules, nest groups and negate', () => {
+	const row: Record<string, unknown> = { status: 'open', score: 3, tags: ['a', 'b'] };
+	const read = (field: string) => row[field];
+	const rule = (field: string, operator: string, value: unknown) => ({ field, operator, value });
+	const group = (
+		combinator: 'and' | 'or',
+		rules: Parameters<typeof matchesColorCondition>[1]['rules'],
+		not = false,
+	) => ({
+		combinator,
+		not,
+		rules,
+	});
+	assert.equal(matchesColorCondition(read, group('and', [rule('status', '=', 'open'), rule('score', '=', 3)])), true);
+	assert.equal(matchesColorCondition(read, group('and', [rule('status', '=', 'open'), rule('score', '!=', 3)])), false);
+	assert.equal(
+		matchesColorCondition(read, group('or', [rule('status', '=', 'x'), rule('tags', 'contains', 'b')])),
+		true,
+	);
+	assert.equal(matchesColorCondition(read, group('and', [group('or', [rule('status', '=', 'x')])], true)), true);
+	assert.throws(() => matchesColorCondition(read, group('and', [rule('status', '>', 1)])), TypeError);
 });

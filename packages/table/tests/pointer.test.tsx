@@ -36,8 +36,8 @@ test('a rejected flat drop preserves input order and does not switch to an appro
 			}}
 		/>,
 	);
-	const target = view.getByRole('cell', { name: 'b' }).closest('tr')!,
-		handle = view.getByRole('button', { name: 'Move row a' });
+	const target = view.getByRole('gridcell', { name: /b/ }).closest('tr')!,
+		handle = view.getByRole('button', { name: '移动行 a' });
 	drop(handle, target, 2);
 	await Promise.resolve();
 	assert.deepEqual(moves, []);
@@ -68,7 +68,7 @@ test('tree before, inside and after describe sibling index, parent and depth wit
 			}}
 		/>,
 	);
-	const handle = (key: string) => view.getByRole('button', { name: 'Move row ' + key });
+	const handle = (key: string) => view.getByRole('button', { name: '移动行 ' + key });
 	const row = (key: string) => handle(key).closest('tr')!;
 	for (const y of [5, 45, 85]) {
 		drop(handle('D'), row('A'), y);
@@ -87,22 +87,25 @@ test('tree before, inside and after describe sibling index, parent and depth wit
 		['A', 'C', 'D'],
 	);
 });
-test('resize previews locally, clamps to the column bounds and reports only public columns', () => {
+test('resize clamps to the column bounds and reports one final width map', () => {
 	const commits: unknown[] = [];
 	const view = render(
 		<BaseTable
 			rows={[{ id: 'A' }]}
 			rowKey="id"
 			selection={{}}
-			columns={[{ key: 'id', width: 60, minWidth: 50, maxWidth: 80 }]}
+			columns={[
+				{ key: 'id', width: 60, minWidth: 50, maxWidth: 80 },
+				{ key: 'other', resizable: false },
+			]}
 			columnSizing={{ onResizeEnd: (...args) => commits.push(args) }}
 		/>,
 	);
-	const handle = view.getByRole('separator', { name: 'Resize column id' });
-	handle.setPointerCapture = () => {};
-	fireEvent.pointerDown(handle, { pointerId: 1, clientX: 5 });
-	fireEvent.pointerMove(handle, { pointerId: 1, clientX: 100 });
+	const handle = view.getByRole('columnheader', { name: 'id' }).querySelector('.react-resizable-handle')!;
+	assert.equal(view.getByRole('columnheader', { name: 'other' }).querySelector('.react-resizable-handle'), null);
+	fireEvent.mouseDown(handle, { clientX: 5, clientY: 5 });
+	fireEvent.mouseMove(document, { clientX: 100, clientY: 5 });
 	assert.deepEqual(commits, []);
-	fireEvent.pointerUp(handle, { pointerId: 1, clientX: 100 });
-	assert.deepEqual(commits, [['id', 80, { id: 80 }]]);
+	fireEvent.mouseUp(document, { clientX: 100, clientY: 5 });
+	assert.deepEqual(commits, [['id', 80, { id: 80, other: 160 }]]);
 });

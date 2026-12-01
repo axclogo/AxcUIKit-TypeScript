@@ -19,6 +19,13 @@ test('external text, accessibility and extension changes update the existing sou
 	assert.equal(textbox.getAttribute('contenteditable'), 'false');
 });
 
+test('invalid and disabled states mark the editor frame', () => {
+	const view = render(<CodeEditor label="Source" value="a" invalid autoGrow minHeight={80} maxHeight={300} />);
+	const frame = () => view.container.querySelector('.cm-editor')!;
+	assert.ok(frame().hasAttribute('data-invalid'));
+	view.rerender(<CodeEditor label="Source" value="a" disabled autoGrow minHeight={80} maxHeight="300px" />);
+	assert.ok(frame().hasAttribute('data-disabled'));
+});
 test('registered shortcuts deliver one event to the latest callback', () => {
 	const calls: string[] = [];
 	const view = render(<CodeEditor label="SQL" value="select 1" onRun={() => calls.push('old')} />);

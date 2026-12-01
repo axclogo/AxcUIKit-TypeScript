@@ -74,7 +74,7 @@ export interface JsonIssue {
 }
 
 // @public (undocumented)
-export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'missing_file_slot';
+export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'missing_file_input';
 
 // @public (undocumented)
 export type JsonObject = {

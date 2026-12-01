@@ -29,6 +29,11 @@ export function newPluginPlan(plugin: DecisionPlugin): PluginPlan {
 		postcondition: emptyCondition(),
 	};
 }
+const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** Bind every enabled catalog field whose name is an identifier to a plugin input of the same name. */
+export function recordInputs(fields: readonly ConditionField[]): Record<string, string> {
+	return Object.fromEntries(fields.filter((f) => !f.disabled && identifier.test(f.name)).map((f) => [f.name, f.name]));
+}
 /** Add namespaced output fields for the postcondition, preserving the original field catalog. */
 export function pluginFields(fields: ConditionField[], plan: PluginPlan): ConditionField[] {
 	const outputs: ConditionField[] = plan.outputs.map((o) => ({

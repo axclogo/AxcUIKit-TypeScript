@@ -6,32 +6,32 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 
 ## Condition
 
-- `@axclogo/uikit/condition` exports `AxcCondition`, `AxcConditionAssist`, `AxcConditionSimulator`, `AxcDecision` and `AxcDecisionAssist`.
-- Use `@axclogo/uikit/condition/core` for the React-free parser, schema, prompt and locale helpers. Call `parseCondition(value, { fields })` before saving, or use `validateCondition` for structured issues.
-- Import `@axclogo/uikit/condition/styles.css`. Use `AxcUIProvider` to supply native-equivalent controls and a locale.
+- `@axclogo/uikit/condition` exports `AxcCondition`, `AxcConditionAssist` and `AxcConditionSimulator`. AI and other runtime decisions use `@axclogo/uikit/decision-plugins`, which reuses the condition editor.
+- Use `@axclogo/uikit/condition/core` for the React-free parser, schema, prompt and issue-message helpers. Call `parseCondition(value, { fields })` before saving, or use `validateCondition` for structured issues.
+- Every component renders Semi UI controls (peers `@douyinfe/semi-ui` and `@douyinfe/semi-icons` `^2.79.0`, React 18 only) with Chinese text. The host loads Semi CSS, any LocaleProvider and `body[theme-mode="dark"]`.
+- Import `@axclogo/uikit/condition/styles.css` (layout only).
 - The host evaluates rules, calls models, and persists data. `AxcConditionSimulator` calls the compatible `@axclogo/eval` function supplied by the host; UIKit does not bundle an evaluator or WASM.
 
 ## JSON Editor
 
-- `@axclogo/uikit/json-editor` exports `ParamObjectEditor`, `JsonObjectEditor` and `JsonEditorProvider`.
+- `@axclogo/uikit/json-editor` exports `ParamObjectEditor` and `JsonObjectEditor`. They render with Semi UI and Chinese text; file fields use the `renderFileInput` prop.
 - `JsonObjectEditor` uses explicit value and text variants. Invalid JSON stays as text. `ParamObjectEditor` edits any JSON value with recursive field metadata, host file controls and controlled root-property toggles.
 - Use `@axclogo/uikit/json-editor/core` for `parseJsonValue`, `parseJsonContent`, and `jsonSchemaToField` (expanded draft 2020-12 subset). Import `@axclogo/uikit/json-editor/styles.css` for styles.
-- Use `@axclogo/uikit/json-editor/codemirror` for the optional CodeMirror source-editor slot.
+- `@axclogo/uikit/json-editor/codemirror` exports `CodeMirrorSourceEditor`; JSON mode loads it lazily.
 
 ## Documentation
 
 - [Component catalog](https://github.com/axclogo/AxcUIKit-TypeScript)
 - [Condition API and protocol guide](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/condition/README.md)
-- [Condition UI adapters](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/condition/docs/ui-adapters.md)
-- [JSON editor API and adapter guide](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/json-editor/README.md)
+- [JSON editor API guide](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/json-editor/README.md)
 - [中文文档](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/README.zh-CN.md)
 
 ## Tables and graphs
 
-- `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable, DataCrudTable and TableUIProvider. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
+- `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
 - `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph` exports RelationGraph (G6), GraphWorkbench (React Flow with Dagre layout), workspace and editor components. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
-Drawer exposes a native modal through `@axclogo/uikit/drawer` and its explicit stylesheet. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
+Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
 
 ## Decision plugins
 

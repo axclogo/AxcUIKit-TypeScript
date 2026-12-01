@@ -24,7 +24,7 @@ export const REGEX_OPERATORS: readonly string[] = ['regex', 'notRegex'];
 
 /**
  * Operators offered for a field: `field.operators` if declared, otherwise the built-ins for its data type.
- * Built-in operators have no `label`; the UI takes labels from the locale.
+ * Built-in operators have no `label`; the UI uses built-in Chinese labels.
  * The editor, `conditionSchema` and `parseCondition` all use this list, so they cannot drift apart.
  */
 export function operatorsFor(field: ConditionField): ConditionOperator[] {

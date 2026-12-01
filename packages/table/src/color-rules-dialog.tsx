@@ -1,11 +1,26 @@
 import { useState } from 'react';
-import { ColorPicker } from './ui/controls.js';
-import { useTableUI } from './ui/provider.js';
-import type { AnalysisConfig, DataAnalysisField, TableOption } from './types.js';
-
+import { Button, Empty, Input, Modal, Select, Typography } from '@douyinfe/semi-ui';
+import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
+import { COLOR_OPERATORS } from './core/columns.js';
+import { text } from './core/locales/index.js';
+import type { AnalysisConfig, DataAnalysisField } from './types.js';
 type Rule = AnalysisConfig['colorRules'][number];
-type Draft = Pick<Rule, 'operator' | 'color'> & { id?: string; field?: string; value?: Rule['value'] };
-
+type Color = Rule['color'];
+const palette: readonly Color[] = ['red', 'orange', 'green', 'blue', 'grey'];
+const operatorLabels = { '=': text.equal, '!=': text.notEqual, contains: text.contains } as const;
+type Operator = (typeof COLOR_OPERATORS)[number];
+const colorOptions = palette.map((color) => ({ value: color, label: text[color] }));
+const encode = (v: string | number | boolean) => typeof v + ':' + v;
+interface Draft {
+	field?: string;
+	operator: Operator;
+	value: string;
+	color: Color;
+}
+/**
+ * Edit color rules in one row: field, operator, value, color, then add.
+ * Rules are applied on confirm and discarded on cancel.
+ */
 export function ColorsDialog({
 	fields,
 	rules,
@@ -17,124 +32,131 @@ export function ColorsDialog({
 	onChange: (rules: Rule[]) => void;
 	onClose: () => void;
 }) {
-	const {
-		controls: { Modal, Button, Select, NumberInput, Input },
-		locale,
-	} = useTableUI();
-	const [draft, setDraft] = useState<Draft>({ field: fields[0]?.name, operator: '=', color: 'red' });
+	const [list, setList] = useState<readonly Rule[]>(rules);
+	const [draft, setDraft] = useState<Draft>({ operator: '=', value: '', color: 'red' });
 	const field = fields.find((f) => f.name === draft.field);
-	const options =
+	const choices =
 		field?.dataType === 'boolean'
 			? [
-					{ label: locale.yes, value: true },
-					{ label: locale.no, value: false },
+					{ value: 'true', label: text.yes },
+					{ value: 'false', label: text.no },
 				]
-			: field?.options;
-	const ready = !!field && draft.value !== undefined && draft.value !== '';
-	function save() {
-		const value = draft.value!;
-		const label = options?.find((o) => o.value === value)?.label ?? String(value);
-		const rule: Rule = {
-			id: draft.id ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
-			name: [
-				field!.label,
-				draft.operator === 'contains' ? locale.contains : draft.operator,
-				label,
-				locale[draft.color],
-			].join(' '),
-			field: field!.name,
-			operator: draft.operator,
-			value,
-			color: draft.color,
-		};
-		onChange(draft.id === undefined ? [...rules, rule] : rules.map((r) => (r.id === rule.id ? rule : r)));
-		setDraft({ ...draft, id: undefined, value: undefined });
+			: field?.options?.length
+				? field.options.map((o) => ({ value: encode(o.value), label: o.label }))
+				: undefined;
+	const operators = COLOR_OPERATORS.filter((o) => o !== 'contains' || (!choices && field?.dataType !== 'number'));
+	const ready =
+		field !== undefined && draft.value !== '' && (field.dataType !== 'number' || Number.isFinite(Number(draft.value)));
+	function add() {
+		if (!field) return;
+		const chosen = field.options?.find((o) => encode(o.value) === draft.value);
+		const value: string | number | boolean = chosen
+			? chosen.value
+			: field.dataType === 'boolean'
+				? draft.value === 'true'
+				: field.dataType === 'number'
+					? Number(draft.value)
+					: draft.value;
+		const shown = chosen?.label ?? (typeof value === 'boolean' ? (value ? text.yes : text.no) : String(value));
+		setList([
+			...list,
+			{
+				id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
+				name: [field.label, operatorLabels[draft.operator], shown, text[draft.color]].join(' '),
+				condition: {
+					combinator: 'and',
+					not: false,
+					rules: [{ field: field.name, operator: draft.operator, value }],
+				},
+				color: draft.color,
+			},
+		]);
+		setDraft({ ...draft, value: '' });
 	}
-	const setValue = (value: TableOption['value'] | undefined) => setDraft({ ...draft, value });
 	return (
-		<Modal title={locale.colors} onClose={onClose}>
+		<Modal
+			visible
+			title={text.colorRuleTitle}
+			width={760}
+			okText={text.confirm}
+			cancelText={text.cancel}
+			onCancel={onClose}
+			onOk={() => {
+				onChange([...list]);
+				onClose();
+			}}
+		>
 			<div className="axc-table-color-editor">
-				{rules.length > 0 && (
-					<ul className="axc-table-color-rules">
-						{rules.map((rule) => (
+				<div className="axc-table-color-form">
+					<Select
+						filter
+						style={{ width: 140 }}
+						aria-label={text.field}
+						placeholder={text.field}
+						optionList={fields.map((f) => ({ value: f.name, label: f.label }))}
+						value={draft.field}
+						onChange={(v) => setDraft({ ...draft, field: String(v), operator: '=', value: '' })}
+					/>
+					<Select
+						filter
+						style={{ width: 110 }}
+						aria-label={text.operator}
+						optionList={operators.map((o) => ({ value: o, label: operatorLabels[o] }))}
+						value={draft.operator}
+						onChange={(v) => setDraft({ ...draft, operator: v as Operator })}
+					/>
+					{choices ? (
+						<Select
+							filter
+							className="axc-table-color-value"
+							aria-label={text.value}
+							placeholder={text.pleaseSelect}
+							optionList={choices}
+							value={draft.value === '' ? undefined : draft.value}
+							onChange={(v) => setDraft({ ...draft, value: String(v) })}
+						/>
+					) : (
+						<Input
+							className="axc-table-color-value"
+							aria-label={text.value}
+							disabled={!field}
+							placeholder={field ? text.pleaseInput : text.selectField}
+							value={draft.value}
+							onChange={(value) => setDraft({ ...draft, value })}
+							onEnterPress={() => ready && add()}
+						/>
+					)}
+					<Select
+						filter
+						style={{ width: 100 }}
+						aria-label={text.color}
+						optionList={colorOptions}
+						value={draft.color}
+						onChange={(v) => setDraft({ ...draft, color: v as Color })}
+					/>
+					<Button theme="solid" type="primary" icon={<IconPlus />} disabled={!ready} onClick={add}>
+						{text.add}
+					</Button>
+				</div>
+				{list.length === 0 ? (
+					<Empty description={text.noRules} />
+				) : (
+					<ul className="axc-table-color-rules" aria-label={text.rules}>
+						{list.map((rule) => (
 							<li key={rule.id}>
-								<span className="axc-table-swatch" data-color={rule.color} aria-label={locale[rule.color]} role="img" />
-								<span>{rule.name}</span>
-								<Button label={locale.edit + ' ' + rule.name} onClick={() => setDraft(rule)}>
-									{locale.edit}
-								</Button>
+								<span className="axc-table-swatch" data-color={rule.color} />
+								<Typography.Text className="axc-table-color-name">{rule.name}</Typography.Text>
 								<Button
-									label={locale.remove + ' ' + rule.name}
-									onClick={() => {
-										onChange(rules.filter((r) => r.id !== rule.id));
-										if (draft.id === rule.id) setDraft({ field: fields[0]?.name, operator: '=', color: 'red' });
-									}}
-								>
-									{locale.remove}
-								</Button>
+									size="small"
+									type="tertiary"
+									icon={<IconDelete />}
+									aria-label={text.remove + ' ' + rule.name}
+									onClick={() => setList(list.filter((r) => r.id !== rule.id))}
+								/>
 							</li>
 						))}
 					</ul>
 				)}
-				<div className="axc-table-color-fields">
-					<label>
-						{locale.field}
-						<Select
-							label={locale.field}
-							options={fields.map((f) => ({ value: f.name, label: f.label }))}
-							value={draft.field}
-							onChange={(v) => setDraft({ ...draft, field: v as string | undefined, value: undefined, operator: '=' })}
-						/>
-					</label>
-					<label>
-						{locale.operator}
-						<Select
-							label={locale.operator}
-							options={[
-								'=',
-								'!=',
-								...(field?.dataType === 'number' || field?.dataType === 'boolean' ? [] : ['contains']),
-							].map((v) => ({ value: v, label: v === 'contains' ? locale.contains : v }))}
-							value={draft.operator}
-							onChange={(v) => setDraft({ ...draft, operator: v as Rule['operator'] })}
-						/>
-					</label>
-					<label>
-						{locale.value}
-						{options?.length ? (
-							<Select label={locale.value} options={options} value={draft.value} onChange={setValue} />
-						) : field?.dataType === 'number' ? (
-							<NumberInput
-								label={locale.value}
-								value={typeof draft.value === 'number' ? draft.value : undefined}
-								onChange={setValue}
-							/>
-						) : (
-							<Input
-								type={field?.dataType === 'date' ? 'date' : field?.dataType === 'datetime' ? 'datetime-local' : 'text'}
-								label={locale.value}
-								value={String(draft.value ?? '')}
-								onChange={setValue}
-							/>
-						)}
-					</label>
-				</div>
-				<ColorPicker value={draft.color} onChange={(color) => setDraft({ ...draft, color })} locale={locale} />
-				<div className="axc-table-tools">
-					<Button label={draft.id === undefined ? locale.add : locale.save} disabled={!ready} onClick={save}>
-						{draft.id === undefined ? locale.add : locale.save}
-					</Button>
-					<Button
-						label={locale.confirm}
-						disabled={draft.id !== undefined && !ready}
-						onClick={() => {
-							if (ready) save();
-							onClose();
-						}}
-					>
-						{locale.confirm}
-					</Button>
-				</div>
 			</div>
 		</Modal>
 	);

@@ -1,9 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { Radio, RadioGroup, Spin, Typography } from '@douyinfe/semi-ui';
+import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { JsonValidationError, parseJsonContent, type JsonContent, type JsonValue } from './core/index.js';
 import type { ParamObjectEditorProps } from './ParamObjectEditor.js';
 import { ParamEditor } from './internal/ParamEditor.js';
 import { checkFields } from './core/fields.js';
-import { useJsonEditorContext } from './ui/provider.js';
+import { words } from './core/locales/index.js';
+import { useThemeMode } from './internal/theme.js';
 
 export type JsonObjectEditorMode = 'params' | 'json';
 
@@ -18,6 +20,10 @@ export interface JsonObjectEditorProps extends Omit<ParamObjectEditorProps, 'val
 	jsonPlaceholder?: string;
 }
 
+// The CodeMirror adapter loads only when source mode is first shown, so the tree editor never pays for it.
+const SourceEditor = lazy(() =>
+	import('@axclogo/uikit/json-editor/codemirror').then((module) => ({ default: module.CodeMirrorSourceEditor })),
+);
 function tryParse(content: JsonContent) {
 	if (content.kind === 'value') return { value: content.value };
 	try {
@@ -28,7 +34,7 @@ function tryParse(content: JsonContent) {
 	}
 }
 
-/** Edits any JSON value as a tree or source, retaining malformed text. Invalid field/slot configuration throws JsonConfigurationError. */
+/** Edits any JSON value as a tree or source, retaining malformed text. Invalid field configuration, including a file field without `renderFileInput`, throws JsonConfigurationError. */
 export function JsonObjectEditor({
 	content,
 	onChange,
@@ -43,12 +49,9 @@ export function JsonObjectEditor({
 	rootField,
 	...paramProps
 }: JsonObjectEditorProps) {
-	const {
-		slots: { SourceEditor, Button, FileInput },
-		locale,
-	} = useJsonEditorContext();
+	const theme = useThemeMode();
 	const field = fields ? { ...rootField, fields } : rootField;
-	checkFields(field, FileInput !== undefined);
+	checkFields(field, paramProps.renderFileInput !== undefined);
 	const issuesId = useId();
 	const [paramsValid, setParamsValid] = useState(true);
 	const parsed = useMemo(() => tryParse(content), [content]);
@@ -71,18 +74,20 @@ export function JsonObjectEditor({
 	return (
 		<div className={className ? 'axc-json ' + className : 'axc-json'}>
 			<div className="axc-json-modes">
-				<Button
-					label={locale.params}
-					pressed={showing === 'params'}
-					disabled={paramProps.disabled || Boolean(parsed.error)}
-					onClick={() => changeMode('params')}
-				/>
-				<Button
-					label={locale.json}
-					pressed={showing === 'json'}
-					disabled={paramProps.disabled || (showing === 'params' && editable && !paramsValid)}
-					onClick={() => changeMode('json')}
-				/>
+				<RadioGroup
+					type="button"
+					buttonSize="small"
+					aria-label={words.params + ' / ' + words.json}
+					value={showing}
+					onChange={(event) => changeMode(event.target.value as JsonObjectEditorMode)}
+				>
+					<Radio value="params" disabled={paramProps.disabled || Boolean(parsed.error)}>
+						{words.params}
+					</Radio>
+					<Radio value="json" disabled={paramProps.disabled || (showing === 'params' && editable && !paramsValid)}>
+						{words.json}
+					</Radio>
+				</RadioGroup>
 			</div>
 			{showing === 'params' && parsed.value !== undefined ? (
 				<ParamEditor
@@ -98,29 +103,34 @@ export function JsonObjectEditor({
 				/>
 			) : (
 				<div className="axc-json-source">
-					<SourceEditor
-						label={locale.json}
-						describedBy={parsed.error ? issuesId : undefined}
-						value={source}
-						height={jsonHeight}
-						placeholder={jsonPlaceholder}
-						disabled={paramProps.disabled}
-						readOnly={paramProps.readOnly}
-						invalid={Boolean(parsed.error)}
-						onChange={(text) => {
-							const next: JsonContent = { kind: 'text', text };
-							onChange(next);
-							if (onValidValueChange) {
-								const value = tryParse(next).value;
-								if (value !== undefined) onValidValueChange(value, next);
-							}
-						}}
-					/>
+					<Suspense fallback={<Spin />}>
+						<SourceEditor
+							label={words.json}
+							theme={theme}
+							describedBy={parsed.error ? issuesId : undefined}
+							value={source}
+							height={jsonHeight}
+							placeholder={jsonPlaceholder}
+							disabled={paramProps.disabled}
+							readOnly={paramProps.readOnly}
+							invalid={Boolean(parsed.error)}
+							onChange={(text) => {
+								const next: JsonContent = { kind: 'text', text };
+								onChange(next);
+								if (onValidValueChange) {
+									const value = tryParse(next).value;
+									if (value !== undefined) onValidValueChange(value, next);
+								}
+							}}
+						/>
+					</Suspense>
 					{parsed.error && (
 						<div id={issuesId}>
 							{parsed.error.issues.map((issue, index) => (
-								<div className="axc-json-error" key={index} role="alert">
-									{locale.issues[issue.code]}
+								<div key={index} role="alert">
+									<Typography.Text type="danger" size="small">
+										{words.issues[issue.code]}
+									</Typography.Text>
 								</div>
 							))}
 						</div>

@@ -4,12 +4,11 @@
 
 ```ts
 
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 import type { ReactNode } from 'react';
 
 // @public
 export function builtinDecisionPlugins(options?: {
-    language?: 'en' | 'zh-CN';
     ai?: ResourceService;
     model?: ResourceService;
     script?: ResourceService;
@@ -43,7 +42,7 @@ export type PluginConfig = {
 };
 
 // @public
-export function PluginDecisionEditor(props: PluginDecisionEditorProps): JSX.Element;
+export function PluginDecisionEditor(p: PluginDecisionEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface PluginDecisionEditorProps {
@@ -57,8 +56,6 @@ export interface PluginDecisionEditorProps {
     catalog: AxcConditionCatalog;
     // (undocumented)
     evaluator: PluginEvaluator;
-    // (undocumented)
-    language?: 'en' | 'zh-CN';
     // (undocumented)
     onChange: (plan: PluginPlan) => void;
     // (undocumented)
@@ -85,8 +82,6 @@ export interface PluginEditorProps {
     config: PluginConfig;
     // (undocumented)
     inputs: Readonly<Record<string, string>>;
-    // (undocumented)
-    language?: 'en' | 'zh-CN';
     // (undocumented)
     onChange: (config: PluginConfig) => void;
     // (undocumented)
@@ -213,8 +208,7 @@ export function PluginTextAssist(input: {
     value: string;
     onApply: (text: string) => void;
     target: string;
-    language?: 'en' | 'zh-CN';
-}): JSX.Element;
+}): JSX_2.Element;
 
 // @public
 export function registerDecisionPlugins(plugins: readonly DecisionPlugin[]): ReadonlyMap<string, DecisionPlugin>;
@@ -258,7 +252,7 @@ export function runPluginDecision(options: {
 
 // Warnings were encountered during analysis:
 //
-// dist/types/decision-plugins/src/types.d.ts:71:5 - (ae-forgotten-export) The symbol "AxcConditionSimulation" needs to be exported by the entry point index.d.ts
+// dist/types/decision-plugins/src/types.d.ts:70:5 - (ae-forgotten-export) The symbol "AxcConditionSimulation" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

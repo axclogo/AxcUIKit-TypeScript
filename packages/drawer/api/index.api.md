@@ -4,11 +4,11 @@
 
 ```ts
 
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
 
 // @public
-export function Drawer(input: DrawerProps): JSX.Element;
+export function Drawer(input: DrawerProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface DrawerProps {
@@ -18,12 +18,12 @@ export interface DrawerProps {
     children: ReactNode;
     // (undocumented)
     className?: string;
-    // (undocumented)
-    closeLabel?: string;
+    closeOnEsc?: boolean;
     // (undocumented)
     footer?: ReactNode;
     // (undocumented)
     headerActions?: ReactNode;
+    maskClosable?: boolean;
     // (undocumented)
     onClose: () => void;
     // (undocumented)
@@ -32,20 +32,11 @@ export interface DrawerProps {
     size: DrawerSize;
     // (undocumented)
     title: ReactNode;
+    widths?: Partial<Record<DrawerSize, string | number>>;
 }
 
 // @public (undocumented)
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
-
-// @public (undocumented)
-export const en: {
-    close: string;
-};
-
-// @public (undocumented)
-export const zhCN: {
-    close: string;
-};
 
 // (No @packageDocumentation comment for this package)
 

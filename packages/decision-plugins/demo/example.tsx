@@ -10,6 +10,7 @@ import {
 	type ResourceService,
 } from '../src/index.js';
 import type { AxcAssistTransport, AxcConditionCatalog, AxcRule, AxcConditionValue } from '@axclogo/uikit/condition';
+import { Button, Checkbox, Input, Space, Spin, Typography } from '@douyinfe/semi-ui';
 import '../src/styles.css';
 const catalog: AxcConditionCatalog = {
 	fields: [
@@ -51,14 +52,13 @@ const custom: DecisionPlugin = {
 		const change = (text: string) => p.onChange({ text });
 		return (
 			<>
-				<label>
-					文本
-					<input value={p.config.text as string} onChange={(e) => change(e.target.value)} />
-				</label>
+				<Space>
+					<span>文本</span>
+					<Input size="small" aria-label="文本" value={p.config.text as string} onChange={change} />
+				</Space>
 				{p.assist && (
 					<PluginTextAssist
 						assist={p.assist}
-						language={p.language}
 						context={{}}
 						target="自定义文本"
 						value={p.config.text as string}
@@ -71,7 +71,6 @@ const custom: DecisionPlugin = {
 };
 function example(plugin: DecisionPlugin): PluginPlan {
 	const plan = newPluginPlan(plugin);
-	plan.inputs = { title: 'title', min: 'min' };
 	plan.outputs = [{ key: 'score', path: plugin.id === 'http' ? '$.data.score' : '$.score', type: 'number' }];
 	plan.postcondition = refRule;
 	if (plugin.id === 'http')
@@ -110,14 +109,13 @@ function Loaded({ evaluator }: { evaluator: PluginEvaluator }) {
 		};
 		return [
 			...builtinDecisionPlugins({
-				language: 'zh-CN',
 				model: {
 					...service,
 					invoke: connected ? service.invoke : undefined,
 					actions: (
-						<button type="button" onClick={() => setAdded(true)}>
+						<Button size="small" onClick={() => setAdded(true)}>
 							添加示例资源
-						</button>
+						</Button>
 					),
 				},
 				script: service,
@@ -133,18 +131,15 @@ function Loaded({ evaluator }: { evaluator: PluginEvaluator }) {
 	const [saved, setSaved] = useState<PluginPlan>();
 	return (
 		<>
-			<div className="sample-switch">
-				<label>
-					<input type="checkbox" checked={enableAssist} onChange={(e) => setEnableAssist(e.target.checked)} />
+			<Space className="sample-switch">
+				<Checkbox checked={enableAssist} onChange={(e) => setEnableAssist(!!e.target.checked)}>
 					AI 辅助编写
-				</label>
-				<label>
-					<input type="checkbox" checked={connected} onChange={(e) => setConnected(e.target.checked)} />
+				</Checkbox>
+				<Checkbox checked={connected} onChange={(e) => setConnected(!!e.target.checked)}>
 					接入小模型执行接口
-				</label>
-			</div>
+				</Checkbox>
+			</Space>
 			<PluginDecisionEditor
-				language="zh-CN"
 				evaluator={evaluator}
 				plugins={plugins}
 				catalog={catalog}
@@ -182,6 +177,11 @@ export function PluginExample() {
 			active = false;
 		};
 	}, []);
-	if (error) return <p role="alert">请先用 npm run demo:eval 导入本地 Eval 的 web 构建。{error}</p>;
-	return api ? <Loaded evaluator={api} /> : <p role="status">正在加载判断器…</p>;
+	if (error)
+		return (
+			<Typography.Text type="danger" role="alert">
+				请先用 npm run demo:eval 导入本地 Eval 的 web 构建。{error}
+			</Typography.Text>
+		);
+	return api ? <Loaded evaluator={api} /> : <Spin size="small" />;
 }

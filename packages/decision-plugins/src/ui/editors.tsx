@@ -1,21 +1,32 @@
 import { lazy, Suspense } from 'react';
+import { Spin, TextArea } from '@douyinfe/semi-ui';
 import { AxcAssistAction, type AxcAssistResult, type AxcAssistTransport } from '@axclogo/uikit/condition';
 import { words } from '../core/locales/index.js';
+import { useThemeMode } from './theme.js';
 const Code = lazy(async () => ({ default: (await import('@axclogo/uikit/code-editor')).CodeEditor }));
 const Json = lazy(async () => ({
 	default: (await import('@axclogo/uikit/json-editor/codemirror')).CodeMirrorSourceEditor,
 }));
 export function JsonView({ value, label }: { value: unknown; label: string }) {
+	const theme = useThemeMode();
 	return (
-		<Suspense fallback={<pre>{JSON.stringify(value, null, 2)}</pre>}>
-			<Json readOnly value={JSON.stringify(value, null, 2)} label={label} onChange={() => {}} height={140} />
+		<Suspense fallback={<Spin size="small" />}>
+			<Json
+				readOnly
+				value={JSON.stringify(value, null, 2)}
+				label={label}
+				theme={theme}
+				onChange={() => {}}
+				height={140}
+			/>
 		</Suspense>
 	);
 }
 export function Source({ value, label, onChange }: { value: string; label: string; onChange: (s: string) => void }) {
+	const theme = useThemeMode();
 	return (
-		<Suspense fallback={null}>
-			<Code label={label} value={value} onChange={onChange} />
+		<Suspense fallback={<Spin size="small" />}>
+			<Code label={label} value={value} theme={theme} onChange={onChange} />
 		</Suspense>
 	);
 }
@@ -39,21 +50,19 @@ export function PluginTextAssist({
 	value,
 	onApply,
 	target,
-	language,
 }: {
 	assist: AxcAssistTransport;
 	context: unknown;
 	value: string;
 	onApply: (text: string) => void;
 	target: string;
-	language?: 'en' | 'zh-CN';
 }) {
 	const current = { target, context, value };
 	return (
 		<AxcAssistAction
 			transport={assist}
 			current={current}
-			label={words(language).assist}
+			label={words.assist}
 			build={(model, requirement) => ({
 				model,
 				prompt: JSON.stringify({ target, context, current: value, requirement }),
@@ -66,7 +75,7 @@ export function PluginTextAssist({
 			})}
 			parse={textCandidate}
 			validate={() => []}
-			preview={(text, change) => <textarea aria-label={target} value={text} onChange={(e) => change(e.target.value)} />}
+			preview={(text, change) => <TextArea rows={3} aria-label={target} value={text} onChange={change} />}
 			onApply={onApply}
 		/>
 	);

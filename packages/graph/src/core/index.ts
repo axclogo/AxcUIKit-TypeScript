@@ -26,7 +26,6 @@ export interface RelationGraphModel {
 export function relationGraphRelationKey(source: string, target: string, type: string): string {
 	return `relation:${source.length}:${source}${target.length}:${target}${type.length}:${type}`;
 }
-export { en, zhCN, type Locale } from './locales/index.js';
 export type RelationGraphSelection =
 	| { id: string; type: 'node' }
 	| {

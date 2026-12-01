@@ -1,121 +1,210 @@
+import { useId } from 'react';
+import { Button, DatePicker, Input, InputNumber, Select, Space } from '@douyinfe/semi-ui';
+import { IconSearch } from '@douyinfe/semi-icons';
+import { TablePager } from './pagination.js';
 import { RefreshButton } from './table-task.js';
-import { tableHeight } from './core/columns.js';
-import type { DataCrudTableProps, CrudMove, TableDrop, TableOption } from './types.js';
-import { useDataColumns } from './DataTable.js';
+import { cellFormatter } from './DataTable.js';
 import { TableBody } from './BaseTable.js';
-import { useTableUI } from './ui/provider.js';
-
+import { text } from './core/locales/index.js';
+import type { DataCrudTableProps, CrudMove, TableDrop } from './types.js';
 function reorder<Row>({ drag, target, position }: TableDrop<Row>): CrudMove<Row> | undefined {
 	if (position === 'inside') return;
 	const nextIndex = target.rowIndex + Number(position === 'after') - Number(drag.rowIndex < target.rowIndex);
 	if (nextIndex !== drag.rowIndex) return { drag, target, position, nextIndex };
 }
 /** Compose a controlled list with explicit filters and same-page reorder. Invalid filter declarations throw TypeError. */
-export function DataCrudTable<Row>(p: DataCrudTableProps<Row>) {
-	const {
-		controls: { Input, Select, MultiSelect, Button, Pagination },
-		locale,
-	} = useTableUI();
+export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
+	const id = useId();
 	const filters = p.filters ?? [],
 		values = p.filterValues ?? {},
 		keyword = p.keyword ?? '';
-	const columns = useDataColumns(p.columns);
+	const columns = p.columns.map((column) => ({ ...column, render: cellFormatter(column, p) }));
 	const keys = new Set<string>();
-	const controls = filters.map((f) => {
+	const controls = filters.map((f, index) => {
 		if (keys.has(f.key)) throw new TypeError('Duplicate filter key: ' + f.key);
 		keys.add(f.key);
 		const { key, type } = f;
 		const value = Object.hasOwn(values, key) ? values[key] : undefined;
 		const change = (v: unknown) => {
 			const next = { ...values, [key]: v };
-			if (v === undefined) Reflect.deleteProperty(next, key);
+			if (v === undefined || (Array.isArray(v) && !v.length)) Reflect.deleteProperty(next, key);
 			p.onFilterValuesChange?.(next);
 		};
-		let control;
+		const label = id + '-' + index;
 		switch (f.type) {
 			case 'select':
 			case 'multiSelect': {
 				if (!f.options?.length) throw new TypeError('Filter ' + f.key + ' requires options');
-				control =
-					f.type === 'select' ? (
-						<Select
-							clearable
-							label={f.label}
-							value={value as TableOption['value'] | undefined}
-							options={f.options}
-							onChange={change}
-						/>
-					) : (
-						<MultiSelect
-							label={f.label}
-							value={(value ?? []) as readonly TableOption['value'][]}
-							options={f.options}
-							onChange={change}
-						/>
-					);
-				break;
+				// Semi options carry strings or numbers; positions keep boolean and mixed option values intact.
+				const optionList = f.options.map((o, position) => ({ label: o.label, disabled: o.disabled, value: position }));
+				const position = (v: unknown) => f.options.findIndex((o) => o.value === v);
+				const decode = (v: unknown) => f.options[Number(v)].value;
+				return (
+					<Select
+						key={key}
+						size="small"
+						filter
+						insetLabel={f.label}
+						insetLabelId={label}
+						aria-labelledby={label}
+						style={{ width: f.width }}
+						showClear
+						multiple={f.type === 'multiSelect'}
+						maxTagCount={1}
+						optionList={optionList}
+						value={
+							f.type === 'multiSelect'
+								? ((value ?? []) as readonly unknown[]).map(position)
+								: value === undefined
+									? undefined
+									: position(value)
+						}
+						onChange={(v) => change(Array.isArray(v) ? v.map(decode) : v === undefined ? undefined : decode(v))}
+					/>
+				);
 			}
+			case 'boolean':
+				return (
+					<Select
+						key={key}
+						size="small"
+						insetLabel={f.label}
+						insetLabelId={label}
+						aria-labelledby={label}
+						style={{ width: f.width }}
+						optionList={[
+							{ value: 'all', label: text.all },
+							{ value: 'yes', label: text.yes },
+							{ value: 'no', label: text.no },
+						]}
+						value={value === undefined ? 'all' : value ? 'yes' : 'no'}
+						onChange={(v) => change(v === 'all' ? undefined : v === 'yes')}
+					/>
+				);
+			case 'number':
+				return (
+					<InputNumber
+						key={key}
+						size="small"
+						prefix={f.label}
+						aria-label={f.label}
+						style={{ width: f.width }}
+						hideButtons
+						value={value as number | undefined}
+						onChange={(v) => change(v === '' ? undefined : v)}
+					/>
+				);
+			case 'numberRange': {
+				const [min, max] = (value ?? []) as (number | undefined)[];
+				const set = (next: [number | undefined, number | undefined]) =>
+					change(next[0] === undefined && next[1] === undefined ? undefined : next);
+				return (
+					<Space key={key} spacing={4}>
+						<InputNumber
+							size="small"
+							prefix={f.label}
+							aria-label={f.label + ' ' + text.minimum}
+							placeholder={text.minimum}
+							hideButtons
+							style={{ width: f.width }}
+							value={min}
+							onChange={(v) => set([v === '' ? undefined : (v as number), max])}
+						/>
+						<span>{text.range}</span>
+						<InputNumber
+							size="small"
+							aria-label={f.label + ' ' + text.maximum}
+							placeholder={text.maximum}
+							hideButtons
+							style={{ width: f.width }}
+							value={max}
+							onChange={(v) => set([min, v === '' ? undefined : (v as number)])}
+						/>
+					</Space>
+				);
+			}
+			case 'text':
+				return (
+					<Input
+						key={key}
+						size="small"
+						prefix={f.label}
+						aria-label={f.label}
+						showClear
+						style={{ width: f.width }}
+						value={(value as string | undefined) ?? ''}
+						onChange={(v) => change(v === '' ? undefined : v)}
+					/>
+				);
+			case 'dateRange':
+				return (
+					<DatePicker
+						key={key}
+						size="small"
+						type="dateRange"
+						aria-label={f.label}
+						density="compact"
+						style={{ width: f.width }}
+						value={value as string[] | undefined}
+						onChange={(_d, dates) => change(Array.isArray(dates) && dates.length ? dates : undefined)}
+					/>
+				);
 			case 'custom':
 				if (typeof f.render !== 'function') throw new TypeError('Custom filter ' + f.key + ' requires render');
-				control = f.render(value, change);
-				break;
+				return (
+					<span key={key} className="axc-table-filter" style={{ width: f.width }}>
+						{f.label}
+						{f.render(value, change)}
+					</span>
+				);
 			default:
 				throw new TypeError('Unknown filter type for ' + key + ': ' + String(type));
 		}
-		return (
-			<label key={f.key} style={{ width: f.width }}>
-				{f.label}
-				{control}
-			</label>
-		);
 	});
 	const search = () => p.onSearch?.(keyword.trim(), values);
 	const drag = p.dragSort;
 	return (
-		<section
-			className={'axc-table-crud ' + (p.className ?? '')}
-			style={{ ...p.style, height: tableHeight(p) ?? p.style?.height }}
-		>
-			<div className="axc-table-tools">
+		<section className={['axc-table-crud', p.className].filter(Boolean).join(' ')} style={p.style}>
+			<Space wrap className="axc-table-tools">
 				{p.primaryActions}
 				{(p.keyword !== undefined || p.onKeywordChange) && (
-					<span
-						onKeyDown={(e) => {
-							if (e.key === 'Enter' && !e.nativeEvent.isComposing) search();
+					<Input
+						size="small"
+						style={{ width: 220 }}
+						prefix={<IconSearch />}
+						showClear
+						aria-label={p.searchPlaceholder ?? text.search}
+						placeholder={p.searchPlaceholder ?? text.search}
+						value={keyword}
+						onChange={(v) => p.onKeywordChange?.(v)}
+						onEnterPress={(e) => {
+							if (!e.nativeEvent.isComposing) search();
 						}}
-					>
-						<Input
-							label={p.searchPlaceholder ?? locale.search}
-							value={keyword}
-							onChange={(v) => p.onKeywordChange?.(v)}
-						/>
-					</span>
+					/>
 				)}
 				{controls}
 				{p.onSearch && (
-					<Button label={locale.search} onClick={search}>
-						{locale.search}
+					<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={search}>
+						{text.search}
 					</Button>
 				)}
 				{(filters.length > 0 || p.onResetFilters) && (
 					<Button
-						label={locale.reset}
+						size="small"
 						onClick={() => {
 							p.onKeywordChange?.('');
 							p.onFilterValuesChange?.({});
 							p.onResetFilters?.();
 						}}
 					>
-						{locale.reset}
+						{text.reset}
 					</Button>
 				)}
-				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} />}
+				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />}
 				{p.toolbarRight}
-			</div>
+			</Space>
 			<TableBody<Row>
 				{...p}
-				fillHeight={false}
-				height={undefined}
 				style={undefined}
 				className={p.tableClassName}
 				columns={columns}
@@ -123,7 +212,6 @@ export function DataCrudTable<Row>(p: DataCrudTableProps<Row>) {
 				rowDragDrop={
 					drag && {
 						allowedPositions: ['before', 'after'],
-						columnWidth: drag.columnWidth,
 						canDrag: drag.canDrag,
 						canDrop: (d) => {
 							const move = reorder(d);
@@ -133,7 +221,7 @@ export function DataCrudTable<Row>(p: DataCrudTableProps<Row>) {
 					}
 				}
 			/>
-			{p.pagination && <Pagination {...p.pagination} />}
+			{p.pagination && <TablePager {...p.pagination} />}
 		</section>
 	);
 }

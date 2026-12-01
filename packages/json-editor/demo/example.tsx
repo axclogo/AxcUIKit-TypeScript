@@ -1,21 +1,150 @@
 import { useState } from 'react';
-import { JsonEditorProvider, JsonObjectEditor, zhCN, type JsonContent, type JsonField } from '../src/index.js';
-import { CodeMirrorSourceEditor } from '../src/codemirror.js';
+import { Button, Checkbox, RadioGroup, Radio, Space, Typography, Upload } from '@douyinfe/semi-ui';
+import { IconUpload } from '@douyinfe/semi-icons';
+import {
+	JsonObjectEditor,
+	type FileInputProps,
+	type JsonContent,
+	type JsonField,
+	type JsonValue,
+} from '../src/index.js';
 import '../src/styles.css';
-
 const fields: JsonField[] = [
-	{ name: 'title', label: '标题', type: 'string' },
-	{ name: 'enabled', label: '启用', type: 'boolean' },
+	{ name: 'title', label: '标题', type: 'string', required: true, description: '列表和搜索结果中显示的名称' },
+	{
+		name: 'status',
+		label: '状态',
+		options: [
+			{ value: 'draft', label: '草稿' },
+			{ value: 'published', label: '已发布' },
+			{ value: 'archived', label: '已归档' },
+		],
+	},
+	{
+		name: 'channels',
+		label: '发布渠道',
+		multiple: true,
+		options: [
+			{ value: 'web', label: '网站' },
+			{ value: 'app', label: '应用' },
+			{ value: 'mail', label: '邮件' },
+		],
+	},
+	{ name: 'priority', label: '优先级', type: 'number', description: '数字越大排序越靠前' },
+	{ name: 'public', label: '公开访问', type: 'boolean', description: '未登录用户也可以查看' },
+	{ name: 'summary', label: '摘要', type: 'string', multiline: true },
+	{ name: 'publishedAt', label: '发布时间', type: 'string', format: 'date-time' },
+	{ name: 'cover', label: '封面文件', type: 'file' },
 	{ name: 'tags', label: '标签', type: 'array', items: { type: 'string' } },
+	{
+		name: 'owner',
+		label: '负责人',
+		type: 'object',
+		fields: [
+			{ name: 'name', label: '姓名', type: 'string', required: true },
+			{ name: 'email', label: '邮箱', type: 'string' },
+		],
+	},
 ];
-export function JsonExample() {
-	const [content, setContent] = useState<JsonContent>({
-		kind: 'value',
-		value: { title: '阅读清单', enabled: true, tags: ['设计', '开发'] },
-	});
+const initial: JsonContent = {
+	kind: 'value',
+	value: {
+		title: '界面设计指南',
+		status: 'published',
+		channels: ['web'],
+		priority: 3,
+		public: true,
+		summary: '面向设计与前端的统一规范',
+		tags: ['设计', '规范'],
+		owner: { name: '林溪', email: 'linxi@example.com' },
+		cover: 'file-1',
+		custom: { note: '额外参数可以随时添加' },
+	},
+};
+// Host-owned file store: the editor only keeps the serializable reference.
+const files = new Map<string, string>([['file-1', '封面.png']]);
+let counter = 1;
+/** Host file picker built from Semi's Upload; read-only display is handled by the editor. */
+function renderFileInput({ label, describedBy, value, onChange, disabled }: FileInputProps) {
 	return (
-		<JsonEditorProvider locale={zhCN} slots={{ SourceEditor: CodeMirrorSourceEditor }}>
-			<JsonObjectEditor fields={fields} content={content} onChange={setContent} />
-		</JsonEditorProvider>
+		<Space>
+			<Upload
+				action="#"
+				accept="image/*"
+				showUploadList={false}
+				disabled={disabled}
+				beforeUpload={({ file }) => {
+					const reference = 'file-' + ++counter;
+					files.set(reference, file.name);
+					onChange(reference);
+					return { shouldUpload: false };
+				}}
+			>
+				<Button
+					size="small"
+					icon={<IconUpload />}
+					aria-label={label}
+					aria-describedby={describedBy}
+					disabled={disabled}
+				>
+					选择文件
+				</Button>
+			</Upload>
+			{value !== undefined && <Typography.Text type="tertiary">{files.get(value) ?? value}</Typography.Text>}
+		</Space>
+	);
+}
+type Sample = 'schema' | 'free' | 'empty';
+export function JsonExample() {
+	const [content, setContent] = useState<JsonContent>(initial);
+	const [freeContent, setFreeContent] = useState<JsonContent>({ kind: 'value', value: { name: '示例', retries: 3 } });
+	const [emptyContent, setEmptyContent] = useState<JsonContent>({ kind: 'value', value: {} });
+	const [sample, setSample] = useState<Sample>('schema');
+	const [readOnly, setReadOnly] = useState(false);
+	const [disabled, setDisabled] = useState(false);
+	const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
+	const [valid, setValid] = useState<JsonValue>();
+	return (
+		<Space vertical align="start" style={{ width: '100%' }}>
+			<Space>
+				<RadioGroup type="button" value={sample} onChange={(event) => setSample(event.target.value as Sample)}>
+					<Radio value="schema">声明字段</Radio>
+					<Radio value="free">自由参数</Radio>
+					<Radio value="empty">空对象</Radio>
+				</RadioGroup>
+				<Checkbox checked={readOnly} onChange={(event) => setReadOnly(!!event.target.checked)}>
+					只读
+				</Checkbox>
+				<Checkbox checked={disabled} onChange={(event) => setDisabled(!!event.target.checked)}>
+					禁用
+				</Checkbox>
+			</Space>
+			<div style={{ width: '100%' }}>
+				{sample === 'schema' && (
+					<JsonObjectEditor
+						fields={fields}
+						content={content}
+						onChange={setContent}
+						onValidValueChange={setValid}
+						renderFileInput={renderFileInput}
+						disabledKeys={disabledKeys}
+						onDisabledKeysChange={setDisabledKeys}
+						readOnly={readOnly}
+						disabled={disabled}
+					/>
+				)}
+				{sample === 'free' && (
+					<JsonObjectEditor content={freeContent} onChange={setFreeContent} readOnly={readOnly} disabled={disabled} />
+				)}
+				{sample === 'empty' && (
+					<JsonObjectEditor content={emptyContent} onChange={setEmptyContent} readOnly={readOnly} disabled={disabled} />
+				)}
+			</div>
+			{sample === 'schema' && (
+				<Typography.Text type="tertiary" size="small">
+					{valid === undefined ? '尚未编辑' : '最近一次有效数据：' + JSON.stringify(valid).slice(0, 120)}
+				</Typography.Text>
+			)}
+		</Space>
 	);
 }

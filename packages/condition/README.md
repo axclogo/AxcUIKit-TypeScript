@@ -1,4 +1,4 @@
-# Condition and decision builders
+# Condition builders
 
 English | [简体中文](./README.zh-CN.md)
 
@@ -13,10 +13,10 @@ define AND/OR rules that you store as JSON and run on your own backend.
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Saved filters break at runtime.** Builders happily emit `"1"` for a number field, empty groups, unknown fields or `2023-02-30`, and you find out when the backend evaluates the rule. | One parser (`parseCondition`) checks every rule against your field catalog: types are never coerced, dates must be real, datetimes need a time zone, ranges must be ordered, regexes must compile. Call it before saving.                                     |
 | **"Generate a filter from a sentence" with an LLM is unreliable.** Models invent fields, return strings for numbers, wrap JSON in Markdown, or quietly approximate what was asked.      | Every request carries a JSON Schema built from your catalog (for structured output). The answer goes through the same parser, is shown as a preview with the model's explanation, and only **Apply** writes it back. Cancelled or stale requests are dropped. |
-| **Errors are one string you cannot act on.** You get the first message, in one language, and cannot tell which row it belongs to.                                                       | Validation returns **every** issue as `{ code, path, params }`. The editor shows each one on its own row and marks the control invalid (`aria-invalid`). Your code branches on `code`; messages come from a locale.                                           |
-| **The builder brings its own UI.** Its inputs and dropdowns do not match your design system, and replacing them means forking.                                                          | All eight basic controls (input, select, multi-select, checkbox, tags, date, textarea, button) go through a small adapter layer. Plug in Ant Design, MUI, shadcn/ui or your own; a tested Ant Design adapter is included.                                     |
-| **Heavy entry graph and hard-coded language.**                                                                                                                                          | The Condition entry graph uses only the shared React peer (≤22 KB gzip). English and Chinese are built in; every string and model prompt can be overridden.                                                                                                   |
-| **AI-based decisions are expensive and hard to combine with rules.** You want rules to pre-filter what reaches the model, and rules on the model's output afterwards.                   | `AxcDecision` edits a precondition → AI decision → postcondition plan. The precondition decides which records reach the model; the postcondition can read `ai.matched`, `ai.reason` and your own typed AI outputs.                                            |
+| **Errors are one string you cannot act on.** You get the first message, in one language, and cannot tell which row it belongs to.                                                       | Validation returns **every** issue as `{ code, path, params }`. The editor marks the offending control red and explains it in a tooltip, without adding a line. Your code branches on `code`; `formatIssue(issue)` gives the Chinese message.                 |
+| **The builder brings its own UI.** Its inputs and dropdowns do not match your design system.                                                                                            | Built directly on [Semi UI](https://semi.design) 2.79.0 (`Select`, `Input`, `Cascader`, `TagInput`, `DatePicker`, `Checkbox`, `Tooltip`, …), so it follows your Semi theme and dark mode with no extra props.                                                 |
+| **Heavy entry graph.**                                                                                                                                                                  | The Condition entry is about 10 KB gzip (Semi, React and React DOM are peers, not bundled); the stylesheet is under 1 KB gzip and only lays out rows.                                                                                                         |
+| **AI-based decisions are expensive and hard to combine with rules.** You want rules to pre-filter what reaches the model, and rules on the model's output afterwards.                   | Plugin decisions in [`@axclogo/uikit/decision-plugins`](../decision-plugins/README.md) reuse `AxcCondition` for an optional precondition before the AI or another plugin and a postcondition over its outputs.                                                |
 | **A complex rule is hard to verify before saving.** A user needs to try one real record and see which condition determined the result or was skipped.                                   | `AxcConditionSimulator` sends the selected sample to `@axclogo/eval` and renders its decisive rules and exact short-circuit trace. UIKit never reimplements evaluation, stores evidence or hides evaluator errors.                                            |
 
 Axc edits and validates. It does not implement rule evaluation, call models or store data. For browser simulation,
@@ -27,15 +27,13 @@ remain host-owned. The framework-free protocol in `@axclogo/uikit/condition/core
 | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Condition editor](https://raw.githubusercontent.com/axclogo/AxcUIKit-TypeScript/main/packages/condition/docs/images/condition.png) | ![Condition editor, dark theme](https://raw.githubusercontent.com/axclogo/AxcUIKit-TypeScript/main/packages/condition/docs/images/condition-dark.png) |
 
-Errors are shown on the row they belong to ("Required." above). AI candidates are previewed before they are applied:
-
-![AI assist candidate preview](https://raw.githubusercontent.com/axclogo/AxcUIKit-TypeScript/main/packages/condition/docs/images/condition-assist.png)
+Problems mark the control they belong to (a red `*` at the start of the row for missing input) and explain themselves in a tooltip. AI candidates are previewed before they are applied.
 
 ### When to use it
 
 - You need users to build AND/OR filter rules (nested groups, typed fields, ranges, lists, field-to-field comparisons) and save them as JSON.
 - You want an LLM to draft those rules from a sentence, with the output constrained by JSON Schema and validated before it is applied.
-- You already have a UI library (Ant Design, MUI, shadcn/ui, Semi, …) and want the builder to use it.
+- Your app already uses [Semi UI](https://semi.design) and you want the builder to match it.
 
 ### When not to use it
 
@@ -49,14 +47,12 @@ Errors are shown on the row they belong to ("Required." above). AI candidates ar
 
 - [Install](#install)
 - [Quick start](#quick-start)
-- [The five components](#the-five-components)
+- [The three components](#the-three-components)
 - [API reference](#api-reference)
 - [Errors](#errors)
-- [Internationalization](#internationalization)
-- [UI adapters](#ui-adapters)
+- [Interface](#interface)
 - [Condition protocol](#condition-protocol)
 - [AI assist protocol](#ai-assist-protocol)
-- [Runtime semantics: precondition → AI → postcondition](#runtime-semantics-precondition--ai--postcondition)
 - [FAQ](#faq)
 - [Development](#development)
 
@@ -66,7 +62,13 @@ Errors are shown on the row they belong to ("Required." above). AI candidates ar
 npm install @axclogo/uikit
 ```
 
-React and React DOM are peer dependencies. Import React components from `@axclogo/uikit/condition`, React-free parsers from
+React 18, `@douyinfe/semi-ui` and `@douyinfe/semi-icons` (`^2.79.0`, developed and tested on 2.79.0) are peer dependencies; Semi UI 2.79.0 does not support React 19.
+
+```sh
+npm install react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyinfe/semi-icons@2.79.0
+```
+
+Semi's own styles come with its ES build, so your bundler needs no extra Semi CSS import for this package. Import React components from `@axclogo/uikit/condition`, React-free parsers from
 `@axclogo/uikit/condition/core`, and the stylesheet from `@axclogo/uikit/condition/styles.css`. The package has no root entry.
 Pin an exact npm version when upgrades must be controlled.
 
@@ -76,12 +78,13 @@ Node.js 22.18+ is required for installation and development. The browser runtime
 
 ```tsx
 import { useState } from 'react';
+import { Button } from '@douyinfe/semi-ui';
 import { AxcCondition, emptyCondition, parseCondition, type ConditionField } from '@axclogo/uikit/condition';
 import '@axclogo/uikit/condition/styles.css';
 
 const fields: ConditionField[] = [
-	{ name: 'title', label: 'Title' },
-	{ name: 'price', label: 'Price', dataType: 'number' },
+	{ name: 'title', label: '标题' },
+	{ name: 'price', label: '价格', dataType: 'number' },
 ];
 
 export function Filter() {
@@ -89,26 +92,22 @@ export function Filter() {
 	return (
 		<>
 			<AxcCondition fields={fields} value={value} onChange={setValue} />
-			<button type="button" onClick={() => save(parseCondition(value, { fields }))}>
-				Save
-			</button>
+			<Button onClick={() => save(parseCondition(value, { fields }))}>保存</Button>
 		</>
 	);
 }
 ```
 
-`onChange` may emit unfinished drafts. The editor shows problems inline, and `parseCondition` throws
+`onChange` may emit unfinished drafts. The editor marks problems on their controls, and `parseCondition` throws
 `AxcValidationError` until the value is valid. Always parse before saving.
 
-## The five components
+## The three components
 
 | Component               | Purpose                                                     | External work                                      |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------- |
 | `AxcCondition`          | Edit a condition tree                                       | None                                               |
 | `AxcConditionAssist`    | Edit a condition tree with an AI assistant                  | Calls the host model on Generate                   |
 | `AxcConditionSimulator` | Run a selected sample and explain the exact execution trace | Calls the supplied `@axclogo/eval` function on Run |
-| `AxcDecision`           | Edit a precondition → AI decision → postcondition plan      | None (your app runs the decision)                  |
-| `AxcDecisionAssist`     | Edit the whole decision plan with an assistant              | Calls the host model on Generate                   |
 
 ### AxcCondition
 
@@ -120,7 +119,7 @@ export function Filter() {
 
 ```tsx
 const assist: AxcAssistTransport = {
-	models: [{ id: 'model-a', label: 'Model A', provider: 'Provider' }],
+	models: [{ id: 'model-a', label: '模型 A', provider: '供应商' }],
 	// Call your model and resolve to the parsed JSON object it returned.
 	generate: (request, signal) => myModelClient.json(request, { signal }),
 };
@@ -128,7 +127,7 @@ const assist: AxcAssistTransport = {
 <AxcConditionAssist fields={fields} value={value} onChange={setValue} assist={assist} />;
 ```
 
-The candidate is previewed (and can be edited) first. Only **Apply** calls `onChange`.
+The candidate is previewed (and can be edited) first. Only applying it calls `onChange`.
 
 ### AxcConditionSimulator
 
@@ -148,7 +147,7 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 <AxcConditionSimulator
 	fields={fields}
 	value={value}
-	samples={[{ id: 'order-42', label: 'Order #42', record: order }]}
+	samples={[{ id: 'order-42', label: '订单 #42', record: order }]}
 	selectedSampleId={sampleId}
 	onSelectedSampleIdChange={setSampleId}
 	simulate={simulateCondition}
@@ -161,48 +160,26 @@ not evaluated. A result disappears as soon as its condition, catalog, executor o
 output is never presented as current. Invalid conditions and records remain evaluator errors; the component displays
 the error and forwards its original value through `onError`. Evidence is opt-in and is never retained by UIKit.
 
-### AxcDecision
-
-```tsx
-const [decision, setDecision] = useState(emptyDecision);
-
-<AxcDecision fields={fields} value={decision} onChange={setDecision} models={runtimeModels} />;
-```
-
-![Decision editor: precondition, AI decision, postcondition](https://raw.githubusercontent.com/axclogo/AxcUIKit-TypeScript/main/packages/condition/docs/images/decision.png)
-
-`models` lists the models that may run the decision. `conditionAssist` optionally adds an assistant to the pre- and postcondition editors.
-
-### AxcDecisionAssist
-
-```tsx
-<AxcDecisionAssist fields={fields} value={decision} onChange={setDecision} models={runtimeModels} assist={assist} />
-```
-
-The assistant generates the whole plan. The candidate is a read-only preview applied as one unit; the runtime `model` the user picked is kept.
-
 ## API reference
 
 See the maintained [React interface](./api/index.api.md) and [core interface](./api/core.api.md) for all exports.
 
 ### Component props
 
-The four editors take the catalog props plus `value`, `onChange`, `disabled` and `readOnly`. The simulator has a
+The two editors take the catalog props plus `value`, `onChange`, `disabled` and `readOnly`. The simulator has a
 separate controlled sample and execution contract.
 
-| Prop              | Type                                     | Notes                                                                                           |
-| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `fields`          | `ConditionField[]`                       | The fields users can filter on. Names must be unique.                                           |
-| `maxLevels`       | `number` (default `5`)                   | Maximum group depth, including the root.                                                        |
-| `allowNot`        | `boolean` (default `true`)               | `false` hides group negation and rejects `not: true` (editor, parser and schema).               |
-| `value`           | `AxcConditionValue` / `AxcDecisionValue` | Controlled value. Update it immutably.                                                          |
-| `onChange`        | `(value) => void`                        | Without it the editor is read-only.                                                             |
-| `disabled`        | `boolean`                                | Keeps the layout, disables every control.                                                       |
-| `readOnly`        | `boolean`                                | Disables every control and hides add/remove buttons and the assistant.                          |
-| `allowEmpty`      | `boolean` (`AxcCondition*` only)         | Accept an empty root group. Nested groups are never empty. Assist candidates must be non-empty. |
-| `assist`          | `AxcAssistTransport` (`*Assist` only)    | Model list and `generate` callback for the assistant.                                           |
-| `models`          | `AxcModelOption[]` (`AxcDecision*`)      | Runtime models. May be empty. Axc only checks that `value.model` is in the list.                |
-| `conditionAssist` | `AxcAssistTransport` (`AxcDecision*`)    | Optional assistant for the pre- and postcondition editors.                                      |
+| Prop         | Type                                  | Notes                                                                                           |
+| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `fields`     | `ConditionField[]`                    | The fields users can filter on. Names must be unique.                                           |
+| `maxLevels`  | `number` (default `5`)                | Maximum group depth, including the root.                                                        |
+| `allowNot`   | `boolean` (default `true`)            | `false` hides group negation and rejects `not: true` (editor, parser and schema).               |
+| `value`      | `AxcConditionValue`                   | Controlled value. Update it immutably.                                                          |
+| `onChange`   | `(value) => void`                     | Without it the editor is read-only.                                                             |
+| `disabled`   | `boolean`                             | Keeps the layout, disables every control.                                                       |
+| `readOnly`   | `boolean`                             | Disables every control and hides add/remove buttons and the assistant.                          |
+| `allowEmpty` | `boolean` (`AxcCondition*` only)      | Accept an empty root group. Nested groups are never empty. Assist candidates must be non-empty. |
+| `assist`     | `AxcAssistTransport` (`*Assist` only) | Model list and `generate` callback for the assistant.                                           |
 
 `AxcConditionSimulator` additionally takes `samples`, controlled `selectedSampleId` /
 `onSelectedSampleIdChange`, and the `simulateCondition` function as `simulate`. Optional `onResult`, `onError` and
@@ -229,28 +206,18 @@ type ConditionField = {
 
 ### Core functions (`@axclogo/uikit/condition` and `@axclogo/uikit/condition/core`)
 
-| Function                                                                | Purpose                                                                  |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `emptyCondition()`                                                      | `{ combinator: 'and', not: false, rules: [] }`, a draft.                 |
-| `validateCondition(value, catalog, { allowEmpty }?)`                    | Returns every `AxcIssue`; `[]` means valid.                              |
-| `parseCondition(value, catalog, { allowEmpty }?)`                       | Returns `value` typed, or throws `AxcValidationError`.                   |
-| `conditionSchema(catalog)`                                              | JSON Schema 2020-12 for model output. Still parse the result.            |
-| `operatorsFor(field)`                                                   | The operators the editor, schema and parser use for a field.             |
-| `conditionAssistRequest(model, requirement, current, catalog, locale?)` | Builds `{ model, prompt, response_schema }`.                             |
-| `parseConditionResult(input, catalog)`                                  | Reads `{ explanation, value }` from a model. Throws on anything invalid. |
-| `emptyDecision()`                                                       | An unfinished `AxcDecisionValue` with `model: null`.                     |
-| `validateDecisionPlan(plan, catalog)` / `parseDecisionPlan`             | Same pattern for decision plans.                                         |
-| `validateDecision(value, catalog, models)` / `parseDecision`            | Plan plus the runtime model, which must be in `models`.                  |
-| `decisionPlan(value)`                                                   | Drops `model` from an `AxcDecisionValue`.                                |
-| `decisionFields(outputs, locale?)`                                      | The `ai.*` fields the postcondition can use.                             |
-| `decisionSchema(catalog)` / `decisionResultSchema(outputs)`             | Schemas for a plan and for the runtime model answer.                     |
-| `decisionAssistRequest(...)` / `parseDecisionResult(...)`               | Assist request and reader for whole plans.                               |
-| `decisionRequest(value, input, catalog, locale?)`                       | Runtime model request for one record.                                    |
-| `parseDecisionOutput(input, outputs)`                                   | Reads the runtime model answer strictly.                                 |
-| `formatIssue(issue, locale)` / `formatPath(path)`                       | Render an issue message / `$.rules[0].value`.                            |
-| `en`, `zhCN`                                                            | Built-in locales.                                                        |
+| Function                                                       | Purpose                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `emptyCondition()`                                             | `{ combinator: 'and', not: false, rules: [] }`, a draft.                 |
+| `validateCondition(value, catalog, { allowEmpty }?)`           | Returns every `AxcIssue`; `[]` means valid.                              |
+| `parseCondition(value, catalog, { allowEmpty }?)`              | Returns `value` typed, or throws `AxcValidationError`.                   |
+| `conditionSchema(catalog)`                                     | JSON Schema 2020-12 for model output. Still parse the result.            |
+| `operatorsFor(field)`                                          | The operators the editor, schema and parser use for a field.             |
+| `conditionAssistRequest(model, requirement, current, catalog)` | Builds `{ model, prompt, response_schema }`.                             |
+| `parseConditionResult(input, catalog)`                         | Reads `{ explanation, value }` from a model. Throws on anything invalid. |
+| `formatIssue(issue)` / `formatPath(path)`                      | Chinese issue message / `$.rules[0].value`.                              |
 
-React-only exports: the five components, `AxcUIProvider`, `useAxcLocale` and the control prop types.
+React-only exports: the three components, `AxcAssistAction` and their prop types.
 
 ## Errors
 
@@ -262,7 +229,7 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 ```
 
 `parse*` functions and request builders throw `AxcValidationError` with an `issues` array. Its
-`message` (`$.rules[0].value: type`) is for logs only. Branch on `code`, show `formatIssue(issue, locale)`.
+`message` (`$.rules[0].value: type`) is for logs only. Branch on `code`, show `formatIssue(issue)`.
 
 | Code               | Params     | Meaning                                                                     |
 | ------------------ | ---------- | --------------------------------------------------------------------------- |
@@ -284,100 +251,31 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 | `date`             |            | Not a real `YYYY-MM-DD` date.                                               |
 | `datetime`         |            | Not an ISO datetime with seconds and an offset.                             |
 | `regex`            |            | Does not compile as a JavaScript `RegExp`.                                  |
-| `outputName`       | `name`     | Invalid, reserved or duplicate AI output name.                              |
-| `enumOptions`      |            | Enum outputs need options; other output types must have none.               |
 
-Configuration mistakes (duplicate field names, `values` on a number field, `maxLevels: 0`, host fields named `ai.*`)
+Configuration mistakes (duplicate field names, `values` on a number field, `maxLevels: 0`)
 are programming errors and throw `TypeError`, also during render.
 
-## Internationalization
+## Interface
 
-English is the default. Switch or customize through the provider:
+The interface is Chinese only; there are no locale options. Every control is a Semi UI control and there is nothing to replace.
 
-```tsx
-import { AxcUIProvider, zhCN, en, type AxcLocale } from '@axclogo/uikit/condition';
+| Part                                                                                                                            | Semi control                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Field, operator                                                                                                                 | `Select` (the field list filters as you type)                                                                                                                             |
+| Text, object                                                                                                                    | `Input`, `TextArea`                                                                                                                                                       |
+| Number                                                                                                                          | `Input` with `inputMode="decimal"`; the draft stays as typed and text that is not a number stays text so validation reports it                                            |
+| Word lists                                                                                                                      | `TagInput` (Enter adds a word, a multi-line paste adds one word per line, blanks and repeats drop)                                                                        |
+| Option lists                                                                                                                    | `Select` (multiple, filter, clearable)                                                                                                                                    |
+| Date, datetime                                                                                                                  | `DatePicker` (datetimes show local time and are stored as UTC ISO strings)                                                                                                |
+| Group negation (非)                                                                                                             | `Checkbox`; the negated group is tinted; hidden with `allowNot={false}`                                                                                                   |
+| Delete                                                                                                                          | `Button` borderless small, `type="danger"`, `IconDelete`; add, generate, apply and cancel are borderless small; the AI model is a provider → model `Cascader` with search |
+| A rule is one line: field, operator, optional value source, value and delete, all `size="small"`. Validation never adds a line: |
 
-<AxcUIProvider locale={zhCN}>…</AxcUIProvider>;
-
-const custom: AxcLocale = {
-	...en,
-	ui: { ...en.ui, addRule: 'Add filter' },
-	issues: { ...en.issues, required: () => 'Please fill this in' },
-	prompts: { ...en.prompts, conditionAssist: (ctx) => myPrompt(ctx) },
-};
-```
-
-A locale contains UI text, operator labels, issue messages and the three model prompts
-(`conditionAssist`, `decisionAssist`, `decisionRun`). Core functions that build prompts take an
-optional `locale` argument; the components pass the provider's locale. A custom operator's
-`label` wins over the locale.
-
-## UI adapters
-
-> Full guide with every control, a checklist, a working Ant Design adapter and a prompt for AI assistants:
-> [docs/ui-adapters.md](./docs/ui-adapters.md). The adapter guide and template are included in the package.
-
-`AxcUIProvider` replaces basic controls for everything below it. Pass only the controls you want to
-replace; the rest stay native. Nested providers inherit from outer ones.
-
-```tsx
-import { Select as LibSelect } from 'some-ui-lib';
-import type { AxcSelectProps, AxcUIComponents } from '@axclogo/uikit/condition';
-
-function Select(props: AxcSelectProps) {
-	return (
-		<LibSelect
-			className={props.className}
-			aria-label={props.label}
-			disabled={props.disabled}
-			value={props.value}
-			options={props.options}
-			showSearch={props.searchable}
-			allowClear={false}
-			onChange={(value: string) => props.onChange(value)}
-		/>
-	);
-}
-export const controls = { Select } satisfies Partial<AxcUIComponents>;
-
-<AxcUIProvider components={controls}>…</AxcUIProvider>;
-```
-
-Define adapters at module level. A component created during render remounts every time and loses focus and drafts.
-
-### Contract
-
-Every control must:
-
-- use `label` as its accessible name (for `Checkbox`, also as its visible text);
-- put `className` on its root element (Axc uses it for layout);
-- never call `onChange` / `onClick` while `disabled`;
-- when `invalid` is set, mark the control invalid (`aria-invalid`) and set `aria-describedby` to `describedBy`;
-- pass plain values to callbacks, never events.
-
-There is no `readOnly` prop on controls: a read-only editor passes `disabled` and hides structural buttons.
-
-| Control       | `value` → `onChange`  | Cleared value | Notes                                                                                                                                        |
-| ------------- | --------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`      | `onClick()`           |               | Must render a non-submit button (`type="button"`). `label` is the accessible name if set. `tone="danger"` for removals.                      |
-| `Input`       | `string → string`     | `''`          | `type` is `text` or `number`; numbers stay string drafts. Axc parses them strictly.                                                          |
-| `TextArea`    | `string → string`     | `''`          |                                                                                                                                              |
-| `Select`      | `string → string`     | n/a           | Emit only enabled option values. No clear button; Axc adds an explicit `''` option where "none" is allowed.                                  |
-| `MultiSelect` | `string[] → string[]` | `[]`          | Emit only enabled option values.                                                                                                             |
-| `Checkbox`    | `boolean → boolean`   |               |                                                                                                                                              |
-| `Tags`        | `string[] → string[]` | `[]`          | Enter commits (not during IME composition); multi-line paste adds one item per line; never split on spaces or commas; do not commit on blur. |
-| `DateInput`   | `string → string`     | `''`          | `kind="date"`: `YYYY-MM-DD`. `kind="datetime"`: local `YYYY-MM-DDTHH:mm:ss`. Axc converts to UTC ISO.                                        |
-
-The package's boundary check (`npm run check`) fails the build if any code outside `src/ui` renders a
-native control, if a native `<button>` lacks `type="button"`, or if UI text is hard-coded.
-
-### Styling
-
-Default controls use `.axc-native-control`; injected controls never get Axc's control styles.
-Layout classes: `.axc-group`, `.axc-rule`, `.axc-toolbar`, `.axc-panel`, `.axc-candidate`, `.axc-error`.
-Variables: `--axc-bg`, `--axc-panel`, `--axc-text`, `--axc-border`, `--axc-accent`, `--axc-danger`,
-`--axc-gap`, `--axc-panel-padding`, `--axc-panel-radius`, `--axc-radius`, `--axc-control-padding`.
-Set `data-axc-theme="dark"` on a container for the dark palette.
+- A rule or group with a problem puts a red `*` at its start; the group's `*` carries its message in a tooltip.
+- The control with a problem turns red (`validateStatus="error"`) and its message appears in a tooltip on hover or focus.
+- Problems of a whole group (for example an empty group) appear as a short red text in that group's toolbar.
+  A negated group is a block of its own with a danger-tinted background and border; nested groups are indented blocks with their own border. The "add group" button is hidden once `maxLevels` is reached.
+  Import `@axclogo/uikit/condition/styles.css`. It contains layout only (gaps, widths, borders) and uses Semi CSS variables, so Semi's light and dark themes apply without extra props.
 
 ## Condition protocol
 
@@ -432,32 +330,9 @@ interface AxcAssistRequest {
 - `generate` must resolve to parsed JSON, not text and not an HTTP envelope. Axc does not strip Markdown fences, unwrap strings, fix fields or retry.
 - An invalid answer shows its issues and cannot be applied:
 
-  ![Invalid model answer](https://raw.githubusercontent.com/axclogo/AxcUIKit-TypeScript/main/packages/condition/docs/images/assist-invalid.png)
-
 - A rejected promise shows your error message.
-- **Cancel**, a change to the edited value, disabling the editor, or unmounting aborts `signal` and ignores the late result. Whether the provider stops (and stops billing) is up to you.
+- **Cancel waiting**, a change to the edited value, disabling the editor, or unmounting aborts `signal` and ignores the late result. Whether the provider stops (and stops billing) is up to you.
 - If you switch between records, give the component a `key` per record so drafts do not carry over.
-
-## Runtime semantics: precondition → AI → postcondition
-
-```ts
-const decision: AxcDecisionValue = {
-	model: 'runtime-model',
-	precondition: { combinator: 'and', not: false, rules: [{ field: 'enabled', operator: '=', value: true }] },
-	input_fields: ['title', 'body'],
-	instruction: 'Does the text match the description?',
-	outputs: [{ name: 'category', label: 'Category', type: 'enum', options: ['a', 'b'] }],
-	postcondition: { combinator: 'and', not: false, rules: [{ field: 'ai.matched', operator: '=', value: true }] },
-};
-```
-
-Your app runs each record in this order:
-
-1. **Precondition.** `null` means every record continues. Otherwise evaluate it; a record that does not match is final "no match" and the model is not called.
-2. **AI decision.** `decisionRequest(decision, record, catalog, locale?)` sends only `input_fields`. Call the model, then pass its parsed JSON to `parseDecisionOutput(json, decision.outputs)`. The answer always has `matched: boolean` and `reason: string`, plus every declared output, and nothing else.
-3. **Postcondition.** `null` means the result is `matched`. Otherwise the postcondition _is_ the result; it can read the original fields and `ai.matched`, `ai.reason`, `ai.<output>`. Include `ai.matched` explicitly if it should count.
-
-A failed model call or an invalid answer is a failure, not "no match". Turning a pre/postcondition off sets it to `null` and discards its draft.
 
 ## FAQ
 
@@ -467,13 +342,13 @@ A failed model call or an invalid answer is a failure, not "no match". Turning a
 
 **Why does the protocol have no node IDs?** IDs would leak editor state into stored data and model prompts. The editor keeps stable React keys internally, so deleting a row never hands its state to a neighbour.
 
-**What happened to the "multi-word" mode?** It merged same-field `contains` rules implicitly and could not be controlled by the host. To enter many words at once, declare an explicit list operator, e.g. `operators: [{ name: 'containsAny', valueShape: 'list', label: 'contains any of' }]`, and implement it in your evaluator.
+**What happened to the "multi-word" mode?** It merged same-field `contains` rules implicitly and could not be controlled by the host. To enter many words at once, declare an explicit list operator, e.g. `operators: [{ name: 'containsAny', valueShape: 'list', label: '包含任一' }]`, and implement it in your evaluator.
 
 **Does it work with server rendering?** Yes. Components render without browser APIs; the assistant only runs in event handlers.
 
-**Can I use it without React?** Use `@axclogo/uikit/condition/core`: types, validation, schemas, prompts and locales with no dependencies.
+**Can I use it without React?** Use `@axclogo/uikit/condition/core`: types, validation, schemas, prompts and Chinese messages with no dependencies.
 
-**Which React versions are supported?** 18.3 and 19. CI runs the whole test suite on both.
+**Which React versions are supported?** React 18 only, because Semi UI 2.79.0 does not run on React 19.
 
 ## Development
 
@@ -482,7 +357,7 @@ npm ci            # also builds dist/ via `prepare`
 npm run verify    # everything CI runs; see AGENTS.md for each rule and its check
 npm run check     # TypeScript + boundary rules + ESLint + knip
 npm run api       # update the Condition interface reference in packages/condition/api/ after an intended API change
-npm test          # all tests on React 19, then React 18
+npm test          # all tests on React 18
 npm run build     # dist/: ESM, CSS and .d.ts
 npm run format    # Prettier
 npm run dev       # demo at http://127.0.0.1:5178/#condition
@@ -490,15 +365,10 @@ npm run demo:build # build once; then open packages/condition/demo/index.html di
 ```
 
 ```text
-src/core/         protocol: types, operators, validation, schemas, prompts, locales (no dependencies)
-src/ui/           control contracts, provider, native controls (the only place native controls live)
+src/core/         protocol: types, operators, validation, schemas, prompts, Chinese text in locales/ (no dependencies)
 src/internal/     editor helpers shared by the components
-src/components/   the five public components
-tests/            node:test + Testing Library + happy-dom; the root tests/react18 holds the React 18 runtime
+src/components/   the three public components
+tests/            node:test + Testing Library + happy-dom
 ```
 
 License: MIT.
-
-### Model picker adapter
-
-`AxcUIProvider` accepts an optional `components.ModelSelect` with original model ids, labels and providers. Plug in a host cascading picker without changing stored rules or model request ids. See the [adapter contract](docs/ui-adapters.md#model-control).

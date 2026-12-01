@@ -4,9 +4,10 @@
 
 ```ts
 
-import type { ComponentType } from 'react';
+import type { ComponentProps } from 'react';
 import type { CSSProperties } from 'react';
-import { JSX } from 'react';
+import { JSX as JSX_2 } from 'react';
+import type { Pagination } from '@douyinfe/semi-ui';
 import type { ReactNode } from 'react';
 
 // @public (undocumented)
@@ -28,9 +29,7 @@ export interface AnalysisConfig {
     colorRules: readonly {
         id: string;
         name: string;
-        field: string;
-        operator: '=' | '!=' | 'contains';
-        value: TableOption['value'];
+        condition: AxcConditionValue;
         color: 'red' | 'orange' | 'green' | 'blue' | 'grey';
     }[];
     // (undocumented)
@@ -48,6 +47,7 @@ export interface AnalysisConfig {
     keyword: string;
     // (undocumented)
     rowHeight: TableDensity;
+    searchField?: string;
     // (undocumented)
     sorters: readonly {
         field: string;
@@ -78,13 +78,22 @@ export interface AxcRule {
 }
 
 // @public
-export function BaseTable<Row>(props: BaseTableProps<Row>): JSX.Element;
+export function BaseTable<Row extends object>(props: BaseTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
-export type BaseTableProps<Row> = TableSource<Row> & TableHeight & TablePresentation<Row> & {
+export type BaseTableProps<Row> = TablePresentation<Row> & {
+    rows: readonly Row[];
     columns: readonly TableColumn<Row>[];
     rowDragDrop?: TableRowDrag<Row>;
 };
+
+// @public
+export interface CellFormatting {
+    // (undocumented)
+    formatters?: Partial<Record<'date' | 'datetime', (value: unknown) => ReactNode>>;
+    // (undocumented)
+    types?: Record<string, (value: unknown) => ReactNode>;
+}
 
 // @public
 export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
@@ -134,7 +143,7 @@ export interface ConditionOption {
 // @public
 export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
-// @public (undocumented)
+// @public
 export type CrudFilter = {
     key: string;
     label: string;
@@ -142,6 +151,8 @@ export type CrudFilter = {
 } & ({
     type: 'select' | 'multiSelect';
     options: readonly TableOption[];
+} | {
+    type: 'boolean' | 'number' | 'numberRange' | 'text' | 'dateRange';
 } | {
     type: 'custom';
     render: (value: unknown, onChange: (value: unknown) => void) => ReactNode;
@@ -163,12 +174,14 @@ export interface DataAnalysisField {
     conditionField?: ConditionField;
     // (undocumented)
     dataType: ConditionDataType;
+    group?: string;
     // (undocumented)
     label: string;
     // (undocumented)
     name: string;
     // (undocumented)
     options?: readonly TableOption[];
+    searchable?: boolean;
     // (undocumented)
     sortable?: boolean;
     // (undocumented)
@@ -176,10 +189,10 @@ export interface DataAnalysisField {
 }
 
 // @public
-export function DataAnalysisTable<Row>(p: DataAnalysisTableProps<Row>): JSX.Element;
+export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
-export type DataAnalysisTableProps<Row> = TableHeight & Pick<TablePresentation<Row>, 'rowKey' | 'actions' | 'selection' | 'loading' | 'onRowClick' | 'className' | 'virtualized'> & {
+export type DataAnalysisTableProps<Row> = CellFormatting & Pick<TablePresentation<Row>, 'rowKey' | 'actions' | 'actionOverflow' | 'selection' | 'loading' | 'onRowClick' | 'onActionError' | 'className' | 'virtualized' | 'height'> & {
     rows: readonly Row[];
     columns: readonly DataColumn<Row>[];
     fields: readonly DataAnalysisField[];
@@ -198,10 +211,9 @@ export type DataAnalysisTableProps<Row> = TableHeight & Pick<TablePresentation<R
     searchBefore?: ReactNode;
     searchPlaceholder?: string;
     searchMode?: 'change' | 'submit';
-    sortControl?: 'separate' | 'cascader';
     enableAdvancedFilter?: boolean;
     enableColorRules?: boolean;
-    onSearch?: (keyword: string) => void;
+    onSearch?: (keyword: string, field?: string) => void;
     onRefresh?: () => void | Promise<void>;
     pagination?: TablePagination;
 };
@@ -215,15 +227,14 @@ export interface DataColumn<Row, Cell = TableCell<Row>> extends TableColumn<Row,
 }
 
 // @public
-export function DataCrudTable<Row>(p: DataCrudTableProps<Row>): JSX.Element;
+export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
-export type DataCrudTableProps<Row> = TableHeight & TablePresentation<Row> & {
+export type DataCrudTableProps<Row> = TablePresentation<Row> & CellFormatting & {
     rows: readonly Row[];
     columns: readonly DataColumn<Row>[];
     batchActions?: readonly TableAction<TableBatchContext<Row>>[];
     dragSort?: {
-        columnWidth?: number;
         canDrag?: (item: DragLocation<Row>) => boolean;
         canDrop?: (move: CrudMove<Row>) => boolean;
         onMove: (move: CrudMove<Row>) => void | Promise<void>;
@@ -245,32 +256,31 @@ export type DataCrudTableProps<Row> = TableHeight & TablePresentation<Row> & {
 };
 
 // @public
-export function DataTable<Row>(props: DataTableProps<Row>): JSX.Element;
+export function DataTable<Row extends object>(props: DataTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
-export type DataTableProps<Row> = TablePresentation<Row> & TableHeight & TableSource<Row> & {
+export type DataTableProps<Row> = TablePresentation<Row> & CellFormatting & {
+    rows: readonly Row[];
     columns: readonly DataColumn<Row>[];
     rowDragDrop?: TableRowDrag<Row>;
 };
 
 // @public
-export function DataTreeTable<Row>(props: DataTreeTableProps<Row>): JSX.Element;
+export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
-export type DataTreeTableProps<Row> = Omit<TablePresentation<Row>, 'selection'> & TableHeight & TreeExpansion & {
+export type DataTreeTableProps<Row> = Omit<TablePresentation<Row>, 'selection'> & CellFormatting & TreeExpansion & {
     nodes: readonly Row[];
     childrenKey: keyof Row | ((row: Row) => readonly Row[] | undefined);
     columns: readonly DataColumn<Row, TableCell<Row> & TreeLocation<Row>>[];
     selection?: TableSelection<Row, TreeLocation<Row>>;
     onExpandedRowKeysChange?: (keys: TableKey[], nodes: Row[]) => void;
-    expandColumnKey?: string;
     indentSize?: number;
     expandOnRowClick?: boolean;
     childCount?: boolean | ((row: Row, children: readonly Row[]) => ReactNode);
     batchActions?: readonly TableAction<TableBatchContext<Row>>[];
     dragDrop?: {
         allowedPositions?: readonly DropPosition[];
-        columnWidth?: number;
         maxDepth?: number;
         canDrag?: (item: TreeLocation<Row>) => boolean;
         canDrop?: (move: TreeMove<Row>) => boolean;
@@ -292,124 +302,12 @@ export interface DragLocation<Row> {
 export type DropPosition = 'before' | 'inside' | 'after';
 
 // @public (undocumented)
-export const en: Locale;
-
-// @public (undocumented)
-export interface Locale {
-    // (undocumented)
-    actions: string;
-    // (undocumented)
-    add: string;
-    // (undocumented)
-    allColumns: string;
-    // (undocumented)
-    asc: string;
-    // (undocumented)
-    blue: string;
-    // (undocumented)
-    cancel: string;
-    // (undocumented)
-    clear: string;
-    // (undocumented)
-    collapse: string;
-    // (undocumented)
-    color: string;
-    // (undocumented)
-    colors: string;
-    // (undocumented)
-    columns: string;
-    // (undocumented)
-    compact: string;
-    // (undocumented)
-    confirm: string;
-    // (undocumented)
-    contains: string;
-    // (undocumented)
-    density: string;
-    // (undocumented)
-    desc: string;
-    // (undocumented)
-    direction: string;
-    // (undocumented)
-    drag: string;
-    // (undocumented)
-    edit: string;
-    // (undocumented)
-    empty: string;
-    // (undocumented)
-    expand: string;
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    filters: string;
-    // (undocumented)
-    fixed: string;
-    // (undocumented)
-    green: string;
-    // (undocumented)
-    grey: string;
-    // (undocumented)
-    hideColumn: string;
-    // (undocumented)
-    left: string;
-    // (undocumented)
-    loading: string;
-    // (undocumented)
-    moveColumn: string;
-    // (undocumented)
-    next: string;
-    // (undocumented)
-    no: string;
-    // (undocumented)
-    normal: string;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    orange: string;
-    // (undocumented)
-    pageSize: string;
-    // (undocumented)
-    previous: string;
-    // (undocumented)
-    red: string;
-    // (undocumented)
-    refresh: string;
-    // (undocumented)
-    remove: string;
-    // (undocumented)
-    reset: string;
-    // (undocumented)
-    resize: string;
-    // (undocumented)
-    right: string;
-    // (undocumented)
-    save: string;
-    // (undocumented)
-    search: string;
-    // (undocumented)
-    select: string;
-    // (undocumented)
-    selectAll: string;
-    // (undocumented)
-    showColumn: string;
-    // (undocumented)
-    sort: string;
-    // (undocumented)
-    spacious: string;
-    // (undocumented)
-    value: string;
-    // (undocumented)
-    yes: string;
-}
-
-// @public (undocumented)
 export type RowKey<Row> = {
     [K in keyof Row]-?: Row[K] extends TableKey ? K : never;
 }[keyof Row] | ((row: Row) => TableKey);
 
 // @public (undocumented)
 export interface TableAction<T> {
-    // (undocumented)
     confirm?: ActionContent<T>;
     // (undocumented)
     confirmTitle?: ActionContent<T>;
@@ -417,6 +315,7 @@ export interface TableAction<T> {
     disabled?: boolean | ((item: T) => boolean);
     // (undocumented)
     icon?: ActionContent<T>;
+    iconOnly?: boolean;
     // (undocumented)
     key: string;
     // (undocumented)
@@ -454,19 +353,13 @@ export interface TableCell<Row> {
 // @public (undocumented)
 export interface TableColumn<Row, Cell = TableCell<Row>> {
     // (undocumented)
-    actionLayout?: boolean;
-    // (undocumented)
     align?: 'left' | 'center' | 'right';
-    // (undocumented)
-    className?: string | ((row: Row, index: number) => string);
     // (undocumented)
     dataIndex?: string | number | readonly (string | number)[];
     // (undocumented)
     ellipsis?: boolean;
     // (undocumented)
     fixed?: 'left' | 'right';
-    // (undocumented)
-    headerClassName?: string;
     // (undocumented)
     key: string;
     // (undocumented)
@@ -480,72 +373,7 @@ export interface TableColumn<Row, Cell = TableCell<Row>> {
     // (undocumented)
     title?: ReactNode;
     // (undocumented)
-    tooltip?: boolean | ((cell: Cell) => ReactNode);
-    // (undocumented)
     width?: number;
-}
-
-// @public (undocumented)
-export interface TableControl<Value> {
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    onChange: (value: Value) => void;
-    // (undocumented)
-    value: Value;
-}
-
-// @public (undocumented)
-export interface TableControls {
-    // (undocumented)
-    Button: ComponentType<{
-        children: ReactNode;
-        onClick: () => void;
-        disabled?: boolean;
-        label: string;
-    }>;
-    // (undocumented)
-    Checkbox: ComponentType<TableControl<boolean> & {
-        indeterminate?: boolean;
-    }>;
-    // (undocumented)
-    Empty: ComponentType<{
-        children: ReactNode;
-    }>;
-    // (undocumented)
-    Input: ComponentType<TableControl<string> & {
-        type?: 'text' | 'date' | 'datetime-local';
-    }>;
-    // (undocumented)
-    Loading: ComponentType<{
-        label: string;
-    }>;
-    // (undocumented)
-    Modal: ComponentType<{
-        children: ReactNode;
-        title: ReactNode;
-        onClose: () => void;
-    }>;
-    // (undocumented)
-    MultiSelect: ComponentType<TableControl<readonly TableOption['value'][]> & {
-        options: readonly TableOption[];
-    }>;
-    // (undocumented)
-    NumberInput: ComponentType<TableControl<number | undefined>>;
-    // (undocumented)
-    Pagination: ComponentType<TablePagination>;
-    // (undocumented)
-    Select: ComponentType<TableControl<TableOption['value'] | undefined> & {
-        clearable?: boolean;
-        options: readonly TableOption[];
-    }>;
-    // (undocumented)
-    Tooltip: ComponentType<{
-        children: ReactNode;
-        content: ReactNode;
-    }>;
 }
 
 // @public (undocumented)
@@ -562,15 +390,6 @@ export interface TableDrop<Row> {
 }
 
 // @public (undocumented)
-export type TableHeight = {
-    fillHeight: true;
-    height?: never;
-} | {
-    height?: string | number;
-    fillHeight?: false;
-};
-
-// @public (undocumented)
 export type TableKey = string | number;
 
 // @public (undocumented)
@@ -583,28 +402,14 @@ export interface TableOption {
     value: string | number | boolean;
 }
 
-// @public (undocumented)
-export interface TablePagination {
-    // (undocumented)
-    onPageChange: (page: number) => void;
-    // (undocumented)
-    onPageSizeChange: (size: number) => void;
-    // (undocumented)
-    page: number;
-    // (undocumented)
-    pageSize: number;
-    // (undocumented)
-    pageSizeOptions?: readonly number[];
-    // (undocumented)
-    total: number;
-    // (undocumented)
-    totalLabel?: ReactNode;
-}
+// @public
+export type TablePagination = Pick<ComponentProps<typeof Pagination>, 'total' | 'currentPage' | 'pageSize' | 'pageSizeOpts' | 'showSizeChanger' | 'showTotal' | 'onPageChange' | 'onPageSizeChange'>;
 
 // @public (undocumented)
 export interface TablePresentation<Row> {
     // (undocumented)
     actionColumnFixed?: 'left' | 'right' | false;
+    actionOverflow?: number;
     // (undocumented)
     actions?: readonly TableAction<Row>[];
     // (undocumented)
@@ -614,16 +419,15 @@ export interface TablePresentation<Row> {
         widths?: Record<string, number>;
         onResizeEnd?: (key: string, width: number, widths: Record<string, number>) => void;
     };
-    // (undocumented)
     density?: TableDensity;
     // (undocumented)
     empty?: ReactNode;
+    height?: number | string;
     // (undocumented)
     loading?: boolean;
+    onActionError?: (error: unknown) => void;
     // (undocumented)
     onRowClick?: (row: Row, index: number, event: React.MouseEvent<Element>) => void;
-    // (undocumented)
-    rowHeight?: number;
     // (undocumented)
     rowKey: RowKey<Row>;
     // (undocumented)
@@ -632,7 +436,6 @@ export interface TablePresentation<Row> {
     showHeader?: boolean;
     // (undocumented)
     style?: CSSProperties;
-    // (undocumented)
     virtualized?: boolean;
 }
 
@@ -644,8 +447,6 @@ export interface TableRowDrag<Row> {
     canDrag?: (item: DragLocation<Row>) => boolean;
     // (undocumented)
     canDrop?: (drop: TableDrop<Row>) => boolean;
-    // (undocumented)
-    columnWidth?: number;
     // (undocumented)
     onDrop: (drop: TableDrop<Row>) => void | Promise<void>;
 }
@@ -662,43 +463,6 @@ export type TableSelection<Row, Item = Row> = ({
     onChange?: (keys: TableKey[], rows: Row[]) => void;
     columnWidth?: number;
 };
-
-// @public (undocumented)
-export type TableSource<Row> = {
-    rows: readonly Row[];
-    groups?: never;
-} | {
-    groups: readonly {
-        key: TableKey;
-        title: ReactNode;
-        rows: readonly Row[];
-    }[];
-    rows?: never;
-};
-
-// @public
-export function TableUIProvider(input: TableUIProviderProps): JSX.Element;
-
-// @public (undocumented)
-export interface TableUIProviderProps {
-    // (undocumented)
-    children: ReactNode;
-    // (undocumented)
-    confirm?: (request: {
-        title?: ReactNode;
-        message: ReactNode;
-    }) => boolean | Promise<boolean>;
-    // (undocumented)
-    controls?: Partial<TableControls>;
-    // (undocumented)
-    formatters?: Partial<Record<'date' | 'datetime', (value: unknown) => ReactNode>>;
-    // (undocumented)
-    locale?: Locale;
-    // (undocumented)
-    onActionError?: (error: unknown) => void;
-    // (undocumented)
-    types?: Record<string, (value: unknown) => ReactNode>;
-}
 
 // @public (undocumented)
 export type TreeExpansion = {
@@ -746,9 +510,6 @@ export interface TreeMove<Row> {
     // (undocumented)
     target: TreeLocation<Row>;
 }
-
-// @public (undocumented)
-export const zhCN: Locale;
 
 // (No @packageDocumentation comment for this package)
 

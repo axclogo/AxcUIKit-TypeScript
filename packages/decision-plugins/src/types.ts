@@ -23,7 +23,6 @@ export interface PluginEditorProps {
 	inputs: Readonly<Record<string, string>>;
 	outputs: readonly PluginOutput[];
 	assist?: AxcAssistTransport;
-	language?: 'en' | 'zh-CN';
 }
 export type PluginInvocation = { config: PluginConfig; input: PluginConfig; signal: AbortSignal };
 export interface DecisionPlugin {

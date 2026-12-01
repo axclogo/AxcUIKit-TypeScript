@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 /** Gallery color theme: the stored preference and the light/dark value it resolves to. */
 export type ThemePreference = 'system' | 'light' | 'dark';
-export type ResolvedTheme = 'light' | 'dark';
+type ResolvedTheme = 'light' | 'dark';
 const storageKey = 'axc-gallery-theme';
 const query = window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();
@@ -16,7 +16,9 @@ function resolve(): ResolvedTheme {
 let resolved = resolve();
 function apply() {
 	resolved = resolve();
-	document.documentElement.dataset.theme = resolved;
+	// Semi UI switches every component to its dark palette through this body attribute.
+	if (resolved === 'dark') document.body.setAttribute('theme-mode', 'dark');
+	else document.body.removeAttribute('theme-mode');
 	listeners.forEach((listener) => listener());
 }
 apply();
@@ -35,8 +37,4 @@ function subscribe(listener: () => void) {
 /** Current gallery preference, for the theme switcher. */
 export function useThemePreference(): ThemePreference {
 	return useSyncExternalStore(subscribe, () => preference);
-}
-/** Current light/dark value, for examples that pass a theme to their component. */
-export function useTheme(): ResolvedTheme {
-	return useSyncExternalStore(subscribe, () => resolved);
 }

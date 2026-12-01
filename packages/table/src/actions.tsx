@@ -1,94 +1,148 @@
-import { ActionLayout } from './action-layout.js';
+import { Button, Dropdown, Modal, Popconfirm, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { IconMore } from '@douyinfe/semi-icons';
+import type { ReactNode } from 'react';
 import { useTableTask } from './table-task.js';
-import { useState, type ReactNode } from 'react';
+import { text } from './core/locales/index.js';
 import type { ActionContent, TableAction, TableBatchContext } from './types.js';
-import { useTableUI } from './ui/provider.js';
-
+/** Icon-only actions need an icon to show. Throws TypeError naming the action. */
+export function checkActions(actions: readonly TableAction<never>[] | undefined) {
+	const invalid = actions?.find((action) => action.iconOnly && action.icon === undefined);
+	if (invalid) throw new TypeError('iconOnly action requires icon: ' + invalid.key);
+}
 function content<T>(part: ActionContent<T>, item: T) {
 	return typeof part === 'function' ? part(item) : part;
 }
-function ActionButton<T>({ action, item }: { action: TableAction<T>; item: T }) {
-	const {
-		controls: { Button, Modal },
-		confirm,
-		locale,
-	} = useTableUI();
-	const { busy, run } = useTableTask();
-	const [request, setRequest] = useState<{
-		title: ReactNode;
-		message: ReactNode;
-		execute: () => void | Promise<void>;
-	}>();
+function ActionButton<T>({
+	action,
+	item,
+	onError,
+}: {
+	action: TableAction<T>;
+	item: T;
+	onError?: (error: unknown) => void;
+}) {
+	const { busy, run } = useTableTask(onError);
 	const label = content(action.label, item);
-	const activate = () => {
-		const execute = () => action.onClick(item);
+	const execute = () => void run(() => action.onClick(item));
+	const disabled = busy || (typeof action.disabled === 'function' ? action.disabled(item) : action.disabled);
+	const name = typeof label === 'string' ? label : action.key;
+	let button: ReactNode = (
+		<Button
+			size="small"
+			theme="borderless"
+			type={action.type ?? (action.iconOnly ? 'tertiary' : 'primary')}
+			icon={content(action.icon, item)}
+			aria-label={name}
+			disabled={disabled}
+			onClick={action.confirm === undefined ? execute : undefined}
+		>
+			{!action.iconOnly && label}
+		</Button>
+	);
+	if (action.iconOnly) button = <Tooltip content={name}>{button}</Tooltip>;
+	if (action.confirm === undefined) return button;
+	return (
+		<Popconfirm
+			title={content(action.confirmTitle, item) ?? text.confirm}
+			content={content(action.confirm, item)}
+			okType={action.type === 'danger' ? 'danger' : 'primary'}
+			onConfirm={execute}
+		>
+			<span className="axc-table-action">{button}</span>
+		</Popconfirm>
+	);
+}
+function OverflowMenu<T>({
+	actions,
+	item,
+	onError,
+}: {
+	actions: readonly TableAction<T>[];
+	item: T;
+	onError?: (error: unknown) => void;
+}) {
+	const { run } = useTableTask(onError);
+	const choose = (action: TableAction<T>) => {
+		const execute = () => void run(() => action.onClick(item));
 		if (action.confirm === undefined) return execute();
-		const title = content(action.confirmTitle, item),
-			message = content(action.confirm, item);
-		if (!confirm) {
-			setRequest({ title, message, execute });
-			return;
-		}
-		return Promise.resolve(confirm({ title, message })).then((approved) => {
-			if (approved) return execute();
+		Modal.confirm({
+			title: content(action.confirmTitle, item) ?? text.confirm,
+			content: content(action.confirm, item),
+			okType: action.type === 'danger' ? 'danger' : 'primary',
+			okText: text.confirm,
+			cancelText: text.cancel,
+			onOk: execute,
 		});
 	};
 	return (
-		<>
-			<span data-tone={action.type}>
-				<Button
-					label={typeof label === 'string' ? label : action.key}
-					disabled={busy || (typeof action.disabled === 'function' ? action.disabled(item) : action.disabled)}
-					onClick={() => void run(activate)}
-				>
-					{content(action.icon, item)}
-					{label}
-				</Button>
-			</span>
-			{request && (
-				<Modal title={request.title ?? locale.confirm} onClose={() => setRequest(undefined)}>
-					<p>{request.message}</p>
-					<Button label={locale.cancel} onClick={() => setRequest(undefined)}>
-						{locale.cancel}
-					</Button>
-					<Button
-						label={locale.confirm}
-						onClick={() => {
-							setRequest(undefined);
-							void run(request.execute);
-						}}
-					>
-						{locale.confirm}
-					</Button>
-				</Modal>
-			)}
-		</>
+		<Dropdown
+			trigger="click"
+			position="bottomRight"
+			render={
+				<Dropdown.Menu>
+					{actions.map((action) => (
+						<Dropdown.Item
+							key={action.key}
+							type={action.type === 'danger' ? 'danger' : undefined}
+							disabled={typeof action.disabled === 'function' ? action.disabled(item) : action.disabled}
+							icon={content(action.icon, item)}
+							onClick={() => choose(action)}
+						>
+							{content(action.label, item)}
+						</Dropdown.Item>
+					))}
+				</Dropdown.Menu>
+			}
+		>
+			<Button size="small" theme="borderless" type="tertiary" icon={<IconMore />} aria-label={text.more} />
+		</Dropdown>
 	);
 }
 export function ActionButtons<T>({
 	actions,
 	item,
-	column,
+	onError,
+	overflow,
 }: {
 	actions: readonly TableAction<T>[];
 	item: T;
-	column?: string;
+	onError?: (error: unknown) => void;
+	overflow?: number;
 }) {
+	const shown = actions.filter((a) => !a.visible || a.visible(item));
+	const inline = overflow === undefined || shown.length <= overflow ? shown : shown.slice(0, overflow);
+	const rest = shown.slice(inline.length);
 	return (
-		<ActionLayout column={column}>
-			{actions
-				.filter((a) => !a.visible || a.visible(item))
-				.map((action) => (
-					<ActionButton key={action.key} action={action} item={item} />
-				))}
-		</ActionLayout>
+		<Space spacing={2}>
+			{inline.map((action) => (
+				<ActionButton key={action.key} action={action} item={item} onError={onError} />
+			))}
+			{rest.length > 0 && <OverflowMenu actions={rest} item={item} onError={onError} />}
+		</Space>
 	);
+}
+/** Estimate the pixel width the visible actions of every row need. */
+export function actionsWidth<T>(actions: readonly TableAction<T>[], items: readonly T[], overflow?: number) {
+	// Estimates Semi small buttons: 24px of padding, a 14px glyph per character and a 20px icon slot.
+	const button = (a: TableAction<T>, item: T) => {
+		const label = content(a.label, item);
+		const icon = content(a.icon, item) ? 20 : 0;
+		return a.iconOnly ? 32 : typeof label === 'string' ? label.length * 14 + 24 + icon : 64;
+	};
+	const width = (item: T) => {
+		const shown = actions.filter((a) => !a.visible || a.visible(item));
+		const inline = overflow === undefined || shown.length <= overflow ? shown : shown.slice(0, overflow);
+		const more = inline.length < shown.length ? 32 : 0;
+		return inline.reduce((total, a) => total + button(a, item) + 2, 24 + more);
+	};
+	return Math.max(64, ...items.map(width));
 }
 export function mapRowAction<Row, Item>(a: TableAction<Row>, unwrap: (item: Item) => Row): TableAction<Item> {
 	const { disabled } = a;
 	return {
 		key: a.key,
 		type: a.type,
+		iconOnly: a.iconOnly,
 		label: (i) => content(a.label, unwrap(i)),
 		icon: (i) => content(a.icon, unwrap(i)),
 		confirm: a.confirm === undefined ? undefined : (i) => content(a.confirm, unwrap(i)),
@@ -98,27 +152,26 @@ export function mapRowAction<Row, Item>(a: TableAction<Row>, unwrap: (item: Item
 		onClick: (i) => a.onClick(unwrap(i)),
 	};
 }
-
 export function BatchBar<Row>({
 	actions,
 	context,
+	onError,
 }: {
 	actions?: readonly TableAction<TableBatchContext<Row>>[];
 	context: TableBatchContext<Row>;
+	onError?: (error: unknown) => void;
 }) {
-	const {
-		controls: { Button },
-		locale,
-		onActionError,
-	} = useTableUI();
-	if (actions?.length && !onActionError) throw new TypeError('batchActions require onActionError');
+	if (actions?.length && !onError) throw new TypeError('batchActions require onActionError');
+	checkActions(actions);
 	return actions?.length && context.selectedCount ? (
-		<div className="axc-table-batch">
-			<span>{context.selectedCount}</span>
-			<Button label={locale.clear} onClick={context.clearSelection}>
-				{locale.clear}
+		<Space wrap className="axc-table-batch">
+			<Typography.Text type="tertiary">
+				{text.selected} {context.selectedCount} {text.items}
+			</Typography.Text>
+			<Button size="small" theme="borderless" onClick={context.clearSelection}>
+				{text.clear}
 			</Button>
-			<ActionButtons actions={actions} item={context} />
-		</div>
+			<ActionButtons actions={actions} item={context} onError={onError} />
+		</Space>
 	) : null;
 }

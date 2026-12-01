@@ -19,7 +19,7 @@ export interface ConditionOption {
 
 /**
  * An operator the editor can offer. Axc validates the value shape only; evaluating
- * the operator is the host's job. `label` overrides the locale's label for `name`.
+ * the operator is the host's job. `label` overrides the built-in Chinese label for `name`.
  */
 export interface ConditionOperator {
 	name: string;

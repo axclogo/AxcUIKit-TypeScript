@@ -4,18 +4,18 @@
 
 [![CI](https://github.com/axclogo/AxcUIKit-TypeScript/actions/workflows/ci.yml/badge.svg)](https://github.com/axclogo/AxcUIKit-TypeScript/actions/workflows/ci.yml)
 
-面向应用数据的 React / TypeScript 编辑组件集合。用于搭建查询筛选和条件树、配置 AI 判断规则，以及通过树形界面、参数表单和源码编辑任意 JSON 值。本仓库不是一套完整的 UI 框架或设计系统。应用继续使用自己的设计系统、业务逻辑与存储。
+面向应用数据的 React / TypeScript 编辑组件集合。用于搭建查询筛选和条件树、配置 AI 判断规则，以及通过树形界面、参数表单和源码编辑任意 JSON 值。组件基于 [Semi UI](https://semi.design) 构建。应用提供 Semi 的样式与主题、业务逻辑与存储。
 
 ## 组件目录
 
 | 模块                                                            | 功能                                                                                                         | 导入                              |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器、条件与判断流程编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。           | `@axclogo/uikit/condition`        |
+| [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器与条件编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。                     | `@axclogo/uikit/condition`        |
 | [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。 | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                              | `@axclogo/uikit/decision-plugins` |
 | [Table](./packages/table/README.md)                             | 平面、树形、分析与 CRUD 表格，支持排序、显隐和填色。                                                         | `@axclogo/uikit/table`            |
 | [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                 | `@axclogo/uikit/graph`            |
-| [Drawer](./packages/drawer/README.md)                           | 带动画、固定标题、关闭按钮与可选底栏的抽屉。                                                                 | `@axclogo/uikit/drawer`           |
+| [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                     | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                               | `@axclogo/uikit/code-editor`      |
 
 ## 安装
@@ -24,12 +24,16 @@
 npm install @axclogo/uikit
 ```
 
-要求 Node.js 22.18 或更新版本，支持 React 18.3 和 React 19。React 与 React DOM 是 peer dependency；应用尚未
-安装时可以一次安装：
+要求 Node.js 22.18 或更新版本。React 18.3、React DOM 与 Semi UI（`@douyinfe/semi-ui`、`@douyinfe/semi-icons`
+`^2.79.0`，以 2.79.0 开发和测试）是 peer dependency。Semi UI 2.79.0 无法在 React 19 上运行，因此组件只支持 React 18：
 
 ```sh
-npm install @axclogo/uikit react react-dom
+npm install @axclogo/uikit react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyinfe/semi-icons@2.79.0
 ```
+
+应用全局引入一次 Semi 样式（`@douyinfe/semi-ui/dist/css/semi.min.css`），按需提供 Semi `LocaleProvider`，并通过
+`body[theme-mode="dark"]` 切换深色。UIKit 不引入 Semi CSS、不覆盖 `.semi-*` 类，颜色全部取自 Semi token，因此组件跟随宿主主题。
+组件文案为中文。
 
 需要严格控制升级时请固定 npm 版本，例如 `npm install @axclogo/uikit@0.7.0`。包内自带 TypeScript 类型。
 `@axclogo/uikit` 不提供根入口，必须使用下表中的显式子路径，避免未使用的编辑器或 CodeMirror 进入应用包。
@@ -56,6 +60,7 @@ Condition 使用受控状态。在应用入口或组件包中导入一次样式�
 
 ```tsx
 import { useState } from 'react';
+import { Button } from '@douyinfe/semi-ui';
 import {
 	AxcCondition,
 	emptyCondition,
@@ -75,9 +80,7 @@ export function FilterEditor({ onSave }: { onSave: (value: AxcConditionValue) =>
 	return (
 		<>
 			<AxcCondition fields={fields} value={value} onChange={setValue} />
-			<button type="button" onClick={() => onSave(parseCondition(value, { fields }))}>
-				保存
-			</button>
+			<Button onClick={() => onSave(parseCondition(value, { fields }))}>保存</Button>
 		</>
 	);
 }
@@ -96,22 +99,21 @@ export function SettingsEditor() {
 }
 ```
 
-标准 JSON 编辑器不会加载 CodeMirror。需要 CodeMirror 源码模式时，从
-`@axclogo/uikit/json-editor/codemirror` 导入 `CodeMirrorSourceEditor` 并通过 `JsonEditorProvider` 注入。
-Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 `@axclogo/eval` 函数。完整契约与适配示例见上方组件文档。
+JSON 编辑器只在首次显示源码模式时才懒加载 CodeMirror。
+Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 `@axclogo/eval` 函数。完整契约见上方组件文档。
 
 ## 共同设计原则
 
 - 编辑器接收受控数据，通过回调传出值。数据存储、执行、联网和鉴权由宿主应用负责；可选模拟组件只调用应用传入的执行器函数。
 - 核心模块独立于 React，负责解析、校验并提供可本地化的结构化错误。
-- 默认提供原生控件和中英文语言包。宿主可通过 Provider 注入自己的设计系统控件。组件样式限定在各模块内部。
-- 各模块维护自己的公开 API、测试和文档。数据契约与适配示例见组件指南。
+- 控件均为 Semi UI 组件，只通过公开 props 定制。模块样式只用 Semi token 布局自身的类。
+- 各模块维护自己的公开 API、测试和文档。数据契约见组件指南。
 
 [仓库架构](./docs/architecture.md) · [发包流程](./docs/releasing.md) · [贡献规则](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/AGENTS.md) · [更新记录](./CHANGELOG.md)
 
 ## 开发
 
-使用 Node.js 22.18 或更新版本。运行 `npm ci` 安装并构建，运行 `npm run verify` 检查格式、类型、架构边界、Lint、未使用代码、React 18/19 兼容性、公开 API 和打包体积。运行 `npm run dev` 可在 [localhost:5178](http://127.0.0.1:5178) 打开统一组件示例页。可直接进入 [Table 示例](http://127.0.0.1:5178/#table) 拖动列、切换显隐和设置行颜色，也可切换到 Condition、JSON Editor 和 Graph。
+使用 Node.js 22.18 或更新版本。运行 `npm ci` 安装并构建，运行 `npm run verify` 检查格式、类型、架构边界、Lint、未使用代码、React 18 测试、公开 API 和打包体积。运行 `npm run dev` 可在 [localhost:5178](http://127.0.0.1:5178) 打开统一组件示例页。可直接进入 [Table 示例](http://127.0.0.1:5178/#table) 拖动列、切换显隐和设置行颜色，也可切换到 Condition、JSON Editor 和 Graph。
 
 [MIT 许可证](./LICENSE)
 
@@ -123,4 +125,4 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
-插件示例需要先在 AxcEval 0.4 仓库执行 `wasm-pack build crates/axc-eval-wasm --target web --out-dir ../../pkg-web`，再在 UIKit 执行 `npm run demo:eval -- /path/to/AxcEval/pkg-web`。运行 `npm run dev` 后打开 [Condition · Plugins](http://127.0.0.1:5178/#decision-plugins)，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
+插件示例需要先在 AxcEval 0.4 仓库执行 `wasm-pack build crates/axc-eval-wasm --target web --out-dir ../../pkg-web`，再在 UIKit 执行 `npm run demo:eval -- /path/to/AxcEval/pkg-web`。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。

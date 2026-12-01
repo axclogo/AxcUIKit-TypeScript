@@ -11,8 +11,8 @@ import type {
 import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } from '../core/types.js';
 import { operatorsFor } from '../core/operators.js';
 import { operatorLabel } from '../internal/condition-editor.js';
-import { Button, Select } from '../ui/controls.js';
-import { useAxcLocale } from '../ui/provider.js';
+import { Button, Select, Typography } from '@douyinfe/semi-ui';
+import { ui } from '../core/locales/index.js';
 
 /** Props for the sample-driven condition simulation panel. */
 export interface AxcConditionSimulatorProps extends AxcConditionCatalog {
@@ -74,16 +74,16 @@ function collectNodes(
 }
 
 function RuleDescription({ rule, fields }: { rule: AxcRule; fields: ConditionField[] }) {
-	const locale = useAxcLocale();
 	const field = fields.find((item) => item.name === rule.field)!;
 	const operator = operatorsFor(field).find((item) => item.name === rule.operator)!;
 	return (
 		<>
-			{field.label} · {operatorLabel(field, operator, locale)}
+			{field.label} · {operatorLabel(field, operator)}
 		</>
 	);
 }
 
+const outcome = (matched: boolean) => (matched ? 'success' : 'danger');
 function TraceNode({
 	trace,
 	nodes,
@@ -93,29 +93,34 @@ function TraceNode({
 	nodes: Map<string, AxcConditionValue | AxcRule>;
 	fields: ConditionField[];
 }) {
-	const locale = useAxcLocale();
 	const node = nodes.get(pathKey(trace.path))!;
 	if (trace.kind === 'skipped')
 		return (
-			<li className="axc-simulation-skipped">
-				<code>{formatPath(trace.path)}</code> ·{' '}
-				{'rules' in node ? locale.ui.simulationGroup : <RuleDescription rule={node} fields={fields} />} ·{' '}
-				{trace.reason === 'andShortCircuit' ? locale.ui.simulationSkippedAnd : locale.ui.simulationSkippedOr}
+			<li>
+				<Typography.Text type="tertiary">
+					<code>{formatPath(trace.path)}</code> ·{' '}
+					{'rules' in node ? ui.simulationGroup : <RuleDescription rule={node} fields={fields} />} ·{' '}
+					{trace.reason === 'andShortCircuit' ? ui.simulationSkippedAnd : ui.simulationSkippedOr}
+				</Typography.Text>
 			</li>
 		);
 	if (trace.kind === 'rule')
 		return (
-			<li className={trace.matched ? 'axc-simulation-pass' : 'axc-simulation-block'}>
-				<code>{formatPath(trace.path)}</code> · <RuleDescription rule={node as AxcRule} fields={fields} /> ·{' '}
-				{trace.matched ? locale.ui.simulationPassed : locale.ui.simulationBlocked}
+			<li>
+				<Typography.Text type={outcome(trace.matched)}>
+					<code>{formatPath(trace.path)}</code> · <RuleDescription rule={node as AxcRule} fields={fields} /> ·{' '}
+					{trace.matched ? ui.simulationPassed : ui.simulationBlocked}
+				</Typography.Text>
 			</li>
 		);
 	return (
-		<li className={trace.matched ? 'axc-simulation-pass' : 'axc-simulation-block'}>
-			<code>{formatPath(trace.path)}</code> · {trace.combinator === 'and' ? locale.ui.and : locale.ui.or} ·{' '}
-			{trace.negated ? locale.ui.simulationNegated : locale.ui.simulationGroup} ·{' '}
-			{trace.matched ? locale.ui.simulationPassed : locale.ui.simulationBlocked}
-			{trace.shortCircuitAt === undefined ? null : ` · ${locale.ui.simulationShortCircuit(trace.shortCircuitAt + 1)}`}
+		<li>
+			<Typography.Text type={outcome(trace.matched)}>
+				<code>{formatPath(trace.path)}</code> · {trace.combinator === 'and' ? ui.and : ui.or} ·{' '}
+				{trace.negated ? ui.simulationNegated : ui.simulationGroup} ·{' '}
+				{trace.matched ? ui.simulationPassed : ui.simulationBlocked}
+				{trace.shortCircuitAt === undefined ? null : ` · ${ui.simulationShortCircuit(trace.shortCircuitAt + 1)}`}
+			</Typography.Text>
 			<ul>
 				{trace.children.map((child) => (
 					<TraceNode key={pathKey(child.path)} trace={child} nodes={nodes} fields={fields} />
@@ -124,7 +129,6 @@ function TraceNode({
 		</li>
 	);
 }
-
 const errorText = (error: unknown) =>
 	error instanceof Error ? error.message : (JSON.stringify(error) ?? String(error));
 
@@ -150,7 +154,6 @@ export function AxcConditionSimulator({
 	onError,
 }: AxcConditionSimulatorProps) {
 	checkSamples(samples);
-	const locale = useAxcLocale();
 	const [run, setRun] = useState<RunState | null>(null);
 	const sample = samples.find((item) => item.id === selectedSampleId);
 	const current =
@@ -167,9 +170,8 @@ export function AxcConditionSimulator({
 			: null;
 	const options = [
 		...(selectedSampleId !== null && !sample
-			? [{ value: selectedSampleId, label: locale.ui.unknownSample(selectedSampleId), disabled: true }]
+			? [{ value: selectedSampleId, label: ui.unknownSample(selectedSampleId), disabled: true }]
 			: []),
-		...(selectedSampleId === null ? [{ value: '', label: locale.ui.chooseSample, disabled: true }] : []),
 		...samples.map((item) => ({ value: item.id, label: item.label })),
 	];
 	const execute = () => {
@@ -197,48 +199,55 @@ export function AxcConditionSimulator({
 	};
 	const nodes = current?.status === 'succeeded' ? collectNodes(value) : null;
 	return (
-		<div className="axc-condition-simulator">
+		<div className="axc-condition-simulator axc-panel">
 			<div className="axc-toolbar">
-				<Select
-					label={locale.ui.simulationSample}
-					value={selectedSampleId ?? ''}
-					options={options}
-					disabled={Boolean(disabled || !onSelectedSampleIdChange || !samples.length)}
-					onChange={(id) => onSelectedSampleIdChange?.(id)}
-				/>
-				<Button disabled={Boolean(disabled || !sample)} onClick={execute}>
-					{locale.ui.runSimulation}
+				<span className="axc-sample" role="group" aria-label={ui.simulationSample}>
+					<Select
+						size="small"
+						filter
+						placeholder={ui.chooseSample}
+						value={selectedSampleId ?? undefined}
+						optionList={options}
+						disabled={Boolean(disabled || !onSelectedSampleIdChange || !samples.length)}
+						onChange={(id) => onSelectedSampleIdChange?.(String(id))}
+					/>
+				</span>
+				<Button
+					size="small"
+					theme="borderless"
+					type="primary"
+					disabled={Boolean(disabled || !sample)}
+					onClick={execute}
+				>
+					{ui.runSimulation}
 				</Button>
 			</div>
 			{current?.status === 'failed' && (
-				<div className="axc-error" role="alert">
-					{locale.ui.simulationFailed(errorText(current.error))}
-				</div>
+				<Typography.Text type="danger">{ui.simulationFailed(errorText(current.error))}</Typography.Text>
 			)}
 			{current?.status === 'succeeded' && nodes && (
-				<div className="axc-simulation-result">
-					<p className={current.result.matched ? 'axc-simulation-pass' : 'axc-simulation-block'} role="status">
-						{current.result.matched ? locale.ui.simulationMatched : locale.ui.simulationNotMatched}
-					</p>
-					<strong>{locale.ui.simulationDecisiveRules}</strong>
+				<div className="axc-result">
+					<Typography.Text strong type={outcome(current.result.matched)}>
+						{current.result.matched ? ui.simulationMatched : ui.simulationNotMatched}
+					</Typography.Text>
+					<Typography.Text strong>{ui.simulationDecisiveRules}</Typography.Text>
 					{current.result.decisiveRules.length ? (
 						<ul>
 							{current.result.decisiveRules.map((decisive) => (
-								<li
-									key={pathKey(decisive.path)}
-									className={decisive.matched ? 'axc-simulation-pass' : 'axc-simulation-block'}
-								>
-									<code>{formatPath(decisive.path)}</code> ·{' '}
-									<RuleDescription rule={nodes.get(pathKey(decisive.path)) as AxcRule} fields={fields} /> ·{' '}
-									{decisive.matched ? locale.ui.simulationPassed : locale.ui.simulationBlocked}
+								<li key={pathKey(decisive.path)}>
+									<Typography.Text type={outcome(decisive.matched)}>
+										<code>{formatPath(decisive.path)}</code> ·{' '}
+										<RuleDescription rule={nodes.get(pathKey(decisive.path)) as AxcRule} fields={fields} /> ·{' '}
+										{decisive.matched ? ui.simulationPassed : ui.simulationBlocked}
+									</Typography.Text>
 								</li>
 							))}
 						</ul>
 					) : (
-						<p>{locale.ui.simulationNoDecisiveRules}</p>
+						<Typography.Text type="tertiary">{ui.simulationNoDecisiveRules}</Typography.Text>
 					)}
-					<strong>{locale.ui.simulationTrace}</strong>
-					<ul className="axc-simulation-trace">
+					<Typography.Text strong>{ui.simulationTrace}</Typography.Text>
+					<ul>
 						<TraceNode trace={current.result.trace} nodes={nodes} fields={fields} />
 					</ul>
 				</div>

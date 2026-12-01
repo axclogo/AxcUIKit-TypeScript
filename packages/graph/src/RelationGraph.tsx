@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Graph, IElementEvent } from '@antv/g6';
-import { normalizeRelationGraph, RelationGraphDataError, en } from './core/index.js';
+import { Button, ButtonGroup, Empty, Input, Tag, Tooltip } from '@douyinfe/semi-ui';
+import { IconExpand, IconMinus, IconPlus, IconRefresh, IconSearch } from '@douyinfe/semi-icons';
+import { normalizeRelationGraph, RelationGraphDataError } from './core/index.js';
+import { text } from './core/locales/index.js';
 import {
 	relationGraphPointerMoved,
 	relationGraphRendererNodeId,
@@ -13,7 +16,7 @@ import {
 	GraphWorkspacePanelSection,
 	GraphWorkspaceCanvas,
 } from './workspace.js';
-import { GraphButton, GraphSearch } from './ui/controls.js';
+import { GraphAlert, GraphBusy } from './notice.js';
 import { loadRuntime } from './relation/g6-runtime.js';
 import {
 	readTheme,
@@ -54,12 +57,19 @@ interface Session {
 	graph: Graph;
 	enqueue: (fn: () => Promise<void>) => void;
 	signature?: string;
+	/** The theme mode whose colors the canvas currently uses. */
+	mode: string;
 }
 
+function watchThemeMode(listener: () => void) {
+	const observer = new MutationObserver(listener);
+	observer.observe(document.body, { attributes: true, attributeFilter: ['theme-mode'] });
+	return () => observer.disconnect();
+}
+const themeMode = () => document.body.getAttribute('theme-mode') ?? 'light';
 /** Display a controlled read-only relationship graph. Bad data is displayed in the canvas; invalid settings throw TypeError. */
 export function RelationGraph(p: RelationGraphProps) {
 	checkConfig(p);
-	const locale = p.locale ?? en;
 	const parsed = useMemo(() => {
 		try {
 			return { model: normalizeRelationGraph(p.data) };
@@ -79,6 +89,8 @@ export function RelationGraph(p: RelationGraphProps) {
 		[busy, setBusy] = useState(false),
 		[term, setTerm] = useState(''),
 		[miss, setMiss] = useState(false);
+	// A light/dark switch restyles the existing canvas from the new Semi tokens and keeps node positions.
+	const mode = useSyncExternalStore(watchThemeMode, themeMode);
 	const hasData = !!model?.nodes.length;
 	const [min, max] = p.zoomRange ?? [0.25, 3];
 	const draggable = p.nodeDraggable ?? true,
@@ -140,6 +152,7 @@ export function RelationGraph(p: RelationGraphProps) {
 				observer.observe(el);
 				setSession({
 					graph: g,
+					mode: themeMode(),
 					enqueue: (fn) => {
 						queue = queue
 							.then(async () => {
@@ -168,9 +181,23 @@ export function RelationGraph(p: RelationGraphProps) {
 		let stale = false;
 		session.enqueue(async () => {
 			if (stale) return;
-			const data = relationGraphToG6Data(model, { theme: readTheme(container), resolveNodeView, resolveRelationView });
+			const theme = readTheme(container);
+			const data = relationGraphToG6Data(model, { theme, resolveNodeView, resolveRelationView });
 			const g = session.graph,
 				changed = session.signature !== signature;
+			if (session.mode !== mode) {
+				const styles = createRelationGraphOptions({
+					container,
+					minZoom: min,
+					maxZoom: max,
+					nodeDraggable: draggable,
+					straightEdges: straight,
+					theme,
+				});
+				g.setNode(styles.node!);
+				g.setEdge(styles.edge!);
+				session.mode = mode;
+			}
 			setError(undefined);
 			setBusy(true);
 			g.setLayout(relationGraphToG6Layout(layout));
@@ -193,7 +220,20 @@ export function RelationGraph(p: RelationGraphProps) {
 		return () => {
 			stale = true;
 		};
-	}, [session, model, signature, layout, resolveNodeView, resolveRelationView, fitViewMinZoom]);
+	}, [
+		session,
+		model,
+		signature,
+		layout,
+		resolveNodeView,
+		resolveRelationView,
+		fitViewMinZoom,
+		mode,
+		min,
+		max,
+		draggable,
+		straight,
+	]);
 	useEffect(() => {
 		if (!model || !session) return;
 		session.enqueue(() => applyRelationGraphSelection(session.graph, model, p.selected));
@@ -225,27 +265,36 @@ export function RelationGraph(p: RelationGraphProps) {
 			rightSidebarSize={p.inspectorSize}
 			rightSidebar={
 				p.inspector !== undefined ? (
-					<GraphWorkspacePanelSection grow title={p.inspectorTitle ?? locale.inspector}>
+					<GraphWorkspacePanelSection grow title={p.inspectorTitle ?? text.inspector}>
 						{p.inspector}
 					</GraphWorkspacePanelSection>
 				) : undefined
 			}
 			toolbar={
 				p.showToolbar === false ? undefined : (
-					<GraphWorkspaceToolbar title={p.title ?? locale.graph}>
-						<span>
-							{model?.nodes.length ?? 0} {locale.nodes} · {model?.relations.length ?? 0} {locale.relations}
-						</span>
-						<GraphSearch
-							label={p.searchPlaceholder ?? locale.search}
+					<GraphWorkspaceToolbar title={p.title ?? text.graph}>
+						<Tag>
+							{model?.nodes.length ?? 0} {text.nodes} · {model?.relations.length ?? 0} {text.relations}
+						</Tag>
+						<Input
+							className="axc-graph-search"
+							size="small"
+							showClear
+							prefix={<IconSearch />}
+							aria-label={p.searchPlaceholder ?? text.search}
+							placeholder={p.searchPlaceholder ?? text.search}
 							value={term}
 							onChange={(v) => {
 								setTerm(v);
 								setMiss(false);
 							}}
-							onSubmit={search}
+							onEnterPress={search}
 						/>
-						{miss && <span role="status">{locale.noMatch}</span>}
+						{miss && (
+							<span role="status">
+								<Tag color="orange">{text.noMatch}</Tag>
+							</span>
+						)}
 						{p.toolbar}
 					</GraphWorkspaceToolbar>
 				)
@@ -254,33 +303,34 @@ export function RelationGraph(p: RelationGraphProps) {
 			<GraphWorkspaceCanvas>
 				<div className="axc-graph-mount" ref={mount} />
 				{parsed.error !== undefined || (hasData && error !== undefined) ? (
-					<div role="alert">{parsed.error ?? error}</div>
+					<GraphAlert>{parsed.error ?? error}</GraphAlert>
 				) : !hasData ? (
-					<div>{p.empty ?? locale.empty}</div>
+					(p.empty ?? <Empty description={text.empty} />)
 				) : (
-					busy && <div role="status">{locale.loading}</div>
+					busy && <GraphBusy />
 				)}
 				{hasData && session && (
-					<div className="axc-graph-controls">
+					<ButtonGroup className="axc-graph-controls">
 						{(
 							[
-								[locale.zoomIn, () => session.graph.zoomBy(1.2, false)],
-								[locale.zoomOut, () => session.graph.zoomBy(0.8, false)],
-								[locale.fit, () => fitRelationGraphView(session.graph, fitViewMinZoom)],
+								['zoomIn', <IconPlus key="zoomIn" />, () => session.graph.zoomBy(1.2, false)],
+								['zoomOut', <IconMinus key="zoomOut" />, () => session.graph.zoomBy(0.8, false)],
+								['fit', <IconExpand key="fit" />, () => fitRelationGraphView(session.graph, fitViewMinZoom)],
 								[
-									locale.layout,
+									'layout',
+									<IconRefresh key="layout" />,
 									async () => {
 										await session.graph.layout(relationGraphToG6Layout(layout));
 										await fitRelationGraphView(session.graph, fitViewMinZoom);
 									},
 								],
 							] as const
-						).map(([label, fn]) => (
-							<GraphButton key={label} onClick={() => session.enqueue(fn)}>
-								{label}
-							</GraphButton>
+						).map(([name, icon, fn]) => (
+							<Tooltip key={name} content={text[name]}>
+								<Button size="small" icon={icon} aria-label={text[name]} onClick={() => session.enqueue(fn)} />
+							</Tooltip>
 						))}
-					</div>
+					</ButtonGroup>
 				)}
 			</GraphWorkspaceCanvas>
 		</GraphWorkspace>

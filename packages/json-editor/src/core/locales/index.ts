@@ -1,14 +1,13 @@
-import type { JsonEditorLocale } from './en.js';
+import type { JsonIssueCode, JsonValueType } from '../types.js';
 
-export const zhCN: JsonEditorLocale = {
+/** Chinese interface text and issue messages for the JSON editor. */
+export const words = {
 	enable: '启用',
 	deactivate: '停用',
-	inactive: '已停用',
-	key: '键',
+	key: '参数名',
+	root: '根节点',
 	type: '类型',
 	value: '值',
-	true: '是',
-	false: '否',
 	add: '添加',
 	remove: '删除',
 	expand: '展开',
@@ -19,17 +18,25 @@ export const zhCN: JsonEditorLocale = {
 	params: '参数',
 	json: 'JSON',
 	choose: '请选择',
+	separator: '、',
 	invalidNumber: '请输入有限的 JSON 数字',
-	missingKey: '请输入键名',
-	duplicateKey: '键名重复',
-	types: { string: '字符串', number: '数字', boolean: '布尔值', null: '空值', object: '对象', array: '数组' },
+	missingKey: '请输入参数名',
+	duplicateKey: '参数名重复',
+	types: {
+		string: '字符串',
+		number: '数字',
+		boolean: '布尔值',
+		null: '空值',
+		object: '对象',
+		array: '数组',
+	} satisfies Record<JsonValueType, string>,
 	issues: {
 		invalid_schema: 'JSON Schema 结构无效',
 		unsupported_schema_keyword: '不支持的 JSON Schema 关键字',
 		unsupported_schema_value: '不支持的 JSON Schema 关键字值',
 		duplicate_field: '字段名称必须唯一',
-		missing_file_slot: '文件字段需要提供 FileInput 插槽',
+		missing_file_input: '文件字段需要提供 renderFileInput 属性',
 		invalid_json: '请输入有效的 JSON',
 		invalid_value: '该值不是有效的 JSON 数据',
-	},
+	} satisfies Record<JsonIssueCode, string>,
 };
