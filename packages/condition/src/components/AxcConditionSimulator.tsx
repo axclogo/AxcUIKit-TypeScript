@@ -9,7 +9,7 @@ import type {
 	AxcConditionTrace,
 } from '../core/simulation.js';
 import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } from '../core/types.js';
-import { operatorsFor } from '../core/operators.js';
+import { evaluationCatalog, operatorsFor } from '../core/operators.js';
 import { operatorLabel } from '../internal/condition-editor.js';
 import { Button, Select, Typography } from '@douyinfe/semi-ui';
 import { ui } from '../core/locales/index.js';
@@ -188,7 +188,13 @@ export function AxcConditionSimulator({
 		};
 		let result: AxcConditionSimulation;
 		try {
-			result = simulate(value, { fields, maxLevels, allowNot }, selected.record, allowEmpty, onEvidence);
+			result = simulate(
+				value,
+				evaluationCatalog({ fields, maxLevels, allowNot }),
+				selected.record,
+				allowEmpty,
+				onEvidence,
+			);
 		} catch (error) {
 			setRun({ ...context, status: 'failed', error });
 			onError?.(error, selected);

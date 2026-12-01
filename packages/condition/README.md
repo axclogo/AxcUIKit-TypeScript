@@ -295,20 +295,22 @@ The interface is Chinese only; there are no locale options. Every control is a S
 - Values keep their type: numbers are numbers, booleans are booleans, everything else is a string. Nothing is coerced.
 - Operator shapes: `none` → `null`; `scalar` → one value; `list` → non-empty, unique array; `range` → `[from, to]` with `from ≤ to`.
 - `date` is `YYYY-MM-DD`. `datetime` is ISO with seconds and `Z` or `±HH:mm`. The editor shows local time and stores UTC.
-- `array` fields with `values` are option sets (`hasAny`, `hasAll`, `hasNone`); without `values` they are text lists (`contains`, `doesNotContain`).
+- `array` fields with `values` are option sets (`hasAny`, `hasAll`, `hasNone`); without `values` they are text lists (`contains`, `doesNotContain`, `containsAny`, `containsAll`).
 - `object` fields are edited as plain text.
 - A rule may compare with another field only if the field's `valueSources` includes `'field'`; the target must be enabled and of the same `dataType`.
 - Custom operators declare `name`, `valueShape` and optionally `label`. Axc validates the shape; you implement the semantics.
 
-| `dataType`         | Built-in operators                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `string`, `object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `null` `notNull` |
-| `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                       |
-| `date`, `datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                            |
-| `boolean`          | `=` `!=` `null` `notNull`                                                                                     |
-| `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                        |
-| `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                  |
-| `array`            | `contains` `doesNotContain` `null` `notNull`                                                                  |
+| `dataType`         | Built-in operators                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `string`, `object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
+| `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
+| `date`, `datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
+| `boolean`          | `=` `!=` `null` `notNull`                                                                                                                 |
+| `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
+| `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
+| `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
+
+`@axclogo/eval`'s built-in operator list for text fields does not include `containsAny` and `containsAll`, so a catalog must declare them per field. `AxcConditionSimulator` and the decision editor/`runPluginDecision` already do this through `evaluationCatalog(catalog)`, which returns the catalog with every field's resolved `operators` (name and `valueShape` only). Call it yourself whenever you pass a catalog to Eval directly.
 
 `conditionSchema(catalog)` is generated from the same operator table as the parser. It cannot express
 range order, regex syntax, calendar validity or datetime offsets, so schema-valid output must still go through `parseCondition`.
@@ -342,7 +344,7 @@ interface AxcAssistRequest {
 
 **Why does the protocol have no node IDs?** IDs would leak editor state into stored data and model prompts. The editor keeps stable React keys internally, so deleting a row never hands its state to a neighbour.
 
-**What happened to the "multi-word" mode?** It merged same-field `contains` rules implicitly and could not be controlled by the host. To enter many words at once, declare an explicit list operator, e.g. `operators: [{ name: 'containsAny', valueShape: 'list', label: '包含任一' }]`, and implement it in your evaluator.
+**What happened to the "multi-word" mode?** It merged same-field `contains` rules implicitly and could not be controlled by the host. To enter many words at once, use the built-in list operators `containsAny` (包含任一) and `containsAll` (包含全部): the value is a list of words matched as case-insensitive substrings. On free-text arrays they are labelled 任一项包含任一词 / 任一项包含全部词.
 
 **Does it work with server rendering?** Yes. Components render without browser APIs; the assistant only runs in event handlers.
 

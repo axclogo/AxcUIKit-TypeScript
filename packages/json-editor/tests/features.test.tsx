@@ -343,59 +343,6 @@ test('missing file props and duplicate nested field names produce structured Typ
 		},
 	);
 });
-test('root toggles are controlled, retain absent names, and never edit data across rename, deletion or mode switches', async () => {
-	const changes: JsonContent[] = [];
-	const keys: string[][] = [];
-	const props = {
-		initial: { a: 'keep', nested: { a: 'child' } },
-		disabledKeys: ['ghost', 'a', 'ghost'],
-		onDisabledKeysChange: (next: string[]) => keys.push(next),
-		onValue: (next: JsonContent) => changes.push(next),
-	};
-	const view = render(<Host {...props} />);
-	assert.equal(screen.getAllByRole('switch', { name: /^启用 · / }).length, 1);
-	assert.equal(switchOf('启用 · a').getAttribute('aria-checked'), 'false');
-	fireEvent.click(switchOf('启用 · a'));
-	assert.deepEqual(keys, [['ghost', 'ghost']]);
-	assert.equal(changes.length, 0);
-	assert.ok(switchOf('启用 · a')); // Host has not accepted the new controlled list.
-	view.rerender(<Host {...props} disabledKeys={keys[0]} />);
-	fireEvent.click(switchOf('停用 · nested'));
-	assert.deepEqual(keys.at(-1), ['ghost', 'ghost', 'nested']);
-	const rootKey = screen.getAllByRole<HTMLInputElement>('textbox', { name: '参数名' })[0];
-	change(rootKey, 'renamed');
-	fireEvent.click(button('删除 · renamed'));
-	assert.deepEqual(changes.at(-1), { kind: 'value', value: { nested: { a: 'child' } } });
-	assert.equal(keys.length, 2);
-	fireEvent.click(mode('JSON'));
-	const editor = await source();
-	setSource(editor, 'invalid');
-	assert.equal(mode('参数').disabled, true);
-	setSource(editor, '[1]');
-	fireEvent.click(mode('参数'));
-	assert.equal(screen.queryByRole('switch', { name: /停用|启用/ }), null);
-	fireEvent.click(mode('JSON'));
-	setSource(await source(), '{"a":"returned"}');
-	fireEvent.click(mode('参数'));
-	view.rerender(<Host {...props} readOnly />);
-	assert.equal(screen.queryByRole('switch', { name: /停用|启用/ }), null);
-	assert.ok(document.querySelector('[data-inactive]'));
-	view.rerender(<Host {...props} disabled />);
-	assert.equal(switchOf('启用 · a').getAttribute('aria-disabled'), 'true');
-	fireEvent.click(switchOf('启用 · a'));
-	assert.equal(keys.length, 2);
-	view.rerender(
-		<ParamObjectEditor
-			value={{ a: 1 }}
-			onChange={() => assert.fail('unexpected edit')}
-			disabledKeys={['a']}
-			fields={[{ name: 'a', label: 'A' }]}
-			onDisabledKeysChange={(next) => keys.push(next)}
-		/>,
-	);
-	fireEvent.click(switchOf('启用 · A'));
-	assert.deepEqual(keys.at(-1), []);
-});
 test('standalone roots retain numeric drafts and array identity across external refreshes', () => {
 	let value: JsonValue = ['first', 'second'];
 	const props = () => ({

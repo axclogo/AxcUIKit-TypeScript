@@ -87,7 +87,10 @@ test('change-mode search, sort, density, pagination and column settings follow c
 		fireEvent.click(await screen.findByText('升序'));
 	});
 	assert.deepEqual(updates.at(-1)?.sorters, [{ field: 'hidden', direction: 'asc' }]);
-	fireEvent.click(v.getByLabelText('紧凑'));
+	fireEvent.click(v.getAllByRole('combobox').find((box) => box.textContent?.includes('行高'))!);
+	await act(async () => {
+		fireEvent.click(await screen.findByText('紧凑'));
+	});
 	assert.equal(updates.at(-1)?.rowHeight, 'compact');
 	assert.equal(v.container.querySelector('.axc-table')?.getAttribute('data-density'), 'normal');
 	assert.ok(v.getByText('共 20 条'));
@@ -106,7 +109,7 @@ test('change-mode search, sort, density, pagination and column settings follow c
 	v.rerender(<DataAnalysisTable {...props} config={updates.at(-1)!} />);
 	await pin('title', '不固定');
 	assert.deepEqual(updates.at(-1)?.columns.fixed, { title: undefined });
-	press('确定');
+	await act(async () => press('确定'));
 });
 test('the filter dialog applies the edited condition and an empty root as null', async () => {
 	const changes: AnalysisConfig[] = [];
@@ -128,7 +131,7 @@ test('the filter dialog applies the edited condition and an empty root as null',
 	press('筛选');
 	const dialog = await screen.findByRole('dialog');
 	fireEvent.change(within(dialog).getByDisplayValue('a'), { target: { value: 'b' } });
-	press('确定');
+	await act(async () => press('确定'));
 	assert.deepEqual(changes.at(-1)?.condition, { query: { ...query, rules: [{ ...query.rules[0], value: 'b' }] } });
 	v.rerender(
 		<DataAnalysisTable
@@ -142,7 +145,7 @@ test('the filter dialog applies the edited condition and an empty root as null',
 	);
 	press('筛选');
 	await screen.findByRole('dialog');
-	press('确定');
+	await act(async () => press('确定'));
 	assert.equal(changes.at(-1)?.condition, null);
 });
 test('applying a negated empty condition preserves its meaning', async () => {
@@ -160,7 +163,7 @@ test('applying a negated empty condition preserves its meaning', async () => {
 	);
 	press('筛选');
 	await screen.findByRole('dialog');
-	press('确定');
+	await act(async () => press('确定'));
 	assert.deepEqual(changes.at(-1)?.condition, { query });
 });
 test('invalid field catalogs and column lists fail before an empty view renders', () => {

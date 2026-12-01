@@ -16,9 +16,6 @@ export interface ParamObjectEditorProps {
 	allowExtraParams?: boolean;
 	emptyLabel?: string;
 	extraLabel?: string;
-	/** Presentation state only; missing keys and order are preserved. */
-	disabledKeys?: readonly string[];
-	onDisabledKeysChange?: (keys: string[]) => void;
 	readOnly?: boolean;
 	disabled?: boolean;
 	className?: string;

@@ -39,7 +39,6 @@ export interface SourceTextProps {
     describedBy?: string;
     // (undocumented)
     disabled?: boolean;
-    // (undocumented)
     height?: number | string;
     // (undocumented)
     invalid?: boolean;

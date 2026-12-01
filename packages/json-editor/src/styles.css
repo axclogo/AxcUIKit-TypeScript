@@ -32,15 +32,17 @@
 .axc-json-head > :first-child {
 	padding-inline-start: 36px;
 }
+/* Semi's TextArea has no small size and is 32px tall at one line, so that height sets the row for every row. */
 .axc-json-line {
+	box-sizing: border-box;
 	align-items: center;
+	min-height: 39px;
 	padding-block: 3px;
 	border-top: 1px solid var(--semi-color-border);
 }
 .axc-json-line:hover {
 	background: var(--semi-color-fill-0);
 }
-.axc-json-line[data-inactive] > :not(.axc-json-actions),
 .axc-json-line[data-absent] .axc-json-field-name {
 	opacity: 0.55;
 }
@@ -79,6 +81,14 @@
 	justify-content: flex-end;
 	gap: 2px;
 	padding-inline-end: 8px;
+}
+/* Fixed slots keep add (first) and delete (second) in the same column on every row. */
+.axc-json-slot {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
 }
 .axc-json-hidden {
 	position: absolute;

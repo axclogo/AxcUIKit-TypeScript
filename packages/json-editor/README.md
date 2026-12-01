@@ -15,22 +15,13 @@ import { useState } from 'react';
 import { JsonObjectEditor, type JsonContent, type JsonField } from '@axclogo/uikit/json-editor';
 import '@axclogo/uikit/json-editor/styles.css';
 const fields: JsonField[] = [
-	{ name: 'enabled', label: '启用', type: 'boolean' },
+	{ name: 'verbose', label: '详细日志', type: 'boolean' },
 	{ name: 'timeouts', type: 'object', fields: [{ name: 'seconds', type: 'number', default: 3, required: true }] },
 	{ name: 'tags', type: 'array', items: { type: 'string', description: '标签', default: 'new' } },
 ];
 export function Settings() {
-	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: { enabled: false, timeouts: {} } });
-	const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
-	return (
-		<JsonObjectEditor
-			content={content}
-			onChange={setContent}
-			fields={fields}
-			disabledKeys={disabledKeys}
-			onDisabledKeysChange={setDisabledKeys}
-		/>
-	);
+	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: { verbose: false, timeouts: {} } });
+	return <JsonObjectEditor content={content} onChange={setContent} fields={fields} />;
 }
 ```
 
@@ -60,12 +51,6 @@ Definitions recursively support:
 `defaultMode` sets the initial mode; `mode` controls it. `onModeChange` reports allowed switches. Invalid source displays in JSON mode and blocks parameters. An invalid tree draft blocks an editable switch to JSON. Switching to JSON formats once with two-space indentation. Switching to parameters preserves the original source until the tree is edited. These rules apply equally to every root type.
 
 `readOnly` permits reading, copying, expansion and mode switches without emitting changes. `disabled` stops editing and actions, including mode switches. `jsonHeight` and `jsonPlaceholder` configure the source control. Typed host props are trusted; use core parsers for unknown input.
-
-## Root property switches
-
-`disabledKeys?: readonly string[]` and `onDisabledKeysChange?: (keys: string[]) => void` are controlled presentation state. Supplying a callback shows a Semi `Switch` for existing root object properties; the list alone dims inactive rows. Switches never change `value` or call `onChange`. Inactive properties remain editable; hosts decide their execution, persistence or validation semantics.
-
-Only the toggled name is added or removed. Missing names, order and unrelated duplicates remain as supplied. Renaming/deleting a property, changing the root type or switching modes does not clean up the list. Nested properties and array elements have no switches. Read-only mode shows inactive (dimmed) rows without switches; disabled mode disables actions. Source mode edits JSON only; the host retains the separate list.
 
 ## JSON Schema conversion
 

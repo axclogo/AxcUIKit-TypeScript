@@ -17,6 +17,7 @@
 | [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                 | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                     | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                               | `@axclogo/uikit/code-editor`      |
+| [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗，以及 `notify` 提示。                                                    | `@axclogo/uikit/feedback`         |
 
 ## 安装
 

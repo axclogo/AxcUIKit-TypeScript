@@ -1,0 +1,16 @@
+.axc-dialog-body {
+	max-height: 60vh;
+	overflow-y: auto;
+	padding: 4px 0;
+}
+.axc-form-field {
+	min-width: 0;
+}
+.axc-form-required {
+	margin-inline-end: 2px;
+	color: var(--semi-color-danger);
+}
+.axc-form-row {
+	display: grid;
+	column-gap: 16px;
+}

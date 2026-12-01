@@ -84,6 +84,11 @@
 			"types": "./dist/types/code-editor/src/index.d.ts",
 			"default": "./dist/code-editor/index.js"
 		},
+		"./feedback": {
+			"types": "./dist/types/feedback/src/index.d.ts",
+			"default": "./dist/feedback/index.js"
+		},
+		"./feedback/styles.css": "./dist/feedback/styles.css",
 		"./drawer/styles.css": "./dist/drawer/styles.css",
 		"./decision-plugins": {
 			"types": "./dist/types/decision-plugins/src/index.d.ts",
@@ -94,7 +99,7 @@
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
 		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && eslint . --max-warnings 0 && knip",
-		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins",
+		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -112,6 +117,7 @@
 		"test:drawer": "node --import tsx --import ./tests/setup/dom.ts --test 'packages/drawer/tests/**/*.test.{ts,tsx}'",
 		"test:code-editor": "node --import tsx --import ./tests/setup/dom.ts --test 'packages/code-editor/tests/**/*.test.{ts,tsx}'",
 		"test:decision-plugins": "node --import tsx --import ./tests/setup/dom.ts --test 'packages/decision-plugins/tests/**/*.test.{ts,tsx}'",
+		"test:feedback": "node --import tsx --import ./tests/setup/dom.ts --test 'packages/feedback/tests/**/*.test.{ts,tsx}'",
 		"demo:eval": "node scripts/prepare-demo-eval.mjs"
 	},
 	"engines": {

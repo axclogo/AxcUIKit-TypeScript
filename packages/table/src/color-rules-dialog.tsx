@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Empty, Input, Modal, Select, Typography } from '@douyinfe/semi-ui';
+import { Button, Empty, Input, Select, Typography } from '@douyinfe/semi-ui';
+import { Dialog } from '@axclogo/uikit/feedback';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 import { COLOR_OPERATORS } from './core/columns.js';
 import { text } from './core/locales/index.js';
@@ -74,18 +75,7 @@ export function ColorsDialog({
 		setDraft({ ...draft, value: '' });
 	}
 	return (
-		<Modal
-			visible
-			title={text.colorRuleTitle}
-			width={760}
-			okText={text.confirm}
-			cancelText={text.cancel}
-			onCancel={onClose}
-			onOk={() => {
-				onChange([...list]);
-				onClose();
-			}}
-		>
+		<Dialog visible title={text.colorRuleTitle} width="large" onClose={onClose} onOk={() => onChange([...list])}>
 			<div className="axc-table-color-editor">
 				<div className="axc-table-color-form">
 					<Select
@@ -158,6 +148,6 @@ export function ColorsDialog({
 					</ul>
 				)}
 			</div>
-		</Modal>
+		</Dialog>
 	);
 }

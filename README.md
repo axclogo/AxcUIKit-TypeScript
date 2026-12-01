@@ -17,6 +17,7 @@ Focused React and TypeScript editors for application data. Build query filters a
 | [Graph](./packages/graph/README.md)                       | Relation viewer and editable graph workspace.                                                                                                   | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                     | Semi SideSheet drawer with size steps, fixed title, close button and optional footer.                                                           | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)           | Shared CodeMirror editor with host-selected language extensions.                                                                                | `@axclogo/uikit/code-editor`      |
+| [Feedback](./packages/feedback/README.md)                 | Standard dialog, form dialog with 2–3 field rows, and `notify` toasts.                                                                          | `@axclogo/uikit/feedback`         |
 
 ## Installation
 

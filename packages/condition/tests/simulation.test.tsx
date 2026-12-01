@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
 	AxcConditionSimulator,
+	evaluationCatalog,
 	type AxcConditionEvidence,
 	type AxcConditionSample,
 	type AxcConditionSimulation,
@@ -126,7 +127,7 @@ test('runs @axclogo/eval with the selected record and shows the decisive rule an
 	fireEvent.click(screen.getByRole('button', { name: '模拟执行' }));
 	assert.equal(calls.length, 1);
 	assert.equal(calls[0][0], condition);
-	assert.deepEqual(calls[0][1], { fields, maxLevels: undefined, allowNot: undefined });
+	assert.deepEqual(calls[0][1], evaluationCatalog({ fields, maxLevels: undefined, allowNot: undefined }));
 	assert.equal(calls[0][2], samples[0].record);
 	assert.equal(calls[0][3], false);
 	assert.deepEqual(seenEvidence, [evidence]);

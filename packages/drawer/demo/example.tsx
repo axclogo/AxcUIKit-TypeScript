@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Checkbox, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
-import { Drawer, type DrawerSize } from '../src/index.js';
+import { Drawer, type DrawerAnimation, type DrawerSize } from '../src/index.js';
 import '../src/styles.css';
 const sizes: DrawerSize[] = ['small', 'medium', 'large', 'full'];
 export function DrawerExample() {
@@ -8,6 +8,7 @@ export function DrawerExample() {
 		[history, setHistory] = useState(false),
 		[toolbar, setToolbar] = useState(true),
 		[size, setSize] = useState<DrawerSize>('medium'),
+		[animation, setAnimation] = useState<DrawerAnimation>('slide'),
 		[closeOnEsc, setCloseOnEsc] = useState(true),
 		[maskClosable, setMaskClosable] = useState(true),
 		[closedCount, setClosedCount] = useState(0);
@@ -22,6 +23,16 @@ export function DrawerExample() {
 					value={size}
 					optionList={sizes.map((s) => ({ value: s, label: s }))}
 					onChange={(value) => setSize(value as DrawerSize)}
+				/>
+				<Select
+					size="small"
+					prefix="动画"
+					value={animation}
+					optionList={[
+						{ value: 'slide', label: '抽拉' },
+						{ value: 'fade', label: '淡入淡出' },
+					]}
+					onChange={(value) => setAnimation(value as DrawerAnimation)}
 				/>
 				<Checkbox checked={closeOnEsc} onChange={(e) => setCloseOnEsc(!!e.target.checked)}>
 					Esc 关闭
@@ -47,6 +58,7 @@ export function DrawerExample() {
 			<Drawer
 				open={open}
 				size={size}
+				animation={animation}
 				title={saved}
 				closeOnEsc={closeOnEsc}
 				maskClosable={maskClosable}

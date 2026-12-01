@@ -6,7 +6,7 @@ import {
 	type AxcConditionValue,
 	type ConditionField,
 } from '@axclogo/uikit/condition';
-import { Modal } from '@douyinfe/semi-ui';
+import { Dialog } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import type { AnalysisConfig, DataAnalysisField } from './types.js';
 export function ConditionDialog({
@@ -23,21 +23,16 @@ export function ConditionDialog({
 	const [draft, setDraft] = useState<AxcConditionValue>(() => value?.query ?? emptyCondition());
 	const invalid = validateCondition(draft, { fields, maxLevels: 6 }, { allowEmpty: true }).length > 0;
 	return (
-		<Modal
+		<Dialog
 			visible
 			title={text.filters}
-			width={760}
-			onCancel={onClose}
-			okText={text.confirm}
-			cancelText={text.cancel}
-			okButtonProps={{ disabled: invalid }}
-			onOk={() => {
-				onApply(draft.rules.length || draft.not ? { query: draft } : null);
-				onClose();
-			}}
+			width="large"
+			okDisabled={invalid}
+			onClose={onClose}
+			onOk={() => onApply(draft.rules.length || draft.not ? { query: draft } : null)}
 		>
 			<AxcCondition value={draft} onChange={setDraft} fields={fields} allowEmpty maxLevels={6} />
-		</Modal>
+		</Dialog>
 	);
 }
 /** Build the filter catalog from the analysis fields. Duplicate names, unknown data types and enums without options throw TypeError. */

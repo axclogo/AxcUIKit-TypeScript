@@ -55,6 +55,7 @@ packages/json-editor/  JSON tree, parameter and source editors, docs, tests
 packages/table/        Semi Table base, field columns, tree, analysis and CRUD tables
 packages/graph/        relation protocol, graph canvases and workspace primitives
 packages/drawer/       Semi SideSheet drawer
+packages/feedback/     standard dialog, form dialog and toasts
 packages/code-editor/  shared CodeMirror editor
 packages/decision-plugins/ plugin decision editor and runtime
 tests/                shared DOM setup (Semi bundles, canvas stub) and entry type checks

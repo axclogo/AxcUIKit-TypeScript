@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Button, Cascader, Input, InputGroup, Modal, RadioGroup, Radio, Space, Typography } from '@douyinfe/semi-ui';
+import { Button, Cascader, Input, InputGroup, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { IconFilter, IconSearch, IconSetting, IconColorPalette } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './table-task.js';
 import { TableBody } from './BaseTable.js';
 import { cellFormatter } from './DataTable.js';
 import { ColumnSettings } from './column-settings.js';
+import { Dialog } from '@axclogo/uikit/feedback';
 import { ConditionDialog, conditionCatalog } from './analysis-dialogs.js';
 import { ColorsDialog } from './color-rules-dialog.js';
 import { columnWidths, cellValue, matchesColorCondition } from './core/columns.js';
@@ -189,19 +190,14 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 						}}
 					/>
 				)}
-				<RadioGroup
-					type="button"
-					buttonSize="small"
-					aria-label={text.density}
+				<Select
+					size="small"
+					insetLabel={text.density}
+					style={{ width: 150 }}
 					value={config.rowHeight}
-					onChange={(e) => emit({ ...config, rowHeight: e.target.value as TableDensity })}
-				>
-					{densities.map((d) => (
-						<Radio key={d} value={d}>
-							{text[d]}
-						</Radio>
-					))}
-				</RadioGroup>
+					optionList={densities.map((d) => ({ value: d, label: text[d] }))}
+					onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
+				/>
 				<Button size="small" icon={<IconSetting />} onClick={commands.openColumnSettings}>
 					{text.columns}
 				</Button>
@@ -254,22 +250,15 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				/>
 			)}
 			{dialog === 'columns' && (
-				<Modal
-					visible
-					title={text.columns}
-					width={480}
-					cancelText={text.cancel}
-					onCancel={() => open(undefined)}
-					footer={
-						<>
-							<Button onClick={() => setColumns({ visible: all })}>{text.allColumns}</Button>
-							<Button onClick={resetColumns}>{text.reset}</Button>
-							<Button theme="solid" type="primary" onClick={() => open(undefined)}>
-								{text.confirm}
-							</Button>
-						</>
-					}
-				>
+				<Dialog visible title={text.columns} onClose={() => open(undefined)}>
+					<Space className="axc-table-column-tools">
+						<Button size="small" onClick={() => setColumns({ visible: all })}>
+							{text.allColumns}
+						</Button>
+						<Button size="small" onClick={resetColumns}>
+							{text.reset}
+						</Button>
+					</Space>
 					<ColumnSettings
 						columns={ordered.map((k) => display.get(k)!)}
 						visible={visible}
@@ -284,7 +273,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							})
 						}
 					/>
-				</Modal>
+				</Dialog>
 			)}
 		</section>
 	);

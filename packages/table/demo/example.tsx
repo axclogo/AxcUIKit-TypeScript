@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Toast } from '@douyinfe/semi-ui';
+import { notify } from '@axclogo/uikit/feedback';
+import '../../feedback/src/styles.css';
 import { IconDelete, IconEdit } from '@douyinfe/semi-icons';
 import {
 	DataAnalysisTable,
@@ -237,14 +238,14 @@ export function TableExample() {
 			searchPlaceholder="搜索文档"
 			searchMode="submit"
 			onSearch={(text, field) => {
-				Toast.info(text ? '在' + (field ? labels[field] : '全部字段') + '中搜索：' + text : '已清除关键词');
+				notify.info(text ? '在' + (field ? labels[field] : '全部字段') + '中搜索：' + text : '已清除关键词');
 			}}
 			onRefresh={async () => {
 				await new Promise((resolve) => setTimeout(resolve, 600));
-				Toast.success('已刷新');
+				notify.success('已刷新');
 			}}
 			onActionError={(error) => {
-				Toast.error(error instanceof Error ? error.message : String(error));
+				notify.error(error instanceof Error ? error : String(error));
 			}}
 			selection={{ selectedRowKeys: keys, onChange: setKeys }}
 			batchActions={[
@@ -252,7 +253,7 @@ export function TableExample() {
 					key: 'archive',
 					label: '批量归档',
 					onClick: ({ selectedCount }) => {
-						Toast.success('已归档 ' + selectedCount + ' 份文档');
+						notify.success('已归档 ' + selectedCount + ' 份文档');
 					},
 				},
 			]}
@@ -263,7 +264,7 @@ export function TableExample() {
 					label: '编辑',
 					icon: <IconEdit />,
 					onClick: (row) => {
-						Toast.info('编辑 ' + row.id);
+						notify.info('编辑 ' + row.id);
 					},
 				},
 				{
@@ -274,7 +275,7 @@ export function TableExample() {
 					confirmTitle: '删除文档',
 					confirm: (row) => '确定删除「' + row.title + '」吗？',
 					onClick: (row) => {
-						Toast.success('已删除 ' + row.id);
+						notify.success('已删除 ' + row.id);
 					},
 				},
 			]}

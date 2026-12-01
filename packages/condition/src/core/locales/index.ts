@@ -31,11 +31,15 @@ export const operators: Record<string, string> = {
 	notNull: '不为空',
 	isZero: '为零',
 	isNotZero: '非零',
+	containsAny: '包含任一',
+	containsAll: '包含全部',
 	hasAny: '包含任一',
 	hasAll: '包含全部',
 	hasNone: '不包含任一',
 	'array.contains': '任一项包含',
 	'array.doesNotContain': '所有项都不包含',
+	'array.containsAny': '任一项包含任一词',
+	'array.containsAll': '任一项包含全部词',
 };
 const types: Record<AxcExpectedType, string> = {
 	object: '对象',

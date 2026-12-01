@@ -1,6 +1,7 @@
-import { useEffect, useId, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
 import { SideSheet } from '@douyinfe/semi-ui';
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
+export type DrawerAnimation = 'slide' | 'fade';
 export interface DrawerProps {
 	open: boolean;
 	size: DrawerSize;
@@ -14,6 +15,8 @@ export interface DrawerProps {
 	closeOnEsc?: boolean;
 	/** Close when the mask is clicked. Default true. */
 	maskClosable?: boolean;
+	/** Panel motion: slide in from the right edge, or fade the panel and mask. Default 'slide'. */
+	animation?: DrawerAnimation;
 	className?: string;
 	onClose: () => void;
 	afterClose?: () => void;
@@ -26,17 +29,20 @@ const widths: Record<DrawerSize, string> = {
 };
 // Open drawers in opening order; Escape only reaches the last one.
 const stack: string[] = [];
-const reducedQuery = '(prefers-reduced-motion: reduce)';
-function subscribe(listener: () => void) {
-	const query = window.matchMedia(reducedQuery);
-	query.addEventListener('change', listener);
-	return () => query.removeEventListener('change', listener);
-}
-function reducedMotion() {
-	return window.matchMedia(reducedQuery).matches;
+const timing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+// The keyframes live in styles.css. Inline animation longhands on the SideSheet style and maskStyle props replace Semi's
+// own animation without touching its classes; Semi's animationend handler still drives the unmount.
+function motionStyle(animation: DrawerAnimation, open: boolean, mask: boolean): CSSProperties {
+	const kind = mask || animation === 'fade' ? 'fade' : 'slide';
+	return {
+		animationName: `axc-drawer-${kind}-${open ? 'in' : 'out'}`,
+		animationDuration: open ? '200ms' : '160ms',
+		animationTimingFunction: timing,
+		animationFillMode: 'both',
+	};
 }
 /** Display a controlled right-side Semi SideSheet. Closing requests (close button, Escape, mask click) go to
- * onClose; afterClose runs once the exit finishes. Motion is disabled under prefers-reduced-motion.
+ * onClose; afterClose runs once the exit finishes. Both animations ease out in about 200 ms in and 160 ms out.
  * An unknown size throws TypeError. */
 export function Drawer({
 	open,
@@ -48,6 +54,7 @@ export function Drawer({
 	widths: custom,
 	closeOnEsc = true,
 	maskClosable = true,
+	animation = 'slide',
 	className,
 	onClose,
 	afterClose,
@@ -61,14 +68,15 @@ export function Drawer({
 			stack.splice(stack.indexOf(id), 1);
 		};
 	}, [open, id]);
-	const reduced = useSyncExternalStore(subscribe, reducedMotion);
 	return (
 		<SideSheet
 			visible={open}
 			placement="right"
 			width={custom?.[size] ?? widths[size]}
 			className={['axc-drawer', className].filter(Boolean).join(' ')}
-			motion={!reduced}
+			motion
+			style={motionStyle(animation, open, false)}
+			maskStyle={motionStyle(animation, open, true)}
 			closeOnEsc={closeOnEsc}
 			maskClosable={maskClosable}
 			bodyStyle={{ overflow: 'auto' }}

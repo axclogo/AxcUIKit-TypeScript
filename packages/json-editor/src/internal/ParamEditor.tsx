@@ -21,8 +21,6 @@ export function ParamEditor({
 	allowExtraParams,
 	emptyLabel,
 	extraLabel,
-	disabledKeys,
-	onDisabledKeysChange,
 	readOnly,
 	disabled,
 	className,
@@ -81,8 +79,6 @@ export function ParamEditor({
 						objectSettings={{
 							allowExtraParams,
 							scope: field?.fields?.length ? (extraLabel ?? words.extra) : (emptyLabel ?? words.empty),
-							disabledKeys,
-							onDisabledKeysChange,
 						}}
 						onReplace={(node, onlyExpansion) => {
 							if (onlyExpansion) setStored({ ...state, node });

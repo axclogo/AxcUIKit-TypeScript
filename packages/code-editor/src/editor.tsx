@@ -10,6 +10,7 @@ export interface SourceTextProps {
 	invalid?: boolean;
 	readOnly?: boolean;
 	disabled?: boolean;
+	/** Fixed height. Defaults to 220px, or to the content height when read-only. */
 	height?: number | string;
 	/** Grow with the content between minHeight and maxHeight instead of using the fixed height. */
 	autoGrow?: boolean;
@@ -29,13 +30,18 @@ export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'> {
 	onSave?: () => void;
 }
 const tokenSetup = { syntaxHighlighting: false };
+// Read-only content reads like a Markdown code block: no gutter, fold markers, active line or caret.
+const readOnlySetup = {
+	lineNumbers: false,
+	foldGutter: false,
+	highlightActiveLine: false,
+	highlightActiveLineGutter: false,
+};
 const dimension = (value: number | string | undefined) => (typeof value === 'number' ? value + 'px' : value);
 // Frame, gutter, selection, cursor and active line read Semi tokens, so the host's body[theme-mode] switch restyles them.
 const tokenTheme = EditorView.theme({
 	'&': {
 		color: 'var(--semi-color-text-0)',
-		backgroundColor: 'var(--semi-color-bg-0)',
-		border: '1px solid var(--semi-color-border)',
 		borderRadius: 'var(--semi-border-radius-medium)',
 	},
 	'&.cm-focused': { outline: 'none', borderColor: 'var(--semi-color-primary)' },
@@ -60,6 +66,16 @@ const tokenTheme = EditorView.theme({
 		backgroundColor: 'var(--semi-color-primary-light-active)',
 	},
 	'.cm-placeholder': { color: 'var(--semi-color-text-2)' },
+});
+const editableFrame = EditorView.theme({
+	'&': { backgroundColor: 'var(--semi-color-bg-0)', border: '1px solid var(--semi-color-border)' },
+});
+const readOnlyTheme = EditorView.theme({
+	'&': { backgroundColor: 'var(--semi-color-fill-0)', border: 'none' },
+	'.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+	'.cm-content': { padding: '12px 16px', caretColor: 'transparent' },
+	'.cm-line': { padding: '0' },
+	'.cm-cursor, .cm-dropCursor': { display: 'none' },
 });
 // Syntax colors from Semi tokens keep every language readable in both modes.
 const tokenHighlight = syntaxHighlighting(
@@ -89,7 +105,7 @@ export function CodeEditor({
 	theme,
 	readOnly,
 	disabled,
-	height = 220,
+	height,
 	autoGrow,
 	minHeight,
 	maxHeight,
@@ -124,6 +140,7 @@ export function CodeEditor({
 			}),
 		];
 		if (theme === undefined) result.push(tokenTheme, tokenHighlight);
+		if (theme === undefined) result.push(readOnly ? readOnlyTheme : editableFrame);
 		if (language) result.push(language);
 		if (wordWrap) result.push(EditorView.lineWrapping);
 		const keys: KeyBinding[] = [];
@@ -154,14 +171,14 @@ export function CodeEditor({
 			onChange={onChange ? change : undefined}
 			extensions={setup}
 			theme={theme ?? 'none'}
-			height={autoGrow ? undefined : dimension(height)}
+			height={autoGrow ? undefined : dimension(height ?? (readOnly ? undefined : 220))}
 			minHeight={dimension(minHeight)}
 			maxHeight={dimension(maxHeight)}
 			placeholder={placeholder}
 			autoFocus={autoFocus}
 			readOnly={readOnly || disabled}
 			editable={!disabled}
-			basicSetup={theme === undefined ? tokenSetup : undefined}
+			basicSetup={{ ...(theme === undefined && tokenSetup), ...(readOnly && readOnlySetup) }}
 			indentWithTab={false}
 		/>
 	);

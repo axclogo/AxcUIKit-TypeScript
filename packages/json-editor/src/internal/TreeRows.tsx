@@ -6,7 +6,7 @@ import {
 	IconTreeTriangleDown,
 	IconTreeTriangleRight,
 } from '@douyinfe/semi-icons';
-import { Button, Input, Select, Switch, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { Button, Input, Select, Tooltip, Typography } from '@douyinfe/semi-ui';
 import type { JsonField, JsonFieldDefinition, JsonPath, JsonValueType } from '../core/index.js';
 import { words } from '../core/locales/index.js';
 import { Hint } from './Hint.js';
@@ -16,8 +16,6 @@ const types: readonly JsonValueType[] = ['string', 'number', 'boolean', 'null', 
 interface ObjectSettings {
 	allowExtraParams?: boolean;
 	scope: string;
-	disabledKeys?: readonly string[];
-	onDisabledKeysChange?: (keys: string[]) => void;
 }
 interface RowProps {
 	node: Node;
@@ -34,8 +32,6 @@ interface RowProps {
 	root?: boolean;
 	objectSettings?: ObjectSettings;
 	path?: JsonPath;
-	inactive?: boolean;
-	onToggle?: () => void;
 }
 /** One aligned line (expander, name, type, value, actions) followed by the expanded children. */
 export function TreeRow({
@@ -53,8 +49,6 @@ export function TreeRow({
 	root,
 	objectSettings,
 	path,
-	inactive,
-	onToggle,
 }: RowProps) {
 	const descriptionId = useId();
 	const typeLabelId = useId();
@@ -69,12 +63,12 @@ export function TreeRow({
 	const { draft } = node;
 	const container = draft.type === 'array' || draft.type === 'object' ? draft : undefined;
 	const options = hasOptions(field, draft, present);
-	const canToggle = present && container !== undefined && !options;
+	const expandable = present && container !== undefined && !options;
 	// Option lists define the value, so a type picker only appears to repair values outside the declared type.
 	const canChooseType = !options && (!field?.type || (present && draft.type !== declaredType(field)));
 	const settings = objectSettings ?? { scope: label };
 	const extrasAllowed = settings.allowExtraParams ?? field?.additionalProperties !== false;
-	const canAdd = canToggle && !access.readOnly && (container.type === 'array' || extrasAllowed);
+	const canAdd = expandable && !access.readOnly && (container.type === 'array' || extrasAllowed);
 	const replace = (patch: Partial<Node>) => onReplace({ ...node, ...patch });
 	const add = () => {
 		if (!container) return;
@@ -85,14 +79,22 @@ export function TreeRow({
 		);
 		replace({ expanded: true, draft: { ...container, children: [...container.children, child] } });
 	};
+	// Slot one: add a child to a container, or add an absent declared field.
+	const addAction = access.readOnly
+		? undefined
+		: canAdd
+			? { label: words.add + ' · ' + (container.type === 'array' ? label : settings.scope), run: add }
+			: !present && field
+				? { label: words.add + ' · ' + label, run: () => replace({ draft: toDraft(newFieldValue(field)) }) }
+				: undefined;
 	const shownType = field?.type === 'file' || options ? undefined : present ? draft.type : field && declaredType(field);
 	const name = root && field?.label === undefined ? words.root : label;
 	const hasName = !editableKey;
 	return (
 		<div className={form ? 'axc-json-row axc-json-field' : 'axc-json-row'} data-root={root || undefined}>
-			<div className="axc-json-line" data-inactive={inactive || undefined} data-absent={!present || undefined}>
+			<div className="axc-json-line" data-absent={!present || undefined}>
 				<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
-					{canToggle ? (
+					{expandable ? (
 						<Tooltip content={node.expanded ? words.collapse : words.expand}>
 							<Button
 								theme="borderless"
@@ -187,58 +189,39 @@ export function TreeRow({
 					/>
 				</div>
 				<div className="axc-json-actions">
-					{onToggle && !access.readOnly && (
-						<Switch
-							size="small"
-							aria-label={(inactive ? words.enable : words.deactivate) + ' · ' + label}
-							checked={!inactive}
-							disabled={access.disabled}
-							onChange={onToggle}
-						/>
-					)}
-					{canAdd && (
-						<Tooltip content={words.add}>
-							<Button
-								theme="borderless"
-								size="small"
-								icon={<IconPlus />}
-								aria-label={words.add + ' · ' + (container.type === 'array' ? label : settings.scope)}
-								disabled={access.disabled}
-								onClick={add}
-							/>
-						</Tooltip>
-					)}
-					{!access.readOnly &&
-						(present
-							? onRemove && (
-									<Tooltip content={words.remove}>
-										<Button
-											theme="borderless"
-											size="small"
-											type="danger"
-											icon={<IconDelete />}
-											aria-label={words.remove + ' · ' + label}
-											disabled={access.disabled}
-											onClick={onRemove}
-										/>
-									</Tooltip>
-								)
-							: field && (
-									<Tooltip content={words.add}>
-										<Button
-											theme="borderless"
-											size="small"
-											icon={<IconPlus />}
-											aria-label={words.add + ' · ' + label}
-											disabled={access.disabled}
-											onClick={() => replace({ draft: toDraft(newFieldValue(field)) })}
-										/>
-									</Tooltip>
-								))}
+					<span className="axc-json-slot">
+						{addAction && (
+							<Tooltip content={words.add}>
+								<Button
+									theme="borderless"
+									size="small"
+									icon={<IconPlus />}
+									aria-label={addAction.label}
+									disabled={access.disabled}
+									onClick={addAction.run}
+								/>
+							</Tooltip>
+						)}
+					</span>
+					<span className="axc-json-slot">
+						{!access.readOnly && present && onRemove && (
+							<Tooltip content={words.remove}>
+								<Button
+									theme="borderless"
+									size="small"
+									type="danger"
+									icon={<IconDelete />}
+									aria-label={words.remove + ' · ' + label}
+									disabled={access.disabled}
+									onClick={onRemove}
+								/>
+							</Tooltip>
+						)}
+					</span>
 				</div>
 			</div>
 			{container &&
-				canToggle &&
+				expandable &&
 				node.expanded &&
 				(container.type === 'object' ? (
 					<ObjectRows
@@ -250,7 +233,6 @@ export function TreeRow({
 						extraField={typeof field?.additionalProperties === 'object' ? field.additionalProperties : undefined}
 						form={form}
 						path={path}
-						settings={settings}
 						onChange={(children) => replace({ draft: { ...container, children } })}
 						onExpand={(children) => onReplace({ ...node, draft: { ...container, children } }, true)}
 					/>
@@ -279,18 +261,6 @@ interface RowsProps {
 	path: JsonPath | undefined;
 	form?: boolean;
 }
-function toggles(node: Node, settings: ObjectSettings) {
-	const key = node.origin?.key;
-	if (key === undefined) return {};
-	const keys = settings.disabledKeys ?? [];
-	const inactive = keys.includes(key);
-	return {
-		inactive,
-		onToggle: settings.onDisabledKeysChange
-			? () => settings.onDisabledKeysChange?.(inactive ? keys.filter((item) => item !== key) : [...keys, key])
-			: undefined,
-	};
-}
 function ObjectRows({
 	nodes,
 	access,
@@ -300,14 +270,12 @@ function ObjectRows({
 	extraField,
 	form,
 	path,
-	settings,
 	onChange,
 	onExpand,
 }: RowsProps & {
 	fields?: readonly JsonField[];
 	extrasAllowed: boolean;
 	extraField?: JsonFieldDefinition;
-	settings: ObjectSettings;
 }) {
 	const grouped = new Map(fields.map((field) => [field.name, field]));
 	const fieldsByName = new Map<string, Node>();
@@ -349,7 +317,6 @@ function ObjectRows({
 							form={form}
 							access={access}
 							path={path && [...path, field.name]}
-							{...toggles(row, settings)}
 							onReplace={replace}
 							onRemove={() => replace(undefined)}
 						/>
@@ -366,7 +333,6 @@ function ObjectRows({
 						form={form}
 						repeated={repeated}
 						field={extraField}
-						settings={settings}
 						onChange={(next) => onChange([...nodes.filter((node) => !extras.includes(node)), ...next])}
 						onExpand={(next) => onExpand([...nodes.filter((node) => !extras.includes(node)), ...next])}
 					/>
@@ -383,14 +349,12 @@ function TreeRows({
 	field,
 	path,
 	form,
-	settings,
 	onChange,
 	onExpand,
 	repeated = duplicates(nodes),
 }: RowsProps & {
 	array?: boolean;
 	field?: JsonFieldDefinition;
-	settings?: ObjectSettings;
 	repeated?: ReadonlySet<string>;
 }) {
 	return (
@@ -412,7 +376,6 @@ function TreeRows({
 						field={field}
 						form={form}
 						path={path === undefined || key === undefined ? undefined : [...path, key]}
-						{...(settings ? toggles(node, settings) : {})}
 						duplicate={!array && node.key !== undefined && repeated.has(node.key)}
 						onReplace={replace}
 						onRemove={() => replace(undefined)}

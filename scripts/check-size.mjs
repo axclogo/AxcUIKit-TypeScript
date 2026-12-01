@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 
 const budgets = {
 	'decision-plugins': { js: 16000, css: 1500 },
+	feedback: { js: 4000, css: 1000 },
 	drawer: { js: 4000, css: 1500 },
 	'code-editor': { js: 2500, css: 0 },
 	table: { js: 32000, css: 4500 },

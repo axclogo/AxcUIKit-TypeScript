@@ -157,7 +157,6 @@ export interface ParamObjectEditorProps {
     className?: string;
     // (undocumented)
     disabled?: boolean;
-    disabledKeys?: readonly string[];
     // (undocumented)
     emptyLabel?: string;
     // (undocumented)
@@ -167,8 +166,6 @@ export interface ParamObjectEditorProps {
     getFileName?: (reference: string) => string;
     // (undocumented)
     onChange: (value: JsonValue) => void;
-    // (undocumented)
-    onDisabledKeysChange?: (keys: string[]) => void;
     // (undocumented)
     readOnly?: boolean;
     renderFileInput?: RenderFileInput;

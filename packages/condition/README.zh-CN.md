@@ -278,20 +278,22 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 - 值保持原类型：数字是 number，布尔是 boolean，其余为字符串。不做任何类型猜测。
 - 操作符值形态：`none` → `null`；`scalar` → 单值；`list` → 非空、不重复数组；`range` → `[下限, 上限]` 且下限 ≤ 上限。
 - `date` 为 `YYYY-MM-DD`。`datetime` 为带秒和 `Z` 或 `±HH:mm` 的 ISO 时间。编辑器按本地时间显示，存储为 UTC。
-- 声明了 `values` 的 `array` 字段是选项集合（`hasAny`、`hasAll`、`hasNone`）；未声明时是文本列表（`contains`、`doesNotContain`）。
+- 声明了 `values` 的 `array` 字段是选项集合（`hasAny`、`hasAll`、`hasNone`）；未声明时是文本列表（`contains`、`doesNotContain`、`containsAny`、`containsAll`）。
 - `object` 字段按纯文本编辑。
 - 只有字段的 `valueSources` 包含 `'field'` 时，规则才能与另一字段比较；目标字段必须可用且 `dataType` 相同。
 - 自定义操作符声明 `name`、`valueShape`，可选 `label`。Axc 校验值形态，执行语义由你实现。
 
-| `dataType`         | 内置操作符                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `string`、`object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `null` `notNull` |
-| `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                       |
-| `date`、`datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                            |
-| `boolean`          | `=` `!=` `null` `notNull`                                                                                     |
-| `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                        |
-| `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                  |
-| `array`            | `contains` `doesNotContain` `null` `notNull`                                                                  |
+| `dataType`         | 内置操作符                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `string`、`object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
+| `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
+| `date`、`datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
+| `boolean`          | `=` `!=` `null` `notNull`                                                                                                                 |
+| `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
+| `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
+| `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
+
+`@axclogo/eval` 对文本字段的内置操作符不含 `containsAny`、`containsAll`，因此传给 Eval 的目录必须逐字段声明它们。`AxcConditionSimulator`、决策编辑器和 `runPluginDecision` 已通过 `evaluationCatalog(catalog)` 做到这一点：它返回的目录里每个字段都带有解析后的 `operators`（仅 `name` 与 `valueShape`）。自行把目录直接传给 Eval 时也要调用它。
 
 `conditionSchema(catalog)` 与 parser 由同一张操作符表生成。它无法表达范围顺序、正则语法、日历有效性和时区偏移，
 所以符合 Schema 的输出仍须经过 `parseCondition`。
@@ -325,7 +327,7 @@ interface AxcAssistRequest {
 
 **协议为什么没有节点 ID？** ID 会把编辑器状态带进存储数据和模型提示词。编辑器在内部维护稳定的 React key，删除一行不会把它的状态交给相邻行。
 
-**原来的“多词编辑”模式去哪了？** 它会隐式合并同组同字段的 `contains` 规则，宿主也无法控制。需要一次录入多个词时，请显式声明列表操作符，例如 `operators: [{ name: 'containsAny', valueShape: 'list', label: '包含任意词' }]`，并在你的求值器中实现。
+**原来的“多词编辑”模式去哪了？** 它会隐式合并同组同字段的 `contains` 规则，宿主也无法控制。需要一次录入多个词时，使用内置的 `containsAny`（包含任一）和 `containsAll`（包含全部）列表操作符：值是词列表，按不区分大小写的子串匹配。数组字段的对应标签为“任一项包含任一词”“任一项包含全部词”。
 
 **支持服务端渲染吗？** 支持。组件渲染不依赖浏览器 API；AI 辅助只在事件处理中运行。
 

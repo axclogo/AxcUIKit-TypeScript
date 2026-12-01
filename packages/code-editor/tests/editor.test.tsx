@@ -3,6 +3,7 @@ import { afterEach, test } from 'node:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { CodeEditor } from '../src/index.js';
 import { json } from '@codemirror/lang-json';
+import { EditorView } from '@uiw/react-codemirror';
 afterEach(cleanup);
 test('external text, accessibility and extension changes update the existing source control', () => {
 	const onChange = () => assert.fail('external updates must not emit');
@@ -41,4 +42,30 @@ test('registered shortcuts deliver one event to the latest callback', () => {
 	fireEvent(textbox, save);
 	assert.equal(save.defaultPrevented, false);
 	assert.deepEqual(calls, ['run', 'save']);
+});
+test('read-only drops the gutter, keeps the text selectable and read-only, and editing restores the gutter', () => {
+	const view = render(<CodeEditor label="Source" value={'a\nb'} language={json()} readOnly />);
+	const textbox = view.getByRole('textbox', { name: 'Source' });
+	const cm = EditorView.findFromDOM(view.container.querySelector('.cm-editor') as HTMLElement)!;
+	assert.equal(view.container.querySelector('.cm-gutters'), null);
+	assert.equal(view.container.querySelector('.cm-activeLine'), null);
+	assert.equal(cm.state.readOnly, true);
+	assert.notEqual(getComputedStyle(textbox).userSelect, 'none');
+	cm.dispatch({ selection: { anchor: 0, head: 3 } });
+	assert.equal(cm.state.sliceDoc(cm.state.selection.main.from, cm.state.selection.main.to), 'a\nb');
+	view.rerender(<CodeEditor label="Source" value={'a\nb'} language={json()} />);
+	assert.ok(view.container.querySelector('.cm-gutters'));
+	assert.equal(
+		EditorView.findFromDOM(view.container.querySelector('.cm-editor') as HTMLElement)!.state.readOnly,
+		false,
+	);
+});
+test('read-only grows with the content unless a height is given', () => {
+	const view = render(<CodeEditor label="Source" value="a" readOnly />);
+	const height = () => getComputedStyle(view.container.querySelector('.cm-editor') as HTMLElement).height;
+	assert.notEqual(height(), '220px');
+	view.rerender(<CodeEditor label="Source" value="a" readOnly height={100} />);
+	assert.equal(height(), '100px');
+	view.rerender(<CodeEditor label="Source" value="a" />);
+	assert.equal(height(), '220px');
 });

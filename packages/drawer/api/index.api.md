@@ -11,9 +11,13 @@ import { ReactNode } from 'react';
 export function Drawer(input: DrawerProps): JSX_2.Element;
 
 // @public (undocumented)
+export type DrawerAnimation = 'slide' | 'fade';
+
+// @public (undocumented)
 export interface DrawerProps {
     // (undocumented)
     afterClose?: () => void;
+    animation?: DrawerAnimation;
     // (undocumented)
     children: ReactNode;
     // (undocumented)

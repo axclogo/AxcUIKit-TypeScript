@@ -81,3 +81,28 @@ test('an unknown size throws', () => {
 		TypeError,
 	);
 });
+
+for (const animation of ['slide', 'fade'] as const) {
+	test(`the ${animation} animation drives the panel and notifies after the exit ends`, async () => {
+		let exits = 0;
+		const drawer = (open: boolean) => (
+			<Drawer {...props} open={open} animation={animation} afterClose={() => exits++}>
+				内容
+			</Drawer>
+		);
+		const view = render(drawer(true));
+		const inner = () => document.querySelector('.semi-sidesheet-inner') as HTMLElement;
+		const mask = () => document.querySelector('.semi-sidesheet-mask') as HTMLElement;
+		assert.equal(inner().style.animationName, `axc-drawer-${animation}-in`);
+		assert.equal(inner().style.animationDuration, '200ms');
+		assert.equal(inner().style.animationTimingFunction, 'cubic-bezier(0.16, 1, 0.3, 1)');
+		assert.equal(mask().style.animationName, 'axc-drawer-fade-in');
+		view.rerender(drawer(false));
+		assert.equal(inner().style.animationName, `axc-drawer-${animation}-out`);
+		assert.equal(inner().style.animationDuration, '160ms');
+		assert.equal(mask().style.animationName, 'axc-drawer-fade-out');
+		assert.equal(exits, 0);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		assert.equal(exits, 1);
+	});
+}

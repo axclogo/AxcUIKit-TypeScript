@@ -23,19 +23,20 @@ Import the table stylesheet (layout only). `DataAnalysisTable` embeds the condit
 ```ts
 import '@axclogo/uikit/table/styles.css';
 import '@axclogo/uikit/condition/styles.css';
+import '@axclogo/uikit/feedback/styles.css';
 ```
 
 Components are exported from `@axclogo/uikit/table`. Framework-free helpers (`indexRows`, `togglePageSelection`, `columnWidths`, `cellValue`, `matchesColorCondition`, `COLOR_OPERATORS`) are exported from `@axclogo/uikit/table/core`. The [entry reference](api/index.api.md) and [core reference](api/core.api.md) list every type.
 
 ## Components
 
-| Component           | What it does                                                                                                               | Semi pieces                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `BaseTable`         | Keyed rows, render columns, selection, row actions, fixed columns, column resize, row drag and drop.                       | `Table`, `Button`, `Dropdown`, `Popconfirm`, `Tooltip`                           |
-| `DataTable`         | Adapts typed columns to `BaseTable`. A cell shows `render`, else `formatter`, else the registered or built-in type.        | `Table`, `Tag` (booleans)                                                        |
-| `DataTreeTable`     | Renders nested rows from a children accessor: expansion, indentation, child counts, batch actions and node moves.          | `Table`                                                                          |
-| `DataAnalysisTable` | Controlled analysis view: scoped keyword search, condition filter, sorters, column settings, density, color rules, paging. | `InputGroup`, `Input`, `Cascader`, `Modal`, `RadioGroup`, `Select`, `Pagination` |
-| `DataCrudTable`     | `DataTable` with a keyword box, typed filters, toolbar slots, batch actions, same-page drag sort and pagination.           | `Input`, `InputNumber`, `Select`, `DatePicker`, `Button`, `Pagination`           |
+| Component           | What it does                                                                                                               | Semi pieces                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `BaseTable`         | Keyed rows, render columns, selection, row actions, fixed columns, column resize, row drag and drop.                       | `Table`, `Button`, `Dropdown`, `Popconfirm`, `Tooltip`                       |
+| `DataTable`         | Adapts typed columns to `BaseTable`. A cell shows `render`, else `formatter`, else the registered or built-in type.        | `Table`, `Tag` (booleans)                                                    |
+| `DataTreeTable`     | Renders nested rows from a children accessor: expansion, indentation, child counts, batch actions and node moves.          | `Table`                                                                      |
+| `DataAnalysisTable` | Controlled analysis view: scoped keyword search, condition filter, sorters, column settings, density, color rules, paging. | `InputGroup`, `Input`, `Cascader`, `Select`, feedback `Dialog`, `Pagination` |
+| `DataCrudTable`     | `DataTable` with a keyword box, typed filters, toolbar slots, batch actions, same-page drag sort and pagination.           | `Input`, `InputNumber`, `Select`, `DatePicker`, `Button`, `Pagination`       |
 
 ## Key props
 
@@ -101,7 +102,7 @@ Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. D
   - `condition`: `{ query }` or `null`
   - `sorters`: `{ field, direction }[]`
   - `columns`: `{ visible, order, widths, fixed }`
-  - `rowHeight`: a density
+  - `rowHeight`: a density, chosen in a single-choice `Select` (紧凑, 标准, 宽松)
   - `colorRules`
 - `colorRules` is a list of `{ id, name, condition, color }`. `color` is `'red'`, `'orange'`, `'green'`, `'blue'` or `'grey'`. `condition` is a condition value whose rules use `=`, `!=` and `contains`.
 - Each row takes the color of the first matching rule in list order. `matchesColorCondition(read, group)` from `@axclogo/uikit/table/core` evaluates one condition. Values compare as text. For multi-value cells, `=` and `contains` match any item, and `!=` matches when no item equals the value. A cell is read from the column's `dataIndex`, or else from the field name.

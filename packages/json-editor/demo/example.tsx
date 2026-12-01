@@ -102,7 +102,6 @@ export function JsonExample() {
 	const [sample, setSample] = useState<Sample>('schema');
 	const [readOnly, setReadOnly] = useState(false);
 	const [disabled, setDisabled] = useState(false);
-	const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
 	const [valid, setValid] = useState<JsonValue>();
 	return (
 		<Space vertical align="start" style={{ width: '100%' }}>
@@ -127,8 +126,6 @@ export function JsonExample() {
 						onChange={setContent}
 						onValidValueChange={setValid}
 						renderFileInput={renderFileInput}
-						disabledKeys={disabledKeys}
-						onDisabledKeysChange={setDisabledKeys}
 						readOnly={readOnly}
 						disabled={disabled}
 					/>

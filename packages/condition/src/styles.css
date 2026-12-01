@@ -9,8 +9,8 @@
 	background: var(--semi-color-fill-0);
 }
 .axc-group[data-not] {
-	border-color: var(--semi-color-danger);
-	background: var(--semi-color-danger-light-default);
+	border-color: var(--semi-color-danger-light-active);
+	background: color-mix(in srgb, var(--semi-color-danger) 2%, var(--semi-color-fill-0));
 }
 .axc-subgroup {
 	min-width: 0;

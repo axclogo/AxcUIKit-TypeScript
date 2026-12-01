@@ -1,17 +1,6 @@
 import { useState } from 'react';
-import {
-	Button,
-	Dropdown,
-	Empty,
-	Radio,
-	RadioGroup,
-	Space,
-	Switch,
-	Tag,
-	Toast,
-	Tooltip,
-	Typography,
-} from '@douyinfe/semi-ui';
+import { Button, Dropdown, Empty, Radio, RadioGroup, Space, Switch, Tag, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { notify } from '@axclogo/uikit/feedback';
 import { IconBolt, IconClose, IconMore, IconPlus, IconTickCircle } from '@douyinfe/semi-icons';
 import { addEdge, applyEdgeChanges, applyNodeChanges } from '@xyflow/react';
 import {
@@ -106,7 +95,7 @@ export function GraphExample() {
 							>
 								添加节点
 							</Button>
-							<Button size="small" icon={<IconBolt />} onClick={() => Toast.success('校验通过')}>
+							<Button size="small" icon={<IconBolt />} onClick={() => notify.success('校验通过')}>
 								运行校验
 							</Button>
 						</Space>
@@ -126,7 +115,7 @@ export function GraphExample() {
 													onClick={() => {
 														setNodes((list) => list.filter((n) => n.id !== current.id));
 														setEdges((list) => list.filter((e) => e.source !== current.id && e.target !== current.id));
-														Toast.info('节点已删除');
+														notify.info('节点已删除');
 													}}
 												>
 													删除节点

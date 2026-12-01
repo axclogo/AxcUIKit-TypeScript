@@ -130,7 +130,7 @@ Assistance can draft preconditions, postconditions, AI prompts and JavaScript so
 
 ## Runtime and evidence
 
-`registerDecisionPlugins` builds a registry; `runPluginDecision` accepts `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and optional `onEvidence`. It asks Eval for precondition evaluation and mapped inputs, invokes the selected plugin, then returns the correlated result to Eval for output extraction and postcondition evaluation. Eval itself performs no HTTP, model or script execution.
+`registerDecisionPlugins` builds a registry; `runPluginDecision` accepts `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and optional `onEvidence`. It asks Eval for precondition evaluation and mapped inputs, invokes the selected plugin, then returns the correlated result to Eval for output extraction and postcondition evaluation. Every Eval call receives `evaluationCatalog(catalog)` from `@axclogo/uikit/condition`, which adds each field's resolved operators (so text `containsAny` / `containsAll` evaluate). Eval itself performs no HTTP, model or script execution.
 
 The editor also accepts `onEvidence`. Evidence snapshots include the attempted plan and evaluation outcome; the host decides whether to persist them. Errors and failed replies remain visible, and evidence callbacks are not silently swallowed. Persist `PluginPlan`, not transient test responses, request IDs or UI state. For protocol details and structured validation errors, consult the matching AxcEval API reference.
 

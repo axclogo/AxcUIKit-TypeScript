@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
-import { Button, Form, Modal, Switch, Toast, Typography } from '@douyinfe/semi-ui';
+import { useState } from 'react';
+import { Button, Form, Switch, Typography } from '@douyinfe/semi-ui';
 import { IconDelete, IconEdit, IconPlus } from '@douyinfe/semi-icons';
 import { DataCrudTable, type CrudFilter, type DataColumn, type TableKey } from '../src/index.js';
+import { FormDialog, notify } from '@axclogo/uikit/feedback';
+import '../../feedback/src/styles.css';
 import '../src/styles.css';
 const categories = ['设计', '开发', '质量'];
 interface Doc {
@@ -60,7 +62,6 @@ const none: Query = { keyword: '', values: {} };
 export function CrudExample() {
 	const [rows, setRows] = useState(initial);
 	const [editing, setEditing] = useState<Partial<Doc>>();
-	const formApi = useRef<{ validate: () => Promise<Partial<Doc>> }>();
 	const [keyword, setKeyword] = useState('');
 	const [values, setValues] = useState<Record<string, unknown>>({});
 	const [query, setQuery] = useState(none);
@@ -77,11 +78,11 @@ export function CrudExample() {
 	const remove = (ids: readonly TableKey[]) => {
 		setRows(rows.filter((r) => !ids.includes(r.id)));
 		setKeys(keys.filter((key) => !ids.includes(key)));
-		Toast.success('已删除 ' + ids.length + ' 条记录');
+		notify.success('已删除 ' + ids.length + ' 条记录');
 	};
 	const toggle = (row: Doc, enabled: boolean) => {
 		setRows(rows.map((r) => (r.id === row.id ? { ...r, enabled } : r)));
-		Toast.success((enabled ? '已启用「' : '已停用「') + row.title + '」');
+		notify.success((enabled ? '已启用「' : '已停用「') + row.title + '」');
 	};
 	const columns: DataColumn<Doc>[] = [
 		{ key: 'title', title: '标题', ellipsis: true, width: 200 },
@@ -99,22 +100,19 @@ export function CrudExample() {
 			),
 		},
 	];
-	function save() {
-		void formApi.current?.validate().then((d) => {
-			const title = String(d.title).trim();
-			if (editing?.id === undefined) {
-				const id = Math.max(0, ...rows.map((r) => r.id)) + 1;
-				setRows([{ ...(d as Doc), id, title }, ...rows]);
-				setKeyword('');
-				setValues({});
-				reset();
-				Toast.success('已新建「' + title + '」');
-			} else {
-				setRows(rows.map((r) => (r.id === editing.id ? { ...r, ...d, title } : r)));
-				Toast.success('已保存「' + title + '」');
-			}
-			setEditing(undefined);
-		});
+	function save(d: Partial<Doc>) {
+		const title = String(d.title).trim();
+		if (editing?.id === undefined) {
+			const id = Math.max(0, ...rows.map((r) => r.id)) + 1;
+			setRows([{ ...(d as Doc), id, title }, ...rows]);
+			setKeyword('');
+			setValues({});
+			reset();
+			notify.success('已新建「' + title + '」');
+		} else {
+			setRows(rows.map((r) => (r.id === editing.id ? { ...r, ...d, title } : r)));
+			notify.success('已保存「' + title + '」');
+		}
 	}
 	const edit = (row: Doc) => setEditing(row);
 	return (
@@ -124,7 +122,7 @@ export function CrudExample() {
 				columns={columns}
 				rows={filtered.slice(start, start + size)}
 				onActionError={(error) => {
-					Toast.error(error instanceof Error ? error.message : String(error));
+					notify.error(error instanceof Error ? error : String(error));
 				}}
 				primaryActions={
 					<Button
@@ -174,7 +172,7 @@ export function CrudExample() {
 				onResetFilters={reset}
 				onRefresh={async () => {
 					await new Promise((resolve) => setTimeout(resolve, 500));
-					Toast.success('已刷新');
+					notify.success('已刷新');
 				}}
 				pagination={{
 					currentPage: current,
@@ -196,44 +194,36 @@ export function CrudExample() {
 									next.splice(start + drag.rowIndex, 1);
 									next.splice(start + nextIndex, 0, drag.row);
 									setRows(next);
-									Toast.info('已调整「' + drag.row.title + '」的位置');
+									notify.info('已调整「' + drag.row.title + '」的位置');
 								},
 							}
 						: undefined
 				}
 			/>
-			<Modal
+			<FormDialog<Partial<Doc>>
 				visible={editing !== undefined}
 				title={editing?.id === undefined ? '新建文档' : '编辑文档'}
-				okText="确定"
-				cancelText="取消"
-				onOk={save}
-				onCancel={() => setEditing(undefined)}
+				initValues={editing}
+				onSubmit={save}
+				onClose={() => setEditing(undefined)}
 			>
-				{editing && (
-					<Form
-						labelPosition="left"
-						labelWidth={80}
-						initValues={editing}
-						getFormApi={(api) => {
-							formApi.current = api;
-						}}
-					>
-						<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
-						<Form.Select
-							field="category"
-							label="分类"
-							filter
-							optionList={categories.map((v) => ({ value: v, label: v }))}
-						/>
-						<Form.Input field="owner" label="负责人" />
-						<Form.InputNumber field="score" label="评分" min={0} max={100} />
-						<Form.DatePicker field="due" label="截止日期" type="date" />
-						<Form.Switch field="enabled" label="启用" />
-						<Form.TextArea field="note" label="备注" rows={2} />
-					</Form>
-				)}
-			</Modal>
+				<FormDialog.Row>
+					<Form.Select
+						field="category"
+						label="分类"
+						filter
+						optionList={categories.map((v) => ({ value: v, label: v }))}
+					/>
+					<Form.Input field="owner" label="负责人" />
+					<Form.InputNumber field="score" label="评分" min={0} max={100} />
+				</FormDialog.Row>
+				<FormDialog.Row>
+					<Form.DatePicker field="due" label="截止日期" type="date" />
+					<Form.Switch field="enabled" label="启用" />
+				</FormDialog.Row>
+				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
+				<Form.TextArea field="note" label="备注" rows={2} />
+			</FormDialog>
 			<Typography.Text type="tertiary">拖动行首的手柄可调整顺序（无搜索条件时）。</Typography.Text>
 		</>
 	);

@@ -127,3 +127,6 @@
 .axc-table-action {
 	display: inline-flex;
 }
+.axc-table-column-tools {
+	margin-bottom: 8px;
+}

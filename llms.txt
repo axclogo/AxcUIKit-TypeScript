@@ -15,7 +15,7 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 ## JSON Editor
 
 - `@axclogo/uikit/json-editor` exports `ParamObjectEditor` and `JsonObjectEditor`. They render with Semi UI and Chinese text; file fields use the `renderFileInput` prop.
-- `JsonObjectEditor` uses explicit value and text variants. Invalid JSON stays as text. `ParamObjectEditor` edits any JSON value with recursive field metadata, host file controls and controlled root-property toggles.
+- `JsonObjectEditor` uses explicit value and text variants. Invalid JSON stays as text. `ParamObjectEditor` edits any JSON value with recursive field metadata, host file controls.
 - Use `@axclogo/uikit/json-editor/core` for `parseJsonValue`, `parseJsonContent`, and `jsonSchemaToField` (expanded draft 2020-12 subset). Import `@axclogo/uikit/json-editor/styles.css` for styles.
 - `@axclogo/uikit/json-editor/codemirror` exports `CodeMirrorSourceEditor`; JSON mode loads it lazily.
 
@@ -32,6 +32,9 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 - `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph` exports RelationGraph (G6), GraphWorkbench (React Flow with Dagre layout), workspace and editor components. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
 Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
+
+## Feedback
+- `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormDialog.Row` for 2–3 related fields) and `notify` toasts. Import `@axclogo/uikit/feedback/styles.css`. Tables use its `Dialog`.
 
 ## Decision plugins
 

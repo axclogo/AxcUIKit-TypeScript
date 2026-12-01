@@ -2,8 +2,6 @@ import type { JsonIssueCode, JsonValueType } from '../types.js';
 
 /** Chinese interface text and issue messages for the JSON editor. */
 export const words = {
-	enable: '启用',
-	deactivate: '停用',
 	key: '参数名',
 	root: '根节点',
 	type: '类型',
