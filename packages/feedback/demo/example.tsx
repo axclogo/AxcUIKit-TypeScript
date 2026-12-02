@@ -1,0 +1,136 @@
+import { useState } from 'react';
+import { Button, Form, Space, Typography } from '@douyinfe/semi-ui';
+import { Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
+import '../src/styles.css';
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+type Open = 'small' | 'medium' | 'large' | 'async' | 'failing' | 'one' | 'two' | 'three' | undefined;
+const widths: { key: DialogWidth; label: string }[] = [
+	{ key: 'small', label: '小弹窗 480' },
+	{ key: 'medium', label: '中弹窗 640' },
+	{ key: 'large', label: '大弹窗 800' },
+];
+const categories = ['设计', '开发', '质量'].map((value) => ({ value, label: value }));
+/** Every dialog width, confirm outcome, form layout and toast type of the feedback entry. */
+export function FeedbackExample() {
+	const [open, setOpen] = useState<Open>();
+	const close = () => setOpen(undefined);
+	const [saved, setSaved] = useState<Record<string, unknown>>();
+	const submit = async (values: Record<string, unknown>) => {
+		await wait(600);
+		setSaved(values);
+		notify.success('已保存「' + String(values.title) + '」');
+	};
+	return (
+		<Space vertical align="start" spacing={24}>
+			<section>
+				<Typography.Title heading={6}>弹窗宽度</Typography.Title>
+				<Space wrap>
+					{widths.map(({ key, label }) => (
+						<Button key={key} onClick={() => setOpen(key)}>
+							{label}
+						</Button>
+					))}
+				</Space>
+			</section>
+			<section>
+				<Typography.Title heading={6}>确认结果</Typography.Title>
+				<Space wrap>
+					<Button onClick={() => setOpen('async')}>异步确认（成功后关闭）</Button>
+					<Button onClick={() => setOpen('failing')}>异步确认（失败保持打开）</Button>
+				</Space>
+			</section>
+			<section>
+				<Typography.Title heading={6}>表单弹窗</Typography.Title>
+				<Space wrap>
+					<Button onClick={() => setOpen('one')}>单列</Button>
+					<Button onClick={() => setOpen('two')}>每行两列</Button>
+					<Button onClick={() => setOpen('three')}>每行三列</Button>
+				</Space>
+				{saved && (
+					<Typography.Paragraph type="tertiary" className="feedback-example-saved">
+						最近一次提交：{JSON.stringify(saved)}
+					</Typography.Paragraph>
+				)}
+			</section>
+			<section>
+				<Typography.Title heading={6}>提示</Typography.Title>
+				<Space wrap>
+					<Button type="primary" onClick={() => notify.success('已保存')}>
+						成功（2 秒）
+					</Button>
+					<Button onClick={() => notify.info('已复制链接')}>提示（3 秒）</Button>
+					<Button type="warning" onClick={() => notify.warning('已超过每日导出次数的 80%')}>
+						警告（4 秒）
+					</Button>
+					<Button type="danger" onClick={() => notify.error(new Error('网络连接已断开'))}>
+						错误（5 秒，可关闭）
+					</Button>
+				</Space>
+			</section>
+			{widths.map(({ key, label }) => (
+				<Dialog key={key} visible={open === key} title={label} width={key} onClose={close}>
+					<Typography.Paragraph>
+						弹窗按 small、medium、large 三档固定宽度显示，正文超出时单独滚动。
+					</Typography.Paragraph>
+				</Dialog>
+			))}
+			<Dialog
+				visible={open === 'async'}
+				title="发布文档"
+				onClose={close}
+				onOk={async () => {
+					await wait(800);
+					notify.success('已发布');
+				}}
+			>
+				<Typography.Paragraph>确定后按钮进入加载状态，完成后弹窗关闭并提示结果。</Typography.Paragraph>
+			</Dialog>
+			<Dialog
+				visible={open === 'failing'}
+				title="同步到远端"
+				onClose={close}
+				onOk={async () => {
+					await wait(800);
+					throw new Error('同步失败：远端服务暂不可用');
+				}}
+			>
+				<Typography.Paragraph>失败时弹窗保持打开，错误以提示显示，可以直接重试。</Typography.Paragraph>
+			</Dialog>
+			<FormDialog
+				visible={open === 'one'}
+				title="重命名"
+				onClose={close}
+				onSubmit={submit}
+				initValues={{ title: '界面设计指南' }}
+			>
+				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
+			</FormDialog>
+			<FormDialog visible={open === 'two'} title="编辑负责人" onClose={close} onSubmit={submit}>
+				<FormDialog.Row>
+					<Form.Input field="owner" label="负责人" rules={[{ required: true, message: '请输入负责人' }]} />
+					<Form.Input field="reviewer" label="复核人" />
+				</FormDialog.Row>
+				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
+			</FormDialog>
+			<FormDialog
+				visible={open === 'three'}
+				title="新建文档"
+				onClose={close}
+				onSubmit={submit}
+				initValues={{ category: '设计', score: 60, enabled: true }}
+			>
+				<FormDialog.Row>
+					<Form.Select field="category" label="分类" optionList={categories} />
+					<Form.Input field="owner" label="负责人" />
+					<Form.InputNumber field="score" label="评分" min={0} max={100} />
+				</FormDialog.Row>
+				<FormDialog.Row>
+					<Form.DatePicker field="due" label="截止日期" />
+					<Form.Switch field="enabled" label="启用" />
+				</FormDialog.Row>
+				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
+				<Form.TextArea field="note" label="备注" autosize={{ minRows: 2 }} />
+			</FormDialog>
+		</Space>
+	);
+}

@@ -14,6 +14,7 @@ import './style.css';
 
 import { DrawerExample } from '../packages/drawer/demo/example.js';
 import { CodeExample } from '../packages/code-editor/demo/example.js';
+import { FeedbackExample } from '../packages/feedback/demo/example.js';
 
 const examples = {
 	drawer: {
@@ -22,6 +23,14 @@ const examples = {
 		description: '打开详情，滚动长正文，或从详情继续查看历史版本。',
 		component: DrawerExample,
 		icon: 'M3 4h18v16H3zM12 4v16',
+	},
+	feedback: {
+		name: 'Feedback',
+		title: '弹窗与提示',
+		description:
+			'打开三档宽度的弹窗、异步确认的成功与失败、每行一到三列的表单弹窗；点击提示按钮查看四类提示的样式和时长。',
+		component: FeedbackExample,
+		icon: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',
 	},
 	'code-editor': {
 		name: 'Code Editor',
@@ -89,7 +98,7 @@ function ThemeSwitch() {
 	);
 }
 type Page = keyof typeof examples;
-const pages: Page[] = ['condition', 'json-editor', 'table', 'table-crud', 'graph', 'drawer', 'code-editor'];
+const pages: Page[] = ['condition', 'json-editor', 'table', 'table-crud', 'graph', 'drawer', 'feedback', 'code-editor'];
 function pageFromHash(): Page {
 	const id = window.location.hash.slice(1);
 	return pages.find((key) => key === id) ?? 'table';

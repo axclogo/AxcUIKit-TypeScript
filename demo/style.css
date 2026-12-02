@@ -85,6 +85,10 @@ body {
 	border-radius: var(--semi-border-radius-large);
 	background: var(--semi-color-bg-1);
 }
+.feedback-example-saved {
+	max-width: 70ch;
+	overflow-wrap: anywhere;
+}
 @media (max-width: 800px) {
 	.gallery {
 		display: block;

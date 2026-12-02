@@ -58,3 +58,7 @@ Semi `Modal` with 取消 and 确定 buttons, a scrolling body and consistent pad
 | `error(errorOrMessage)` | 5 s      | Close button. Uses `Error.message`; an empty message shows 操作失败. |
 
 Wording convention for operation results: past tense, no trailing punctuation, for example `notify.success('已保存')`, `notify.success('已删除 3 条记录')`, `notify.error(error)`.
+
+## Interactive example
+
+Run `npm run dev` and open [Feedback](http://127.0.0.1:5178/#feedback) to try every dialog width, a confirm that succeeds and one that fails, form dialogs with one to three columns per row, and the four toast types.
