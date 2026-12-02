@@ -155,10 +155,14 @@ export function ChatThread(props: ChatThreadProps) {
 				className={'axc-chat axc-chat-thread' + (props.className ? ' ' + props.className : '')}
 				style={{ height: props.height ?? '100%' }}
 			>
-				{slots?.header}
+				{slots?.header && <div className="axc-chat-header">{slots.header}</div>}
 				<div className="axc-chat-thread-list">
 					{rows.length === 0 ? (
-						(slots?.empty ?? <Empty className="axc-chat-empty" description={threadText.empty} />)
+						(slots?.empty ?? (
+							<div className="axc-chat-empty">
+								<Empty description={threadText.empty} />
+							</div>
+						))
 					) : (
 						<VirtualList
 							items={rows}
@@ -170,15 +174,21 @@ export function ChatThread(props: ChatThreadProps) {
 							role="log"
 							aria-live="polite"
 							aria-label={threadText.messageList}
-							renderItem={(row) =>
-								row.message ? (
-									<MessageView message={row.message} />
-								) : (
-									<div className="axc-chat-prompt-row">
-										<PromptCard prompt={row.prompt} />
-									</div>
-								)
-							}
+							renderItem={(row, index) => (
+								<div
+									className={
+										'axc-chat-row' + (index === 0 ? ' is-first' : '') + (index === rows.length - 1 ? ' is-last' : '')
+									}
+								>
+									{row.message ? (
+										<MessageView message={row.message} />
+									) : (
+										<div className="axc-chat-prompt-row">
+											<PromptCard prompt={row.prompt} />
+										</div>
+									)}
+								</div>
+							)}
 						/>
 					)}
 				</div>

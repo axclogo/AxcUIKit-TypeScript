@@ -44,13 +44,8 @@ export function GraphExample() {
 	const current = nodes.find((n) => n.selected);
 	const [edges, setEdges] = useState<GraphWorkbenchEdge[]>(edgesAtStart);
 	return (
-		<>
-			<RadioGroup
-				className="sample-switch"
-				type="button"
-				value={tab}
-				onChange={(e) => setTab(e.target.value as 'relation' | 'workbench')}
-			>
+		<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+			<RadioGroup type="button" value={tab} onChange={(e) => setTab(e.target.value as 'relation' | 'workbench')}>
 				<Radio value="relation">关系图</Radio>
 				<Radio value="workbench">节点编辑器</Radio>
 			</RadioGroup>
@@ -62,7 +57,10 @@ export function GraphExample() {
 					onSelectionChange={setSelected}
 					layout={{ type: 'dagre', direction: 'LR' }}
 					toolbar={
-						<Space>
+						<Space spacing={8}>
+							<Typography.Text type="tertiary" size="small">
+								图例
+							</Typography.Text>
 							{legend.map(([name, color]) => (
 								<Tag key={color} color={color}>
 									{name}
@@ -154,6 +152,6 @@ export function GraphExample() {
 					onConnect={(connection) => setEdges((current) => addEdge(connection, current))}
 				/>
 			)}
-		</>
+		</div>
 	);
 }

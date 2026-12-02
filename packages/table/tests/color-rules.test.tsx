@@ -66,7 +66,7 @@ function setup() {
 			fireEvent.click(screen.getAllByRole('option').find((o) => o.textContent === option)!);
 		});
 	}
-	click(/填色规则/);
+	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	return { view, click, marked, updates, dialog, pick, selects };
 }
 test('add a rule on a hidden nested field, see rows tinted, then delete it', async () => {
@@ -81,7 +81,7 @@ test('add a rule on a hidden nested field, see rows tinted, then delete it', asy
 	assert.deepEqual(marked(), [['1', 'green']]);
 	assert.equal(updates[0].colorRules[0].name, 'Title 等于 First 绿');
 	assert.equal(view.container.querySelectorAll('tr[data-axc-row]').length, 2);
-	click(/填色规则/);
+	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	fireEvent.click(screen.getByLabelText(/删除 Title/));
 	click('确定');
 	assert.deepEqual(marked(), []);
@@ -113,7 +113,7 @@ test('cancel discards edits; typed values and operators follow the field, first 
 	});
 	assert.deepEqual(values, [0, false, 2, '2026-01-02']);
 	assert.deepEqual(marked(), [['1', 'orange']]);
-	click(/填色规则/);
+	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	fireEvent.click(screen.getByLabelText(/删除 Count/));
 	click('取消');
 	assert.equal(updates.length, 1);

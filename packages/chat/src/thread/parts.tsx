@@ -1,5 +1,5 @@
-import { Banner, Button, Card, Tag, Typography } from '@douyinfe/semi-ui';
-import { IconAlertCircle } from '@douyinfe/semi-icons';
+import { Banner, Button, Tag, Typography } from '@douyinfe/semi-ui';
+import { IconAlertCircle, IconBranch, IconFile, IconTerminal } from '@douyinfe/semi-icons';
 import { safeHref, formatDuration, type ChatArtifactRef, type ChatMessage, type ChatPart } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 import { formatSize } from '../internal/attachments.js';
@@ -18,6 +18,8 @@ export function ReasoningPart(props: { part: Of<'reasoning'>; messageId: string 
 		<StatusPanel
 			title={part.title ?? (running ? threadText.reasoningRunning : threadText.reasoning)}
 			status={part.status}
+			icon={<IconBranch />}
+			tone="info"
 			open={open}
 			onOpenChange={setOpen}
 		>
@@ -33,31 +35,35 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 	const { Link } = useThread();
 	const view = artifact.viewUrl === undefined ? undefined : safeHref(artifact.viewUrl);
 	const download = artifact.downloadUrl === undefined ? undefined : safeHref(artifact.downloadUrl);
+	const detail =
+		summary !== undefined || artifact.size !== undefined
+			? [summary, artifact.size === undefined ? undefined : formatSize(artifact.size)].filter(Boolean).join(' · ')
+			: undefined;
 	return (
-		<Card
-			className="axc-chat-artifact"
-			shadows="hover"
-			title={artifact.title}
-			headerExtraContent={
+		<div className="axc-chat-part axc-chat-part-card axc-chat-part-primary axc-chat-artifact">
+			<div className="axc-chat-part-head is-static">
+				<span className="axc-chat-part-icon">
+					<IconFile />
+				</span>
+				<Typography.Text strong ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
+					{artifact.title}
+				</Typography.Text>
 				<Tag size="small" type="light">
 					{artifact.kind}
 				</Tag>
-			}
-			footer={
-				view || download ? (
-					<span className="axc-chat-links">
-						{view && <Link href={view}>{threadText.view}</Link>}
-						{download && <Link href={download}>{threadText.download}</Link>}
-					</span>
-				) : undefined
-			}
-		>
-			{(summary !== undefined || artifact.size !== undefined) && (
-				<Typography.Text type="tertiary">
-					{[summary, artifact.size === undefined ? undefined : formatSize(artifact.size)].filter(Boolean).join(' · ')}
-				</Typography.Text>
+			</div>
+			{(detail !== undefined || view || download) && (
+				<div className="axc-chat-part-body">
+					{detail !== undefined && <Typography.Text type="tertiary">{detail}</Typography.Text>}
+					{(view || download) && (
+						<span className="axc-chat-links">
+							{view && <Link href={view}>{threadText.view}</Link>}
+							{download && <Link href={download}>{threadText.download}</Link>}
+						</span>
+					)}
+				</div>
 			)}
-		</Card>
+		</div>
 	);
 }
 /** Compact banner strip for a notice. */
@@ -89,7 +95,7 @@ export function InlineError(props: { message: string; retry?: () => unknown }) {
 	);
 }
 /** One tool call. Collapsed by default; shows arguments, summary, raw output, error and artifacts when opened. */
-export function ToolPart(props: { part: Of<'tool'>; messageId: string }) {
+export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?: 'card' | 'step' }) {
 	const { part } = props;
 	const { toolLabel, languages } = useThread();
 	const [open, setOpen] = usePanelState(props.messageId + '/' + part.id, false);
@@ -101,6 +107,9 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string }) {
 			title={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
+			icon={<IconTerminal />}
+			tone="warning"
+			variant={props.variant}
 			open={open}
 			onOpenChange={setOpen}
 		>
@@ -166,6 +175,8 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			title={threadText.toolGroup(props.parts.length)}
 			status={groupTag[status]}
 			statusLabel={threadText.groupStatus[status]}
+			icon={<IconTerminal />}
+			tone="warning"
 			surfaced={surfaced.map((part) => (
 				<StatusTag
 					key={part.id}
@@ -177,7 +188,7 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			onOpenChange={setOpen}
 		>
 			{props.parts.map((part) => (
-				<ToolPart key={part.id} part={part} messageId={props.messageId} />
+				<ToolPart key={part.id} part={part} messageId={props.messageId} variant="step" />
 			))}
 		</StatusPanel>
 	);

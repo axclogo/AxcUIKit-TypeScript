@@ -96,7 +96,7 @@ test('change-mode search, sort, density, pagination and column settings follow c
 	assert.ok(v.getByText('共 20 条'));
 	fireEvent.click(v.getByRole('button', { name: /下一页|Next/i }));
 	assert.deepEqual(pages, [2]);
-	press('列设置');
+	fireEvent.click(screen.getByRole('button', { name: '列设置' }));
 	fireEvent.click(await screen.findByRole('checkbox', { name: 'title' }));
 	assert.deepEqual(updates.at(-1)?.columns.visible, ['id', 'title']);
 	fireEvent.keyDown(button('移动列 title'), { key: 'ArrowUp' });
@@ -239,7 +239,7 @@ test('an empty saved column selection tracks the catalog; resetting restores def
 		/>,
 	);
 	assert.ok(v.getByRole('gridcell', { name: 'Example' }));
-	press('列设置');
+	fireEvent.click(screen.getByRole('button', { name: '列设置' }));
 	fireEvent.click(await screen.findByRole('checkbox', { name: 'id' }));
 	assert.deepEqual(changes.at(-1)?.columns.visible, ['title']);
 	press('显示全部列');
@@ -300,7 +300,7 @@ test('the column list reorders hidden columns on drop and keeps their position w
 	};
 	const initial = { ...config, columns: { ...config.columns, order: ['a', 'b', 'c', 'd'], visible: ['a', 'd'] } };
 	const v = render(<DataAnalysisTable {...props} config={initial} />);
-	press('列设置');
+	fireEvent.click(screen.getByRole('button', { name: '列设置' }));
 	await screen.findByRole('dialog');
 	const grip = (key: string) => button('移动列 ' + key);
 	const refresh = () => v.rerender(<DataAnalysisTable {...props} config={updates.at(-1)!} />);

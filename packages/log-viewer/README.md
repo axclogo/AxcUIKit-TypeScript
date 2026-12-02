@@ -26,6 +26,7 @@ Host setup: load Semi's CSS, switch dark mode with `body[theme-mode="dark"]`, an
 | `autoGrow`     | `boolean`                 | Grow with the content up to `maxHeight`. Wrapped lines are not counted, so wrapped content scrolls inside the box.              |
 | `maxHeight`    | `number`                  | Largest height in pixels of an `autoGrow` viewer. Default 400.                                                                  |
 | `label`        | `string`                  | Accessible name of the log (`role="log"`).                                                                                      |
+| `title`        | `ReactNode`               | Content at the start of the header bar, such as a title or line count.                                                          |
 | `className`    |                           | Applied to the outer element.                                                                                                   |
 
 Copy and download use the visible text (after `maxLines`) without ANSI escape sequences, or the raw lines when `ansi` is `false`. The download is a Blob object URL that is revoked right after the click.

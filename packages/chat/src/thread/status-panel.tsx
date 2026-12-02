@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Collapse, Tag, Typography } from '@douyinfe/semi-ui';
-import { IconAlertCircle, IconClock, IconLoading, IconStop, IconTick } from '@douyinfe/semi-icons';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { Tag, Typography } from '@douyinfe/semi-ui';
+import { IconAlertCircle, IconChevronDown, IconClock, IconLoading, IconStop, IconTick } from '@douyinfe/semi-icons';
 import type { ChatPartStatus } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 const tags = {
@@ -19,9 +19,12 @@ export function StatusTag(props: { status: ChatPartStatus; label?: string }) {
 		</Tag>
 	);
 }
+/** Border tint of a part card. A failed part is always tinted as an error. */
+export type PanelTone = 'info' | 'warning' | 'primary';
 /**
- * Collapsible block with a header of title, status, optional extra header content and meta text (duration,
- * count). Used by reasoning, tool and tool group. Controlled through `open` and `onOpenChange`.
+ * Collapsible card with a head of icon tile, title, status, meta text (duration), extra header content and
+ * a chevron. `variant="step"` is the compact form used for the calls inside a tool group: a colored bar on the
+ * left reflects the status. Used by reasoning, tool and tool group. Controlled through `open` and `onOpenChange`.
  */
 export function StatusPanel(props: {
 	title: ReactNode;
@@ -30,34 +33,53 @@ export function StatusPanel(props: {
 	meta?: string;
 	/** Extra header content, for example the failed calls of a group. */
 	surfaced?: ReactNode;
+	icon: ReactNode;
+	tone: PanelTone;
+	variant?: 'card' | 'step';
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	children: ReactNode;
-	className?: string;
 }) {
+	const { open, onOpenChange } = props;
+	const variant = props.variant ?? 'card';
+	const toggle = () => onOpenChange(!open);
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		toggle();
+	};
 	return (
-		<Collapse
-			className={'axc-chat-panel' + (props.className ? ' ' + props.className : '')}
-			activeKey={props.open ? ['body'] : []}
-			onChange={(key) => props.onOpenChange(Array.isArray(key) && key.includes('body'))}
+		<div
+			className={[
+				'axc-chat-part',
+				'axc-chat-panel',
+				'axc-chat-part-' + variant,
+				'axc-chat-part-' + (props.status === 'error' ? 'danger' : props.tone),
+				'axc-chat-step-' + props.status,
+			].join(' ')}
 		>
-			<Collapse.Panel
-				itemKey="body"
-				header={
-					<span className="axc-chat-panel-header">
-						<Typography.Text strong>{props.title}</Typography.Text>
-						<StatusTag status={props.status} label={props.statusLabel} />
-						{props.meta && (
-							<Typography.Text type="tertiary" size="small">
-								{props.meta}
-							</Typography.Text>
-						)}
-						{props.surfaced}
-					</span>
-				}
+			<div
+				className="axc-chat-part-head"
+				role="button"
+				tabIndex={0}
+				aria-expanded={open}
+				onClick={toggle}
+				onKeyDown={onKeyDown}
 			>
-				<div className="axc-chat-panel-body">{props.children}</div>
-			</Collapse.Panel>
-		</Collapse>
+				{variant === 'card' && <span className="axc-chat-part-icon">{props.icon}</span>}
+				<Typography.Text strong ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
+					{props.title}
+				</Typography.Text>
+				<StatusTag status={props.status} label={props.statusLabel} />
+				{props.meta && (
+					<Typography.Text type="tertiary" size="small">
+						{props.meta}
+					</Typography.Text>
+				)}
+				{props.surfaced}
+				<IconChevronDown className={'axc-chat-part-chevron' + (open ? ' is-open' : '')} />
+			</div>
+			{open && <div className="axc-chat-part-body">{props.children}</div>}
+		</div>
 	);
 }

@@ -15,8 +15,8 @@ export function DrawerExample() {
 	const [saved, setSaved] = useState('界面设计指南'),
 		[draft, setDraft] = useState(saved);
 	return (
-		<div className="drawer-example">
-			<Space className="sample-switch">
+		<Space vertical align="start" spacing={16} style={{ width: '100%' }}>
+			<Space spacing={12} wrap>
 				<Select
 					size="small"
 					prefix="宽度"
@@ -44,8 +44,14 @@ export function DrawerExample() {
 					底部工具栏
 				</Checkbox>
 			</Space>
-			<Typography.Title heading={2}>{saved}</Typography.Title>
-			<Typography.Text type="tertiary">关闭动画结束后通知宿主：已通知 {closedCount} 次</Typography.Text>
+			<div>
+				<Typography.Title heading={4} style={{ margin: 0 }}>
+					{saved}
+				</Typography.Title>
+				<Typography.Text type="tertiary" size="small">
+					关闭动画结束后通知宿主：已通知 {closedCount} 次
+				</Typography.Text>
+			</div>
 			<Button
 				theme="solid"
 				onClick={() => {
@@ -99,6 +105,6 @@ export function DrawerExample() {
 					<p>上一版：{saved}</p>
 				</Drawer>
 			</Drawer>
-		</div>
+		</Space>
 	);
 }

@@ -22,8 +22,8 @@ export function CodeExample() {
 		Text: '记录草稿',
 	});
 	return (
-		<>
-			<Space className="sample-switch">
+		<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+			<Space spacing={12}>
 				<RadioGroup
 					type="button"
 					value={active}
@@ -53,10 +53,12 @@ export function CodeExample() {
 				onRun={active === 'SQL' ? () => setResult('已收到运行请求（本地示例）') : undefined}
 				onSave={() => setResult('已收到保存请求（本地示例）')}
 			/>
-			<Typography.Text type="tertiary">
-				⌘ / Ctrl + S 触发保存回调。SQL 支持 ⌘ / Ctrl + Enter 触发运行回调。
-			</Typography.Text>
-			<Typography.Text>{result}</Typography.Text>
-		</>
+			<Space spacing={12} style={{ justifyContent: 'space-between', width: '100%' }}>
+				<Typography.Text type="tertiary" size="small">
+					⌘ / Ctrl + S 触发保存回调。SQL 支持 ⌘ / Ctrl + Enter 触发运行回调。
+				</Typography.Text>
+				<Typography.Text size="small">{result}</Typography.Text>
+			</Space>
+		</div>
 	);
 }

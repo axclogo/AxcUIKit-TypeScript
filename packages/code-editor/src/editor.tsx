@@ -69,6 +69,7 @@ const tokenTheme = EditorView.theme({
 });
 const editableFrame = EditorView.theme({
 	'&': { backgroundColor: 'var(--semi-color-bg-0)', border: '1px solid var(--semi-color-border)' },
+	'.cm-content': { padding: '8px 0' },
 });
 const readOnlyTheme = EditorView.theme({
 	'&': { backgroundColor: 'var(--semi-color-fill-0)', border: 'none' },

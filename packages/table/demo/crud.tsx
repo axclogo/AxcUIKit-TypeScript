@@ -30,14 +30,13 @@ const filters: CrudFilter[] = [
 		type: 'multiSelect',
 		key: 'category',
 		label: '分类',
-		width: 190,
 		options: categories.map((v) => ({ value: v, label: v })),
 	},
-	{ type: 'boolean', key: 'enabled', label: '启用', width: 120 },
-	{ type: 'number', key: 'id', label: '编号', width: 120 },
-	{ type: 'numberRange', key: 'score', label: '评分', width: 110 },
-	{ type: 'text', key: 'owner', label: '负责人', width: 150 },
-	{ type: 'dateRange', key: 'due', label: '截止', width: 240 },
+	{ type: 'boolean', key: 'enabled', label: '启用' },
+	{ type: 'number', key: 'id', label: '编号' },
+	{ type: 'numberRange', key: 'score', label: '评分' },
+	{ type: 'text', key: 'owner', label: '负责人' },
+	{ type: 'dateRange', key: 'due', label: '截止' },
 ];
 interface Query {
 	keyword: string;
@@ -90,7 +89,7 @@ export function CrudExample() {
 		{ key: 'category', title: '分类', width: 80 },
 		{ key: 'owner', title: '负责人', width: 90 },
 		{ key: 'score', title: '评分', width: 70, align: 'right' },
-		{ key: 'due', title: '截止日期', width: 120 },
+		{ key: 'due', title: '截止日期' },
 		{ key: 'status', title: '状态', dataIndex: 'enabled', type: 'boolean', width: 80 },
 		{
 			key: 'enabled',
@@ -225,7 +224,9 @@ export function CrudExample() {
 				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 				<Form.TextArea field="note" label="备注" rows={2} />
 			</FormDialog>
-			<Typography.Text type="tertiary">拖动行首的手柄可调整顺序（无搜索条件时）。</Typography.Text>
+			<Typography.Text type="tertiary" style={{ display: 'block', marginTop: 8 }}>
+				拖动行首的手柄可调整顺序（无搜索条件时）。
+			</Typography.Text>
 		</>
 	);
 }

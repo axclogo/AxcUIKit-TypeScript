@@ -1,6 +1,6 @@
 import { semiHighlight } from '@axclogo/uikit/code-editor';
 import { useEffect, useRef } from 'react';
-import { Radio, RadioGroup, Typography } from '@douyinfe/semi-ui';
+import { Radio, RadioGroup, Tag, Typography } from '@douyinfe/semi-ui';
 import { CopyButton } from '@axclogo/uikit/feedback';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
 import { EditorState, type Extension } from '@codemirror/state';
@@ -130,8 +130,8 @@ export function DiffViewer(props: DiffViewerProps) {
 				<div className="axc-diff-notices">
 					{stats && (
 						<>
-							<Typography.Text type="success" size="small" strong>{`+${stats.added}`}</Typography.Text>
-							<Typography.Text type="danger" size="small" strong>{`−${stats.removed}`}</Typography.Text>
+							<Tag color="green" size="small">{`+${stats.added}`}</Tag>
+							<Tag color="red" size="small">{`−${stats.removed}`}</Tag>
 						</>
 					)}
 					{truncated && (
@@ -145,22 +145,24 @@ export function DiffViewer(props: DiffViewerProps) {
 						</Typography.Text>
 					)}
 				</div>
-				{onViewChange && (
-					<RadioGroup
-						type="button"
-						buttonSize="small"
-						aria-label={text.view}
-						value={view}
-						onChange={(event) => onViewChange(event.target.value as DiffView)}
-					>
-						{views.map((item) => (
-							<Radio key={item} value={item}>
-								{text[item]}
-							</Radio>
-						))}
-					</RadioGroup>
-				)}
-				{copy !== undefined && <CopyButton text={copy} onCopy={props.onCopy} />}
+				<div className="axc-diff-actions">
+					{onViewChange && (
+						<RadioGroup
+							type="button"
+							buttonSize="small"
+							aria-label={text.view}
+							value={view}
+							onChange={(event) => onViewChange(event.target.value as DiffView)}
+						>
+							{views.map((item) => (
+								<Radio key={item} value={item}>
+									{text[item]}
+								</Radio>
+							))}
+						</RadioGroup>
+					)}
+					{copy !== undefined && <CopyButton text={copy} onCopy={props.onCopy} />}
+				</div>
 			</div>
 			{content && <div ref={host} className="axc-diff-body" style={{ maxHeight: dimension(props.maxHeight) }} />}
 		</div>

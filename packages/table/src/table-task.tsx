@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@douyinfe/semi-ui';
+import { Button, Tooltip } from '@douyinfe/semi-ui';
 import { IconRefresh } from '@douyinfe/semi-icons';
 import { text } from './core/locales/index.js';
 /**
@@ -35,14 +35,17 @@ export function RefreshButton({
 }) {
 	const { busy, run } = useTableTask(onError);
 	return (
-		<Button
-			size="small"
-			icon={<IconRefresh />}
-			loading={busy || loading}
-			disabled={busy || loading}
-			onClick={() => void run(onRefresh)}
-		>
-			{text.refresh}
-		</Button>
+		<Tooltip content={text.refresh}>
+			<Button
+				size="small"
+				type="tertiary"
+				theme="light"
+				aria-label={text.refresh}
+				icon={<IconRefresh />}
+				loading={busy || loading}
+				disabled={busy || loading}
+				onClick={() => void run(onRefresh)}
+			/>
+		</Tooltip>
 	);
 }

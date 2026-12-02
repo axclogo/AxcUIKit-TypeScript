@@ -1,7 +1,8 @@
-import { Avatar, Button, Space, TextArea, Typography } from '@douyinfe/semi-ui';
-import { formatUsage, type ChatMessage, type ChatPart } from '../core/index.js';
+import { Avatar, Button, Image, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { IconFile } from '@douyinfe/semi-icons';
+import { formatUsage, safeHref, type ChatAttachment, type ChatMessage, type ChatPart } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
-import { AttachmentList } from '../internal/attachments.js';
+import { formatSize } from '../internal/attachments.js';
 import { MessageActions } from './actions.js';
 import { useThread } from './context.js';
 import { groupParts } from './group.js';
@@ -28,6 +29,45 @@ function Part(props: { part: ChatPart; message: ChatMessage; last: boolean }) {
 		case 'custom':
 			return <CustomPart part={part} message={message} />;
 	}
+}
+const pad = (value: number) => String(value).padStart(2, '0');
+/** Local `HH:mm` of an ISO timestamp. */
+const clock = (iso: string) => {
+	const date = new Date(iso);
+	return pad(date.getHours()) + ':' + pad(date.getMinutes());
+};
+/** Images as a 4:3 thumbnail grid with Semi's preview, other files as link chips. */
+function MessageAttachments(props: { items: readonly ChatAttachment[] }) {
+	const { Link } = useThread();
+	const images = props.items.filter((item) => item.contentType.startsWith('image/'));
+	const files = props.items.filter((item) => !item.contentType.startsWith('image/'));
+	return (
+		<div className="axc-chat-attachments">
+			{images.length > 0 && (
+				<div className="axc-chat-image-grid">
+					{images.map((item) => (
+						<div key={item.id} className="axc-chat-image-tile">
+							<Image src={item.url} alt={item.name} width="100%" height="100%" />
+						</div>
+					))}
+				</div>
+			)}
+			{files.map((item) => {
+				const href = safeHref(item.url);
+				const label = item.name + (item.size === undefined ? '' : ' (' + formatSize(item.size) + ')');
+				return (
+					<div key={item.id} className="axc-chat-file">
+						<IconFile />
+						{href === undefined ? (
+							<Typography.Text ellipsis={{ showTooltip: true }}>{label}</Typography.Text>
+						) : (
+							<Link href={href}>{label}</Link>
+						)}
+					</div>
+				);
+			})}
+		</div>
+	);
 }
 function Editor() {
 	const { editing, setEditText, cancelEdit, confirmEdit } = useThread();
@@ -85,16 +125,7 @@ export function MessageView(props: { message: ChatMessage }) {
 					),
 				)
 			)}
-			{message.attachments && message.attachments.length > 0 && (
-				<AttachmentList
-					items={message.attachments.map((attachment) => ({
-						key: attachment.id,
-						name: attachment.name,
-						size: attachment.size,
-						previewUrl: attachment.contentType.startsWith('image/') ? attachment.url : undefined,
-					}))}
-				/>
-			)}
+			{message.attachments && message.attachments.length > 0 && <MessageAttachments items={message.attachments} />}
 			{message.status === 'error' && !hasError && <InlineError message={threadText.failed} />}
 		</>
 	);
@@ -104,21 +135,43 @@ export function MessageView(props: { message: ChatMessage }) {
 				<div className="axc-chat-system">{body}</div>
 			</div>
 		);
+	const user = message.role === 'user';
+	const avatar = (
+		<Avatar
+			className="axc-chat-avatar"
+			size="small"
+			src={actor.avatar}
+			style={actor.color ? { backgroundColor: actor.color } : undefined}
+		>
+			{actor.name.slice(0, 1)}
+		</Avatar>
+	);
 	return (
 		<div className={'axc-chat-message axc-chat-message-' + message.role} data-message-id={message.id}>
-			<Avatar size="small" src={actor.avatar} style={actor.color ? { backgroundColor: actor.color } : undefined}>
-				{actor.name.slice(0, 1)}
-			</Avatar>
-			<div className="axc-chat-message-main">
-				<Space spacing={8}>
+			{!user && avatar}
+			<div className="axc-chat-stack">
+				<div className="axc-chat-meta">
 					<Typography.Text strong>{actor.name}</Typography.Text>
-					{message.status === 'aborted' && (
-						<Typography.Text type="tertiary" size="small">
-							{threadText.aborted}
-						</Typography.Text>
+					<Typography.Text type="tertiary" size="small">
+						{clock(message.createdAt)}
+					</Typography.Text>
+					{message.status === 'streaming' && (
+						<Tag size="small" color="blue" type="light">
+							{threadText.messageStatus.streaming}
+						</Tag>
 					)}
-				</Space>
-				{body}
+					{message.status === 'error' && (
+						<Tag size="small" color="red" type="light">
+							{threadText.messageStatus.error}
+						</Tag>
+					)}
+					{message.status === 'aborted' && (
+						<Tag size="small" color="grey" type="light">
+							{threadText.aborted}
+						</Tag>
+					)}
+				</div>
+				<div className="axc-chat-shell">{body}</div>
 				{message.usage && (
 					<Typography.Text type="tertiary" size="small">
 						{formatUsage(message.usage)}
@@ -126,6 +179,7 @@ export function MessageView(props: { message: ChatMessage }) {
 				)}
 				{!editing && <MessageActions message={message} />}
 			</div>
+			{user && avatar}
 		</div>
 	);
 }

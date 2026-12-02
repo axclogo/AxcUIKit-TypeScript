@@ -47,7 +47,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						insetLabel={f.label}
 						insetLabelId={label}
 						aria-labelledby={label}
-						style={{ width: f.width }}
+						style={{ width: f.width ?? '100%' }}
 						showClear
 						multiple={f.type === 'multiSelect'}
 						maxTagCount={1}
@@ -71,7 +71,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						insetLabel={f.label}
 						insetLabelId={label}
 						aria-labelledby={label}
-						style={{ width: f.width }}
+						style={{ width: f.width ?? '100%' }}
 						optionList={[
 							{ value: 'all', label: text.all },
 							{ value: 'yes', label: text.yes },
@@ -88,7 +88,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						size="small"
 						prefix={f.label}
 						aria-label={f.label}
-						style={{ width: f.width }}
+						style={{ width: f.width ?? '100%' }}
 						hideButtons
 						value={value as number | undefined}
 						onChange={(v) => change(v === '' ? undefined : v)}
@@ -99,14 +99,14 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 				const set = (next: [number | undefined, number | undefined]) =>
 					change(next[0] === undefined && next[1] === undefined ? undefined : next);
 				return (
-					<Space key={key} spacing={4}>
+					<Space key={key} spacing={4} style={{ width: '100%' }}>
 						<InputNumber
 							size="small"
 							prefix={f.label}
 							aria-label={f.label + ' ' + text.minimum}
 							placeholder={text.minimum}
 							hideButtons
-							style={{ width: f.width }}
+							style={{ width: f.width ?? '100%' }}
 							value={min}
 							onChange={(v) => set([v === '' ? undefined : (v as number), max])}
 						/>
@@ -116,7 +116,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 							aria-label={f.label + ' ' + text.maximum}
 							placeholder={text.maximum}
 							hideButtons
-							style={{ width: f.width }}
+							style={{ width: f.width ?? '100%' }}
 							value={max}
 							onChange={(v) => set([min, v === '' ? undefined : (v as number)])}
 						/>
@@ -131,7 +131,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						prefix={f.label}
 						aria-label={f.label}
 						showClear
-						style={{ width: f.width }}
+						style={{ width: f.width ?? '100%' }}
 						value={(value as string | undefined) ?? ''}
 						onChange={(v) => change(v === '' ? undefined : v)}
 					/>
@@ -144,7 +144,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						type="dateRange"
 						aria-label={f.label}
 						density="compact"
-						style={{ width: f.width }}
+						style={{ width: f.width ?? '100%' }}
 						value={value as string[] | undefined}
 						onChange={(_d, dates) => change(Array.isArray(dates) && dates.length ? dates : undefined)}
 					/>
@@ -152,7 +152,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 			case 'custom':
 				if (typeof f.render !== 'function') throw new TypeError('Custom filter ' + f.key + ' requires render');
 				return (
-					<span key={key} className="axc-table-filter" style={{ width: f.width }}>
+					<span key={key} className="axc-table-filter" style={{ width: f.width ?? '100%' }}>
 						{f.label}
 						{f.render(value, change)}
 					</span>
@@ -163,46 +163,63 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 	});
 	const search = () => p.onSearch?.(keyword.trim(), values);
 	const drag = p.dragSort;
+	const hasKeyword = p.keyword !== undefined || !!p.onKeywordChange;
 	return (
 		<section className={['axc-table-crud', p.className].filter(Boolean).join(' ')} style={p.style}>
-			<Space wrap className="axc-table-tools">
-				{p.primaryActions}
-				{(p.keyword !== undefined || p.onKeywordChange) && (
-					<Input
-						size="small"
-						style={{ width: 220 }}
-						prefix={<IconSearch />}
-						showClear
-						aria-label={p.searchPlaceholder ?? text.search}
-						placeholder={p.searchPlaceholder ?? text.search}
-						value={keyword}
-						onChange={p.onKeywordChange}
-						onEnterPress={(e) => {
-							if (!e.nativeEvent.isComposing) search();
-						}}
-					/>
-				)}
-				{controls}
-				{p.onSearch && (
-					<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={search}>
-						{text.search}
-					</Button>
-				)}
-				{(filters.length > 0 || p.onResetFilters) && (
-					<Button
-						size="small"
-						onClick={() => {
-							p.onKeywordChange?.('');
-							p.onFilterValuesChange?.({});
-							p.onResetFilters?.();
-						}}
-					>
-						{text.reset}
-					</Button>
-				)}
-				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />}
-				{p.toolbarRight}
-			</Space>
+			<div className="axc-table-tools">
+				<Space wrap spacing={8} className="axc-table-tools-group">
+					{p.primaryActions}
+				</Space>
+				<Space wrap spacing={8} className="axc-table-tools-group">
+					{p.onRefresh && (
+						<RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />
+					)}
+					{p.toolbarRight}
+				</Space>
+			</div>
+			{(hasKeyword || controls.length > 0 || p.onSearch || filters.length > 0 || p.onResetFilters) && (
+				<div className="axc-table-filters">
+					<div className="axc-table-filter-grid">
+						{hasKeyword && (
+							<Input
+								size="small"
+								style={{ width: '100%' }}
+								prefix={<IconSearch />}
+								showClear
+								aria-label={p.searchPlaceholder ?? text.search}
+								placeholder={p.searchPlaceholder ?? text.search}
+								value={keyword}
+								onChange={p.onKeywordChange}
+								onEnterPress={(e) => {
+									if (!e.nativeEvent.isComposing) search();
+								}}
+							/>
+						)}
+						{controls}
+					</div>
+					{(p.onSearch || filters.length > 0 || p.onResetFilters) && (
+						<Space spacing={8} className="axc-table-filter-actions">
+							{(filters.length > 0 || p.onResetFilters) && (
+								<Button
+									size="small"
+									onClick={() => {
+										p.onKeywordChange?.('');
+										p.onFilterValuesChange?.({});
+										p.onResetFilters?.();
+									}}
+								>
+									{text.reset}
+								</Button>
+							)}
+							{p.onSearch && (
+								<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={search}>
+									{text.search}
+								</Button>
+							)}
+						</Space>
+					)}
+				</div>
+			)}
 			<TableBody<Row>
 				{...p}
 				style={undefined}

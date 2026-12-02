@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Button, Space, Switch, Tooltip } from '@douyinfe/semi-ui';
 import { IconDownload } from '@douyinfe/semi-icons';
 import { VirtualList } from '@axclogo/uikit/list';
@@ -53,6 +53,8 @@ export interface LogViewerProps {
 	maxHeight?: number;
 	/** Accessible name of the log. */
 	label?: string;
+	/** Content at the start of the header bar, such as a title or line count. */
+	title?: ReactNode;
 	className?: string;
 }
 /** Pairs each span with its character offset in the line, a stable key within one line. */
@@ -110,27 +112,30 @@ export function LogViewer(props: LogViewerProps) {
 			className={'axc-log-viewer' + (props.className ? ' ' + props.className : '')}
 			style={{ height: autoGrow ? undefined : (height ?? '100%') }}
 		>
-			<Space className="axc-log-viewer-toolbar" spacing={4}>
-				{onWrapChange && (
-					<Space spacing={4}>
-						<Switch size="small" checked={!!wrap} onChange={onWrapChange} aria-label={text.wrap} />
-						<span className="axc-log-viewer-switch-label">{text.wrap}</span>
-					</Space>
-				)}
-				<CopyButton text={visible} />
-				{downloadName !== undefined && (
-					<Tooltip content={text.download}>
-						<Button
-							size="small"
-							theme="borderless"
-							type="tertiary"
-							icon={<IconDownload />}
-							aria-label={text.download}
-							onClick={download}
-						/>
-					</Tooltip>
-				)}
-			</Space>
+			<div className="axc-log-viewer-toolbar">
+				<div className="axc-log-viewer-title">{props.title}</div>
+				<Space spacing={8}>
+					{onWrapChange && (
+						<Space spacing={4}>
+							<Switch size="small" checked={!!wrap} onChange={onWrapChange} aria-label={text.wrap} />
+							<span className="axc-log-viewer-switch-label">{text.wrap}</span>
+						</Space>
+					)}
+					<CopyButton text={visible} />
+					{downloadName !== undefined && (
+						<Tooltip content={text.download}>
+							<Button
+								size="small"
+								theme="borderless"
+								type="tertiary"
+								icon={<IconDownload />}
+								aria-label={text.download}
+								onClick={download}
+							/>
+						</Tooltip>
+					)}
+				</Space>
+			</div>
 			<div className="axc-log-viewer-body" style={frame}>
 				{omitted > 0 && <div className="axc-log-viewer-notice">{text.omitted(omitted)}</div>}
 				{lines.length === 0 ? (

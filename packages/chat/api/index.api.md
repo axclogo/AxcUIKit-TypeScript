@@ -258,7 +258,7 @@ export type ChatPrompt = {
 };
 
 // @public
-export function ChatQueue(input: ChatQueueProps): JSX_2.Element;
+export function ChatQueue(input: ChatQueueProps): JSX_2.Element | null;
 
 // @public
 export interface ChatQueueActions {

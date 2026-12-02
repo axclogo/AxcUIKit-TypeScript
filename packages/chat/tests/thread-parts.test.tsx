@@ -280,8 +280,8 @@ test('message attachments show names and image previews', async () => {
 			}),
 		],
 	});
-	assert.ok(screen.getByText('a.png (10 B)'));
+	assert.equal(document.querySelectorAll('.axc-chat-image-tile img[alt="a.png"]').length, 1);
 	assert.ok(screen.getByText('b.pdf'));
-	assert.equal(document.querySelectorAll('.semi-tag img').length, 1);
+	assert.equal(document.querySelectorAll('.axc-chat-file').length, 1);
 	await settle();
 });

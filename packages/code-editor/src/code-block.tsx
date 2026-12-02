@@ -36,14 +36,25 @@ export function CodeBlock({
 	className,
 }: CodeBlockProps) {
 	return (
-		<div className={className} style={{ overflow: 'hidden', borderRadius: 'var(--semi-border-radius-medium)' }}>
+		<div
+			className={className}
+			style={{
+				overflow: 'hidden',
+				border: '1px solid var(--semi-color-border)',
+				borderRadius: 'var(--semi-border-radius-large)',
+				background: 'var(--semi-color-bg-1)',
+			}}
+		>
 			<div
 				style={{
 					display: 'flex',
 					alignItems: 'center',
 					justifyContent: 'space-between',
-					padding: '4px 8px 0 16px',
+					gap: 8,
+					minHeight: 24,
+					padding: '8px 12px',
 					background: 'var(--semi-color-fill-0)',
+					borderBottom: '1px solid var(--semi-color-border)',
 				}}
 			>
 				<Typography.Text size="small" type="tertiary">

@@ -7,8 +7,9 @@
 	grid-template-columns: fit-content(16rem) 7rem minmax(8rem, 1fr) auto;
 	column-gap: 8px;
 	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-0);
+	overflow: hidden;
+	border-radius: var(--semi-border-radius-large);
+	background: var(--semi-color-bg-1);
 }
 :where(
 	.axc-json-head,
@@ -25,12 +26,13 @@
 	min-width: 0;
 }
 .axc-json-head {
-	padding-block: 6px;
+	padding-block: 8px;
 	background: var(--semi-color-fill-0);
-	border-radius: var(--semi-border-radius-medium) var(--semi-border-radius-medium) 0 0;
+	color: var(--semi-color-text-2);
+	font-size: 12px;
 }
 .axc-json-head > :first-child {
-	padding-inline-start: 36px;
+	padding-inline-start: 38px;
 }
 /* Semi's TextArea has no small size and is 32px tall at one line, so that height sets the row for every row. */
 .axc-json-line {
@@ -101,9 +103,9 @@
 .axc-json-modes {
 	display: flex;
 	justify-content: flex-end;
-	margin-block-end: 8px;
+	margin-block-end: 12px;
 }
 .axc-json-source {
 	display: grid;
-	gap: 4px;
+	gap: 8px;
 }

@@ -12,6 +12,7 @@ import {
 	withGeometry,
 } from './thread-helpers.js';
 import { threadText } from '../src/core/locales/thread.js';
+import { queueText } from '../src/core/locales/composer.js';
 const geometry = withGeometry();
 const many = (count: number, from = 0) => Array.from({ length: count }, (_, i) => message('m' + (from + i)));
 const bottom = () => scroller().scrollHeight - 600;
@@ -81,6 +82,7 @@ test('without onSend there is no composer; the queue shows above the composer', 
 	const queue = screen.getByText('排队的消息');
 	const composer = document.querySelector('.axc-chat-composer')!;
 	assert.ok(queue.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING);
+	fireEvent.click(screen.getByRole('button', { name: queueText.expand }));
 	assert.ok(screen.getByRole('button', { name: '删除' }));
 	await view.update({ onSend: async () => undefined, queue: [] });
 	assert.ok(!screen.queryByText('排队的消息'));

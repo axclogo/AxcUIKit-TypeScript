@@ -5,6 +5,7 @@
 ```ts
 
 import { JSX as JSX_2 } from 'react';
+import { ReactNode } from 'react';
 
 // @public
 export type AnsiColor = 'black' | 'red' | 'green' | 'yellow' | 'blue' | 'magenta' | 'cyan' | 'white' | 'brightBlack' | 'brightRed' | 'brightGreen' | 'brightYellow' | 'brightBlue' | 'brightMagenta' | 'brightCyan' | 'brightWhite';
@@ -39,6 +40,7 @@ export interface LogViewerProps {
     maxLines?: number;
     onWrapChange?: (wrap: boolean) => void;
     text?: string;
+    title?: ReactNode;
     wrap?: boolean;
 }
 

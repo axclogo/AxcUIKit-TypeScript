@@ -3,6 +3,15 @@
 	align-items: center;
 	gap: 12px;
 }
+.axc-drawer .axc-drawer-content {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-block: 8px 16px;
+}
+.axc-drawer .axc-drawer-content > * {
+	margin-block: 0;
+}
 .axc-drawer .axc-drawer-title-text {
 	flex: 1;
 	min-width: 0;
@@ -41,4 +50,9 @@
 	to {
 		opacity: 0;
 	}
+}
+.axc-drawer .axc-drawer-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
 }

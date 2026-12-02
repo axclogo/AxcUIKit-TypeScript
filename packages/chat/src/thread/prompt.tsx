@@ -41,7 +41,10 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 		respond(approved ? 'approve' : 'reject', reason.trim() === '' ? { approved } : { approved, reason });
 	return (
 		<Card
-			className="axc-chat-prompt"
+			className={'axc-chat-prompt axc-chat-prompt-' + prompt.type}
+			headerLine
+			headerStyle={{ padding: '12px 16px' }}
+			bodyStyle={{ padding: 16 }}
 			title={prompt.type === 'approval' ? prompt.title : prompt.question}
 			headerExtraContent={
 				<Space spacing={4}>
@@ -77,7 +80,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 							/>
 						)}
 						{active && (
-							<Space>
+							<Space spacing={8} className="axc-chat-prompt-actions">
 								<Button
 									size="small"
 									theme="solid"
@@ -104,7 +107,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 				)}
 				{prompt.type === 'question' && active && (
 					<>
-						<Space wrap>
+						<Space wrap spacing={8} className="axc-chat-prompt-actions">
 							{prompt.options.map((option) => (
 								<Button
 									key={option}

@@ -86,7 +86,7 @@ export function Drawer({
 					{headerActions}
 				</div>
 			}
-			footer={footer}
+			footer={footer && <div className="axc-drawer-footer">{footer}</div>}
 			onCancel={(e) => {
 				if (e.type === 'keydown' && stack[stack.length - 1] !== id) return;
 				onClose();
@@ -95,7 +95,7 @@ export function Drawer({
 				if (!visible) afterClose?.();
 			}}
 		>
-			{children}
+			<div className="axc-drawer-content">{children}</div>
 		</SideSheet>
 	);
 }

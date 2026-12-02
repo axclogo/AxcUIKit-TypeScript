@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Radio, RadioGroup, Space } from '@douyinfe/semi-ui';
 import { json } from '@codemirror/lang-json';
+import '../src/styles.css';
 import { DiffViewer, diffLines, diffStats, parseUnifiedDiff, type DiffView } from '../src/index.js';
 
 const language = json();
@@ -57,8 +58,8 @@ export function DiffExample() {
 	const textHunks = diffLines(before, after);
 	const patchHunks = parseUnifiedDiff(patch);
 	return (
-		<>
-			<Space className="sample-switch">
+		<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+			<Space>
 				<RadioGroup type="button" value={sample} onChange={(event) => setSample(event.target.value)}>
 					<Radio value="text">文本对比</Radio>
 					<Radio value="hunks">Unified Diff</Radio>
@@ -89,6 +90,6 @@ export function DiffExample() {
 				/>
 			)}
 			{sample === 'binary' && <DiffViewer binary stats={{ added: 0, removed: 0 }} />}
-		</>
+		</div>
 	);
 }

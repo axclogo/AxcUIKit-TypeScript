@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Input, List, Popconfirm, Space, Tag, Typography } from '@douyinfe/semi-ui';
+import { Button, Input, List, Popconfirm, Popover, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import {
 	IconArrowDown,
 	IconArrowUp,
+	IconChevronDown,
 	IconChevronUp,
+	IconClock,
 	IconClose,
 	IconDelete,
 	IconEdit,
@@ -123,6 +125,7 @@ function IconAction(props: { label: string; icon: ReactNode; onClick: () => void
  */
 export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 	const [editing, setEditing] = useState<string>();
+	const [open, setOpen] = useState(false);
 	const groups = [
 		{ mode: 'queue', label: queueText.queueGroup },
 		{ mode: 'insert', label: queueText.insertGroup },
@@ -145,6 +148,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 					/>
 				) : (
 					<>
+						<span className="axc-chat-queue-order">{index + 1}</span>
 						<Typography.Text className="axc-chat-queue-text" ellipsis={{ showTooltip: true }}>
 							{item.text}
 						</Typography.Text>
@@ -228,8 +232,13 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 			</div>
 		);
 	}
-	return (
-		<div className={'axc-chat-queue' + (className ? ' ' + className : '')}>
+	if (items.length === 0) return null;
+	const queued = items.filter((item) => item.mode === 'queue').length;
+	const next = items[0];
+	const nextCount = next.attachments?.length ?? 0;
+	const panel = (
+		<div className="axc-chat-queue-popover">
+			<Typography.Text strong>{queueText.title}</Typography.Text>
 			{groups.map(({ mode, label }) => {
 				const group = items.filter((item) => item.mode === mode);
 				if (group.length === 0) return null;
@@ -257,5 +266,56 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 				);
 			})}
 		</div>
+	);
+	return (
+		<Popover
+			content={panel}
+			trigger="custom"
+			visible={open}
+			position="top"
+			showArrow={false}
+			spacing={8}
+			style={{ borderRadius: 'var(--semi-border-radius-large)' }}
+			onClickOutSide={() => setOpen(false)}
+		>
+			<div className={'axc-chat-queue' + (className ? ' ' + className : '')}>
+				<span className="axc-chat-queue-icon">
+					<IconClock />
+				</span>
+				<div className="axc-chat-queue-main">
+					<Typography.Text type="tertiary" size="small">
+						{queueText.summary(queued, items.length - queued)}
+					</Typography.Text>
+					<Typography.Text ellipsis={{ showTooltip: true }}>{next.text}</Typography.Text>
+				</div>
+				<Space spacing={4} className="axc-chat-queue-quick">
+					{nextCount > 0 && (
+						<Tag size="small" prefixIcon={<IconPaperclip />}>
+							{nextCount + queueText.attachments}
+						</Tag>
+					)}
+					{next.status === 'failed' && actions.retry && (
+						<Button
+							size="small"
+							theme="borderless"
+							icon={<IconRefresh />}
+							onClick={() => void run(() => actions.retry?.(next.id))}
+						>
+							{queueText.retry}
+						</Button>
+					)}
+					{actions.steer && next.mode === 'queue' && nextCount === 0 && (
+						<Button size="small" theme="borderless" onClick={() => void run(() => actions.steer?.(next.id))}>
+							{queueText.steer}
+						</Button>
+					)}
+					<IconAction
+						label={open ? queueText.collapse : queueText.expand}
+						icon={open ? <IconChevronDown /> : <IconChevronUp />}
+						onClick={() => setOpen(!open)}
+					/>
+				</Space>
+			</div>
+		</Popover>
 	);
 }

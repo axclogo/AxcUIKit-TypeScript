@@ -3,7 +3,6 @@
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 12px;
-	padding: 16px;
 }
 .condition-demo > :not(.condition-demo-mode) {
 	align-self: stretch;

@@ -79,11 +79,8 @@ body {
 	gap: 12px;
 }
 .gallery-preview {
+	/* Components draw their own frames, so the page area adds no second card around them. */
 	min-width: 0;
-	padding: clamp(14px, 2.4vw, 28px);
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
 }
 .feedback-example-saved {
 	max-width: 70ch;

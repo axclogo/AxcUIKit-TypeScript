@@ -5,6 +5,7 @@ export const threadText = {
 	toBottom: '回到底部',
 	aborted: '已中止',
 	failed: '生成失败',
+	messageStatus: { streaming: '生成中', error: '出错' },
 	status: { pending: '等待中', running: '进行中', done: '已完成', error: '失败', aborted: '已中止' },
 	reasoning: '思考过程',
 	reasoningRunning: '思考中',

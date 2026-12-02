@@ -1,13 +1,13 @@
 .axc-graph {
-	height: calc(100vh - 132px);
-	min-height: 620px;
+	height: calc(100vh - 380px);
+	min-height: 480px;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-medium);
+	border-radius: var(--semi-border-radius-large);
 	color: var(--semi-color-text-0);
-	background: var(--semi-color-bg-0);
+	background: var(--semi-color-bg-1);
 }
 .axc-graph-main {
 	display: grid;
@@ -35,7 +35,11 @@
 	display: flex;
 	flex-direction: column;
 	overflow: auto;
-	border-inline: 1px solid var(--semi-color-border);
+	border-inline-start: 1px solid var(--semi-color-border);
+}
+.axc-graph-main > aside:first-child {
+	border-inline-start: 0;
+	border-inline-end: 1px solid var(--semi-color-border);
 }
 .axc-graph-canvas {
 	position: relative;
@@ -45,10 +49,12 @@
 	background: var(--semi-color-fill-0);
 }
 .axc-graph-toolbar {
-	min-height: 44px;
-	padding-inline: 16px;
+	min-height: 48px;
+	box-sizing: border-box;
+	padding: 8px 12px;
+	background: var(--semi-color-fill-0);
 	display: flex;
-	gap: 12px;
+	gap: 8px;
 	align-items: center;
 	flex-wrap: wrap;
 	border-bottom: 1px solid var(--semi-color-border);
@@ -76,8 +82,11 @@
 	flex-direction: column;
 	gap: 8px;
 }
+.axc-graph-inspector {
+	gap: 16px;
+}
 .axc-graph-section {
-	padding-bottom: 12px;
+	padding-bottom: 16px;
 	border-bottom: 1px solid var(--semi-color-border);
 }
 .axc-graph-sidebar-actions {
@@ -113,7 +122,8 @@
 	position: relative;
 	width: fit-content;
 	margin: 12px;
-	padding: 8px;
+	padding: 8px 12px;
+	border-radius: var(--semi-border-radius-medium);
 	background: var(--semi-color-bg-0);
 }
 .axc-graph .react-flow {

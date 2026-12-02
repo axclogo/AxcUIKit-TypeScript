@@ -29,15 +29,17 @@ export function LogViewerExample() {
 	return (
 		<Space vertical align="start" spacing={24} style={{ width: '100%' }}>
 			<section style={{ width: '100%' }}>
-				<Typography.Title heading={6}>流式日志（ANSI 颜色，保留最后 120000 行）</Typography.Title>
-				<Space style={{ marginBottom: 8 }}>
+				<Space spacing={12} wrap style={{ marginBottom: 12 }}>
 					<Switch checked={streaming} onChange={setStreaming} aria-label="追加日志" />
 					<Typography.Text>追加日志</Typography.Text>
 					<Switch checked={follow} onChange={setFollow} aria-label="跟随" />
 					<Typography.Text>跟随</Typography.Text>
-					<Button onClick={() => setLines(make(100_000))}>加载 100,000 行</Button>
-					<Button onClick={() => setLines([])}>清空</Button>
-					<Typography.Text type="tertiary">共 {lines.length} 行</Typography.Text>
+					<Button size="small" onClick={() => setLines(make(100_000))}>
+						加载 100,000 行
+					</Button>
+					<Button size="small" onClick={() => setLines([])}>
+						清空
+					</Button>
 				</Space>
 				<LogViewer
 					lines={lines}
@@ -48,11 +50,19 @@ export function LogViewerExample() {
 					maxLines={120_000}
 					downloadName="service.log"
 					label="服务日志"
+					title={
+						<Space spacing={8}>
+							<span>服务日志</span>
+							<Typography.Text type="tertiary" size="small">
+								共 {lines.length.toLocaleString()} 行，保留最后 120,000 行
+							</Typography.Text>
+						</Space>
+					}
 				/>
 			</section>
 			<section style={{ width: '100%' }}>
-				<Typography.Title heading={6}>随内容增高，仅显示最后 3 行</Typography.Title>
 				<LogViewer
+					title="随内容增高，仅显示最后 3 行"
 					text={'\u001b[32m启动\u001b[0m\n加载配置\n\u001b[33m配置项已弃用\u001b[0m\n完成'}
 					autoGrow
 					maxLines={3}

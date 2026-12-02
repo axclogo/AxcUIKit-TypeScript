@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Form, Space, Typography } from '@douyinfe/semi-ui';
 import { CopyButton, Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
 import '../src/styles.css';
@@ -10,6 +10,28 @@ const widths: { key: DialogWidth; label: string }[] = [
 	{ key: 'large', label: '大弹窗 800' },
 ];
 const categories = ['设计', '开发', '质量'].map((value) => ({ value, label: value }));
+const frame = {
+	boxSizing: 'border-box',
+	width: '100%',
+	padding: 16,
+	border: '1px solid var(--semi-color-border)',
+	borderRadius: 'var(--semi-border-radius-large)',
+	background: 'var(--semi-color-bg-1)',
+} as const;
+/** Framed demo block with a heading and a one-line description. */
+function Block({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+	return (
+		<section style={frame}>
+			<Typography.Title heading={6} style={{ margin: 0 }}>
+				{title}
+			</Typography.Title>
+			<Typography.Text type="tertiary" size="small">
+				{hint}
+			</Typography.Text>
+			<div style={{ marginTop: 12 }}>{children}</div>
+		</section>
+	);
+}
 /** Every dialog width, confirm outcome, form layout and toast type of the feedback entry. */
 export function FeedbackExample() {
 	const [open, setOpen] = useState<Open>();
@@ -21,9 +43,8 @@ export function FeedbackExample() {
 		notify.success('已保存「' + String(values.title) + '」');
 	};
 	return (
-		<Space vertical align="start" spacing={24}>
-			<section>
-				<Typography.Title heading={6}>弹窗宽度</Typography.Title>
+		<Space vertical align="start" spacing={16} style={{ width: '100%' }}>
+			<Block title="弹窗宽度" hint="small 480、medium 640、large 800 三档固定宽度">
 				<Space wrap>
 					{widths.map(({ key, label }) => (
 						<Button key={key} onClick={() => setOpen(key)}>
@@ -31,9 +52,8 @@ export function FeedbackExample() {
 						</Button>
 					))}
 				</Space>
-			</section>
-			<section>
-				<Typography.Title heading={6}>确认结果</Typography.Title>
+			</Block>
+			<Block title="确认结果" hint="确认按钮的加载、成功关闭与失败保持打开">
 				<Space wrap>
 					<Button onClick={() => setOpen('async')}>异步确认（成功后关闭）</Button>
 					<Button onClick={() => setOpen('failing')}>异步确认（失败保持打开）</Button>
@@ -41,22 +61,20 @@ export function FeedbackExample() {
 						危险确认
 					</Button>
 				</Space>
-			</section>
-			<section>
-				<Typography.Title heading={6}>表单弹窗</Typography.Title>
+			</Block>
+			<Block title="表单弹窗" hint="一到三列的表单布局，必填项以红色 * 标记">
 				<Space wrap>
 					<Button onClick={() => setOpen('one')}>单列</Button>
 					<Button onClick={() => setOpen('two')}>每行两列</Button>
 					<Button onClick={() => setOpen('three')}>每行三列</Button>
 				</Space>
 				{saved && (
-					<Typography.Paragraph type="tertiary" className="feedback-example-saved">
+					<Typography.Paragraph type="tertiary" style={{ marginTop: 8 }} className="feedback-example-saved">
 						最近一次提交：{JSON.stringify(saved)}
 					</Typography.Paragraph>
 				)}
-			</section>
-			<section>
-				<Typography.Title heading={6}>复制按钮</Typography.Title>
+			</Block>
+			<Block title="复制按钮" hint="复制成功后图标短暂变化，也可自定义复制行为">
 				<Space>
 					<Typography.Text code>npm i @axclogo/uikit</Typography.Text>
 					<CopyButton text="npm i @axclogo/uikit" />
@@ -69,9 +87,8 @@ export function FeedbackExample() {
 						}}
 					/>
 				</Space>
-			</section>
-			<section>
-				<Typography.Title heading={6}>提示</Typography.Title>
+			</Block>
+			<Block title="提示" hint="四类提示的样式与显示时长">
 				<Space wrap>
 					<Button type="primary" onClick={() => notify.success('已保存')}>
 						成功（2 秒）
@@ -84,7 +101,7 @@ export function FeedbackExample() {
 						错误（5 秒，可关闭）
 					</Button>
 				</Space>
-			</section>
+			</Block>
 			{widths.map(({ key, label }) => (
 				<Dialog key={key} visible={open === key} title={label} width={key} onClose={close}>
 					<Typography.Paragraph>

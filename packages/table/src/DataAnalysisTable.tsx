@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Cascader, Input, InputGroup, Select, Space, Typography } from '@douyinfe/semi-ui';
+import { Button, Cascader, Input, InputGroup, Select, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconFilter, IconSearch, IconSetting, IconColorPalette } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './table-task.js';
@@ -103,7 +103,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		<Input
 			size="small"
 			// Semi sizes inputs, also inside InputGroup, through their own width style.
-			style={{ width: 220 }}
+			style={{ width: 200 }}
 			prefix={<IconSearch />}
 			showClear
 			aria-label={p.searchPlaceholder ?? text.search}
@@ -126,90 +126,112 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 			{(p.title || p.summary) && (
 				<div className="axc-table-header">
 					{p.title && <Typography.Title heading={5}>{p.title}</Typography.Title>}
-					{p.summary && <Typography.Text type="secondary">{p.summary}</Typography.Text>}
+					{p.summary && (
+						<Typography.Text type="tertiary" size="small">
+							{p.summary}
+						</Typography.Text>
+					)}
 				</div>
 			)}
 			{typeof p.savedViewTabs === 'function' ? p.savedViewTabs(commands) : p.savedViewTabs}
-			<Space wrap className="axc-table-tools">
-				{p.toolbarStart}
-				{p.searchBefore}
-				{searchables.length > 0 ? (
-					<InputGroup size="small">
+			<div className="axc-table-tools">
+				<Space wrap spacing={8} className="axc-table-tools-group">
+					{p.toolbarStart}
+					{p.searchBefore}
+					{searchables.length > 0 ? (
+						<InputGroup size="small">
+							<Cascader
+								size="small"
+								filterTreeNode
+								aria-label={text.searchScope}
+								style={{ width: 120 }}
+								treeData={scopeTree}
+								value={scope}
+								// A single-choice Cascader passes the label path; only the field label is shown.
+								displayRender={(labels) => (Array.isArray(labels) ? labels.at(-1) : null)}
+								onChange={(path) => setScope(path as readonly unknown[] | undefined)}
+							/>
+							{search}
+						</InputGroup>
+					) : (
+						search
+					)}
+					{(p.searchMode === 'submit' || p.onSearch) && (
+						<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={submit}>
+							{text.search}
+						</Button>
+					)}
+					{p.enableAdvancedFilter !== false && options.length > 0 && (
+						<Button
+							size="small"
+							icon={<IconFilter />}
+							type={filtered ? 'primary' : 'tertiary'}
+							theme="light"
+							onClick={commands.openFilter}
+						>
+							{text.filters}
+						</Button>
+					)}
+					{sortables.length > 0 && (
 						<Cascader
 							size="small"
+							showClear
 							filterTreeNode
-							aria-label={text.searchScope}
-							style={{ width: 120 }}
-							treeData={scopeTree}
-							value={scope}
-							// A single-choice Cascader passes the label path; only the field label is shown.
-							displayRender={(labels) => (Array.isArray(labels) ? labels.at(-1) : null)}
-							onChange={(path) => setScope(path as readonly unknown[] | undefined)}
+							placeholder={text.sort}
+							aria-label={text.sort}
+							style={{ width: 132 }}
+							value={primary ? [primary.field, primary.direction] : undefined}
+							treeData={sortables.map((f) => ({
+								value: f.name,
+								label: f.label,
+								children: [
+									{ value: 'asc', label: text.asc },
+									{ value: 'desc', label: text.desc },
+								],
+							}))}
+							onChange={(v) => {
+								const [field, direction] = (v ?? []) as string[];
+								sort(field, direction === 'asc' ? 'asc' : 'desc');
+							}}
 						/>
-						{search}
-					</InputGroup>
-				) : (
-					search
-				)}
-				{(p.searchMode === 'submit' || p.onSearch) && (
-					<Button size="small" icon={<IconSearch />} onClick={submit}>
-						{text.search}
-					</Button>
-				)}
-				{p.enableAdvancedFilter !== false && options.length > 0 && (
-					<Button
+					)}
+				</Space>
+				<Space spacing={8} className="axc-table-tools-group">
+					<Select
 						size="small"
-						icon={<IconFilter />}
-						type={filtered ? 'primary' : 'tertiary'}
-						theme={filtered ? 'light' : undefined}
-						onClick={commands.openFilter}
-					>
-						{text.filters}
-					</Button>
-				)}
-				{sortables.length > 0 && (
-					<Cascader
-						size="small"
-						showClear
-						filterTreeNode
-						placeholder={text.sort}
-						aria-label={text.sort}
-						style={{ width: 160 }}
-						value={primary ? [primary.field, primary.direction] : undefined}
-						treeData={sortables.map((f) => ({
-							value: f.name,
-							label: f.label,
-							children: [
-								{ value: 'asc', label: text.asc },
-								{ value: 'desc', label: text.desc },
-							],
-						}))}
-						onChange={(v) => {
-							const [field, direction] = (v ?? []) as string[];
-							sort(field, direction === 'asc' ? 'asc' : 'desc');
-						}}
+						insetLabel={text.density}
+						style={{ width: 120 }}
+						value={config.rowHeight}
+						optionList={densities.map((d) => ({ value: d, label: text[d] }))}
+						onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
 					/>
-				)}
-				<Select
-					size="small"
-					insetLabel={text.density}
-					style={{ width: 150 }}
-					value={config.rowHeight}
-					optionList={densities.map((d) => ({ value: d, label: text[d] }))}
-					onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
-				/>
-				<Button size="small" icon={<IconSetting />} onClick={commands.openColumnSettings}>
-					{text.columns}
-				</Button>
-				{p.enableColorRules !== false && colors.length > 0 && (
-					<Button size="small" icon={<IconColorPalette />} onClick={commands.openColorRules}>
-						{text.colors}
-					</Button>
-				)}
-				{p.toolbarLeft}
-				{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} onError={p.onActionError} />}
-				{p.toolbarRight}
-			</Space>
+					<Tooltip content={text.columns}>
+						<Button
+							size="small"
+							type="tertiary"
+							theme="light"
+							aria-label={text.columns}
+							icon={<IconSetting />}
+							onClick={commands.openColumnSettings}
+						/>
+					</Tooltip>
+					{p.enableColorRules !== false && colors.length > 0 && (
+						<Tooltip content={text.colors}>
+							<Button
+								size="small"
+								type="tertiary"
+								theme="light"
+								aria-label={text.colors}
+								icon={<IconColorPalette />}
+								onClick={commands.openColorRules}
+							/>
+						</Tooltip>
+					)}
+					{p.toolbarLeft}
+					{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} onError={p.onActionError} />}
+					{p.toolbarRight}
+				</Space>
+			</div>
 			{p.notice}
 			<TableBody
 				rows={p.rows}

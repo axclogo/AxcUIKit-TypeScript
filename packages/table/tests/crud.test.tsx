@@ -192,15 +192,16 @@ test('a failed refresh reports the original error and allows retry', async () =>
 			}}
 		/>,
 	);
-	const refresh = v.getByRole('button', { name: /刷新/ });
-	fireEvent.click(refresh);
-	assert.equal(refresh.hasAttribute('disabled'), true);
-	fireEvent.click(refresh);
+	// Semi's Tooltip wraps a disabled button, so query the button again after each state change.
+	const refresh = () => v.getByRole('button', { name: '刷新' });
+	fireEvent.click(refresh());
+	assert.equal(refresh().hasAttribute('disabled'), true);
+	fireEvent.click(refresh());
 	assert.equal(tries, 1);
 	await act(async () => request.reject(failure));
 	assert.equal(reported, failure);
-	assert.equal(refresh.hasAttribute('disabled'), false);
-	fireEvent.click(refresh);
+	assert.equal(refresh().hasAttribute('disabled'), false);
+	fireEvent.click(refresh());
 	assert.equal(tries, 2);
 });
 test('icon-only actions keep their label as accessible name, and require an icon', () => {

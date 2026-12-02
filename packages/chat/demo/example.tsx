@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, RadioGroup, Radio, Space, Typography } from '@douyinfe/semi-ui';
+import { Button, RadioGroup, Radio, Space, Tag, Typography } from '@douyinfe/semi-ui';
+import { IconRefresh, IconShareStroked } from '@douyinfe/semi-icons';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
 import { DiffViewer } from '@axclogo/uikit/diff';
@@ -370,14 +371,7 @@ export function ChatExample() {
 					发送包含“失败”的消息可看到发送失败；文件名含 bad 的附件上传失败。
 				</Typography.Text>
 			</Space>
-			<div
-				style={{
-					width: '100%',
-					height: 960,
-					border: '1px solid var(--semi-color-border)',
-					borderRadius: 'var(--semi-border-radius-medium)',
-				}}
-			>
+			<div style={{ width: '100%', height: 960 }}>
 				<ChatThread
 					languages={languages}
 					threadId={threadId}
@@ -390,9 +384,24 @@ export function ChatExample() {
 					defaultSendMode="send"
 					slots={{
 						header: (
-							<Typography.Title heading={6} style={{ padding: '8px 16px' }}>
-								{threadId === 'big' ? '2,000 条消息的虚拟列表' : '代理对话'}
-							</Typography.Title>
+							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+								<Space spacing={8}>
+									<Typography.Title heading={5} style={{ margin: 0 }}>
+										{threadId === 'big' ? '2,000 条消息的虚拟列表' : '迁移配置到新版本'}
+									</Typography.Title>
+									<Tag size="small" type="light" color="blue">
+										{state.running ? '运行中' : '空闲'}
+									</Tag>
+								</Space>
+								<Space spacing={8}>
+									<Button size="small" icon={<IconRefresh />} onClick={() => notify.info('已刷新')}>
+										刷新
+									</Button>
+									<Button size="small" icon={<IconShareStroked />} onClick={() => notify.info('已复制分享链接')}>
+										分享
+									</Button>
+								</Space>
+							</div>
 						),
 					}}
 					toolLabel={(name) =>

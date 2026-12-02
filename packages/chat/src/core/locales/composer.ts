@@ -9,6 +9,10 @@ export const composerText = {
 } as const;
 /** Chinese copy of the chat queue. */
 export const queueText = {
+	title: '消息队列',
+	summary: (queued: number, inserted: number) => `${queued} 条排队 · ${inserted} 条插话`,
+	expand: '展开队列',
+	collapse: '收起队列',
 	queueGroup: '排队中',
 	insertGroup: '插话',
 	move: '移动',

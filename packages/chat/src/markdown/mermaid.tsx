@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Space, Typography } from '@douyinfe/semi-ui';
+import { Button, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { CodeBlock } from '@axclogo/uikit/code-editor';
 import { markdownText } from '../core/locales/markdown.js';
 import { mermaidLoader } from './mermaid-loader.js';
@@ -56,16 +56,30 @@ export function MermaidDiagram({ code, pending }: { code: string; pending: boole
 	if (pending || (svg === undefined && error === undefined)) return source;
 	if (svg !== undefined && error === undefined) {
 		return (
-			<div
-				role="img"
-				aria-label={markdownText.chart}
-				style={{ overflowX: 'auto' }}
-				dangerouslySetInnerHTML={{ __html: svg }}
-			/>
+			<div className="axc-chat-diagram">
+				<div className="axc-chat-diagram-bar">
+					<Tag size="small" type="light">
+						{markdownText.mermaid}
+					</Tag>
+					<Button size="small" theme="borderless" type="tertiary" onClick={() => setShowSource((value) => !value)}>
+						{showSource ? markdownText.viewChart : markdownText.viewSource}
+					</Button>
+				</div>
+				{showSource ? (
+					source
+				) : (
+					<div
+						role="img"
+						aria-label={markdownText.chart}
+						className="axc-chat-diagram-view"
+						dangerouslySetInnerHTML={{ __html: svg }}
+					/>
+				)}
+			</div>
 		);
 	}
 	return (
-		<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+		<div className="axc-chat-diagram axc-chat-diagram-error">
 			<Space>
 				{!showSource && (
 					<Typography.Text type="danger" size="small">

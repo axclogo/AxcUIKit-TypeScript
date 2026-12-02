@@ -240,6 +240,7 @@ function Body(
 			<div onClick={stop}>
 				<TextArea
 					ref={input}
+					borderless
 					autosize={{ minRows: 1, maxRows: 8 }}
 					value={text}
 					placeholder={props.placeholder ?? composerText.placeholder}
@@ -259,66 +260,66 @@ function Body(
 				/>
 			</div>
 			<div className="axc-chat-composer-bar">
-				{upload ? (
-					<Hint content={composerText.attach}>
-						<Button
-							size="small"
-							theme="borderless"
-							type="tertiary"
-							icon={<IconPaperclip />}
-							aria-label={composerText.attach}
-							disabled={Boolean(disabledReason) || busy}
-						/>
-					</Hint>
-				) : (
-					<span />
-				)}
-				<div onClick={stop}>
-					<Space spacing={4}>
-						{((running && onStop) || phase === 'uploading') && (
+				<div className="axc-chat-composer-actions">
+					{upload ? (
+						<Hint content={composerText.attach}>
 							<Button
 								size="small"
-								theme="light"
+								theme="borderless"
 								type="tertiary"
-								icon={<IconStop />}
-								aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
-								onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
-							>
-								{phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
-							</Button>
-						)}
-						<Hint content={sendError ?? disabledReason} open={sendError ? true : undefined}>
-							{others.length === 0 ? (
-								sendButton
-							) : (
-								<SplitButtonGroup>
-									{sendButton}
-									<Dropdown
-										trigger="click"
-										position="topRight"
-										render={
-											<Dropdown.Menu>
-												{others.map((other) => (
-													<Dropdown.Item key={other} onClick={() => void submit(other)}>
-														{composerText.modes[other]}
-													</Dropdown.Item>
-												))}
-											</Dropdown.Menu>
-										}
-									>
-										<Button
-											size="small"
-											theme="solid"
-											type={sendError ? 'danger' : 'primary'}
-											icon={<IconTreeTriangleDown />}
-											aria-label={composerText.moreModes}
-											disabled={!canSend}
-										/>
-									</Dropdown>
-								</SplitButtonGroup>
-							)}
+								icon={<IconPaperclip />}
+								aria-label={composerText.attach}
+								disabled={Boolean(disabledReason) || busy}
+							/>
 						</Hint>
-					</Space>
+					) : null}
+					<div onClick={stop}>
+						<Space spacing={8}>
+							{((running && onStop) || phase === 'uploading') && (
+								<Button
+									size="small"
+									theme="light"
+									type="tertiary"
+									icon={<IconStop />}
+									aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+									onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
+								>
+									{phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+								</Button>
+							)}
+							<Hint content={sendError ?? disabledReason} open={sendError ? true : undefined}>
+								{others.length === 0 ? (
+									sendButton
+								) : (
+									<SplitButtonGroup>
+										{sendButton}
+										<Dropdown
+											trigger="click"
+											position="topRight"
+											render={
+												<Dropdown.Menu>
+													{others.map((other) => (
+														<Dropdown.Item key={other} onClick={() => void submit(other)}>
+															{composerText.modes[other]}
+														</Dropdown.Item>
+													))}
+												</Dropdown.Menu>
+											}
+										>
+											<Button
+												size="small"
+												theme="solid"
+												type={sendError ? 'danger' : 'primary'}
+												icon={<IconTreeTriangleDown />}
+												aria-label={composerText.moreModes}
+												disabled={!canSend}
+											/>
+										</Dropdown>
+									</SplitButtonGroup>
+								)}
+							</Hint>
+						</Space>
+					</div>
 				</div>
 			</div>
 		</div>

@@ -48,6 +48,8 @@ test('text and lines inputs render numbered rows', async () => {
 	await settle();
 	assert.deepEqual(numbers(view), ['1', '2']);
 	assert.equal(screen.getByRole('log').getAttribute('aria-label'), '日志');
+	view.rerender(<LogViewer lines={['x']} height={200} title={<strong>服务日志</strong>} />);
+	assert.equal(view.container.querySelector('.axc-log-viewer-title')?.textContent, '服务日志');
 });
 test('conflicting or invalid configuration throws TypeError', () => {
 	quiet(() => {
