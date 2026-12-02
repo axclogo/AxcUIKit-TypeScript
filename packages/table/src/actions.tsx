@@ -24,7 +24,7 @@ function ActionButton<T>({
 	const { busy, run } = useTableTask(onError);
 	const label = content(action.label, item);
 	const execute = () => void run(() => action.onClick(item));
-	const disabled = busy || (typeof action.disabled === 'function' ? action.disabled(item) : action.disabled);
+	const disabled = busy || isDisabled(action, item);
 	const name = typeof label === 'string' ? label : action.key;
 	let button: ReactNode = (
 		<Button
@@ -84,7 +84,7 @@ function OverflowMenu<T>({
 						<Dropdown.Item
 							key={action.key}
 							type={action.type === 'danger' ? 'danger' : undefined}
-							disabled={typeof action.disabled === 'function' ? action.disabled(item) : action.disabled}
+							disabled={isDisabled(action, item)}
 							icon={content(action.icon, item)}
 							onClick={() => choose(action)}
 						>
@@ -98,6 +98,14 @@ function OverflowMenu<T>({
 		</Dropdown>
 	);
 }
+/** The visible actions of a row, split into inline buttons and those beyond `overflow` for the "more" menu. */
+function splitActions<T>(actions: readonly TableAction<T>[], item: T, overflow?: number) {
+	const shown = actions.filter((a) => !a.visible || a.visible(item));
+	const inline = overflow === undefined || shown.length <= overflow ? shown : shown.slice(0, overflow);
+	return { inline, rest: shown.slice(inline.length) };
+}
+const isDisabled = <T,>(action: TableAction<T>, item: T) =>
+	typeof action.disabled === 'function' ? action.disabled(item) : action.disabled;
 export function ActionButtons<T>({
 	actions,
 	item,
@@ -109,9 +117,7 @@ export function ActionButtons<T>({
 	onError?: (error: unknown) => void;
 	overflow?: number;
 }) {
-	const shown = actions.filter((a) => !a.visible || a.visible(item));
-	const inline = overflow === undefined || shown.length <= overflow ? shown : shown.slice(0, overflow);
-	const rest = shown.slice(inline.length);
+	const { inline, rest } = splitActions(actions, item, overflow);
 	return (
 		<Space spacing={2}>
 			{inline.map((action) => (
@@ -130,9 +136,8 @@ export function actionsWidth<T>(actions: readonly TableAction<T>[], items: reado
 		return a.iconOnly ? 32 : typeof label === 'string' ? label.length * 14 + 24 + icon : 64;
 	};
 	const width = (item: T) => {
-		const shown = actions.filter((a) => !a.visible || a.visible(item));
-		const inline = overflow === undefined || shown.length <= overflow ? shown : shown.slice(0, overflow);
-		const more = inline.length < shown.length ? 32 : 0;
+		const { inline, rest } = splitActions(actions, item, overflow);
+		const more = rest.length ? 32 : 0;
 		return inline.reduce((total, a) => total + button(a, item) + 2, 24 + more);
 	};
 	return Math.max(64, ...items.map(width));

@@ -158,6 +158,7 @@ export function FormDialog<Values extends Record<string, unknown>>({
 				try {
 					values = (await api.current!.validate()) as Values;
 				} catch {
+					// Semi rejects validate() only for field errors, which the form already marks; keep the dialog open.
 					return false;
 				}
 				return onSubmit(values);

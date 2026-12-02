@@ -130,7 +130,7 @@ JavaScript 填写函数体，例如 `return { score: input.minimum + 1 };`，支
 
 ## 运行与留证
 
-`registerDecisionPlugins` 创建注册表；`runPluginDecision` 接受 `plan`、`catalog`、`record`、`plugins`、`evaluator`、`signal` 和可选 `onEvidence`。它先由 Eval 判断前置并生成插件入参，再调用选中插件，将关联的结果交回 Eval 提取输出并判断后置。每次调用 Eval 都传入 `@axclogo/uikit/condition` 的 `evaluationCatalog(catalog)`，它为每个字段补全解析后的操作符（文本的 `containsAny`、`containsAll` 因此可求值）。Eval 本身不发 HTTP 请求、不执行模型或脚本。
+`registerDecisionPlugins` 创建注册表；`runPluginDecision` 接受 `plan`、`catalog`、`record`、`plugins`、`evaluator`、`signal` 和可选 `onEvidence`。它先由 Eval 判断前置并生成插件入参，再调用选中插件，将关联的结果交回 Eval 提取输出并判断后置。每次调用 Eval 都传入 `@axclogo/uikit/condition` 的 `evaluationCatalog(catalog)`，它为每个字段补全解析后的操作符（文本的 `containsAny`、`containsAll` 因此可求值）。Eval 本身不发 HTTP 请求、不执行模型或脚本。计划中的 `plugin` 不在注册表里时无法运行：`runPluginDecision` 抛出 `TypeError`，编辑器保留原 id 作为禁用选项并显示「插件未开放」，直到用户选择已注册的插件。
 
 编辑器同样接受 `onEvidence`。快照包含本次规则与判断结果，宿主自行决定是否保存。失败结果和错误保持可见；留证回调抛错不会被静默吞掉。持久化 `PluginPlan`，不要把临时测试结果、请求 ID 或 UI 状态写进协议。详细协议和结构化校验错误请查阅配套 AxcEval API 文档。
 

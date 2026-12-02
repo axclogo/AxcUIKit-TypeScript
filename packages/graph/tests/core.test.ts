@@ -76,3 +76,20 @@ test('malformed records and tables report the failing path', () => {
 		['inactive'],
 	);
 });
+test('ids, names and relation types are kept exactly as provided', () => {
+	const model = normalizeRelationGraph([
+		{ id: ' a ', name: ' Alpha ', related_id: null, relation_type: null },
+		{ id: 'a', name: 'Plain', related_id: ' a ', relation_type: ' cites ' },
+	]);
+	assert.deepEqual(
+		model.nodes.map((n) => [n.id, n.name]),
+		[
+			[' a ', ' Alpha '],
+			['a', 'Plain'],
+		],
+	);
+	assert.deepEqual(
+		model.relations.map((r) => [r.source, r.target, r.type]),
+		[['a', ' a ', ' cites ']],
+	);
+});

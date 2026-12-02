@@ -29,7 +29,7 @@ import type { RelationGraphProps, RelationGraphLayout } from './types.js';
 
 const force: RelationGraphLayout = { type: 'force' };
 function checkConfig(p: RelationGraphProps) {
-	const [min, max] = p.zoomRange ?? [0.25, 3];
+	const [min, max] = p.zoomRange ?? DEFAULT_ZOOM_RANGE;
 	if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min > max)
 		throw new TypeError('Invalid zoomRange: ' + min + ', ' + max);
 	if (
@@ -61,6 +61,7 @@ interface Session {
 	mode: string;
 }
 
+const DEFAULT_ZOOM_RANGE: readonly [number, number] = [0.25, 3];
 function watchThemeMode(listener: () => void) {
 	const observer = new MutationObserver(listener);
 	observer.observe(document.body, { attributes: true, attributeFilter: ['theme-mode'] });
@@ -92,7 +93,7 @@ export function RelationGraph(p: RelationGraphProps) {
 	// A light/dark switch restyles the existing canvas from the new Semi tokens and keeps node positions.
 	const mode = useSyncExternalStore(watchThemeMode, themeMode);
 	const hasData = !!model?.nodes.length;
-	const [min, max] = p.zoomRange ?? [0.25, 3];
+	const [min, max] = p.zoomRange ?? DEFAULT_ZOOM_RANGE;
 	const draggable = p.nodeDraggable ?? true,
 		straight = p.straightEdges ?? false;
 	useEffect(() => {

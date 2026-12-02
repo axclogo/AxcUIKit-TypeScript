@@ -22,13 +22,14 @@ function invalid(path: string, message: string): never {
 function object(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+/** A string with visible content, kept exactly as provided. */
 function text(value: unknown, path: string): string {
-	return typeof value === 'string' && value.trim() ? value.trim() : invalid(path, 'expected a non-empty string');
+	return typeof value === 'string' && value.trim() ? value : invalid(path, 'expected a non-empty string');
 }
 function key(value: unknown, path: string) {
 	return typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value, path);
 }
-function columns(names: readonly unknown[], path: string) {
+function columns(names: readonly unknown[], path: string): asserts names is readonly string[] {
 	if (
 		!required.every((n) => names.includes(n)) ||
 		names.some((n) => typeof n !== 'string' || (n !== 'color' && !required.includes(n))) ||
@@ -54,7 +55,7 @@ function records(input: unknown): readonly unknown[] {
 	columns(names, 'columns');
 	return input.rows.map((r: unknown, i: number) => {
 		if (!Array.isArray(r) || r.length !== names.length) return invalid('rows[' + i + ']', 'incorrect row width');
-		return Object.fromEntries(names.map((n, j) => [String(n), r[j]]));
+		return Object.fromEntries(names.map((n, j) => [n, r[j]]));
 	});
 }
 /** Parse records, JSON text or a rectangular table. Throws RelationGraphDataError for malformed data or unresolved edges. */
