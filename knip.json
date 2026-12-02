@@ -17,5 +17,6 @@
 		"scripts/**",
 		"packages/*/tests/**",
 		"tests/setup/**"
-	]
+	],
+	"ignoreDependencies": ["tsx"]
 }

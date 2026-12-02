@@ -20,7 +20,7 @@ All checks must pass. CI runs the same command, the release gate, and an import 
 - Trust typed host props and control callbacks. Do not recheck disabled/read-only state inside callbacks, guard against manually invoked hooks or handlers, coerce wrong types, guess delimiters, or substitute empty/default data for contract violations. Semi owns control interaction semantics; explicit parsers own validation of unknown input. Test user interactions, not forced calls that violate the control contract.
 - Add abstractions, dependencies, and public options for concrete use cases. Write English JSDoc for public functions covering their behavior and failure conditions.
 - Run strict TypeScript, ESLint, knip, and Prettier. Production code has no `any`, `@ts-ignore`, double casts, `console`, or floating promises. Inline ESLint suppression is disabled.
-- Test real behavior on React 18 by driving the Semi controls a user operates. Verification prints its results. Maintained API references document interfaces.
+- Test real behavior on React 18 by driving the Semi controls a user operates, including edge cases (empty, boundary, invalid configuration, async rejection and abort). Every package covers at least 90% of the lines, branches and functions of its whole `src`, enforced by `scripts/test-package.mjs`. Verification prints its results. Maintained API references document interfaces.
 - Update the changelog for implementation or protocol changes. Bump the package version when public API references or protocol issue codes change.
 
 ## Condition gates

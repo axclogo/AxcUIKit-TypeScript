@@ -222,3 +222,148 @@ test('FormDialog reports a rejected onSubmit and rejects rows with the wrong num
 		console.error = quiet;
 	}
 });
+test('Dialog without onOk closes on confirm and reports a non-Error rejection as text', async () => {
+	let closed = 0;
+	const view = render(
+		<Dialog visible title="标题" onClose={() => closed++}>
+			内容
+		</Dialog>,
+	);
+	click('确定');
+	await flush();
+	assert.equal(closed, 1);
+	view.rerender(
+		<Dialog visible title="标题" onOk={() => Promise.reject('磁盘已满')} onClose={() => closed++}>
+			内容
+		</Dialog>,
+	);
+	assert.deepEqual(
+		await errors(async () => {
+			click('确定');
+			await flush();
+		}),
+		['磁盘已满'],
+	);
+	assert.equal(closed, 1);
+});
+test('Dialog closes from the mask-less cancel button and hides content when not visible', () => {
+	let closed = 0;
+	const view = render(
+		<Dialog visible={false} title="标题" onClose={() => closed++}>
+			内容
+		</Dialog>,
+	);
+	assert.equal(screen.queryByText('内容'), null);
+	view.rerender(
+		<Dialog visible title="标题" onClose={() => closed++}>
+			内容
+		</Dialog>,
+	);
+	click('取消');
+	assert.equal(closed, 1);
+});
+test('FormDialog decorates label objects, required flags, natural-width controls and joins several messages', async () => {
+	const submitted: unknown[] = [];
+	render(
+		<FormDialog<{ name: string; flag: boolean; note: string; plain: string; code: string }>
+			visible
+			title="编辑"
+			initValues={{ flag: true }}
+			onSubmit={(values) => void submitted.push(values)}
+			onClose={() => {}}
+		>
+			{'说明文字'}
+			<span>无字段的元素</span>
+			<Form.Input field="name" label={{ text: '名称', extra: '附加' }} required />
+			<Form.Switch field="flag" label="启用" style={{ marginLeft: 4 }} />
+			<Form.Input field="note" rules={[{ required: false }]} />
+			<Form.Input field="plain" label="普通" rules={[{ type: 'string', message: 'x' }]} />
+			<Form.Input
+				field="code"
+				label="编码"
+				rules={[
+					{ required: true, message: '必填' },
+					{ pattern: /^\d+$/, message: '必须是数字' },
+				]}
+			/>
+		</FormDialog>,
+	);
+	assert.ok(screen.getByText('说明文字'));
+	assert.ok(screen.getByText('无字段的元素'));
+	const fields = Array.from(document.querySelectorAll('.axc-form-field'));
+	assert.equal(fields.length, 5);
+	const stars = fields.map((node) => node.querySelector('.axc-form-required') !== null);
+	assert.deepEqual(stars, [true, false, false, false, true], 'only required fields get a star');
+	assert.ok(screen.getByText('note'), 'a field without a label shows its field name');
+	assert.ok(screen.getByText('名称'));
+	assert.equal(fields[1]!.querySelector<HTMLElement>('.semi-switch')?.style.width, '', 'a switch keeps its size');
+	assert.equal(fields[1]!.querySelector<HTMLElement>('.semi-switch')?.style.marginLeft, '4px');
+	assert.equal(fields[0]!.querySelector<HTMLElement>('.semi-input-wrapper')?.style.width, '100%');
+	click('确定');
+	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	fireEvent.change(screen.getByRole('textbox', { name: /编码/ }), { target: { value: 'ab' } });
+	click('确定');
+	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	const code = fields[4] as HTMLElement;
+	await act(async () => {
+		fireEvent.mouseEnter(code);
+		await new Promise((resolve) => setTimeout(resolve, 150));
+	});
+	assert.ok(screen.getByText('必须是数字'));
+	assert.deepEqual(submitted, []);
+});
+test('FormDialog shows the tooltip on focus, accepts two-column rows and renders nothing when hidden', async () => {
+	const view = render(
+		<FormDialog visible title="新建" onSubmit={() => {}} onClose={() => {}}>
+			<FormDialog.Row>
+				<Form.Input field="a" label="A" rules={[{ required: true, message: '请填写 A' }]} />
+				<Form.Input field="b" label="B" />
+			</FormDialog.Row>
+		</FormDialog>,
+	);
+	assert.equal(modalWidth(), '640px');
+	click('确定');
+	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	const input = screen.getByRole('textbox', { name: /A/ });
+	await act(async () => {
+		fireEvent.focus(input);
+		await new Promise((resolve) => setTimeout(resolve, 150));
+	});
+	assert.ok(screen.getByText('请填写 A'));
+	fireEvent.blur(input);
+	view.rerender(
+		<FormDialog visible={false} title="新建" onSubmit={() => {}} onClose={() => {}}>
+			<Form.Input field="a" label="A" />
+		</FormDialog>,
+	);
+	assert.equal(document.querySelector('.axc-form-field'), null);
+});
+test('FormDialog rejects a row with more than three fields and supports okDisabled', () => {
+	const quiet = console.error;
+	console.error = () => {};
+	try {
+		assert.throws(
+			() =>
+				render(
+					<FormDialog visible title="x" onSubmit={() => {}} onClose={() => {}}>
+						<FormDialog.Row>
+							<Form.Input field="a" />
+							<Form.Input field="b" />
+							<Form.Input field="c" />
+							<Form.Input field="d" />
+						</FormDialog.Row>
+					</FormDialog>,
+				),
+			/received 4/,
+		);
+	} finally {
+		console.error = quiet;
+	}
+	cleanup();
+	render(
+		<FormDialog visible title="x" okDisabled onSubmit={() => {}} onClose={() => {}}>
+			<Form.Input field="a" />
+		</FormDialog>,
+	);
+	assert.equal((screen.getByText('确定').closest('button') as HTMLButtonElement).disabled, true);
+});

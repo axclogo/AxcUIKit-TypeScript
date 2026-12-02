@@ -69,3 +69,42 @@ test('read-only grows with the content unless a height is given', () => {
 	view.rerender(<CodeEditor label="Source" value="a" />);
 	assert.equal(height(), '220px');
 });
+test('user edits reach the latest onChange and are ignored without one', () => {
+	const seen: string[] = [];
+	const view = render(<CodeEditor label="Source" value="a" onChange={(text) => seen.push('old:' + text)} />);
+	const cm = () => EditorView.findFromDOM(view.container.querySelector('.cm-editor') as HTMLElement)!;
+	view.rerender(<CodeEditor label="Source" value="a" onChange={(text) => seen.push(text)} />);
+	cm().dispatch({ changes: { from: 1, insert: 'b' } });
+	assert.deepEqual(seen, ['ab']);
+	view.rerender(<CodeEditor label="Source" value="ab" />);
+	cm().dispatch({ changes: { from: 2, insert: 'c' } });
+	assert.deepEqual(seen, ['ab']);
+});
+test('disabled editors ignore shortcuts and an explicit theme, word wrap, placeholder and extensions apply', () => {
+	const calls: string[] = [];
+	const marker = EditorView.contentAttributes.of({ 'data-extra': 'yes' });
+	const view = render(
+		<CodeEditor label="Q" value="" disabled onRun={() => calls.push('run')} onSave={() => calls.push('save')} />,
+	);
+	const textbox = view.getByRole('textbox', { name: 'Q' });
+	fireEvent.keyDown(textbox, { key: 'Enter', ctrlKey: true });
+	fireEvent.keyDown(textbox, { key: 's', ctrlKey: true });
+	assert.deepEqual(calls, []);
+	view.rerender(
+		<CodeEditor
+			label="Q"
+			value=""
+			theme="dark"
+			wordWrap
+			placeholder="输入 SQL"
+			autoFocus
+			className="host"
+			extensions={[marker]}
+		/>,
+	);
+	assert.equal(view.getByRole('textbox', { name: 'Q' }).getAttribute('data-extra'), 'yes');
+	assert.ok(view.container.querySelector('.host'));
+	assert.ok(view.container.querySelector('.cm-lineWrapping'));
+	assert.equal(view.container.querySelector('.cm-placeholder')?.textContent, '输入 SQL');
+	assert.equal(view.container.querySelector('.cm-editor')?.hasAttribute('data-invalid'), false);
+});

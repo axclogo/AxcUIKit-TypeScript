@@ -279,7 +279,8 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 					fixed: fixedAction || undefined,
 					resize: false,
 					render: (_value: unknown, record: Row) => (
-						<div className="axc-table-cell">
+						// Clicks, including those bubbling from confirmation popups, must not toggle the row's tree expansion.
+						<div className="axc-table-cell" onClick={(e) => e.stopPropagation()}>
 							<ActionButtons actions={actions} item={record} onError={onActionError} overflow={props.actionOverflow} />
 						</div>
 					),

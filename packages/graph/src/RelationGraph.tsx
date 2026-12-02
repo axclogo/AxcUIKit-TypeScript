@@ -118,7 +118,9 @@ export function RelationGraph(p: RelationGraphProps) {
 		setError(undefined);
 		const showError = (error: unknown) => {
 			if (stopped) return;
-			setError(error instanceof Error ? error.message || error.name : String(error));
+			// Keep the first failure: later queued work on a broken canvas would only mask its cause.
+			const message = error instanceof Error ? error.message || error.name : String(error);
+			setError((current) => current ?? message);
 			setBusy(false);
 		};
 		void loadRuntime()
