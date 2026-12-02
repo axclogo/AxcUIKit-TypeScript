@@ -117,8 +117,7 @@
 		"test:drawer": "node scripts/test-package.mjs drawer",
 		"test:code-editor": "node scripts/test-package.mjs code-editor",
 		"test:decision-plugins": "node scripts/test-package.mjs decision-plugins",
-		"test:feedback": "node scripts/test-package.mjs feedback",
-		"demo:eval": "node scripts/prepare-demo-eval.mjs"
+		"test:feedback": "node scripts/test-package.mjs feedback"
 	},
 	"engines": {
 		"node": ">=22.18"
@@ -134,6 +133,7 @@
 	},
 	"devDependencies": {
 		"@antv/g6": "5.1.1",
+		"@axclogo/eval": "0.4.0",
 		"@codemirror/lang-markdown": "6.5.0",
 		"@codemirror/lang-sql": "6.10.0",
 		"@dagrejs/dagre": "3.1.4",

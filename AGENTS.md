@@ -32,6 +32,7 @@ All checks must pass. CI runs the same command, the release gate, and an import 
 | UI copy is Chinese and resides in `src/core/locales/index.ts`.                                                   | `scripts/check-boundaries.mjs`                                |
 | Line coverage ≥ 98%, branch coverage ≥ 95%, function coverage ≥ 93%.                                             | `npm run test:condition`                                      |
 | Protocol issue codes, ordering and fixture results are stable. All issue codes have fixtures and messages.       | `packages/condition/protocol` and protocol tests              |
+| Built-in operators match the pinned `@axclogo/eval` operator table; tests run the real evaluator.                | `packages/condition/tests/eval-protocol.test.ts`              |
 | Intended API changes update the interface reference.                                                             | `npm run api` after a build and `npm run api:check` for drift |
 | Gzip budgets are 22,000 bytes for JavaScript and 1,500 bytes for CSS.                                            | `npm run size`                                                |
 

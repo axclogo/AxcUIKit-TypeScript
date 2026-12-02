@@ -126,4 +126,4 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
-插件示例需要先在 AxcEval 0.4 仓库执行 `wasm-pack build crates/axc-eval-wasm --target web --out-dir ../../pkg-web`，再在 UIKit 执行 `npm run demo:eval -- /path/to/AxcEval/pkg-web`。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
+插件示例直接运行已发布的 `@axclogo/eval` 0.4 web 构建（锁定版本的开发依赖）。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。

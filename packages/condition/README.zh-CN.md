@@ -294,7 +294,7 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 | `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`           | `null` `notNull`                                                                                                                          |
 
-`@axclogo/eval` 对文本字段的内置操作符不含 `containsAny`、`containsAll`，因此传给 Eval 的目录必须逐字段声明它们。`AxcConditionSimulator`、决策编辑器和 `runPluginDecision` 已通过 `evaluationCatalog(catalog)` 做到这一点：它返回的目录里每个字段都带有解析后的 `operators`（仅 `name` 与 `valueShape`）。自行把目录直接传给 Eval 时也要调用它。
+此表与 AxcEval 0.4 的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。把同一份目录原样传给 Eval 即可。
 
 `conditionSchema(catalog)` 与 parser 由同一张操作符表生成。它无法表达范围顺序、正则语法、日历有效性和时区偏移，
 所以符合 Schema 的输出仍须经过 `parseCondition`。

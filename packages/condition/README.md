@@ -311,7 +311,7 @@ The interface is Chinese only; there are no locale options. Every control is a S
 | `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`           | `null` `notNull`                                                                                                                          |
 
-`@axclogo/eval`'s built-in operator list for text fields does not include `containsAny` and `containsAll`, so a catalog must declare them per field. `AxcConditionSimulator` and the decision editor/`runPluginDecision` already do this through `evaluationCatalog(catalog)`, which returns the catalog with every field's resolved `operators` (name and `valueShape` only). Call it yourself whenever you pass a catalog to Eval directly.
+This table is the same as `@axclogo/eval/operators.json` from AxcEval 0.4, the evaluator's frozen operator protocol; the test suite compares them entry by entry. Pass the same catalog to Eval unchanged.
 
 `conditionSchema(catalog)` is generated from the same operator table as the parser. It cannot express
 range order, regex syntax, calendar validity or datetime offsets, so schema-valid output must still go through `parseCondition`.

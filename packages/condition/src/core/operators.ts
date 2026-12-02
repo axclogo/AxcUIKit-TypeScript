@@ -1,4 +1,4 @@
-import type { AxcConditionCatalog, ConditionField, ConditionOperator } from './types.js';
+import type { ConditionField, ConditionOperator } from './types.js';
 
 const op = (name: string, valueShape: ConditionOperator['valueShape'] = 'scalar'): ConditionOperator => ({
 	name,
@@ -50,20 +50,4 @@ export function operatorsFor(field: ConditionField): ConditionOperator[] {
 		default:
 			return [...text, ...empty];
 	}
-}
-
-/**
- * Returns `catalog` in the shape `@axclogo/eval` accepts: every field carries its resolved operator list
- * (`operatorsFor`) reduced to `name` and `valueShape`, so operators the editor offers (such as `containsAny` on
- * text fields) are also known to the evaluator and host-only `label`s are not sent. The input is not modified.
- * Pass the result wherever a catalog is handed to the evaluator.
- */
-export function evaluationCatalog(catalog: AxcConditionCatalog): AxcConditionCatalog {
-	return {
-		...catalog,
-		fields: catalog.fields.map((field) => ({
-			...field,
-			operators: operatorsFor(field).map(({ name, valueShape }) => ({ name, valueShape })),
-		})),
-	};
 }

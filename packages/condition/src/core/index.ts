@@ -32,5 +32,5 @@ export type {
 	AxcConditionTrace,
 	AxcDecisiveRule,
 } from './simulation.js';
-export { operatorsFor, evaluationCatalog } from './operators.js';
+export { operatorsFor } from './operators.js';
 export { conditionAssistRequest, parseConditionResult } from './assist.js';

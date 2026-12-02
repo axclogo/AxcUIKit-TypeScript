@@ -1,9 +1,4 @@
-import {
-	emptyCondition,
-	evaluationCatalog,
-	type AxcConditionCatalog,
-	type ConditionField,
-} from '@axclogo/uikit/condition';
+import { emptyCondition, type AxcConditionCatalog, type ConditionField } from '@axclogo/uikit/condition';
 import type {
 	DecisionPlugin,
 	PluginConfig,
@@ -74,8 +69,7 @@ export async function runPluginDecision(options: {
 		? (snapshot) => onEvidence({ ...snapshot, resultSource: sampleOutput ? 'sample' : 'plugin' })
 		: undefined;
 	signal.throwIfAborted();
-	const evaluated = evaluationCatalog(catalog);
-	const start = evaluator.evaluatePlugin(plan, evaluated, record, undefined, evidence);
+	const start = evaluator.evaluatePlugin(plan, catalog, record, undefined, evidence);
 	if (start.status === 'skipped') return start;
 	if (start.status !== 'needPlugin') throw new TypeError('Expected plugin request');
 	let reply: PluginReply;
@@ -101,7 +95,7 @@ export async function runPluginDecision(options: {
 	}
 	let done;
 	try {
-		done = evaluator.evaluatePlugin(plan, evaluated, record, reply, evidence);
+		done = evaluator.evaluatePlugin(plan, catalog, record, reply, evidence);
 	} catch (error) {
 		if (failure)
 			throw new AggregateError([failure.cause, error], error instanceof Error ? error.message : String(error), {

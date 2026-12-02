@@ -1,4 +1,6 @@
 import { build, context } from 'esbuild';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 // Local demo only. `--build` writes the demo bundle once so demo/index.html also opens from disk (file://);
 // without it, esbuild serves the demo and rebuilds on changes.
 // IIFE + relative paths because browsers block module scripts and absolute paths under file://.
@@ -15,6 +17,12 @@ const options = {
 	minify: true,
 	logLevel: 'info',
 };
+// The plugin example initializes the published Eval web build from this copy of its wasm.
+await mkdir(`${demo}/dist/eval`, { recursive: true });
+await copyFile(
+	createRequire(import.meta.url).resolve('@axclogo/eval/web/axc_eval_wasm_bg.wasm'),
+	`${demo}/dist/eval/axc_eval_wasm_bg.wasm`,
+);
 if (process.argv.includes('--build')) await build(options);
 else {
 	const ctx = await context(options);

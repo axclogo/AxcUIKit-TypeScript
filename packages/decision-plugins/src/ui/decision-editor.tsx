@@ -4,7 +4,6 @@ import {
 	AxcCondition,
 	AxcConditionAssist,
 	emptyCondition,
-	evaluationCatalog,
 	type AxcAssistTransport,
 	type AxcConditionCatalog,
 	type AxcConditionValue,
@@ -146,7 +145,7 @@ export function PluginDecisionEditor(p: PluginDecisionEditorProps) {
 				if (!controller.signal.aborted) setReport({ key: runKey, value });
 			} else {
 				plugin!.validate(plan.config);
-				const input = evaluator.pluginInput(plan.inputs, evaluationCatalog(catalog), sample!.record);
+				const input = evaluator.pluginInput(plan.inputs, catalog, sample!.record);
 				const raw = await plugin!.execute({ config: plan.config, input, signal: controller.signal });
 				if (!controller.signal.aborted) setTested({ key: testKey, raw });
 			}
@@ -164,7 +163,7 @@ export function PluginDecisionEditor(p: PluginDecisionEditorProps) {
 		setFeedback('');
 		try {
 			plugin!.validate(plan.config);
-			evaluator.validatePlugin(plan, evaluationCatalog(catalog));
+			evaluator.validatePlugin(plan, catalog);
 		} catch (e) {
 			setError(message(e));
 			return;

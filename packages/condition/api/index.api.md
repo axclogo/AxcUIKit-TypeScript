@@ -363,9 +363,6 @@ export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 export const emptyCondition: () => AxcConditionValue;
 
 // @public
-export function evaluationCatalog(catalog: AxcConditionCatalog): AxcConditionCatalog;
-
-// @public
 export function formatIssue(issue: AxcIssue): string;
 
 // @public

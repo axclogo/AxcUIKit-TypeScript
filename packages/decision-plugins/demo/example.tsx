@@ -11,6 +11,7 @@ import {
 } from '../src/index.js';
 import type { AxcAssistTransport, AxcConditionCatalog, AxcRule, AxcConditionValue } from '@axclogo/uikit/condition';
 import { Button, Checkbox, Input, Space, Spin, Typography } from '@douyinfe/semi-ui';
+import initEval, * as evaluator from '@axclogo/eval/web';
 import '../src/styles.css';
 const catalog: AxcConditionCatalog = {
 	fields: [
@@ -165,14 +166,11 @@ export function PluginExample() {
 		[error, setError] = useState('');
 	useEffect(() => {
 		let active = true;
-		const entry = new URL('dist/eval/axc_eval_wasm.js', document.baseURI).href;
-		void (async () => {
-			const module = (await import(entry)) as PluginEvaluator & { default: () => Promise<unknown> };
-			await module.default();
-			if (active) setApi(module);
-		})().catch((cause: unknown) => {
-			if (active) setError(String(cause));
-		});
+		// The gallery build copies the published Eval wasm next to the bundle (see scripts/dev.mjs).
+		initEval({ module_or_path: new URL('dist/eval/axc_eval_wasm_bg.wasm', document.baseURI) }).then(
+			() => active && setApi(evaluator),
+			(cause: unknown) => active && setError(String(cause)),
+		);
 		return () => {
 			active = false;
 		};
@@ -180,7 +178,7 @@ export function PluginExample() {
 	if (error)
 		return (
 			<Typography.Text type="danger" role="alert">
-				请先用 npm run demo:eval 导入本地 Eval 的 web 构建。{error}
+				Eval 加载失败：{error}
 			</Typography.Text>
 		);
 	return api ? <Loaded evaluator={api} /> : <Spin size="small" />;
