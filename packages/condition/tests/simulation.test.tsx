@@ -136,7 +136,7 @@ test('runs @axclogo/eval with the selected record and shows the decisive rule an
 	const text = document.body.textContent ?? '';
 	assert.match(text, /决定结果的条件/);
 	assert.match(text, /国家 · 等于 · 通过/);
-	assert.match(text, /取反条件组/);
+	assert.match(text, /都不满足 · 拦截/);
 	assert.match(text, /在第 2 个子条件处停止/);
 	assert.match(text, /前面的“或”条件已通过，未执行/);
 	assert.match(text, /前面的“且”条件已拦截，未执行/);

@@ -74,3 +74,10 @@ test(
 		assert.throws(() => run('containsAny', ['a'], { fields: [field] }), 'the raw catalog is rejected by Eval');
 	},
 );
+
+test('object fields offer only the emptiness operators', () => {
+	assert.deepEqual(operatorsFor({ name: 'meta', label: 'Meta', dataType: 'object' }), [
+		{ name: 'null', valueShape: 'none' },
+		{ name: 'notNull', valueShape: 'none' },
+	]);
+});

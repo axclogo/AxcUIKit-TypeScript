@@ -1,4 +1,4 @@
-import { DatePicker, Input, Select, TagInput, TextArea } from '@douyinfe/semi-ui';
+import { DatePicker, Input, Select, TagInput } from '@douyinfe/semi-ui';
 import { useState, type ComponentProps } from 'react';
 import type { AxcRule, ConditionField, ConditionOperator } from '../core/types.js';
 import type { AxcIssue, AxcPath } from '../core/issues.js';
@@ -91,7 +91,6 @@ function Scalar({
 				onChange={(next) => onChange(String(next))}
 			/>
 		);
-	else if (type === 'object') control = <TextArea {...shared} autosize rows={1} value={text} onChange={onChange} />;
 	else if (type === 'date')
 		control = (
 			<DatePicker

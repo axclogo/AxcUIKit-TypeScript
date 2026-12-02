@@ -12,7 +12,7 @@ import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } 
 import { evaluationCatalog, operatorsFor } from '../core/operators.js';
 import { operatorLabel } from '../internal/condition-editor.js';
 import { Button, Select, Typography } from '@douyinfe/semi-ui';
-import { ui } from '../core/locales/index.js';
+import { groupLogicLabel, ui } from '../core/locales/index.js';
 
 /** Props for the sample-driven condition simulation panel. */
 export interface AxcConditionSimulatorProps extends AxcConditionCatalog {
@@ -116,8 +116,7 @@ function TraceNode({
 	return (
 		<li>
 			<Typography.Text type={outcome(trace.matched)}>
-				<code>{formatPath(trace.path)}</code> · {trace.combinator === 'and' ? ui.and : ui.or} ·{' '}
-				{trace.negated ? ui.simulationNegated : ui.simulationGroup} ·{' '}
+				<code>{formatPath(trace.path)}</code> · {groupLogicLabel(trace.combinator, trace.negated)} ·{' '}
 				{trace.matched ? ui.simulationPassed : ui.simulationBlocked}
 				{trace.shortCircuitAt === undefined ? null : ` · ${ui.simulationShortCircuit(trace.shortCircuitAt + 1)}`}
 			</Typography.Text>

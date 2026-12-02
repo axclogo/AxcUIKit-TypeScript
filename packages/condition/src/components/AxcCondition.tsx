@@ -1,10 +1,10 @@
-import { Button, Checkbox, Select, Tooltip } from '@douyinfe/semi-ui';
+import { Button, Select, Tooltip } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } from '../core/types.js';
 import { emptyCondition, fieldRefOnly, validateCondition } from '../core/condition.js';
 import { operatorsFor } from '../core/operators.js';
 import { DEFAULT_MAX_LEVELS, sameType } from '../core/catalog.js';
-import { ui } from '../core/locales/index.js';
+import { GROUP_LOGIC, ui } from '../core/locales/index.js';
 import type { AxcIssue, AxcPath } from '../core/issues.js';
 import { initialValue, operatorLabel, ruleFor } from '../internal/condition-editor.js';
 import { RuleValue } from '../internal/RuleValue.js';
@@ -185,8 +185,10 @@ function RuleRow({
 }
 function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, depth, path, issues }: GroupProps) {
 	const own = ownIssues(issues, path);
-	const combinatorIssues = own.filter((issue) => startsWith(issue.path, [...path, 'combinator']));
-	const groupIssues = own.filter((issue) => !combinatorIssues.includes(issue));
+	const logicIssues = own.filter(
+		(issue) => startsWith(issue.path, [...path, 'combinator']) || startsWith(issue.path, [...path, 'not']),
+	);
+	const groupIssues = own.filter((issue) => !logicIssues.includes(issue));
 	const { keys, track, fresh } = useKeys(value.rules);
 	const available = catalog.fields.filter((field) => !field.disabled && operatorsFor(field).length);
 	const emit = (rules: AxcConditionValue['rules'], nextKeys: number[]) => {
@@ -206,33 +208,24 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 	const append = (node: AxcRule | AxcConditionValue) => emit([...value.rules, node], [...keys, fresh()]);
 	const shared = { size: 'small', disabled: locked } as const;
 	return (
-		<div className="axc-group" data-not={value.not || undefined}>
+		<div className="axc-group">
 			<div className="axc-toolbar">
 				<span className="axc-combinator">
-					<Hint label={ui.combinator} issues={combinatorIssues}>
+					<Hint label={ui.combinator} issues={logicIssues}>
 						<Select
 							{...shared}
-							validateStatus={status(combinatorIssues)}
-							value={value.combinator}
-							optionList={[
-								{ value: 'and', label: ui.and },
-								{ value: 'or', label: ui.or },
-							]}
-							onChange={(combinator) => onChange({ ...value, combinator: combinator as 'and' | 'or' })}
+							validateStatus={status(logicIssues)}
+							value={GROUP_LOGIC.find((item) => item.combinator === value.combinator && item.not === value.not)?.label}
+							optionList={GROUP_LOGIC.filter((item) => !item.not || catalog.allowNot !== false || value.not).map(
+								(item) => ({ value: item.label, label: item.label }),
+							)}
+							onChange={(label) => {
+								const { combinator, not } = GROUP_LOGIC.find((item) => item.label === label)!;
+								onChange({ ...value, combinator, not });
+							}}
 						/>
 					</Hint>
 				</span>
-				{catalog.allowNot !== false && (
-					<span className="axc-negate">
-						<Checkbox
-							disabled={locked}
-							checked={value.not}
-							onChange={(event) => onChange({ ...value, not: Boolean(event.target.checked) })}
-						>
-							{ui.negate}
-						</Checkbox>
-					</span>
-				)}
 				{!readOnly && (
 					<>
 						<Button

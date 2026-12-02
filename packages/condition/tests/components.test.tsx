@@ -186,9 +186,25 @@ test('group-level issues: combinator, depth and negation', async () => {
 			onChange={() => {}}
 		/>,
 	);
-	assert.equal(invalid(cell('条件组关系')), true);
-	await hover(document.querySelector<HTMLElement>('.axc-required')!);
+	assert.equal(invalid(cell('条件组逻辑')), true);
+	await hover(cell('条件组逻辑'));
+	assert.ok(screen.getByText(/此处不支持条件组取反/));
+});
+test('a negated group under allowNot: false still shows its real option, marked invalid', async () => {
+	render(
+		<AxcCondition
+			fields={fields}
+			allowNot={false}
+			value={{ combinator: 'or', not: true, rules: [{ field: 'title', operator: '=', value: 'x' }] }}
+			onChange={() => {}}
+		/>,
+	);
+	const box = cell('条件组逻辑');
+	assert.equal(box.querySelector('.semi-select-selection')?.textContent, '都不满足');
+	assert.equal(invalid(box), true);
+	await hover(box);
 	assert.ok(screen.getByText('此处不支持条件组取反'));
+	assert.equal(document.querySelector('.axc-required'), null, 'the issue marks the Select, not a separate asterisk');
 });
 test('a number box keeps the text being typed while it still means the stored number', () => {
 	render(<Host initial={group({ field: 'count', operator: '=', value: '' })} />);
@@ -306,7 +322,7 @@ test('a field that allows both sources switches between a fixed value and anothe
 	await choose(cell('值来源'), '固定值');
 	assert.deepEqual(last(log), { field: 'a', operator: '=', value: '' });
 });
-test('enum, boolean, object and multi-choice values use the matching control', async () => {
+test('enum, boolean and multi-choice values use the matching control', async () => {
 	const log: AxcConditionValue[] = [];
 	render(
 		<Host
@@ -314,7 +330,6 @@ test('enum, boolean, object and multi-choice values use the matching control', a
 			initial={group(
 				{ field: 'tag', operator: '=', value: '' },
 				{ field: 'tag', operator: 'in', value: ['x'] },
-				{ field: 'meta', operator: '=', value: '' },
 				{ field: 'on', operator: '=', value: true },
 			)}
 		/>,
@@ -323,10 +338,8 @@ test('enum, boolean, object and multi-choice values use the matching control', a
 	assert.equal(last(log).value, 'y');
 	await choose(cell('标签条件值', rows()[1]), '选项二');
 	assert.deepEqual(last(log, 1).value, ['x', 'y']);
-	fireEvent.change(input(cell('元数据条件值')), { target: { value: '{"a":1}' } });
-	assert.equal(last(log, 2).value, '{"a":1}');
 	await choose(cell('启用条件值'), '否');
-	assert.equal(last(log, 3).value, false);
+	assert.equal(last(log, 2).value, false);
 });
 test('readOnly, disabled and missing onChange lock every control', () => {
 	const value = group(
@@ -352,7 +365,7 @@ test('readOnly, disabled and missing onChange lock every control', () => {
 	render(<AxcCondition fields={fields} value={value} />);
 	assert.ok(locked());
 });
-test('allowNot: false hides negation in every group but keeps AND/OR', () => {
+test('allowNot: false offers only the two plain group logics in every group', async () => {
 	render(
 		<AxcCondition
 			fields={fields}
@@ -361,10 +374,14 @@ test('allowNot: false hides negation in every group but keeps AND/OR', () => {
 			onChange={() => {}}
 		/>,
 	);
-	assert.equal(screen.queryByRole('checkbox', { name: '非' }), null);
-	assert.equal(screen.getAllByRole('group', { name: '条件组关系' }).length, 2);
+	assert.equal(screen.getAllByRole('group', { name: '条件组逻辑' }).length, 2);
+	fireEvent.click(cell('条件组逻辑').querySelector('.semi-select')!);
+	assert.deepEqual(
+		screen.getAllByRole('option').map((option) => option.textContent),
+		['全部满足', '任一满足'],
+	);
 });
-test('add rule, add group (hidden at maxLevels) and negate', async () => {
+test('add rule and add group (hidden at maxLevels)', async () => {
 	const log: AxcConditionValue[] = [];
 	render(<Host log={log} maxLevels={2} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	fireEvent.click(screen.getByRole('button', { name: /添加条件$/ }));
@@ -376,10 +393,28 @@ test('add rule, add group (hidden at maxLevels) and negate', async () => {
 		'only the root offers a group; depth 2 of 2 hides the button',
 	);
 	assert.equal(screen.getAllByRole('button', { name: /添加条件$/ }).length, 2, 'the nested group can still add rules');
-	await choose(cell('条件组关系'), '且');
-	assert.equal(log.at(-1)!.combinator, 'and');
-	fireEvent.click(screen.getAllByRole('checkbox', { name: '非' })[0]);
-	assert.equal(log.at(-1)!.not, true);
+});
+test('one Select picks the group logic: each option sets combinator and not', async () => {
+	const log: AxcConditionValue[] = [];
+	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
+	const box = cell('条件组逻辑');
+	assert.equal(box.querySelector('.semi-select-selection')?.textContent, '任一满足');
+	fireEvent.click(box.querySelector('.semi-select')!);
+	assert.deepEqual(
+		screen.getAllByRole('option').map((option) => option.textContent),
+		['全部满足', '任一满足', '不全满足', '都不满足'],
+	);
+	await pick('全部满足');
+	for (const [label, combinator, not] of [
+		['不全满足', 'and', true],
+		['都不满足', 'or', true],
+		['任一满足', 'or', false],
+		['全部满足', 'and', false],
+	] as const) {
+		await choose(cell('条件组逻辑'), label);
+		assert.deepEqual([log.at(-1)!.combinator, log.at(-1)!.not], [combinator, not], label);
+		assert.equal(cell('条件组逻辑').querySelector('.semi-select-selection')?.textContent, label);
+	}
 });
 test('adding a rule is disabled when every field is disabled', () => {
 	render(
@@ -433,13 +468,11 @@ test('a broken catalog fails loudly instead of rendering something half-working'
 		console.error = original;
 	}
 });
-test('a negated group is a block of its own; nested groups are bordered and indented', () => {
+test('nested groups are bordered, indented blocks; negation adds no styling', async () => {
 	const view = render(<Host initial={{ combinator: 'and', not: false, rules: [group()] }} />);
-	const [outer] = screen.getAllByRole('checkbox', { name: '非' });
-	assert.equal((outer as HTMLInputElement).checked, false);
-	fireEvent.click(outer);
+	await choose(cell('条件组逻辑'), '都不满足');
 	const groups = view.container.querySelectorAll('.axc-group');
-	assert.equal(groups[0].getAttribute('data-not'), 'true');
-	assert.equal(groups[1].hasAttribute('data-not'), false);
+	assert.equal(groups[0].hasAttribute('data-not'), false);
+	assert.equal(groups[0].className, 'axc-group');
 	assert.equal(groups[1].parentElement?.className, 'axc-subgroup');
 });

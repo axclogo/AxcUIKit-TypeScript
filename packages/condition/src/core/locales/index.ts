@@ -76,13 +76,20 @@ const issues: {
 export function formatIssue(issue: AxcIssue): string {
 	return (issues[issue.code] as (params: unknown) => string)(issue.params);
 }
+/** The four ways a group combines its children; each pairs a `combinator` with `not`. */
+export const GROUP_LOGIC = [
+	{ combinator: 'and', not: false, label: '全部满足' },
+	{ combinator: 'or', not: false, label: '任一满足' },
+	{ combinator: 'and', not: true, label: '不全满足' },
+	{ combinator: 'or', not: true, label: '都不满足' },
+] as const;
+/** Wording of a group's logic, such as `全部满足` for `and` without `not`. */
+export const groupLogicLabel = (combinator: 'and' | 'or', not: boolean): string =>
+	GROUP_LOGIC.find((item) => item.combinator === combinator && item.not === not)!.label;
 /** Every other user-visible string of the components. */
 export const ui = {
 	listSeparator: '；',
-	and: '且',
-	or: '或',
-	combinator: '条件组关系',
-	negate: '非',
+	combinator: '条件组逻辑',
 	addRule: '添加条件',
 	addGroup: '添加条件组',
 	removeRule: '删除条件',
@@ -128,7 +135,6 @@ export const ui = {
 	simulationNoDecisiveRules: '无需执行具体条件即可确定结果',
 	simulationTrace: '执行轨迹',
 	simulationGroup: '条件组',
-	simulationNegated: '取反条件组',
 	simulationPassed: '通过',
 	simulationBlocked: '拦截',
 	simulationSkippedAnd: '前面的“且”条件已拦截，未执行',

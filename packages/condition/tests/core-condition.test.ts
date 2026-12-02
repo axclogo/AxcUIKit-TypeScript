@@ -54,7 +54,7 @@ test('accepts every value type in its native JS type and returns the input uncha
 		rule('kind', 'in', ['a']),
 		rule('tags', 'hasAll', ['x']),
 		rule('words', 'contains', 'w'),
-		rule('meta', 'contains', '{"a":1}'),
+		rule('meta', 'notNull', null),
 		rule('title', 'null', null),
 		rule('title', 'regex', '^a+$'),
 		rule('custom', 'near', ['a', 'b']),

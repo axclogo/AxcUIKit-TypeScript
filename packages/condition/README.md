@@ -155,7 +155,7 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 />;
 ```
 
-The result shows the final match, every decisive rule, negated groups, the short-circuit position and nodes that were
+The result shows the final match, every decisive rule, group logic (全部满足 / 任一满足 / 不全满足 / 都不满足), the short-circuit position and nodes that were
 not evaluated. A result disappears as soon as its condition, catalog, executor or selected record changes, so stale
 output is never presented as current. Invalid conditions and records remain evaluator errors; the component displays
 the error and forwards its original value through `onError`. Evidence is opt-in and is never retained by UIKit.
@@ -173,7 +173,7 @@ separate controlled sample and execution contract.
 | ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `fields`     | `ConditionField[]`                    | The fields users can filter on. Names must be unique.                                           |
 | `maxLevels`  | `number` (default `5`)                | Maximum group depth, including the root.                                                        |
-| `allowNot`   | `boolean` (default `true`)            | `false` hides group negation and rejects `not: true` (editor, parser and schema).               |
+| `allowNot`   | `boolean` (default `true`)            | `false` hides 不全满足 and 都不满足 and rejects `not: true` (editor, parser and schema).        |
 | `value`      | `AxcConditionValue`                   | Controlled value. Update it immutably.                                                          |
 | `onChange`   | `(value) => void`                     | Without it the editor is read-only.                                                             |
 | `disabled`   | `boolean`                             | Keeps the layout, disables every control.                                                       |
@@ -262,19 +262,19 @@ The interface is Chinese only; there are no locale options. Every control is a S
 | Part                                                                                                                            | Semi control                                                                                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Field, operator                                                                                                                 | `Select` (the field list filters as you type)                                                                                                                             |
-| Text, object                                                                                                                    | `Input`, `TextArea`                                                                                                                                                       |
+| Text                                                                                                                            | `Input`                                                                                                                                                                   |
 | Number                                                                                                                          | `Input` with `inputMode="decimal"`; the draft stays as typed and text that is not a number stays text so validation reports it                                            |
 | Word lists                                                                                                                      | `TagInput` (Enter adds a word, a multi-line paste adds one word per line, blanks and repeats drop)                                                                        |
 | Option lists                                                                                                                    | `Select` (multiple, filter, clearable)                                                                                                                                    |
 | Date, datetime                                                                                                                  | `DatePicker` (datetimes show local time and are stored as UTC ISO strings)                                                                                                |
-| Group negation (非)                                                                                                             | `Checkbox`; the negated group is tinted; hidden with `allowNot={false}`                                                                                                   |
+| Group logic                                                                                                                     | `Select` (size small) with 全部满足, 任一满足, 不全满足, 都不满足; the last two are hidden with `allowNot={false}`                                                        |
 | Delete                                                                                                                          | `Button` borderless small, `type="danger"`, `IconDelete`; add, generate, apply and cancel are borderless small; the AI model is a provider → model `Cascader` with search |
 | A rule is one line: field, operator, optional value source, value and delete, all `size="small"`. Validation never adds a line: |
 
 - A rule or group with a problem puts a red `*` at its start; the group's `*` carries its message in a tooltip.
 - The control with a problem turns red (`validateStatus="error"`) and its message appears in a tooltip on hover or focus.
 - Problems of a whole group (for example an empty group) appear as a short red text in that group's toolbar.
-  A negated group is a block of its own with a danger-tinted background and border; nested groups are indented blocks with their own border. The "add group" button is hidden once `maxLevels` is reached.
+  Nested groups are indented blocks with their own neutral border; negation changes no colour. The "add group" button is hidden once `maxLevels` is reached.
   Import `@axclogo/uikit/condition/styles.css`. It contains layout only (gaps, widths, borders) and uses Semi CSS variables, so Semi's light and dark themes apply without extra props.
 
 ## Condition protocol
@@ -296,19 +296,20 @@ The interface is Chinese only; there are no locale options. Every control is a S
 - Operator shapes: `none` → `null`; `scalar` → one value; `list` → non-empty, unique array; `range` → `[from, to]` with `from ≤ to`.
 - `date` is `YYYY-MM-DD`. `datetime` is ISO with seconds and `Z` or `±HH:mm`. The editor shows local time and stores UTC.
 - `array` fields with `values` are option sets (`hasAny`, `hasAll`, `hasNone`); without `values` they are text lists (`contains`, `doesNotContain`, `containsAny`, `containsAll`).
-- `object` fields are edited as plain text.
+- `object` fields offer only `null` and `notNull`.
 - A rule may compare with another field only if the field's `valueSources` includes `'field'`; the target must be enabled and of the same `dataType`.
 - Custom operators declare `name`, `valueShape` and optionally `label`. Axc validates the shape; you implement the semantics.
 
 | `dataType`         | Built-in operators                                                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `string`, `object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
+| `string`           | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
 | `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
 | `date`, `datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
 | `boolean`          | `=` `!=` `null` `notNull`                                                                                                                 |
 | `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
 | `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
 | `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
+| `object`           | `null` `notNull`                                                                                                                          |
 
 `@axclogo/eval`'s built-in operator list for text fields does not include `containsAny` and `containsAll`, so a catalog must declare them per field. `AxcConditionSimulator` and the decision editor/`runPluginDecision` already do this through `evaluationCatalog(catalog)`, which returns the catalog with every field's resolved `operators` (name and `valueShape` only). Call it yourself whenever you pass a catalog to Eval directly.
 

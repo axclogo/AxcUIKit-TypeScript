@@ -45,6 +45,8 @@ export function operatorsFor(field: ConditionField): ConditionOperator[] {
 			return field.values !== undefined
 				? [op('hasAny', 'list'), op('hasAll', 'list'), op('hasNone', 'list'), ...empty]
 				: [op('contains'), op('doesNotContain'), op('containsAny', 'list'), op('containsAll', 'list'), ...empty];
+		case 'object':
+			return empty;
 		default:
 			return [...text, ...empty];
 	}

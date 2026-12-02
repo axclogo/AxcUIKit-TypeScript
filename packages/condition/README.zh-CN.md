@@ -140,7 +140,7 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 />;
 ```
 
-结果包含最终是否通过、决定结果的条件、取反组、短路位置及未执行节点。条件、字段目录、执行器或所选数据
+结果包含最终是否通过、决定结果的条件、组逻辑（全部满足 / 任一满足 / 不全满足 / 都不满足）、短路位置及未执行节点。条件、字段目录、执行器或所选数据
 发生变化后，旧结果立即隐藏，不会冒充当前结果。条件或数据不合法时保持为 Eval 错误：组件显示错误，并通过
 `onError` 原样传出。证据回调为可选项，UIKit 不保留快照。
 
@@ -153,17 +153,17 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 两个编辑组件都接受目录属性，以及 `value`、`onChange`、`disabled`、`readOnly`。模拟组件使用独立的受控
 数据选择与执行契约。
 
-| 属性         | 类型                                 | 说明                                                                         |
-| ------------ | ------------------------------------ | ---------------------------------------------------------------------------- |
-| `fields`     | `ConditionField[]`                   | 可筛选的字段。name 必须唯一。                                                |
-| `maxLevels`  | `number`（默认 `5`）                 | 最大组层数，包含根组。                                                       |
-| `allowNot`   | `boolean`（默认 `true`）             | 为 `false` 时隐藏组取反，并拒绝 `not: true`（编辑器、parser、Schema 一致）。 |
-| `value`      | `AxcConditionValue`                  | 受控值，请不可变地更新。                                                     |
-| `onChange`   | `(value) => void`                    | 不传则编辑器只读。                                                           |
-| `disabled`   | `boolean`                            | 保留布局，禁用所有控件。                                                     |
-| `readOnly`   | `boolean`                            | 禁用所有控件，并隐藏增删按钮和辅助入口。                                     |
-| `allowEmpty` | `boolean`（仅 `AxcCondition*`）      | 允许空根组；子组始终不能为空；AI 候选始终必须非空。                          |
-| `assist`     | `AxcAssistTransport`（仅 `*Assist`） | 辅助模型目录和 `generate` 回调。                                             |
+| 属性         | 类型                                 | 说明                                                                                         |
+| ------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `fields`     | `ConditionField[]`                   | 可筛选的字段。name 必须唯一。                                                                |
+| `maxLevels`  | `number`（默认 `5`）                 | 最大组层数，包含根组。                                                                       |
+| `allowNot`   | `boolean`（默认 `true`）             | 为 `false` 时隐藏“不全满足”和“都不满足”，并拒绝 `not: true`（编辑器、parser、Schema 一致）。 |
+| `value`      | `AxcConditionValue`                  | 受控值，请不可变地更新。                                                                     |
+| `onChange`   | `(value) => void`                    | 不传则编辑器只读。                                                                           |
+| `disabled`   | `boolean`                            | 保留布局，禁用所有控件。                                                                     |
+| `readOnly`   | `boolean`                            | 禁用所有控件，并隐藏增删按钮和辅助入口。                                                     |
+| `allowEmpty` | `boolean`（仅 `AxcCondition*`）      | 允许空根组；子组始终不能为空；AI 候选始终必须非空。                                          |
+| `assist`     | `AxcAssistTransport`（仅 `*Assist`） | 辅助模型目录和 `generate` 回调。                                                             |
 
 `AxcConditionSimulator` 另外接收 `samples`、受控的 `selectedSampleId` /
 `onSelectedSampleIdChange`，并通过 `simulate` 接收 `simulateCondition`。可选的 `onResult`、`onError`、
@@ -242,22 +242,22 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 
 界面只有中文，没有语言选项。所有控件都是 Semi UI 控件，没有可替换的适配层。
 
-| 部分                                                                                        | Semi 控件                                                                                |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 字段、操作符                                                                                | `Select`（字段列表可输入过滤）                                                           |
-| 文本、对象                                                                                  | `Input`、`TextArea`                                                                      |
-| 数字                                                                                        | `Input`（`inputMode="decimal"`）；保留输入中的草稿，不是数字的文本保持为文本，由校验报告 |
-| 词列表                                                                                      | `TagInput`（回车添加；多行粘贴按行添加；空白和重复项被丢弃）                             |
-| 选项列表                                                                                    | `Select`（多选）                                                                         |
-| 日期、日期时间                                                                              | `DatePicker`（日期时间显示本地时间，保存为 UTC ISO 字符串）                              |
-| 条件组取反（非）                                                                            | `Checkbox`，取反的组整块着色；`allowNot={false}` 时隐藏                                  |
-| 删除                                                                                        | 带 `IconDelete` 的 `Button`                                                              |
+| 部分                                                                                        | Semi 控件                                                                                  |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 字段、操作符                                                                                | `Select`（字段列表可输入过滤）                                                             |
+| 文本                                                                                        | `Input`                                                                                    |
+| 数字                                                                                        | `Input`（`inputMode="decimal"`）；保留输入中的草稿，不是数字的文本保持为文本，由校验报告   |
+| 词列表                                                                                      | `TagInput`（回车添加；多行粘贴按行添加；空白和重复项被丢弃）                               |
+| 选项列表                                                                                    | `Select`（多选）                                                                           |
+| 日期、日期时间                                                                              | `DatePicker`（日期时间显示本地时间，保存为 UTC ISO 字符串）                                |
+| 条件组逻辑                                                                                  | `Select`（small）：全部满足、任一满足、不全满足、都不满足；`allowNot={false}` 时隐藏后两项 |
+| 删除                                                                                        | 带 `IconDelete` 的 `Button`                                                                |
 | 一条规则占一行：字段、操作符、可选的值来源、值、删除，全部 `size="small"`。校验不会增加行： |
 
 - 缺少值时，行首显示红色 `*`。
 - 有问题的控件变红（`validateStatus="error"`），悬停或聚焦时在提示框中显示原因。
 - 整个组的问题（如空组）以简短红字显示在该组工具栏里。
-  取反的组是带危险色背景和边框的独立区块；嵌套组是缩进、带自己边框的区块。达到 `maxLevels` 后隐藏“添加条件组”。
+  嵌套组是缩进、带自己中性边框的区块，取反不改变颜色。达到 `maxLevels` 后隐藏“添加条件组”。
   请导入 `@axclogo/uikit/condition/styles.css`。它只包含布局（间距、宽度、边框）并使用 Semi 的 CSS 变量，Semi 的浅色和深色主题自动生效。
 
 ## 条件协议
@@ -279,19 +279,20 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 - 操作符值形态：`none` → `null`；`scalar` → 单值；`list` → 非空、不重复数组；`range` → `[下限, 上限]` 且下限 ≤ 上限。
 - `date` 为 `YYYY-MM-DD`。`datetime` 为带秒和 `Z` 或 `±HH:mm` 的 ISO 时间。编辑器按本地时间显示，存储为 UTC。
 - 声明了 `values` 的 `array` 字段是选项集合（`hasAny`、`hasAll`、`hasNone`）；未声明时是文本列表（`contains`、`doesNotContain`、`containsAny`、`containsAll`）。
-- `object` 字段按纯文本编辑。
+- `object` 字段只提供 `null` 和 `notNull`。
 - 只有字段的 `valueSources` 包含 `'field'` 时，规则才能与另一字段比较；目标字段必须可用且 `dataType` 相同。
 - 自定义操作符声明 `name`、`valueShape`，可选 `label`。Axc 校验值形态，执行语义由你实现。
 
 | `dataType`         | 内置操作符                                                                                                                                |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `string`、`object` | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
+| `string`           | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
 | `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
 | `date`、`datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
 | `boolean`          | `=` `!=` `null` `notNull`                                                                                                                 |
 | `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
 | `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
 | `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
+| `object`           | `null` `notNull`                                                                                                                          |
 
 `@axclogo/eval` 对文本字段的内置操作符不含 `containsAny`、`containsAll`，因此传给 Eval 的目录必须逐字段声明它们。`AxcConditionSimulator`、决策编辑器和 `runPluginDecision` 已通过 `evaluationCatalog(catalog)` 做到这一点：它返回的目录里每个字段都带有解析后的 `operators`（仅 `name` 与 `valueShape`）。自行把目录直接传给 Eval 时也要调用它。
 
