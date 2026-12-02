@@ -34,7 +34,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 		switch (f.type) {
 			case 'select':
 			case 'multiSelect': {
-				if (!f.options?.length) throw new TypeError('Filter ' + f.key + ' requires options');
+				if (!f.options.length) throw new TypeError('Filter ' + f.key + ' requires options');
 				// Semi options carry strings or numbers; positions keep boolean and mixed option values intact.
 				const optionList = f.options.map((o, position) => ({ label: o.label, disabled: o.disabled, value: position }));
 				const position = (v: unknown) => f.options.findIndex((o) => o.value === v);
@@ -176,7 +176,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						aria-label={p.searchPlaceholder ?? text.search}
 						placeholder={p.searchPlaceholder ?? text.search}
 						value={keyword}
-						onChange={(v) => p.onKeywordChange?.(v)}
+						onChange={p.onKeywordChange}
 						onEnterPress={(e) => {
 							if (!e.nativeEvent.isComposing) search();
 						}}

@@ -103,7 +103,6 @@ function cardNodeData(
 			ribbonBackground: view.ribbon?.background,
 			ribbonForeground: view.ribbon?.foreground,
 			cornerText: view.iconText,
-			cornerPlacement: 'left-top',
 			cornerColor: tone.stroke,
 		},
 	} as NodeData;
@@ -113,7 +112,7 @@ function nodeData(node: RelationGraphNode, options: RelationGraphAdapterOptions)
 	const view = options.resolveNodeView?.(node) ?? {};
 	if (view.color !== undefined && !isHexColor(view.color)) throw new TypeError('Invalid node color: ' + view.color);
 	if (view.shape === 'card') return cardNodeData(node, view, options);
-	const customColor = isHexColor(view.color ?? node.color) ? (view.color ?? node.color) : undefined;
+	const customColor = view.color ?? node.color;
 	const tone = options.theme.tones[view.tone ?? 'blue'];
 	const highlight = view.highlight ?? false;
 	const labelPlacement = view.labelPlacement ?? 'bottom';
@@ -211,7 +210,7 @@ export function relationGraphToG6Layout(layout: RelationGraphLayout): Exclude<La
 	if (layout.type === 'dagre') {
 		return {
 			type: 'antv-dagre',
-			rankdir: layout.direction || 'LR',
+			rankdir: layout.direction ?? 'LR',
 			nodesep: layout.nodeGap ?? 36,
 			ranksep: layout.rankGap ?? 96,
 			animation: false,

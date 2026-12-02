@@ -8,6 +8,14 @@ import {
 	normalizeRelationGraph,
 } from '../src/index.js';
 import { layoutNodes, layoutOptions } from '../src/layout.js';
+import {
+	relationGraphElementStates,
+	relationGraphPointerMoved,
+	relationGraphSelectionForRelation,
+	relationGraphRendererNodeId,
+	relationGraphRendererRelationId,
+	RELATION_GRAPH_IDLE_STATE,
+} from '../src/core/selection.js';
 afterEach(cleanup);
 const nodes = ['a', 'b'].map((id) => ({ id, width: 40, height: 30, position: { x: 0, y: 0 } }));
 const edge = { id: 'link', source: 'a', target: 'b' };
@@ -66,14 +74,6 @@ test('workspace keeps explicit empty sidebar and collapses its own section', () 
 	fireEvent.click(v.getByRole('button', { name: 'Panel' }));
 	assert.ok(v.getByText('Body'));
 });
-import {
-	relationGraphElementStates,
-	relationGraphPointerMoved,
-	relationGraphSelectionForRelation,
-	relationGraphRendererNodeId,
-	relationGraphRendererRelationId,
-	RELATION_GRAPH_IDLE_STATE,
-} from '../src/core/selection.js';
 test('selection distinguishes renderer node/edge identity and scopes highlighting to neighbors', () => {
 	const m = {
 		nodes: [

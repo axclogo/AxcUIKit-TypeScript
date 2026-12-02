@@ -99,7 +99,6 @@ test('renders left-aligned card labels with a ribbon', () => {
 	assert.equal((style as Record<string, unknown>)?.ribbonBackground, '#E63946');
 	assert.equal((style as Record<string, unknown>)?.ribbonForeground, '#FFFFFF');
 	assert.equal((style as Record<string, unknown>)?.cornerText, 'X');
-	assert.equal((style as Record<string, unknown>)?.cornerPlacement, 'left-top');
 });
 
 test('keeps directed edges by default and applies extended theme tones', () => {
@@ -241,7 +240,6 @@ test('renders card nodes with configurable content lines and a corner badge', ()
 	assert.equal(style?.labelMaxLines, 4);
 	assert.equal(style?.labelMaxWidth, 256);
 	assert.equal((style as Record<string, unknown>)?.cornerText, 'X');
-	assert.equal((style as Record<string, unknown>)?.cornerPlacement, 'left-top');
 	assert.equal(style?.halo, true);
 });
 test('fitting keeps small graphs at natural size and large graphs above the minimum zoom', async () => {

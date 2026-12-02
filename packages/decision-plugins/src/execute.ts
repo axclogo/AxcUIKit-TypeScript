@@ -150,20 +150,11 @@ self.onmessage = async ({ data }) => {
 			cleanup();
 			reject(new Error(event.message));
 		};
-		worker.onmessageerror = () => {
-			cleanup();
-			reject(new Error('JavaScript result could not be deserialized'));
-		};
 		worker.onmessage = ({ data }: { data: { json: string } | { error: string } }) => {
 			cleanup();
 			if ('error' in data) reject(new Error(data.error));
 			else resolve(JSON.parse(data.json));
 		};
-		try {
-			worker.postMessage(input);
-		} catch (error) {
-			cleanup();
-			reject(error);
-		}
+		worker.postMessage(input);
 	});
 }

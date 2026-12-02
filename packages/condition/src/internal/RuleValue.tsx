@@ -48,7 +48,6 @@ function NumberInput({
 		/>
 	);
 }
-const options = (field: ConditionField) => field.values!.map((option) => ({ ...option }));
 /** The control for one scalar value (a whole value, or one end of a range). */
 function Scalar({
 	value,
@@ -88,7 +87,7 @@ function Scalar({
 				filter
 				placeholder={ui.choose}
 				value={text || undefined}
-				optionList={options(field)}
+				optionList={field.values}
 				onChange={(next) => onChange(String(next))}
 			/>
 		);
@@ -170,7 +169,7 @@ export function RuleValue({ rule, field, operator, disabled, path, issues, onCha
 							showRestTagsPopover
 							placeholder={ui.choose}
 							value={values}
-							optionList={options(field)}
+							optionList={field.values}
 							onChange={(next) => onChange(next)}
 						/>
 					) : (

@@ -40,7 +40,7 @@ export function equal(left: JsonValue, right: JsonValue): boolean {
 
 const initialValues = { string: '', number: 0, boolean: false, null: null, array: [], object: {} };
 
-export function initialValue(type: JsonValueType = 'string'): JsonValue {
+export function initialValue(type: JsonValueType): JsonValue {
 	return initialValues[type];
 }
 
@@ -55,7 +55,7 @@ export function toDraft(value: JsonValue): DraftValue {
 	return { type: 'boolean', value };
 }
 
-export function newNode(key: string | undefined, value: JsonValue = ''): Node {
+export function newNode(key: string | undefined, value: JsonValue): Node {
 	return { id: ++lastId, key, draft: toDraft(value), expanded: true };
 }
 

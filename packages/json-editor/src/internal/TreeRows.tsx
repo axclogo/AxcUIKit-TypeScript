@@ -28,7 +28,6 @@ interface RowProps {
 	field?: JsonFieldDefinition;
 	fieldName?: string;
 	fieldPresent?: boolean;
-	form?: boolean;
 	root?: boolean;
 	objectSettings?: ObjectSettings;
 	path?: JsonPath;
@@ -45,7 +44,6 @@ export function TreeRow({
 	field,
 	fieldName,
 	fieldPresent,
-	form,
 	root,
 	objectSettings,
 	path,
@@ -56,7 +54,7 @@ export function TreeRow({
 	// A parameter row names itself by its key, never by the label of the field that declared the parent.
 	const label = editableKey
 		? node.key || words.value
-		: (field?.label ?? fieldName ?? (root ? words.value : index === undefined ? words.value : String(index + 1)));
+		: (field?.label ?? fieldName ?? (index === undefined ? words.value : String(index + 1)));
 	const missingKey = !root && node.key === undefined && node.origin !== undefined && index === undefined;
 	const keyIssue = duplicate ? words.duplicateKey : missingKey ? words.missingKey : undefined;
 	const present = fieldPresent ?? true;
@@ -70,20 +68,19 @@ export function TreeRow({
 	const extrasAllowed = settings.allowExtraParams ?? field?.additionalProperties !== false;
 	const canAdd = expandable && !access.readOnly && (container.type === 'array' || extrasAllowed);
 	const replace = (patch: Partial<Node>) => onReplace({ ...node, ...patch });
-	const add = () => {
-		if (!container) return;
-		const template = container.type === 'array' ? field?.items : field?.additionalProperties;
+	const add = (target: NonNullable<typeof container>) => {
+		const template = target.type === 'array' ? field?.items : field?.additionalProperties;
 		const child = newNode(
-			container.type === 'array' ? String(container.children.length) : undefined,
+			target.type === 'array' ? String(target.children.length) : undefined,
 			typeof template === 'object' ? newFieldValue(template) : '',
 		);
-		replace({ expanded: true, draft: { ...container, children: [...container.children, child] } });
+		replace({ expanded: true, draft: { ...target, children: [...target.children, child] } });
 	};
 	// Slot one: add a child to a container, or add an absent declared field.
 	const addAction = access.readOnly
 		? undefined
 		: canAdd
-			? { label: words.add + ' · ' + (container.type === 'array' ? label : settings.scope), run: add }
+			? { label: words.add + ' · ' + (container.type === 'array' ? label : settings.scope), run: () => add(container) }
 			: !present && field
 				? { label: words.add + ' · ' + label, run: () => replace({ draft: toDraft(newFieldValue(field)) }) }
 				: undefined;
@@ -91,7 +88,7 @@ export function TreeRow({
 	const name = root && field?.label === undefined ? words.root : label;
 	const hasName = !editableKey;
 	return (
-		<div className={form ? 'axc-json-row axc-json-field' : 'axc-json-row'} data-root={root || undefined}>
+		<div className="axc-json-row">
 			<div className="axc-json-line" data-absent={!present || undefined}>
 				<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
 					{expandable ? (
@@ -112,7 +109,7 @@ export function TreeRow({
 					)}
 					{field?.required && hasName && (
 						<Tooltip content={words.required}>
-							<Typography.Text type="danger" className="axc-json-required" aria-label={words.required}>
+							<Typography.Text type="danger" aria-label={words.required}>
 								*
 							</Typography.Text>
 						</Tooltip>
@@ -162,7 +159,7 @@ export function TreeRow({
 								filter
 								style={{ width: '100%' }}
 								aria-labelledby={typeLabelId}
-								disabled={access.disabled || access.readOnly}
+								disabled={access.disabled}
 								value={draft.type}
 								optionList={types.map((type) => ({ value: type, label: words.types[type] }))}
 								onChange={(type) => {
@@ -231,7 +228,6 @@ export function TreeRow({
 						fields={field?.fields}
 						extrasAllowed={extrasAllowed}
 						extraField={typeof field?.additionalProperties === 'object' ? field.additionalProperties : undefined}
-						form={form}
 						path={path}
 						onChange={(children) => replace({ draft: { ...container, children } })}
 						onExpand={(children) => onReplace({ ...node, draft: { ...container, children } }, true)}
@@ -244,7 +240,6 @@ export function TreeRow({
 						array
 						field={field?.items}
 						path={path}
-						form={form}
 						onChange={(children) => replace({ draft: { ...container, children } })}
 						onExpand={(children) => onReplace({ ...node, draft: { ...container, children } }, true)}
 					/>
@@ -259,7 +254,6 @@ interface RowsProps {
 	onChange: (nodes: Node[]) => void;
 	onExpand: (nodes: Node[]) => void;
 	path: JsonPath | undefined;
-	form?: boolean;
 }
 function ObjectRows({
 	nodes,
@@ -268,7 +262,6 @@ function ObjectRows({
 	fields = [],
 	extrasAllowed,
 	extraField,
-	form,
 	path,
 	onChange,
 	onExpand,
@@ -301,7 +294,7 @@ function ObjectRows({
 						const next = current
 							? nodes.flatMap((node) => (node === current ? (updated ? [updated] : []) : [node]))
 							: updated
-								? [...nodes, { ...updated, id: newNode(field.name).id, fieldName: field.name }]
+								? [...nodes, { ...updated, id: newNode(field.name, '').id, fieldName: field.name }]
 								: nodes;
 						if (onlyExpansion) onExpand(next);
 						else onChange(next);
@@ -314,7 +307,6 @@ function ObjectRows({
 							field={field}
 							fieldName={field.name}
 							fieldPresent={current !== undefined}
-							form={form}
 							access={access}
 							path={path && [...path, field.name]}
 							onReplace={replace}
@@ -330,7 +322,6 @@ function ObjectRows({
 						access={access}
 						depth={depth}
 						path={path}
-						form={form}
 						repeated={repeated}
 						field={extraField}
 						onChange={(next) => onChange([...nodes.filter((node) => !extras.includes(node)), ...next])}
@@ -348,7 +339,6 @@ function TreeRows({
 	array,
 	field,
 	path,
-	form,
 	onChange,
 	onExpand,
 	repeated = duplicates(nodes),
@@ -374,7 +364,6 @@ function TreeRows({
 						access={access}
 						index={array ? index : undefined}
 						field={field}
-						form={form}
 						path={path === undefined || key === undefined ? undefined : [...path, key]}
 						duplicate={!array && node.key !== undefined && repeated.has(node.key)}
 						onReplace={replace}

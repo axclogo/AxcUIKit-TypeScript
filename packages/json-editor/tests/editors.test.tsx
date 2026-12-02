@@ -27,11 +27,11 @@ test('keeps nested input identity, focus and expansion during polling, edits and
 		},
 		fields: structuredClone(fields),
 	});
-	const view = render(<ParamObjectEditor {...props()} schemaMode="rows" />);
+	const view = render(<ParamObjectEditor {...props()} />);
 	const original = input('cookie');
 	original.focus();
 	for (let index = 0; index < 12; index++) {
-		view.rerender(<ParamObjectEditor {...props()} schemaMode="rows" />);
+		view.rerender(<ParamObjectEditor {...props()} />);
 		assert.equal(document.activeElement, original);
 		change(original, 'typed-' + index);
 		assert.equal(input('cookie'), original);
@@ -39,7 +39,7 @@ test('keeps nested input identity, focus and expansion during polling, edits and
 	assert.deepEqual(value, { auth: { cookie: 'typed-11' }, count: 1 });
 	value = { count: 2, auth: { cookie: 'external' } };
 	fields.push({ name: 'added', default: 'hint' });
-	view.rerender(<ParamObjectEditor {...props()} schemaMode="form" />);
+	view.rerender(<ParamObjectEditor {...props()} />);
 	assert.equal(input('cookie'), original);
 	assert.equal(document.activeElement, original);
 	assert.equal(original.value, 'external');

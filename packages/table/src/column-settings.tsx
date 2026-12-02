@@ -32,7 +32,7 @@ export function ColumnSettings({
 	}, [columns]);
 	function move(from: number, to: number, handle?: HTMLButtonElement) {
 		const keys = columns.map((column) => column.key);
-		if (from < 0 || to < 0 || to >= keys.length || from === to) return;
+		if (to < 0 || to >= keys.length || from === to) return;
 		const [key] = keys.splice(from, 1);
 		keys.splice(to, 0, key);
 		focus.current = handle ?? null;

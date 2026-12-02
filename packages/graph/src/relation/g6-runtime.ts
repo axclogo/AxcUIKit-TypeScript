@@ -5,7 +5,6 @@ type G6Runtime = typeof G6;
 type Group = Parameters<Rect['drawBadgeShapes']>[1];
 type RelationCardStyle = Required<RectStyleProps> & {
 	cornerColor?: string;
-	cornerPlacement?: 'left-top' | 'right-top';
 	cornerText?: string;
 	ribbonBackground?: string;
 	ribbonForeground?: string;
@@ -44,7 +43,7 @@ function registerRelationGraphCard(runtime: G6Runtime) {
 
 			const cornerStyle: LabelStyleProps | false = card.cornerText
 				? {
-						x: card.cornerPlacement === 'right-top' ? width / 2 - 10 : -width / 2 + 10,
+						x: -width / 2 + 10,
 						y: -height / 2 + 10,
 						text: card.cornerText,
 						fill: card.cornerColor,

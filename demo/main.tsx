@@ -7,14 +7,13 @@ import { JsonExample } from '../packages/json-editor/demo/example.js';
 import { GraphExample } from '../packages/graph/demo/example.js';
 import { CrudExample } from '../packages/table/demo/crud.js';
 import { TableExample } from '../packages/table/demo/example.js';
+import { DrawerExample } from '../packages/drawer/demo/example.js';
+import { CodeExample } from '../packages/code-editor/demo/example.js';
+import { FeedbackExample } from '../packages/feedback/demo/example.js';
 import { setThemePreference, useThemePreference, type ThemePreference } from './theme.js';
 // Like a host application, the gallery loads Semi's stylesheet once.
 import '@douyinfe/semi-ui/dist/css/semi.min.css';
 import './style.css';
-
-import { DrawerExample } from '../packages/drawer/demo/example.js';
-import { CodeExample } from '../packages/code-editor/demo/example.js';
-import { FeedbackExample } from '../packages/feedback/demo/example.js';
 
 const examples = {
 	drawer: {

@@ -1,19 +1,11 @@
 import { bundleOptions } from './build-options.mjs';
 import { build } from 'esbuild';
+import { components } from './components.mjs';
 import { rm } from 'node:fs/promises';
 
 await rm(new URL('../dist', import.meta.url), { recursive: true, force: true });
 
-for (const component of [
-	'condition',
-	'json-editor',
-	'table',
-	'graph',
-	'drawer',
-	'code-editor',
-	'decision-plugins',
-	'feedback',
-]) {
+for (const component of components) {
 	const source = `packages/${component}/src`;
 	const entryPoints = {
 		index: `${source}/index.ts`,

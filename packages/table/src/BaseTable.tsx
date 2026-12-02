@@ -37,7 +37,7 @@ const tints = {
 	grey: 'tertiary',
 } as const;
 type RowTint = keyof typeof tints;
-const selectionWidth = 40;
+const defaultSelectionWidth = 40;
 /** Semi needs string row keys. The key type is part of the id so `1` and `'1'` stay different rows. */
 function keyId(key: TableKey) {
 	return typeof key + ':' + key;
@@ -135,6 +135,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		.filter((i) => !selection?.canSelect || selection.canSelect(i.row, i.rowIndex))
 		.map((i) => i.rowKey);
 	const [localWidths, setWidths] = useState<Record<string, number>>({});
+	const selectionWidth = selection?.columnWidth ?? defaultSelectionWidth;
 	const widths = columnWidths(columns, columnSizing?.widths ?? localWidths);
 	const root = useRef<HTMLDivElement>(null);
 	// Semi Table briefly renders the previous dataSource after `rows` change, so a row may be missing from the new model.
@@ -186,7 +187,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 			() => setHover(undefined),
 		);
 	};
-	const fixedAction = props.actionColumnFixed === undefined ? 'right' : props.actionColumnFixed;
+	const fixedAction = props.actionColumnFixed ?? 'right';
 	const left = columns.filter((c) => c.fixed === 'left'),
 		right = columns.filter((c) => c.fixed === 'right');
 	const ordered = [...left, ...columns.filter((c) => !c.fixed), ...right];
@@ -289,9 +290,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 	const semiColumns = fixedAction === 'left' ? [...actionColumn, ...dataColumns] : [...dataColumns, ...actionColumn];
 	const pinned = fixedAction !== false && actions?.length ? true : ordered.some((c) => c.fixed);
 	const totalWidth =
-		(selection ? (selection.columnWidth ?? selectionWidth) : 0) +
-		actionWidth +
-		ordered.reduce((total, c) => total + widths[c.key], 0);
+		(selection ? selectionWidth : 0) + actionWidth + ordered.reduce((total, c) => total + widths[c.key], 0);
 	const resize = (column: SemiColumn) => {
 		const key = String(column.key);
 		const declared = columns.find((c) => c.key === key);
@@ -337,7 +336,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 				rowSelection={
 					selection
 						? {
-								width: selection.columnWidth ?? selectionWidth,
+								width: selectionWidth,
 								fixed: fixedAction === 'left' || left.length > 0,
 								onCell: cellProps,
 								renderCell: ({ originNode }) => <div className="axc-table-cell">{originNode}</div>,

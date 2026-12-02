@@ -171,8 +171,6 @@ export interface ParamObjectEditorProps {
     renderFileInput?: RenderFileInput;
     rootField?: JsonFieldDefinition;
     // (undocumented)
-    schemaMode?: 'form' | 'rows';
-    // (undocumented)
     value: JsonValue;
 }
 

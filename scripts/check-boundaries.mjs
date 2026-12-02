@@ -2,6 +2,7 @@
 import ts from 'typescript';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { components } from './components.mjs';
 
 const walk = (dir) =>
 	readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -15,16 +16,7 @@ const CODEMIRROR = ['@codemirror/lang-json', '@codemirror/language', '@lezer/hig
 const GRAPH_PEERS = ['@antv/g6', '@xyflow/react', '@dagrejs/dagre'];
 const failures = [];
 
-for (const component of [
-	'condition',
-	'json-editor',
-	'table',
-	'graph',
-	'drawer',
-	'code-editor',
-	'decision-plugins',
-	'feedback',
-]) {
+for (const component of components) {
 	const root = 'packages/' + component;
 
 	for (const sourcePath of walk(root + '/src').filter((name) => /\.[jt]sx?$/.test(name))) {
@@ -105,16 +97,7 @@ const STYLE_VIOLATIONS = [
 	[/#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, 'hard-codes a color; use a Semi token'],
 	[/(^|[},])\s*(html|body|:root|\*)\s*[{,[:.]/m, 'styles a global element'],
 ];
-for (const component of [
-	'condition',
-	'json-editor',
-	'table',
-	'graph',
-	'drawer',
-	'code-editor',
-	'decision-plugins',
-	'feedback',
-]) {
+for (const component of components) {
 	for (const sourcePath of walk('packages/' + component + '/src')) {
 		const text = readFileSync(sourcePath, 'utf8');
 		if (/@douyinfe\/semi-(ui|icons)\/(dist|lib)\//.test(text))
@@ -129,16 +112,7 @@ for (const component of [
 const semiTokens = new Set(
 	readFileSync('node_modules/@douyinfe/semi-ui/dist/css/semi.min.css', 'utf8').match(/--semi-[\w-]+(?=:)/g),
 );
-for (const component of [
-	'condition',
-	'json-editor',
-	'table',
-	'graph',
-	'drawer',
-	'code-editor',
-	'decision-plugins',
-	'feedback',
-]) {
+for (const component of components) {
 	for (const sourcePath of walk('packages/' + component + '/src')) {
 		for (const [, token] of readFileSync(sourcePath, 'utf8').matchAll(/var\((--semi-[\w-]*\w)[,)]/g))
 			if (!semiTokens.has(token)) failures.push(`${sourcePath}: ${token} is not a Semi UI 2.79.0 token`);

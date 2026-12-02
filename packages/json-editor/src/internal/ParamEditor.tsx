@@ -17,7 +17,6 @@ export function ParamEditor({
 	value,
 	onChange,
 	rootField: field,
-	schemaMode = 'form',
 	allowExtraParams,
 	emptyLabel,
 	extraLabel,
@@ -75,7 +74,6 @@ export function ParamEditor({
 						path={[]}
 						field={field}
 						access={{ readOnly, disabled }}
-						form={schemaMode === 'form'}
 						objectSettings={{
 							allowExtraParams,
 							scope: field?.fields?.length ? (extraLabel ?? words.extra) : (emptyLabel ?? words.empty),

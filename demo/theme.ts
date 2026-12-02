@@ -13,9 +13,8 @@ let preference = readPreference();
 function resolve(): ResolvedTheme {
 	return preference === 'system' ? (query.matches ? 'dark' : 'light') : preference;
 }
-let resolved = resolve();
 function apply() {
-	resolved = resolve();
+	const resolved = resolve();
 	// Semi UI switches every component to its dark palette through this body attribute.
 	if (resolved === 'dark') document.body.setAttribute('theme-mode', 'dark');
 	else document.body.removeAttribute('theme-mode');

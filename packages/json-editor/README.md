@@ -42,7 +42,7 @@ Definitions recursively support:
 
 `format: 'date' | 'date-time'` shows a Semi `DatePicker`. Values outside the format (invalid strings, offsets) stay as supplied until the user picks a date.
 
-`schemaMode="form"` displays field labels and extra-group labels; `"rows"` uses compact rows. `allowExtraParams` overrides root `additionalProperties` visibility only; it never deletes hidden values. `emptyLabel` names the schema-free root add group; `extraLabel` names the root extras group. Nested metadata controls its own extra properties. Identity, focus and expansion survive equal-value refreshes and ordinary external updates.
+`allowExtraParams` overrides root `additionalProperties` visibility only; it never deletes hidden values. `emptyLabel` names the schema-free root add group; `extraLabel` names the root extras group. Nested metadata controls its own extra properties. Identity, focus and expansion survive equal-value refreshes and ordinary external updates.
 
 ## JSON source
 
@@ -188,7 +188,3 @@ try {
 ```
 
 `parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`. These join the three Schema issue codes above. No version field or editor-only state is persisted.
-
-## Migrating from 0.4
-
-Use `kind: 'value'` instead of `kind: 'object'`, `parseJsonValue` instead of `parseJsonObject`, and `onValidValueChange` instead of `onValidObjectChange`. Callbacks now accept `JsonValue`. The old names/discriminant and `expected_object` issue are removed, without aliases or compatibility branches. `JsonObject` remains available as the ordinary JSON object type.

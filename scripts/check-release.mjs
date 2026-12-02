@@ -13,9 +13,8 @@ const failures = [];
 if (touched(/^packages\/[^/]+\/(src|protocol)\//) && !changed.includes('CHANGELOG.md'))
 	failures.push('component source or protocol changed without a CHANGELOG.md entry');
 if (touched(/^packages\/[^/]+\/(api\/|protocol\/issue-codes\.json$)/)) {
-	const version = (ref) =>
-		JSON.parse(ref ? git('show', `${ref}:package.json`) : git('show', 'HEAD:package.json')).version;
-	if (version(base) === version())
+	const version = (ref) => JSON.parse(git('show', `${ref}:package.json`)).version;
+	if (version(base) === version('HEAD'))
 		failures.push('the public API or issue codes changed without a package.json version bump');
 }
 if (failures.length) {

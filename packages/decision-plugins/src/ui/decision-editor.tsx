@@ -18,7 +18,14 @@ import type {
 	PluginJson,
 	PluginPlan,
 } from '../types.js';
-import { newPluginPlan, pluginFields, recordInputs, registerDecisionPlugins, runPluginDecision } from '../runtime.js';
+import {
+	isIdentifier,
+	newPluginPlan,
+	pluginFields,
+	recordInputs,
+	registerDecisionPlugins,
+	runPluginDecision,
+} from '../runtime.js';
 import { JsonView } from './editors.js';
 import { Field, Hint } from './field.js';
 import { OutputBindings } from './mappings.js';
@@ -104,9 +111,7 @@ export function PluginDecisionEditor(p: PluginDecisionEditorProps) {
 	const counts = new Map<string, number>();
 	for (const f of postFields) counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
 	const badOutputs = new Set(
-		plan.outputs.flatMap((o, i) =>
-			!/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.key) || (counts.get('plugin.' + o.key) ?? 0) > 1 ? [i] : [],
-		),
+		plan.outputs.flatMap((o, i) => (!isIdentifier(o.key) || (counts.get('plugin.' + o.key) ?? 0) > 1 ? [i] : [])),
 	);
 	const invalidNames = badOutputs.size > 0 || [...counts.values()].some((n) => n > 1);
 	function condition(value: AxcConditionValue, part: 'precondition' | 'postcondition') {

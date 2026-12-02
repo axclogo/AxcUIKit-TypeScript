@@ -1,7 +1,7 @@
 import { JsonConfigurationError } from './errors.js';
-import type { JsonFieldDefinition, JsonPath } from './types.js';
+import type { JsonField, JsonFieldDefinition, JsonPath } from './types.js';
 
-export function checkFields(field: JsonFieldDefinition | undefined, hasFileInput: boolean, path: JsonPath = []) {
+function checkFields(field: JsonFieldDefinition | undefined, hasFileInput: boolean, path: JsonPath = []) {
 	if (!field) return;
 	if (field.type === 'file' && !hasFileInput)
 		throw new JsonConfigurationError([{ code: 'missing_file_input', path, params: { prop: 'renderFileInput' } }]);
@@ -16,4 +16,15 @@ export function checkFields(field: JsonFieldDefinition | undefined, hasFileInput
 	if (field.items) checkFields(field.items, hasFileInput, [...path, 'items']);
 	if (typeof field.additionalProperties === 'object')
 		checkFields(field.additionalProperties, hasFileInput, [...path, 'additionalProperties']);
+}
+
+/** Merges explicit fields into the root definition and throws JsonConfigurationError for invalid field metadata. */
+export function resolveRootField(
+	fields: readonly JsonField[] | undefined,
+	rootField: JsonFieldDefinition | undefined,
+	hasFileInput: boolean,
+): JsonFieldDefinition | undefined {
+	const field = fields ? { ...rootField, fields } : rootField;
+	checkFields(field, hasFileInput);
+	return field;
 }

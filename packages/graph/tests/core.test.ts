@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { relationGraphRelationKey } from '../src/core/index.js';
+import { normalizeRelationGraph, RelationGraphDataError, relationGraphRelationKey } from '../src/core/index.js';
+import { relationGraphElementStates } from '../src/core/selection.js';
 test('relation identity includes direction, boundary lengths and relation type', () => {
 	const key = relationGraphRelationKey('a', 'bc', 'x');
 	assert.equal(key, 'relation:1:a2:bc1:x');
@@ -13,8 +14,6 @@ test('relation identity includes direction, boundary lengths and relation type',
 	}
 });
 
-import { normalizeRelationGraph, RelationGraphDataError } from '../src/core/index.js';
-import { relationGraphElementStates } from '../src/core/selection.js';
 test('malformed records and tables report the failing path', () => {
 	const row = { id: 'a', name: 'Alpha', related_id: null, relation_type: null };
 	const cols = Object.keys(row);

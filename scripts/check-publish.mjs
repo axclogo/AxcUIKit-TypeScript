@@ -83,7 +83,7 @@ function writeActionSummary(manifest, status) {
 	);
 }
 
-export async function main() {
+async function main() {
 	const manifest = validateReleaseMetadata(
 		readJson(new URL('../package.json', import.meta.url)),
 		readJson(new URL('../package-lock.json', import.meta.url)),

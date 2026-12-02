@@ -95,7 +95,6 @@ test('JavaScript worker is terminated and its URL released on cancellation, succ
 		static instances: TestWorker[] = [];
 		onmessage?: (event: { data: { json: string } }) => void;
 		onerror?: (event: { preventDefault: () => void; message: string }) => void;
-		onmessageerror?: () => void;
 		terminated = false;
 		input: unknown;
 		constructor() {
@@ -137,17 +136,13 @@ test('JavaScript worker is terminated and its URL released on cancellation, succ
 	t.mock.timers.tick(5000);
 	await assert.rejects(timeout, /timed out/);
 	assert.ok(TestWorker.instances[3].terminated);
-	const unreadable = javascript({ config: { code: 'return input;' }, input: {}, signal: new AbortController().signal });
-	TestWorker.instances[4].onmessageerror!();
-	await assert.rejects(unreadable, /deserialized/);
-	assert.ok(TestWorker.instances[4].terminated);
 	const aborted = new AbortController();
 	aborted.abort(failure);
 	assert.throws(
 		() => javascript({ config: { code: 'return input;' }, input: {}, signal: aborted.signal }),
 		(e) => e === failure,
 	);
-	assert.equal(TestWorker.instances.length, 5);
+	assert.equal(TestWorker.instances.length, 4);
 
 	Object.defineProperty(globalThis, 'Worker', {
 		value: class {
@@ -161,7 +156,7 @@ test('JavaScript worker is terminated and its URL released on cancellation, succ
 		() => javascript({ config: { code: 'return 1;' }, input: {}, signal: new AbortController().signal }),
 		(e) => e === failure,
 	);
-	assert.equal(revoked.length, 6);
+	assert.equal(revoked.length, 5);
 });
 
 test('generated worker source preserves JSON values and rejects lossy JavaScript results', async (t) => {

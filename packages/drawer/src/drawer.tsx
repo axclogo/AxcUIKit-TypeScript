@@ -86,9 +86,9 @@ export function Drawer({
 					{headerActions}
 				</div>
 			}
-			footer={footer || undefined}
+			footer={footer}
 			onCancel={(e) => {
-				if (e?.type === 'keydown' && stack[stack.length - 1] !== id) return;
+				if (e.type === 'keydown' && stack[stack.length - 1] !== id) return;
 				onClose();
 			}}
 			afterVisibleChange={(visible) => {

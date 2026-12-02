@@ -3,7 +3,7 @@ import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { JsonValidationError, parseJsonContent, type JsonContent, type JsonValue } from './core/index.js';
 import type { ParamObjectEditorProps } from './ParamObjectEditor.js';
 import { ParamEditor } from './internal/ParamEditor.js';
-import { checkFields } from './core/fields.js';
+import { resolveRootField } from './core/fields.js';
 import { words } from './core/locales/index.js';
 import { useThemeMode } from './internal/theme.js';
 
@@ -50,8 +50,7 @@ export function JsonObjectEditor({
 	...paramProps
 }: JsonObjectEditorProps) {
 	const theme = useThemeMode();
-	const field = fields ? { ...rootField, fields } : rootField;
-	checkFields(field, paramProps.renderFileInput !== undefined);
+	const field = resolveRootField(fields, rootField, paramProps.renderFileInput !== undefined);
 	const issuesId = useId();
 	const [paramsValid, setParamsValid] = useState(true);
 	const parsed = useMemo(() => tryParse(content), [content]);
@@ -62,7 +61,6 @@ export function JsonObjectEditor({
 	const source = content.kind === 'text' ? content.text : JSON.stringify(content.value, null, 2);
 	const editable = !paramProps.disabled && !paramProps.readOnly;
 	const changeMode = (next: JsonObjectEditorMode) => {
-		if (next === showing) return;
 		if (next === 'json' && editable) {
 			const text = JSON.stringify(parsed.value, null, 2);
 			if (content.kind !== 'text' || text !== content.text) onChange({ kind: 'text', text });

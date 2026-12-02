@@ -150,9 +150,6 @@ function HttpEditor(p: PluginEditorProps) {
 		</>
 	);
 }
-function JsEditor(p: PluginEditorProps) {
-	return <TextField p={p} name="code" label={l.code} source />;
-}
 function ResourceEditor({
 	id,
 	service,
@@ -213,8 +210,7 @@ export function builtinDecisionPlugins(
 		return {
 			id,
 			label: l[id],
-			initialConfig: () =>
-				id === 'ai' ? ({ id: '', version: '', prompt: '' } as PluginConfig) : { id: '', version: '' },
+			initialConfig: () => ({ id: '', version: '', ...(id === 'ai' ? { prompt: '' } : {}) }),
 			unavailable,
 			validate(config) {
 				if (!resources) throw new TypeError(l.catalog);
@@ -240,7 +236,7 @@ export function builtinDecisionPlugins(
 			id: 'javascript',
 			label: l.js,
 			initialConfig: () => ({ code: 'return input;' }),
-			renderEditor: (p) => <JsEditor {...p} />,
+			renderEditor: (p) => <TextField p={p} name="code" label={l.code} source />,
 			validate(c) {
 				requiredText(c, 'code');
 			},

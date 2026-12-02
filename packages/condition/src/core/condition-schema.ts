@@ -1,4 +1,4 @@
-import type { AxcConditionCatalog, AxcSchema, ConditionField } from './types.js';
+import type { AxcConditionCatalog, AxcSchema, ConditionField, ConditionOption } from './types.js';
 import { operatorsFor } from './operators.js';
 import { checkCatalog, sameType } from './catalog.js';
 import { fieldRefOnly } from './condition.js';
@@ -10,13 +10,13 @@ export function closedObject(properties: Record<string, unknown>, required = Obj
 
 const NON_BLANK = { type: 'string', pattern: '\\S' };
 
-const optionSchema = (field: ConditionField): AxcSchema => {
-	const values = (field.values ?? []).filter((option) => !option.disabled).map((option) => option.value);
+const optionSchema = (options: ConditionOption[]): AxcSchema => {
+	const values = options.filter((option) => !option.disabled).map((option) => option.value);
 	return values.length ? { type: 'string', enum: values } : { not: {} };
 };
 
 function itemSchema(field: ConditionField): AxcSchema {
-	if (field.values !== undefined) return optionSchema(field);
+	if (field.values !== undefined) return optionSchema(field.values);
 	switch (field.dataType) {
 		case 'number':
 			return { type: 'number' };

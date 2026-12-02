@@ -139,8 +139,7 @@ export function CodeEditor({
 				...(disabled ? { tabindex: '-1' } : {}),
 			}),
 		];
-		if (theme === undefined) result.push(tokenTheme, tokenHighlight);
-		if (theme === undefined) result.push(readOnly ? readOnlyTheme : editableFrame);
+		if (theme === undefined) result.push(tokenTheme, tokenHighlight, readOnly ? readOnlyTheme : editableFrame);
 		if (language) result.push(language);
 		if (wordWrap) result.push(EditorView.lineWrapping);
 		const keys: KeyBinding[] = [];
