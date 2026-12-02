@@ -1,0 +1,349 @@
+import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react';
+import { Button, Dropdown, SplitButtonGroup, Space, TextArea, Upload } from '@douyinfe/semi-ui';
+import { IconPaperclip, IconSend, IconStop, IconTreeTriangleDown } from '@douyinfe/semi-icons';
+import type { ChatAttachment, ChatSendMode } from '../core/index.js';
+import { composerText } from '../core/locales/composer.js';
+import { AttachmentList, type AttachmentView } from '../internal/attachments.js';
+import { Hint } from '../internal/hint.js';
+import { useImeSafeEnter } from '../internal/ime.js';
+import { useObjectUrls } from '../internal/object-urls.js';
+import { accepts, fileId } from './files.js';
+/** What {@link ChatComposer} hands to `onSend`. */
+export interface ChatSendPayload {
+	/** Stable while the content (text, attachments, mode) is unchanged, so hosts can deduplicate retries. A new UUID otherwise. */
+	requestId: string;
+	/** The text exactly as typed. */
+	text: string;
+	/** The mode of the button or menu entry that was used. */
+	mode: ChatSendMode;
+	/** Uploaded attachments, in the order they were added. */
+	attachments: ChatAttachment[];
+}
+/** Props of {@link ChatComposer}. */
+export interface ChatComposerProps {
+	/** Identifies the conversation. Each thread keeps its own draft while the composer stays mounted. */
+	threadId: string;
+	/** Whether the assistant is running. Shows a stop button when `onStop` is given. */
+	running: boolean;
+	/** Modes the host supports, not empty. One mode renders a plain button; several render a split button. */
+	sendModes: readonly ChatSendMode[];
+	/** Mode of the primary button and of the submit key. Required, and one of `sendModes`, when there are several modes. */
+	defaultSendMode?: ChatSendMode;
+	/**
+	 * Called with the content to send. A rejection keeps the draft and shows its message in a tooltip on the
+	 * send button. Resolving clears the draft and returns focus to the input.
+	 */
+	onSend: (payload: ChatSendPayload) => Promise<unknown>;
+	/** Called by the stop button while `running`. Without it no stop button shows. */
+	onStop?: () => void;
+	/**
+	 * Uploads one file when sending, one after another. `signal` aborts when the user presses cancel, the thread
+	 * changes or the composer unmounts. Without it attachments are not offered.
+	 * A file that uploaded successfully is not uploaded again when the send is retried.
+	 */
+	upload?: (file: File, signal: AbortSignal) => Promise<ChatAttachment>;
+	/** Accepted file types as in the HTML `accept` attribute. Applies to the picker, drops and paste. */
+	accept?: string;
+	/** Disables the composer and shows this reason in a tooltip on the send button. */
+	disabledReason?: string;
+	/** Placeholder of the input. */
+	placeholder?: string;
+	/** `enter` (default): Enter sends and Shift+Enter inserts a newline. `mod-enter`: Ctrl/Cmd+Enter sends. */
+	submitKey?: 'enter' | 'mod-enter';
+	className?: string;
+}
+interface Draft {
+	text: string;
+	files: File[];
+	request?: { key: string; id: string };
+}
+type Phase = 'idle' | 'uploading' | 'sending';
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const stop = (event: MouseEvent) => event.stopPropagation();
+/**
+ * Message input with attachments, send modes and stop. Enter sends (see `submitKey`), never while an input
+ * method is composing. Sending uploads the attachments sequentially, then calls `onSend`. Any failure keeps
+ * the draft: a failed file turns red with the reason in a tooltip, a rejected `onSend` shows its message on
+ * the send button. Drafts are kept per `threadId`; a send in flight never touches another thread's draft.
+ * Throws a `TypeError` when `sendModes` is empty, or has several modes and `defaultSendMode` is missing or not
+ * among them.
+ */
+export function ChatComposer(props: ChatComposerProps) {
+	const { sendModes, threadId } = props;
+	if (sendModes.length === 0) throw new TypeError('ChatComposer: sendModes must not be empty');
+	const mode = sendModes.length === 1 ? sendModes[0] : props.defaultSendMode;
+	if (mode === undefined || !sendModes.includes(mode))
+		throw new TypeError('ChatComposer: defaultSendMode must be one of sendModes when there are several modes');
+	const drafts = useRef(new Map<string, Draft>());
+	return (
+		<Body
+			key={threadId}
+			{...props}
+			mode={mode}
+			draft={drafts.current.get(threadId) ?? { text: '', files: [] }}
+			onDraft={(draft) => {
+				if (draft.text === '' && draft.files.length === 0 && !draft.request) drafts.current.delete(threadId);
+				else drafts.current.set(threadId, draft);
+			}}
+			onSent={(sent) => {
+				// The thread was left while sending: drop its draft only when the user has not changed it since.
+				const kept = drafts.current.get(threadId);
+				if (
+					kept &&
+					kept.text === sent.text &&
+					kept.files.length === sent.files.length &&
+					kept.files.every((f, i) => f === sent.files[i])
+				)
+					drafts.current.delete(threadId);
+			}}
+		/>
+	);
+}
+function Body(
+	props: ChatComposerProps & {
+		mode: ChatSendMode;
+		draft: Draft;
+		onDraft: (draft: Draft) => void;
+		onSent: (sent: Draft) => void;
+	},
+) {
+	const { threadId, running, sendModes, mode, onSend, onStop, upload, accept, disabledReason, submitKey, draft } =
+		props;
+	const [text, setText] = useState(draft.text);
+	const [files, setFiles] = useState(draft.files);
+	const [phase, setPhase] = useState<Phase>('idle');
+	const [failed, setFailed] = useState<{ file: File; reason: string }>();
+	const [sendError, setSendError] = useState<string>();
+	const latest = useRef(draft);
+	const alive = useRef(true);
+	const abort = useRef<AbortController>();
+	const uploaded = useRef(new WeakMap<File, ChatAttachment>());
+	const refocus = useRef(false);
+	const input = useRef<HTMLTextAreaElement>(null);
+	const urls = useObjectUrls(files);
+	useEffect(() => {
+		alive.current = true;
+		return () => {
+			alive.current = false;
+			abort.current?.abort();
+		};
+	}, []);
+	useEffect(() => {
+		if (phase === 'idle' && refocus.current && !disabledReason) {
+			refocus.current = false;
+			input.current?.focus();
+		}
+	}, [phase, disabledReason]);
+	function commit(next: Draft) {
+		latest.current = next;
+		props.onDraft(next);
+		setText(next.text);
+		setFiles(next.files);
+		setSendError(undefined);
+	}
+	function addFiles(added: File[]) {
+		commit({ ...latest.current, files: [...latest.current.files, ...added] });
+	}
+	function removeFile(key: string) {
+		setFailed((current) => (current && fileId(current.file) === key ? undefined : current));
+		commit({ ...latest.current, files: latest.current.files.filter((file) => fileId(file) !== key) });
+	}
+	async function submit(sendMode: ChatSendMode) {
+		const { text: sentText, files: sentFiles } = latest.current;
+		const key = JSON.stringify([sentText, sentFiles.map(fileId), sendMode]);
+		if (latest.current.request?.key !== key)
+			latest.current = { ...latest.current, request: { key, id: crypto.randomUUID() } };
+		props.onDraft(latest.current);
+		const requestId = latest.current.request!.id;
+		const controller = new AbortController();
+		abort.current = controller;
+		setSendError(undefined);
+		setFailed(undefined);
+		setPhase(sentFiles.length > 0 ? 'uploading' : 'sending');
+		const attachments: ChatAttachment[] = [];
+		try {
+			for (const file of sentFiles) {
+				let done = uploaded.current.get(file);
+				if (!done) {
+					try {
+						// Files only enter the draft when `upload` is given.
+						done = await upload!(file, controller.signal);
+					} catch (error) {
+						if (!alive.current) return;
+						if (!controller.signal.aborted) setFailed({ file, reason: message(error) });
+						setPhase('idle');
+						return;
+					}
+					uploaded.current.set(file, done);
+				}
+				if (!alive.current) return;
+				if (controller.signal.aborted) {
+					setPhase('idle');
+					return;
+				}
+				attachments.push(done);
+			}
+			setPhase('sending');
+			await onSend({ requestId, text: sentText, mode: sendMode, attachments });
+		} catch (error) {
+			if (!alive.current) return;
+			setSendError(message(error));
+			setPhase('idle');
+			return;
+		} finally {
+			abort.current = undefined;
+		}
+		if (!alive.current) {
+			props.onSent({ text: sentText, files: sentFiles });
+			return;
+		}
+		refocus.current = true;
+		commit({ text: '', files: [] });
+		setPhase('idle');
+	}
+	const canSend = !disabledReason && phase === 'idle' && (text.trim() !== '' || files.length > 0);
+	const ime = useImeSafeEnter<HTMLTextAreaElement>(
+		() => {
+			if (canSend) void submit(mode);
+		},
+		(event) => (submitKey === 'mod-enter' ? event.ctrlKey || event.metaKey : !event.shiftKey),
+	);
+	const busy = phase !== 'idle';
+	const items: AttachmentView[] = files.map((file) => ({
+		key: fileId(file),
+		name: file.name,
+		size: file.size,
+		previewUrl: urls.get(file),
+		error: failed?.file === file ? failed.reason : undefined,
+	}));
+	const others = sendModes.filter((candidate) => candidate !== mode);
+	const sendButton = (
+		<Button
+			size="small"
+			theme="solid"
+			type={sendError ? 'danger' : 'primary'}
+			icon={<IconSend />}
+			aria-label={composerText.modes[mode]}
+			disabled={!canSend}
+			onClick={() => void submit(mode)}
+		>
+			{composerText.modes[mode]}
+		</Button>
+	);
+	const editor = (
+		<div className="axc-chat-composer-body">
+			{items.length > 0 && (
+				<div onClick={stop}>
+					<AttachmentList items={items} onRemove={busy ? undefined : removeFile} className="axc-chat-composer-files" />
+				</div>
+			)}
+			<div onClick={stop}>
+				<TextArea
+					ref={input}
+					autosize={{ minRows: 1, maxRows: 8 }}
+					value={text}
+					placeholder={props.placeholder ?? composerText.placeholder}
+					disabled={Boolean(disabledReason) || busy}
+					onChange={(value) => commit({ ...latest.current, text: value })}
+					onPaste={
+						upload
+							? (event: ClipboardEvent<HTMLTextAreaElement>) => {
+									const pasted = [...event.clipboardData.files].filter((file) => accepts(file, accept));
+									if (pasted.length === 0) return;
+									event.preventDefault();
+									addFiles(pasted);
+								}
+							: undefined
+					}
+					{...ime}
+				/>
+			</div>
+			<div className="axc-chat-composer-bar">
+				{upload ? (
+					<Hint content={composerText.attach}>
+						<Button
+							size="small"
+							theme="borderless"
+							type="tertiary"
+							icon={<IconPaperclip />}
+							aria-label={composerText.attach}
+							disabled={Boolean(disabledReason) || busy}
+						/>
+					</Hint>
+				) : (
+					<span />
+				)}
+				<div onClick={stop}>
+					<Space spacing={4}>
+						{((running && onStop) || phase === 'uploading') && (
+							<Button
+								size="small"
+								theme="light"
+								type="tertiary"
+								icon={<IconStop />}
+								aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+								onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
+							>
+								{phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+							</Button>
+						)}
+						<Hint content={sendError ?? disabledReason} open={sendError ? true : undefined}>
+							{others.length === 0 ? (
+								sendButton
+							) : (
+								<SplitButtonGroup>
+									{sendButton}
+									<Dropdown
+										trigger="click"
+										position="topRight"
+										render={
+											<Dropdown.Menu>
+												{others.map((other) => (
+													<Dropdown.Item key={other} onClick={() => void submit(other)}>
+														{composerText.modes[other]}
+													</Dropdown.Item>
+												))}
+											</Dropdown.Menu>
+										}
+									>
+										<Button
+											size="small"
+											theme="solid"
+											type={sendError ? 'danger' : 'primary'}
+											icon={<IconTreeTriangleDown />}
+											aria-label={composerText.moreModes}
+											disabled={!canSend}
+										/>
+									</Dropdown>
+								</SplitButtonGroup>
+							)}
+						</Hint>
+					</Space>
+				</div>
+			</div>
+		</div>
+	);
+	return (
+		<div className={'axc-chat-composer' + (props.className ? ' ' + props.className : '')} data-thread={threadId}>
+			{upload ? (
+				<Upload
+					action=""
+					draggable
+					className="axc-chat-composer-upload"
+					multiple
+					accept={accept}
+					showUploadList={false}
+					disabled={Boolean(disabledReason) || busy}
+					beforeUpload={({ file }) => {
+						addFiles([file.fileInstance as File]);
+						return { shouldUpload: false, autoRemove: true };
+					}}
+				>
+					{editor}
+				</Upload>
+			) : (
+				editor
+			)}
+		</div>
+	);
+}

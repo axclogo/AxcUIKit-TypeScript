@@ -1,0 +1,263 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ChatQueue, type ChatQueueActions, type ChatQueueItem } from '../src/index.js';
+import { queueText } from '../src/core/locales/composer.js';
+afterEach(cleanup);
+const flush = async () => {
+	for (let i = 0; i < 5; i += 1) await act(async () => Promise.resolve());
+};
+const items: ChatQueueItem[] = [
+	{ id: 'a', text: '第一条', mode: 'queue', status: 'pending' },
+	{ id: 'b', text: '第二条', mode: 'queue', status: 'running' },
+	{ id: 'c', text: '第三条', mode: 'queue', status: 'failed', error: '额度不足' },
+	{ id: 'd', text: '插话一', mode: 'insert', status: 'accepted' },
+	{
+		id: 'e',
+		text: '带附件',
+		mode: 'queue',
+		status: 'pending',
+		attachments: [{ id: 'x', name: 'x', contentType: 'a/b', url: '/x' }],
+	},
+];
+const row = (text: string) => screen.getByText(text).closest('.axc-chat-queue-row') as HTMLElement;
+const button = (text: string, name: string) => within(row(text)).queryByRole('button', { name });
+const all: () => ChatQueueActions & { calls: unknown[][] } = () => {
+	const calls: unknown[][] = [];
+	const record =
+		(name: string) =>
+		(...args: unknown[]) =>
+			void calls.push([name, ...args]);
+	return {
+		calls,
+		reorder: record('reorder'),
+		edit: record('edit'),
+		remove: record('remove'),
+		retry: record('retry'),
+		steer: record('steer'),
+	};
+};
+test('no callbacks means no controls and an empty queue renders nothing', () => {
+	const view = render(<ChatQueue items={items} actions={{}} />);
+	assert.deepEqual(
+		screen.queryAllByRole('button').map((b) => b.getAttribute('aria-label')),
+		[],
+	);
+	assert.ok(screen.getByText('第一条'));
+	view.rerender(<ChatQueue items={[]} actions={{}} />);
+	assert.equal(view.container.querySelectorAll('section').length, 0);
+});
+test('queue and insert items sit in two labelled groups', () => {
+	render(<ChatQueue items={items} actions={{}} />);
+	const queue = screen.getByRole('region', { name: queueText.queueGroup });
+	const insert = screen.getByRole('region', { name: queueText.insertGroup });
+	assert.ok(within(queue).getByText('第一条'));
+	assert.ok(!within(queue).queryByText('插话一'));
+	assert.ok(within(insert).getByText('插话一'));
+	cleanup();
+	render(<ChatQueue items={items.filter((item) => item.mode === 'queue')} actions={{}} />);
+	assert.ok(!screen.queryByRole('region', { name: queueText.insertGroup }));
+});
+test('each control appears only with its callback', () => {
+	for (const key of ['reorder', 'edit', 'remove', 'retry', 'steer'] as const) {
+		cleanup();
+		const actions = all();
+		render(<ChatQueue items={items} actions={{ [key]: actions[key] }} />);
+		const present = (text: string, name: string) => Boolean(button(text, name));
+		assert.equal(present('第一条', queueText.moveUp) || present('第二条', queueText.moveUp), key === 'reorder');
+		assert.equal(present('第一条', queueText.edit), key === 'edit');
+		assert.equal(present('第一条', queueText.remove), key === 'remove');
+		assert.equal(present('第三条', queueText.retry), key === 'retry');
+		assert.equal(present('第一条', queueText.steer), key === 'steer');
+		assert.equal(
+			screen.queryAllByRole('button', { name: new RegExp('^' + queueText.move) }).length > 0,
+			key === 'reorder',
+		);
+	}
+});
+test('retry only shows on failed items and steer only on queued items', () => {
+	render(<ChatQueue items={items} actions={{ retry: () => 0, steer: () => 0 }} />);
+	assert.ok(button('第三条', queueText.retry));
+	assert.ok(!button('第一条', queueText.retry));
+	assert.ok(!button('插话一', queueText.steer));
+	assert.ok(button('第二条', queueText.steer));
+});
+test('move up, move down and set as next reorder through the callback', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	fireEvent.click(button('第二条', queueText.moveUp) as HTMLElement);
+	fireEvent.click(button('第二条', queueText.moveDown) as HTMLElement);
+	fireEvent.click(button('第三条', queueText.setNext) as HTMLElement);
+	await flush();
+	assert.deepEqual(actions.calls, [
+		['reorder', ['b', 'a', 'c', 'e']],
+		['reorder', ['a', 'c', 'b', 'e']],
+		['reorder', ['c', 'a', 'b', 'e']],
+	]);
+	assert.equal((button('第一条', queueText.moveUp) as HTMLButtonElement).disabled, true);
+	assert.equal((button('第一条', queueText.setNext) as HTMLButtonElement).disabled, true);
+	assert.equal((button('带附件', queueText.moveDown) as HTMLButtonElement).disabled, true);
+	const insert = screen.getByRole('region', { name: queueText.insertGroup });
+	assert.equal((within(insert).getByRole('button', { name: queueText.moveUp }) as HTMLButtonElement).disabled, true);
+});
+test('keyboard on the handle reorders within the group', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	fireEvent.keyDown(screen.getByRole('button', { name: queueText.move + ' 第一条' }), { key: 'ArrowDown' });
+	await flush();
+	assert.deepEqual(actions.calls, [['reorder', ['b', 'a', 'c', 'e']]]);
+});
+test('a rejected reorder shows an error toast', async () => {
+	render(
+		<ChatQueue
+			items={items}
+			actions={{
+				reorder: async () => {
+					throw new Error('排序失败了');
+				},
+			}}
+		/>,
+	);
+	fireEvent.click(button('第二条', queueText.moveUp) as HTMLElement);
+	await flush();
+	await waitFor(() => assert.ok(screen.getByText('排序失败了')));
+});
+test('a non-Error rejection is toasted as text', async () => {
+	render(
+		<ChatQueue
+			items={items}
+			actions={{
+				retry: () => {
+					throw 'plain';
+				},
+			}}
+		/>,
+	);
+	fireEvent.click(button('第三条', queueText.retry) as HTMLElement);
+	await flush();
+	await waitFor(() => assert.ok(screen.getByText('plain')));
+});
+test('failed items show the error in a tooltip and retry calls back', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	fireEvent.mouseEnter(screen.getByText(queueText.status.failed).closest('span') as HTMLElement);
+	await waitFor(() => assert.ok(screen.getByText('额度不足')));
+	fireEvent.click(button('第三条', queueText.retry) as HTMLElement);
+	await flush();
+	assert.deepEqual(actions.calls, [['retry', 'c']]);
+});
+test('statuses and attachment counts show as tags', () => {
+	render(<ChatQueue items={items} actions={{}} />);
+	assert.ok(screen.getByText(queueText.status.running));
+	assert.ok(screen.getByText(queueText.status.accepted));
+	assert.ok(screen.getByText('1' + queueText.attachments));
+	assert.equal(screen.queryAllByText(queueText.status.pending).length, 0);
+});
+test('steer is disabled with an explanation for items with attachments', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	const blocked = button('带附件', queueText.steer) as HTMLButtonElement;
+	assert.equal(blocked.disabled, true);
+	fireEvent.mouseEnter(blocked.closest('span') as HTMLElement);
+	await waitFor(() => assert.ok(screen.getByText(queueText.steerBlocked)));
+	fireEvent.click(button('第一条', queueText.steer) as HTMLElement);
+	await flush();
+	assert.deepEqual(actions.calls, [['steer', 'a']]);
+});
+test('remove asks for confirmation first', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	fireEvent.click(button('第一条', queueText.remove) as HTMLElement);
+	await waitFor(() => assert.ok(screen.getByText(queueText.removeConfirm)));
+	assert.equal(actions.calls.length, 0);
+	fireEvent.click(screen.getByRole('button', { name: '确定' }));
+	await flush();
+	assert.deepEqual(actions.calls, [['remove', 'a']]);
+});
+const startEdit = (text: string) => fireEvent.click(button(text, queueText.edit) as HTMLElement);
+const field = () => screen.getByRole('textbox') as HTMLInputElement;
+test('inline edit saves with Enter or the save button and cancels with Escape or the cancel button', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	startEdit('第一条');
+	fireEvent.change(field(), { target: { value: '改过的' } });
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	assert.deepEqual(actions.calls, [['edit', 'a', '改过的']]);
+	assert.ok(!screen.queryByRole('textbox'));
+	startEdit('第一条');
+	fireEvent.change(field(), { target: { value: '又改' } });
+	fireEvent.click(screen.getByRole('button', { name: queueText.save }));
+	await flush();
+	assert.equal(actions.calls.length, 2);
+	startEdit('第一条');
+	fireEvent.keyDown(field(), { key: 'Escape' });
+	assert.ok(!screen.queryByRole('textbox'));
+	startEdit('第一条');
+	fireEvent.click(screen.getByRole('button', { name: queueText.cancel }));
+	assert.ok(!screen.queryByRole('textbox'));
+	assert.equal(actions.calls.length, 2);
+});
+test('an unchanged edit just closes', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	startEdit('第一条');
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	assert.equal(actions.calls.length, 0);
+	assert.ok(!screen.queryByRole('textbox'));
+});
+test('edit Enter is IME safe and an empty text cannot be saved', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	startEdit('第一条');
+	fireEvent.change(field(), { target: { value: '拼音' } });
+	fireEvent.compositionStart(field());
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	fireEvent.compositionEnd(field());
+	fireEvent.keyDown(field(), { key: 'Enter', isComposing: true });
+	fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229 });
+	await flush();
+	assert.equal(actions.calls.length, 0);
+	fireEvent.change(field(), { target: { value: '  ' } });
+	assert.equal((screen.getByRole('button', { name: queueText.save }) as HTMLButtonElement).disabled, true);
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	assert.equal(actions.calls.length, 0);
+});
+test('an item with attachments may have its text emptied', async () => {
+	const actions = all();
+	render(<ChatQueue items={items} actions={actions} />);
+	startEdit('带附件');
+	fireEvent.change(field(), { target: { value: '' } });
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	assert.deepEqual(actions.calls, [['edit', 'e', '']]);
+});
+test('a rejected edit keeps the field open with the error toasted', async () => {
+	let fail = true;
+	const edits: string[] = [];
+	render(
+		<ChatQueue
+			items={items}
+			actions={{
+				edit: async (_, text) => {
+					edits.push(text);
+					if (fail) throw new Error('保存失败了');
+				},
+			}}
+		/>,
+	);
+	startEdit('第一条');
+	fireEvent.change(field(), { target: { value: 'x' } });
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	await waitFor(() => assert.ok(screen.getByText('保存失败了')));
+	assert.equal(field().value, 'x');
+	assert.equal(field().disabled, false);
+	fail = false;
+	fireEvent.keyDown(field(), { key: 'Enter' });
+	await flush();
+	assert.deepEqual(edits, ['x', 'x']);
+	assert.ok(!screen.queryByRole('textbox'));
+});

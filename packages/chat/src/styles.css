@@ -1,0 +1,171 @@
+/* Layout only. The controls take their look from Semi. */
+.axc-chat {
+	min-width: 0;
+}
+.axc-chat-composer {
+	min-width: 0;
+}
+.axc-chat-composer-body {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.axc-chat-composer-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.axc-chat-composer-files {
+	min-width: 0;
+}
+.axc-chat-queue {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.axc-chat-queue-group {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.axc-chat-queue-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+}
+.axc-chat-queue-text {
+	flex: 1;
+	min-width: 0;
+}
+.axc-chat-queue-actions {
+	flex: none;
+	margin-left: auto;
+}
+.axc-chat-queue-edit {
+	flex: 1;
+	min-width: 0;
+}
+.axc-chat-composer-upload {
+	display: block;
+	width: 100%;
+}
+.axc-chat-thread {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+.axc-chat-thread-list {
+	flex: 1;
+	min-height: 0;
+	position: relative;
+}
+.axc-chat-empty {
+	padding: 48px 16px;
+}
+.axc-chat-thread-bottom {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 8px 16px 12px;
+	min-width: 0;
+}
+.axc-chat-message {
+	display: flex;
+	gap: 12px;
+	padding: 12px 16px;
+	min-width: 0;
+}
+.axc-chat-message-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+.axc-chat-message-main > * {
+	max-width: 100%;
+}
+.axc-chat-message-user .axc-chat-message-main {
+	align-items: stretch;
+}
+.axc-chat-message-system {
+	justify-content: center;
+}
+.axc-chat-system {
+	max-width: 100%;
+	padding: 4px 12px;
+	border-radius: var(--semi-border-radius-medium);
+	background: var(--semi-color-fill-0);
+	color: var(--semi-color-text-2);
+}
+.axc-chat-plain {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.axc-chat-panel {
+	width: 100%;
+}
+.axc-chat-panel-header {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.axc-chat-panel-body,
+.axc-chat-prompt-body,
+.axc-chat-edit {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.axc-chat-section {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.axc-chat-artifact {
+	width: 100%;
+}
+.axc-chat-notice {
+	align-self: stretch;
+	min-width: 0;
+}
+.axc-chat-links {
+	display: inline-flex;
+	gap: 16px;
+}
+.axc-chat-error {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--semi-color-danger);
+}
+.axc-chat-actions {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.axc-chat-prompt-row {
+	padding: 8px 16px;
+}
+.axc-chat-prompt-free {
+	display: flex;
+	flex-wrap: nowrap;
+	width: 100%;
+}
+.axc-chat-prompt-free-input {
+	flex: 1;
+	min-width: 0;
+}

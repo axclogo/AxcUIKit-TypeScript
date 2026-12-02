@@ -1,8 +1,15 @@
 import { JsonConfigurationError } from './errors.js';
 import type { JsonField, JsonFieldDefinition, JsonPath } from './types.js';
 
-function checkFields(field: JsonFieldDefinition | undefined, hasFileInput: boolean, path: JsonPath = []) {
+function checkFields(
+	field: JsonFieldDefinition | undefined,
+	hasFileInput: boolean,
+	path: JsonPath = [],
+	property = false,
+) {
 	if (!field) return;
+	if (field.advanced !== undefined && !property)
+		throw new JsonConfigurationError([{ code: 'invalid_advanced_field', path, params: { prop: 'advanced' } }]);
 	if (field.type === 'file' && !hasFileInput)
 		throw new JsonConfigurationError([{ code: 'missing_file_input', path, params: { prop: 'renderFileInput' } }]);
 	const names = new Set<string>();
@@ -11,7 +18,7 @@ function checkFields(field: JsonFieldDefinition | undefined, hasFileInput: boole
 		if (names.has(child.name))
 			throw new JsonConfigurationError([{ code: 'duplicate_field', path: location, params: { name: child.name } }]);
 		names.add(child.name);
-		checkFields(child, hasFileInput, location);
+		checkFields(child, hasFileInput, location, true);
 	}
 	if (field.items) checkFields(field.items, hasFileInput, [...path, 'items']);
 	if (typeof field.additionalProperties === 'object')

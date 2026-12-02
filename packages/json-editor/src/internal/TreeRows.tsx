@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import {
 	IconDelete,
 	IconInfoCircle,
@@ -11,7 +11,16 @@ import type { JsonField, JsonFieldDefinition, JsonPath, JsonValueType } from '..
 import { words } from '../core/locales/index.js';
 import { Hint } from './Hint.js';
 import { hasOptions, ValueEditor, type Editability } from './ValueEditor.js';
-import { declaredType, duplicates, initialValue, newFieldValue, newNode, toDraft, type Node } from './tree.js';
+import {
+	declaredType,
+	duplicates,
+	initialValue,
+	newFieldValue,
+	newNode,
+	toDraft,
+	validDraft,
+	type Node,
+} from './tree.js';
 const types: readonly JsonValueType[] = ['string', 'number', 'boolean', 'null', 'object', 'array'];
 interface ObjectSettings {
 	allowExtraParams?: boolean;
@@ -279,41 +288,78 @@ function ObjectRows({
 		else extras.push(node);
 	}
 	const repeated = duplicates(nodes);
+	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const advanced = fields.filter((field) => field.advanced);
+	const invalidAdvanced = advanced.filter((field) => {
+		const current = fieldsByName.get(field.name);
+		return current !== undefined && !validDraft(current.draft);
+	}).length;
+	const renderField = (field: JsonField) => {
+		const current = fieldsByName.get(field.name);
+		const row: Node = current ?? {
+			id: 0,
+			key: field.name,
+			draft: toDraft(initialValue(declaredType(field))),
+			expanded: true,
+		};
+		const replace = (updated: Node | undefined, onlyExpansion?: boolean) => {
+			const next = current
+				? nodes.flatMap((node) => (node === current ? (updated ? [updated] : []) : [node]))
+				: updated
+					? [...nodes, { ...updated, id: newNode(field.name, '').id, fieldName: field.name }]
+					: nodes;
+			if (onlyExpansion) onExpand(next);
+			else onChange(next);
+		};
+		return (
+			<TreeRow
+				key={field.name}
+				node={row}
+				depth={depth}
+				field={field}
+				fieldName={field.name}
+				fieldPresent={current !== undefined}
+				access={access}
+				path={path && [...path, field.name]}
+				onReplace={replace}
+				onRemove={() => replace(undefined)}
+			/>
+		);
+	};
 	return (
 		<div className="axc-json-object">
 			<div className="axc-json-fields">
-				{fields.map((field) => {
-					const current = fieldsByName.get(field.name);
-					const row: Node = current ?? {
-						id: 0,
-						key: field.name,
-						draft: toDraft(initialValue(declaredType(field))),
-						expanded: true,
-					};
-					const replace = (updated: Node | undefined, onlyExpansion?: boolean) => {
-						const next = current
-							? nodes.flatMap((node) => (node === current ? (updated ? [updated] : []) : [node]))
-							: updated
-								? [...nodes, { ...updated, id: newNode(field.name, '').id, fieldName: field.name }]
-								: nodes;
-						if (onlyExpansion) onExpand(next);
-						else onChange(next);
-					};
-					return (
-						<TreeRow
-							key={field.name}
-							node={row}
-							depth={depth}
-							field={field}
-							fieldName={field.name}
-							fieldPresent={current !== undefined}
-							access={access}
-							path={path && [...path, field.name]}
-							onReplace={replace}
-							onRemove={() => replace(undefined)}
-						/>
-					);
-				})}
+				{fields.filter((field) => !field.advanced).map(renderField)}
+				{advanced.length > 0 && (
+					<>
+						<div className="axc-json-row">
+							<div className="axc-json-line axc-json-section">
+								<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
+									<Button
+										theme="borderless"
+										type="tertiary"
+										size="small"
+										icon={advancedOpen ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+										aria-label={(advancedOpen ? words.collapse : words.expand) + ' · ' + words.advanced}
+										aria-expanded={advancedOpen}
+										disabled={access.disabled}
+										onClick={() => setAdvancedOpen(!advancedOpen)}
+									/>
+									{invalidAdvanced > 0 && !advancedOpen ? (
+										<Tooltip content={words.advancedIssues(invalidAdvanced)}>
+											<Typography.Text type="danger" data-invalid="">
+												{words.advancedCount(advanced.length)}
+											</Typography.Text>
+										</Tooltip>
+									) : (
+										<Typography.Text>{words.advancedCount(advanced.length)}</Typography.Text>
+									)}
+								</div>
+							</div>
+						</div>
+						{advancedOpen && advanced.map(renderField)}
+					</>
+				)}
 			</div>
 			{extrasAllowed && extras.length > 0 && (
 				<div className="axc-json-extra">

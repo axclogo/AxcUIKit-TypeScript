@@ -9,10 +9,13 @@ for (const component of components) {
 	const source = `packages/${component}/src`;
 	const entryPoints = {
 		index: `${source}/index.ts`,
-		...(['condition', 'json-editor', 'table', 'graph'].includes(component) && { core: `${source}/core/index.ts` }),
+		...(['condition', 'json-editor', 'table', 'graph', 'diff', 'log-viewer', 'chat'].includes(component) && {
+			core: `${source}/core/index.ts`,
+		}),
 		...(component !== 'code-editor' && { styles: `${source}/styles.css` }),
 	};
 	if (component === 'json-editor') entryPoints.codemirror = `${source}/codemirror.tsx`;
+	if (component === 'chat') entryPoints.markdown = `${source}/markdown/index.ts`;
 
 	await build({
 		entryPoints,

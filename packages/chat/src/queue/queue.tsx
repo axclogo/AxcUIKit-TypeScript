@@ -1,0 +1,261 @@
+import { useState, type ReactNode } from 'react';
+import { Button, Input, List, Popconfirm, Space, Tag, Typography } from '@douyinfe/semi-ui';
+import {
+	IconArrowDown,
+	IconArrowUp,
+	IconChevronUp,
+	IconClose,
+	IconDelete,
+	IconEdit,
+	IconPaperclip,
+	IconRefresh,
+	IconTick,
+} from '@douyinfe/semi-icons';
+import { SortableList } from '@axclogo/uikit/list';
+import { notify } from '@axclogo/uikit/feedback';
+import type { ChatQueueItem } from '../core/index.js';
+import { queueText } from '../core/locales/composer.js';
+import { Hint } from '../internal/hint.js';
+import { useImeSafeEnter } from '../internal/ime.js';
+/** Callbacks of {@link ChatQueue}. A control shows only when its callback is given. A rejection shows as an error toast. */
+export interface ChatQueueActions {
+	/** Adds drag handles and the move up, move down and set-next buttons. Receives the ids of one group in their new order. */
+	reorder?: (ids: string[]) => unknown;
+	/** Adds an edit button. Receives the new text. A rejection keeps the edit field open. */
+	edit?: (id: string, text: string) => unknown;
+	/** Adds a delete button with a confirmation. */
+	remove?: (id: string) => unknown;
+	/** Adds a retry button to failed items. */
+	retry?: (id: string) => unknown;
+	/** Adds a button to turn a queued item into an insert. Disabled for items with attachments. */
+	steer?: (id: string) => unknown;
+}
+/** Props of {@link ChatQueue}. */
+export interface ChatQueueProps {
+	/** Queued and insert items. Renders nothing when empty. */
+	items: readonly ChatQueueItem[];
+	actions: ChatQueueActions;
+	className?: string;
+}
+async function run(task: () => unknown): Promise<boolean> {
+	try {
+		await task();
+		return true;
+	} catch (error) {
+		notify.error(error instanceof Error ? error : String(error));
+		return false;
+	}
+}
+function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<boolean>; onCancel: () => void }) {
+	const { item, onSave, onCancel } = props;
+	const [value, setValue] = useState(item.text);
+	const [busy, setBusy] = useState(false);
+	const valid = value.trim() !== '' || Boolean(item.attachments?.length);
+	async function save() {
+		if (value === item.text) return onCancel();
+		setBusy(true);
+		const ok = await onSave(value);
+		if (ok) onCancel();
+		else setBusy(false);
+	}
+	const ime = useImeSafeEnter<HTMLInputElement>(() => {
+		if (valid && !busy) void save();
+	});
+	return (
+		<Space spacing={4} className="axc-chat-queue-edit">
+			<Input
+				size="small"
+				autoFocus
+				value={value}
+				disabled={busy}
+				onChange={setValue}
+				{...ime}
+				onKeyDown={(event) => {
+					if (event.key === 'Escape') onCancel();
+					else ime.onKeyDown(event);
+				}}
+			/>
+			<Hint content={queueText.save}>
+				<Button
+					size="small"
+					theme="borderless"
+					icon={<IconTick />}
+					aria-label={queueText.save}
+					disabled={!valid || busy}
+					onClick={() => void save()}
+				/>
+			</Hint>
+			<Hint content={queueText.cancel}>
+				<Button
+					size="small"
+					theme="borderless"
+					type="tertiary"
+					icon={<IconClose />}
+					aria-label={queueText.cancel}
+					disabled={busy}
+					onClick={onCancel}
+				/>
+			</Hint>
+		</Space>
+	);
+}
+function IconAction(props: { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean }) {
+	return (
+		<Hint content={props.label}>
+			<Button
+				size="small"
+				theme="borderless"
+				type="tertiary"
+				icon={props.icon}
+				aria-label={props.label}
+				disabled={props.disabled}
+				onClick={props.onClick}
+			/>
+		</Hint>
+	);
+}
+/**
+ * Pending messages of a conversation in two labelled groups, queued and insert. With `actions.reorder`
+ * each group is a sortable list (drag handle or ArrowUp/ArrowDown on it, plus move up, move down and
+ * set-next buttons). Items can be edited inline (Enter saves unless an input method is composing, Escape
+ * cancels), removed after confirmation, retried when failed (the error shows in a tooltip) and steered
+ * into an insert. Steering is disabled with an explanation for items that have attachments.
+ */
+export function ChatQueue({ items, actions, className }: ChatQueueProps) {
+	const [editing, setEditing] = useState<string>();
+	const groups = [
+		{ mode: 'queue', label: queueText.queueGroup },
+		{ mode: 'insert', label: queueText.insertGroup },
+	] as const;
+	function row(item: ChatQueueItem, group: readonly ChatQueueItem[]) {
+		const index = group.findIndex((candidate) => candidate.id === item.id);
+		const move = (to: number) => {
+			const ids = group.map((candidate) => candidate.id);
+			ids.splice(to, 0, ...ids.splice(index, 1));
+			void run(() => actions.reorder?.(ids));
+		};
+		const count = item.attachments?.length ?? 0;
+		return (
+			<div className="axc-chat-queue-row">
+				{editing === item.id && actions.edit ? (
+					<Editor
+						item={item}
+						onSave={(value) => run(() => actions.edit?.(item.id, value))}
+						onCancel={() => setEditing(undefined)}
+					/>
+				) : (
+					<>
+						<Typography.Text className="axc-chat-queue-text" ellipsis={{ showTooltip: true }}>
+							{item.text}
+						</Typography.Text>
+						{count > 0 && (
+							<Tag size="small" prefixIcon={<IconPaperclip />}>
+								{count + queueText.attachments}
+							</Tag>
+						)}
+						{item.status === 'failed' ? (
+							<Hint content={item.error}>
+								<Tag size="small" color="red">
+									{queueText.status.failed}
+								</Tag>
+							</Hint>
+						) : (
+							item.status !== 'pending' && <Tag size="small">{queueText.status[item.status]}</Tag>
+						)}
+						<Space spacing={0} className="axc-chat-queue-actions">
+							{item.status === 'failed' && actions.retry && (
+								<Button
+									size="small"
+									theme="borderless"
+									icon={<IconRefresh />}
+									aria-label={queueText.retry}
+									onClick={() => void run(() => actions.retry?.(item.id))}
+								>
+									{queueText.retry}
+								</Button>
+							)}
+							{actions.steer && item.mode === 'queue' && (
+								<Hint content={count > 0 ? queueText.steerBlocked : undefined}>
+									<Button
+										size="small"
+										theme="borderless"
+										disabled={count > 0}
+										onClick={() => void run(() => actions.steer?.(item.id))}
+									>
+										{queueText.steer}
+									</Button>
+								</Hint>
+							)}
+							{actions.reorder && (
+								<>
+									<IconAction
+										label={queueText.setNext}
+										icon={<IconChevronUp />}
+										disabled={index === 0}
+										onClick={() => move(0)}
+									/>
+									<IconAction
+										label={queueText.moveUp}
+										icon={<IconArrowUp />}
+										disabled={index === 0}
+										onClick={() => move(index - 1)}
+									/>
+									<IconAction
+										label={queueText.moveDown}
+										icon={<IconArrowDown />}
+										disabled={index === group.length - 1}
+										onClick={() => move(index + 1)}
+									/>
+								</>
+							)}
+							{actions.edit && (
+								<IconAction label={queueText.edit} icon={<IconEdit />} onClick={() => setEditing(item.id)} />
+							)}
+							{actions.remove && (
+								<Popconfirm title={queueText.removeConfirm} onConfirm={() => void run(() => actions.remove?.(item.id))}>
+									<Button
+										size="small"
+										theme="borderless"
+										type="danger"
+										icon={<IconDelete />}
+										aria-label={queueText.remove}
+									/>
+								</Popconfirm>
+							)}
+						</Space>
+					</>
+				)}
+			</div>
+		);
+	}
+	return (
+		<div className={'axc-chat-queue' + (className ? ' ' + className : '')}>
+			{groups.map(({ mode, label }) => {
+				const group = items.filter((item) => item.mode === mode);
+				if (group.length === 0) return null;
+				return (
+					<section key={mode} className="axc-chat-queue-group" aria-label={label}>
+						<Typography.Text type="tertiary" size="small">
+							{label + ' ' + group.length}
+						</Typography.Text>
+						{actions.reorder ? (
+							<SortableList
+								items={group}
+								label={label}
+								handleLabel={(item) => queueText.move + ' ' + item.text}
+								onReorder={(keys) => void run(() => actions.reorder?.(keys.map(String)))}
+								renderItem={(item) => row(item, group)}
+							/>
+						) : (
+							<List
+								size="small"
+								dataSource={group}
+								renderItem={(item) => <List.Item key={item.id}>{row(item, group)}</List.Item>}
+							/>
+						)}
+					</section>
+				);
+			})}
+		</div>
+	);
+}

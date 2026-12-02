@@ -1,0 +1,14 @@
+import { lazy, Suspense } from 'react';
+import { useThread } from './context.js';
+const Markdown = lazy(() =>
+	import('@axclogo/uikit/chat/markdown').then((module) => ({ default: module.ChatMarkdown })),
+);
+/** Markdown text, loaded on first use. Shows the plain text until the Markdown module has loaded. */
+export function MarkdownText(props: { text: string; streaming?: boolean }) {
+	const { Link, languages } = useThread();
+	return (
+		<Suspense fallback={<div className="axc-chat-plain">{props.text}</div>}>
+			<Markdown text={props.text} streaming={props.streaming} Link={Link} languages={languages} />
+		</Suspense>
+	);
+}

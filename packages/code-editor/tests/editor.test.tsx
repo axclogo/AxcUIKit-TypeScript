@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { CodeEditor } from '../src/index.js';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { CodeBlock, CodeEditor } from '../src/index.js';
 import { json } from '@codemirror/lang-json';
 import { EditorView } from '@uiw/react-codemirror';
 afterEach(cleanup);
@@ -107,4 +107,20 @@ test('disabled editors ignore shortcuts and an explicit theme, word wrap, placeh
 	assert.ok(view.container.querySelector('.cm-lineWrapping'));
 	assert.equal(view.container.querySelector('.cm-placeholder')?.textContent, '输入 SQL');
 	assert.equal(view.container.querySelector('.cm-editor')?.hasAttribute('data-invalid'), false);
+});
+test('CodeBlock shows read-only code with a language label and copies it', async () => {
+	const copied: string[] = [];
+	const view = render(
+		<CodeBlock code={'{"a":1}'} languageLabel="json" language={json()} onCopy={(code) => copied.push(code)} wordWrap />,
+	);
+	assert.ok(view.getByText('json'));
+	const textbox = view.getByRole('textbox', { name: '代码' });
+	assert.equal(textbox.textContent, '{"a":1}');
+	assert.equal(textbox.getAttribute('aria-readonly'), 'true');
+	await act(async () => {
+		fireEvent.click(view.getByRole('button', { name: '复制' }));
+	});
+	assert.deepEqual(copied, ['{"a":1}']);
+	view.rerender(<CodeBlock code="x" label="响应" maxHeight={100} />);
+	assert.ok(view.getByRole('textbox', { name: '响应' }));
 });

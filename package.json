@@ -94,12 +94,48 @@
 			"types": "./dist/types/decision-plugins/src/index.d.ts",
 			"default": "./dist/decision-plugins/index.js"
 		},
-		"./decision-plugins/styles.css": "./dist/decision-plugins/styles.css"
+		"./decision-plugins/styles.css": "./dist/decision-plugins/styles.css",
+		"./list": {
+			"types": "./dist/types/list/src/index.d.ts",
+			"default": "./dist/list/index.js"
+		},
+		"./diff": {
+			"types": "./dist/types/diff/src/index.d.ts",
+			"default": "./dist/diff/index.js"
+		},
+		"./diff/core": {
+			"types": "./dist/types/diff/src/core/index.d.ts",
+			"default": "./dist/diff/core.js"
+		},
+		"./log-viewer": {
+			"types": "./dist/types/log-viewer/src/index.d.ts",
+			"default": "./dist/log-viewer/index.js"
+		},
+		"./log-viewer/core": {
+			"types": "./dist/types/log-viewer/src/core/index.d.ts",
+			"default": "./dist/log-viewer/core.js"
+		},
+		"./chat": {
+			"types": "./dist/types/chat/src/index.d.ts",
+			"default": "./dist/chat/index.js"
+		},
+		"./chat/core": {
+			"types": "./dist/types/chat/src/core/index.d.ts",
+			"default": "./dist/chat/core.js"
+		},
+		"./chat/markdown": {
+			"types": "./dist/types/chat/src/markdown/index.d.ts",
+			"default": "./dist/chat/markdown.js"
+		},
+		"./list/styles.css": "./dist/list/styles.css",
+		"./diff/styles.css": "./dist/diff/styles.css",
+		"./log-viewer/styles.css": "./dist/log-viewer/styles.css",
+		"./chat/styles.css": "./dist/chat/styles.css"
 	},
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
 		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && eslint . --max-warnings 0 && knip",
-		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback",
+		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -117,7 +153,11 @@
 		"test:drawer": "node scripts/test-package.mjs drawer",
 		"test:code-editor": "node scripts/test-package.mjs code-editor",
 		"test:decision-plugins": "node scripts/test-package.mjs decision-plugins",
-		"test:feedback": "node scripts/test-package.mjs feedback"
+		"test:feedback": "node scripts/test-package.mjs feedback",
+		"test:list": "node scripts/test-package.mjs list",
+		"test:diff": "node scripts/test-package.mjs diff",
+		"test:log-viewer": "node scripts/test-package.mjs log-viewer",
+		"test:chat": "node scripts/test-package.mjs chat"
 	},
 	"engines": {
 		"node": ">=22.18"
@@ -128,12 +168,14 @@
 		"@douyinfe/semi-icons": "^2.79.0",
 		"@douyinfe/semi-ui": "^2.79.0",
 		"@xyflow/react": "12.11.1",
+		"mermaid": "^12.4.1",
 		"react": "^18.3.0",
 		"react-dom": "^18.3.0"
 	},
 	"devDependencies": {
 		"@antv/g6": "5.1.1",
 		"@axclogo/eval": "0.4.0",
+		"@codemirror/lang-javascript": "6.2.5",
 		"@codemirror/lang-markdown": "6.5.0",
 		"@codemirror/lang-sql": "6.10.0",
 		"@dagrejs/dagre": "3.1.4",
@@ -152,6 +194,7 @@
 		"eslint": "10.15.0",
 		"eslint-plugin-react-hooks": "7.1.1",
 		"knip": "6.45.1",
+		"mermaid": "12.4.1",
 		"prettier": "3.10.1",
 		"react": "18.3.1",
 		"react-dom": "18.3.1",
@@ -174,8 +217,15 @@
 	"dependencies": {
 		"@codemirror/lang-json": "6.0.2",
 		"@codemirror/language": "6.13.1",
+		"@codemirror/merge": "6.13.0",
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.2",
 		"@lezer/highlight": "1.2.5",
-		"@uiw/react-codemirror": "4.25.10"
+		"@tanstack/virtual-core": "3.19.16",
+		"@uiw/react-codemirror": "4.25.10",
+		"react-markdown": "10.1.0",
+		"remark-gfm": "4.0.1",
+		"remend": "1.5.1"
 	},
 	"peerDependenciesMeta": {
 		"react-dom": {
@@ -188,6 +238,9 @@
 			"optional": true
 		},
 		"@xyflow/react": {
+			"optional": true
+		},
+		"mermaid": {
 			"optional": true
 		}
 	}

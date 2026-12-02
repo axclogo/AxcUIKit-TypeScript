@@ -3,7 +3,7 @@
 `@axclogo/uikit/feedback` provides the standard dialog, form dialog and toast helpers on Semi UI. UI text is Chinese and matches Semi's zh_CN wording.
 
 ```tsx
-import { Dialog, FormDialog, notify } from '@axclogo/uikit/feedback';
+import { CopyButton, Dialog, FormDialog, notify } from '@axclogo/uikit/feedback';
 import '@axclogo/uikit/feedback/styles.css';
 ```
 
@@ -13,14 +13,24 @@ The host loads Semi CSS. The package stylesheet only lays out the dialog body an
 
 Semi `Modal` with 取消 and 确定 buttons, a scrolling body and consistent padding.
 
-| Prop         | Type                             | Description                                                                                                                                                                                        |
-| ------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `visible`    | `boolean`                        | Shows the dialog.                                                                                                                                                                                  |
-| `title`      | `ReactNode`                      | Dialog title.                                                                                                                                                                                      |
-| `width`      | `'small' \| 'medium' \| 'large'` | 480, 640 or 800 px. Default `small`.                                                                                                                                                               |
-| `okDisabled` | `boolean`                        | Disables 确定.                                                                                                                                                                                     |
-| `onOk`       | `() => unknown`                  | Runs on 确定. A returned promise puts the button in a loading state. Success calls `onClose`. `false` keeps the dialog open without a message. A rejection keeps it open and calls `notify.error`. |
-| `onClose`    | `() => void`                     | Cancel, Esc, mask, close icon, and after a successful `onOk`.                                                                                                                                      |
+| Prop                   | Type                             | Description                                                                                                                                                                                        |
+| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `visible`              | `boolean`                        | Shows the dialog.                                                                                                                                                                                  |
+| `title`                | `ReactNode`                      | Dialog title.                                                                                                                                                                                      |
+| `width`                | `'small' \| 'medium' \| 'large'` | 480, 640 or 800 px. Default `small`.                                                                                                                                                               |
+| `okDisabled`           | `boolean`                        | Disables 确定.                                                                                                                                                                                     |
+| `okType`               | `'primary' \| 'danger'`          | Style of the confirm button. Use `danger` for destructive confirmations. Default `primary`.                                                                                                        |
+| `okText`, `cancelText` | `string`                         | Button texts. Default 确定 and 取消.                                                                                                                                                               |
+| `onOk`                 | `() => unknown`                  | Runs on 确定. A returned promise puts the button in a loading state. Success calls `onClose`. `false` keeps the dialog open without a message. A rejection keeps it open and calls `notify.error`. |
+| `onClose`              | `() => void`                     | Cancel, Esc, mask, close icon, and after a successful `onOk`.                                                                                                                                      |
+
+## `CopyButton`
+
+Borderless small Semi `Button` with `IconCopy` and a Tooltip. It writes `text` to `navigator.clipboard` and shows `notify.success('已复制')`; a failure shows `notify.error`. `onCopy(text)` replaces the clipboard write (success and failure are reported the same way). `label` changes the accessible name and tooltip (default 复制).
+
+```tsx
+<CopyButton text={token} />
+```
 
 ## `FormDialog`
 

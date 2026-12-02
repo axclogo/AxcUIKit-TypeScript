@@ -20,6 +20,8 @@ export interface JsonFieldDefinition {
 	options?: readonly JsonFieldOption[];
 	multiline?: boolean;
 	multiple?: boolean;
+	/** Groups this object property into the collapsed advanced section. Presentation only; valid only on entries of `fields`. */
+	advanced?: boolean;
 	format?: 'date' | 'date-time';
 	fields?: readonly JsonField[];
 	items?: JsonFieldDefinition;
@@ -38,6 +40,7 @@ export type JsonIssueCode =
 	| 'unsupported_schema_keyword'
 	| 'unsupported_schema_value'
 	| 'duplicate_field'
+	| 'invalid_advanced_field'
 	| 'missing_file_input';
 export type JsonPath = readonly (string | number)[];
 

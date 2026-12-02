@@ -10,6 +10,7 @@ import {
 	type TableKey,
 } from '../src/index.js';
 import type { AxcConditionValue } from '@axclogo/uikit/condition';
+import '../../list/src/styles.css';
 import '../src/styles.css';
 const records = [
 	{

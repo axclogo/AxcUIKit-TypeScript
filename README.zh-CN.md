@@ -8,16 +8,20 @@
 
 ## 组件目录
 
-| 模块                                                            | 功能                                                                                                         | 导入                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器与条件编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。                     | `@axclogo/uikit/condition`        |
-| [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。 | `@axclogo/uikit/json-editor`      |
-| [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                              | `@axclogo/uikit/decision-plugins` |
-| [Table](./packages/table/README.md)                             | 平面、树形、分析与 CRUD 表格，支持排序、显隐和填色。                                                         | `@axclogo/uikit/table`            |
-| [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                 | `@axclogo/uikit/graph`            |
-| [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                     | `@axclogo/uikit/drawer`           |
-| [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                               | `@axclogo/uikit/code-editor`      |
-| [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗，以及 `notify` 提示。                                                    | `@axclogo/uikit/feedback`         |
+| 模块                                                            | 功能                                                                                                                              | 导入                              |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器与条件编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。                                          | `@axclogo/uikit/condition`        |
+| [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。                      | `@axclogo/uikit/json-editor`      |
+| [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                                                   | `@axclogo/uikit/decision-plugins` |
+| [Table](./packages/table/README.md)                             | 平面、树形、分析与 CRUD 表格，支持排序、显隐和填色。                                                                              | `@axclogo/uikit/table`            |
+| [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                                      | `@axclogo/uikit/graph`            |
+| [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                                          | `@axclogo/uikit/drawer`           |
+| [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                                                    | `@axclogo/uikit/code-editor`      |
+| [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗，以及 `notify` 提示。                                                                         | `@axclogo/uikit/feedback`         |
+| [Chat](./packages/chat/README.md)                               | AI 对话线程：流式 Markdown、推理、工具调用分组、审批与提问、排队消息，以及支持输入法和附件的输入框；附带不依赖 React 的数据核心。 | `@axclogo/uikit/chat`             |
+| [Diff](./packages/diff/README.md)                               | 只读的统一/并排差异查看器，附 unified diff 解析与行级差异计算。                                                                   | `@axclogo/uikit/diff`             |
+| [Log Viewer](./packages/log-viewer/README.md)                   | 虚拟滚动的只读日志查看器，支持 ANSI 颜色、跟随、换行、复制与下载。                                                                | `@axclogo/uikit/log-viewer`       |
+| [List](./packages/list/README.md)                               | 支持贴底跟随与按 key 恢复滚动的虚拟列表，以及可拖动、可键盘排序的列表。                                                           | `@axclogo/uikit/list`             |
 
 ## 安装
 

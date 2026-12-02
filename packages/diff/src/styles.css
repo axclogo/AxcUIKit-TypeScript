@@ -1,0 +1,27 @@
+.axc-diff {
+	min-width: 0;
+	border: 1px solid var(--semi-color-border);
+	border-radius: var(--semi-border-radius-medium);
+	overflow: hidden;
+}
+.axc-diff-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 8px;
+	background: var(--semi-color-fill-0);
+	border-bottom: 1px solid var(--semi-color-border);
+}
+.axc-diff-notices {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 8px;
+}
+.axc-diff-body {
+	overflow: auto;
+}
+.axc-diff-body > * {
+	min-width: 0;
+}

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Button, Form, Space, Typography } from '@douyinfe/semi-ui';
-import { Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
+import { CopyButton, Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
 import '../src/styles.css';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-type Open = 'small' | 'medium' | 'large' | 'async' | 'failing' | 'one' | 'two' | 'three' | undefined;
+type Open = 'small' | 'medium' | 'large' | 'async' | 'failing' | 'danger' | 'one' | 'two' | 'three' | undefined;
 const widths: { key: DialogWidth; label: string }[] = [
 	{ key: 'small', label: '小弹窗 480' },
 	{ key: 'medium', label: '中弹窗 640' },
@@ -37,6 +37,9 @@ export function FeedbackExample() {
 				<Space wrap>
 					<Button onClick={() => setOpen('async')}>异步确认（成功后关闭）</Button>
 					<Button onClick={() => setOpen('failing')}>异步确认（失败保持打开）</Button>
+					<Button type="danger" onClick={() => setOpen('danger')}>
+						危险确认
+					</Button>
 				</Space>
 			</section>
 			<section>
@@ -51,6 +54,21 @@ export function FeedbackExample() {
 						最近一次提交：{JSON.stringify(saved)}
 					</Typography.Paragraph>
 				)}
+			</section>
+			<section>
+				<Typography.Title heading={6}>复制按钮</Typography.Title>
+				<Space>
+					<Typography.Text code>npm i @axclogo/uikit</Typography.Text>
+					<CopyButton text="npm i @axclogo/uikit" />
+					<Typography.Text type="tertiary">自定义复制（onCopy）</Typography.Text>
+					<CopyButton
+						text="token-123"
+						label="复制令牌"
+						onCopy={async () => {
+							await wait(300);
+						}}
+					/>
+				</Space>
 			</section>
 			<section>
 				<Typography.Title heading={6}>提示</Typography.Title>
@@ -84,6 +102,17 @@ export function FeedbackExample() {
 				}}
 			>
 				<Typography.Paragraph>确定后按钮进入加载状态，完成后弹窗关闭并提示结果。</Typography.Paragraph>
+			</Dialog>
+			<Dialog
+				visible={open === 'danger'}
+				title="删除文档"
+				okType="danger"
+				okText="删除"
+				cancelText="保留"
+				onClose={close}
+				onOk={() => notify.success('已删除')}
+			>
+				<Typography.Paragraph>删除后无法恢复。确认按钮使用危险样式，按钮文字可自定义。</Typography.Paragraph>
 			</Dialog>
 			<Dialog
 				visible={open === 'failing'}

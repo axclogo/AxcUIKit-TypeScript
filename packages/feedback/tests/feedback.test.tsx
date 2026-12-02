@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Form, Toast } from '@douyinfe/semi-ui';
-import { Dialog, FormDialog, notify } from '../src/index.js';
+import { CopyButton, Dialog, FormDialog, notify } from '../src/index.js';
 afterEach(() => {
 	cleanup();
 	Toast.destroyAll();
@@ -366,4 +366,58 @@ test('FormDialog rejects a row with more than three fields and supports okDisabl
 		</FormDialog>,
 	);
 	assert.equal((screen.getByText('确定').closest('button') as HTMLButtonElement).disabled, true);
+});
+
+test('Dialog takes a danger confirm button and custom button texts', () => {
+	render(<Dialog visible title="删除" okType="danger" okText="删除" cancelText="保留" onClose={() => {}} />);
+	assert.ok(document.querySelector('.semi-button-danger'));
+	assert.ok(screen.getByText('删除', { selector: '.semi-button-content' }));
+	assert.ok(screen.getByText('保留'));
+});
+/** Replace one Toast method while `run` executes and return the contents shown. */
+async function toasts(kind: 'success' | 'error', run: () => Promise<void>) {
+	const shown: unknown[] = [];
+	const original = Toast[kind];
+	Toast[kind] = ((opts: { content: unknown }) => shown.push(opts.content)) as never;
+	try {
+		await run();
+	} finally {
+		Toast[kind] = original;
+	}
+	return shown;
+}
+test('CopyButton writes to the clipboard and reports success', async () => {
+	const written: string[] = [];
+	Object.defineProperty(navigator, 'clipboard', {
+		configurable: true,
+		value: { writeText: async (value: string) => void written.push(value) },
+	});
+	const shown = await toasts('success', async () => {
+		render(<CopyButton text="abc" />);
+		fireEvent.click(screen.getByRole('button', { name: '复制' }));
+		await flush();
+	});
+	assert.deepEqual(written, ['abc']);
+	assert.deepEqual(shown, ['已复制']);
+});
+test('CopyButton onCopy replaces the clipboard write and failures are reported', async () => {
+	const received: string[] = [];
+	const ok = await toasts('success', async () => {
+		render(<CopyButton text="x" label="复制代码" onCopy={(value) => received.push(value)} />);
+		fireEvent.click(screen.getByRole('button', { name: '复制代码' }));
+		await flush();
+	});
+	assert.deepEqual(received, ['x']);
+	assert.deepEqual(ok, ['已复制']);
+	cleanup();
+	const failed = await toasts('error', async () => {
+		render(<CopyButton text="x" onCopy={() => Promise.reject(new Error('无权限'))} />);
+		fireEvent.click(screen.getByRole('button', { name: '复制' }));
+		await flush();
+		cleanup();
+		render(<CopyButton text="x" onCopy={() => Promise.reject('被拒绝')} />);
+		fireEvent.click(screen.getByRole('button', { name: '复制' }));
+		await flush();
+	});
+	assert.deepEqual(failed, ['无权限', '被拒绝']);
 });

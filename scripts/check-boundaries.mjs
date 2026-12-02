@@ -11,6 +11,10 @@ const walk = (dir) =>
 const NATIVE = ['input', 'select', 'textarea', 'button', 'option', 'form'];
 const TEXT_ATTRIBUTES = ['label', 'placeholder', 'title', 'aria-label', 'alt'];
 const SEMI = ['@douyinfe/semi-ui', '@douyinfe/semi-icons'];
+// Diff builds its merge views on the CodeMirror packages Code Editor already uses.
+const MERGE = ['@codemirror/merge', '@codemirror/state', '@codemirror/view'];
+// Chat Markdown parses streamed text; Mermaid is an optional peer loaded only for closed diagrams.
+const MARKDOWN = ['react-markdown', 'remark-gfm', 'remend', 'mermaid'];
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 const CODEMIRROR = ['@codemirror/lang-json', '@codemirror/language', '@lezer/highlight', '@uiw/react-codemirror'];
 const GRAPH_PEERS = ['@antv/g6', '@xyflow/react', '@dagrejs/dagre'];
@@ -74,7 +78,21 @@ for (const component of components) {
 						);
 					if (component === 'code-editor')
 						allowed.push('@uiw/react-codemirror', '@codemirror/language', '@lezer/highlight');
-					if (component === 'table') allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback');
+					if (component === 'table')
+						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback', '@axclogo/uikit/list');
+					if (component === 'code-editor') allowed.push('@axclogo/uikit/feedback');
+					if (component === 'list') allowed.push('@tanstack/virtual-core');
+					if (component === 'diff') allowed.push('@axclogo/uikit/code-editor', '@axclogo/uikit/feedback', ...MERGE);
+					if (component === 'log-viewer') allowed.push('@axclogo/uikit/list', '@axclogo/uikit/feedback');
+					if (component === 'chat' && file.startsWith('src/markdown/'))
+						allowed.push('@axclogo/uikit/code-editor', '@axclogo/uikit/feedback', ...MARKDOWN);
+					else if (component === 'chat')
+						allowed.push(
+							'@axclogo/uikit/list',
+							'@axclogo/uikit/feedback',
+							'@axclogo/uikit/code-editor',
+							'@axclogo/uikit/chat/markdown',
+						);
 					if (component === 'graph') allowed.push('@axclogo/uikit/condition', ...GRAPH_PEERS);
 					if (core || !allowed.includes(specifier)) fail(node, `dependency not allowed: ${specifier}`);
 				} else {
@@ -119,11 +137,15 @@ for (const component of components) {
 	}
 }
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-if (Object.keys(pkg.dependencies ?? {}).some((name) => !CODEMIRROR.includes(name)))
+if (
+	Object.keys(pkg.dependencies ?? {}).some(
+		(name) => ![...CODEMIRROR, '@tanstack/virtual-core', ...MERGE, ...MARKDOWN.slice(0, 3)].includes(name),
+	)
+)
 	failures.push('package.json: unexpected runtime dependency');
 if (
 	Object.keys(pkg.peerDependencies ?? {}).some(
-		(name) => !['react', 'react-dom', ...SEMI, ...GRAPH_PEERS].includes(name),
+		(name) => !['react', 'react-dom', ...SEMI, ...GRAPH_PEERS, 'mermaid'].includes(name),
 	)
 )
 	failures.push('package.json: unexpected peer dependency');

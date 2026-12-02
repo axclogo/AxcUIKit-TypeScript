@@ -8,4 +8,8 @@ export const components = [
 	'code-editor',
 	'decision-plugins',
 	'feedback',
+	'list',
+	'diff',
+	'log-viewer',
+	'chat',
 ];

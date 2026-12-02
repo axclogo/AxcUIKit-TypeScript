@@ -36,6 +36,8 @@ const fields: JsonField[] = [
 	{ name: 'publishedAt', label: '发布时间', type: 'string', format: 'date-time' },
 	{ name: 'cover', label: '封面文件', type: 'file' },
 	{ name: 'tags', label: '标签', type: 'array', items: { type: 'string' } },
+	{ name: 'cacheTtl', label: '缓存时长（秒）', type: 'number', advanced: true, description: '为空时使用默认值' },
+	{ name: 'internalNote', label: '内部备注', type: 'string', advanced: true, required: true },
 	{
 		name: 'owner',
 		label: '负责人',
@@ -53,6 +55,7 @@ const initial: JsonContent = {
 		status: 'published',
 		channels: ['web'],
 		priority: 3,
+		cacheTtl: 60,
 		public: true,
 		summary: '面向设计与前端的统一规范',
 		tags: ['设计', '规范'],

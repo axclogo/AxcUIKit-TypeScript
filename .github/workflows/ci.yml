@@ -34,18 +34,18 @@ jobs:
           import { fileURLToPath } from 'node:url';
           const require = createRequire(import.meta.url);
           // React-free cores load in plain Node through both module systems.
-          for (const entry of ['condition/core', 'json-editor/core', 'table/core', 'graph/core']) {
+          for (const entry of ['condition/core', 'json-editor/core', 'table/core', 'graph/core', 'diff/core', 'log-viewer/core', 'chat/core']) {
             const subpath = '@axclogo/uikit/' + entry;
             assert.equal(require(subpath), await import(subpath));
           }
           const jsonCore = await import('@axclogo/uikit/json-editor/core');
           assert.deepEqual(jsonCore.parseJsonValue({ active: false }), { active: false });
           // Component entries import Semi UI, which needs a bundler for its stylesheets; they must resolve to built files.
-          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback']) {
+          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat', 'chat/markdown']) {
             await access(fileURLToPath(import.meta.resolve('@axclogo/uikit/' + entry)));
           }
           assert.throws(() => import.meta.resolve('@axclogo/uikit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
-          for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'decision-plugins', 'feedback']) {
+          for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat']) {
             await access(new URL(import.meta.resolve(`@axclogo/uikit/${component}/styles.css`)));
           }
           JS

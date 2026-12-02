@@ -8,13 +8,28 @@ import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
 
 // @public
+export function CopyButton(input: CopyButtonProps): JSX_2.Element;
+
+// @public
+export interface CopyButtonProps {
+    // (undocumented)
+    className?: string;
+    label?: string;
+    onCopy?: (text: string) => unknown;
+    text: string;
+}
+
+// @public
 export function Dialog(input: DialogProps): JSX_2.Element;
 
 // @public
 export interface DialogProps {
+    cancelText?: string;
     // (undocumented)
     children?: ReactNode;
     okDisabled?: boolean;
+    okText?: string;
+    okType?: 'primary' | 'danger';
     onClose: () => void;
     onOk?: () => unknown;
     // (undocumented)

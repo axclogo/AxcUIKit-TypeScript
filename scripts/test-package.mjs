@@ -1,7 +1,7 @@
 // Run one package's tests once with coverage, then enforce the coverage gates of each scope.
 // Usage: node scripts/test-package.mjs <package>
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const component = process.argv[2];
@@ -10,7 +10,8 @@ const root = `packages/${component}/src/`;
 // Every package covers its whole source; packages with a React-free core keep their stricter core gate.
 const gates = [{ scope: root, lines: 90, branches: 90, functions: 90 }];
 if (component === 'condition') gates.push({ scope: root, lines: 98, branches: 95, functions: 93 });
-if (component === 'table' || component === 'graph')
+// Every other React-free core keeps the stricter core gate.
+if (component !== 'condition' && existsSync(root + 'core/index.ts'))
 	gates.push({ scope: root + 'core/', lines: 98, branches: 95, functions: 93 });
 const folder = mkdtempSync(join(tmpdir(), 'axc-coverage-'));
 const lcov = join(folder, 'lcov.info');

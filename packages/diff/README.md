@@ -1,0 +1,46 @@
+# Diff
+
+`@axclogo/uikit/diff` is a read-only diff viewer built on CodeMirror merge views and Semi UI. `@axclogo/uikit/diff/core` parses unified diffs and computes line diffs without React. UI text is Chinese and matches Semi's zh_CN wording.
+
+```tsx
+import { DiffViewer } from '@axclogo/uikit/diff';
+import '@axclogo/uikit/diff/styles.css';
+```
+
+Host setup: load Semi's CSS and switch dark mode with `body[theme-mode="dark"]`. Colors come from Semi tokens, so the viewer follows the host theme.
+
+## `DiffViewer`
+
+Pass `before` and `after` together, or `hunks`, or neither with `binary`.
+
+| Prop           | Type                        | Description                                                                                          |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `before`       | `string`                    | Text before the change. Requires `after`.                                                            |
+| `after`        | `string`                    | Text after the change. Requires `before`.                                                            |
+| `hunks`        | `DiffHunk[]`                | Hunks of a unified diff, for example from `parseUnifiedDiff`. Exclusive with `before`/`after`.       |
+| `binary`       | `boolean`                   | Shows 二进制文件，无法显示差异 instead of content. No content may be given.                          |
+| `truncated`    | `boolean`                   | Shows 差异已截断 above the content that is given.                                                    |
+| `view`         | `'unified' \| 'split'`      | Layout. Default `unified`.                                                                           |
+| `onViewChange` | `(view: DiffView) => void`  | Shows a segmented 统一/并排 switch and reports the choice. Without it the layout is fixed.           |
+| `stats`        | `{ added, removed }`        | Shown as `+N` and `−N`. `diffStats(hunks)` computes them.                                            |
+| `language`     | CodeMirror `Extension`      | Language support, for example `json()`. Keep it stable across renders. Token colors use Semi tokens. |
+| `label`        | `string`                    | Accessible name. Default 差异.                                                                       |
+| `maxHeight`    | `number \| string`          | Longer diffs scroll.                                                                                 |
+| `onCopy`       | `(text: string) => unknown` | Replaces the clipboard write of the copy button.                                                     |
+| `className`    | `string`                    | Applied to the outer element.                                                                        |
+
+The view is read-only, selectable and copyable. The copy button copies `after` for texts and the reconstructed unified diff for `hunks`.
+
+With `hunks`, each hunk starts with its `@@ -a,b +c,d @@` header on both sides. The split view therefore shows only the context the hunks carry, not the whole file, and line numbers are hidden.
+
+`DiffViewer` throws `TypeError` when texts and hunks are both given, when only one of `before` and `after` is given, when nothing is given without `binary`, and when `binary` is combined with content.
+
+## Core
+
+- `parseUnifiedDiff(text)` returns `DiffHunk[]` (`oldStart`, `oldLines`, `newStart`, `newLines`, `lines` of `{ type: 'context' | 'add' | 'remove', text, noNewline? }`). File headers (`diff`, `index`, `---`, `+++`, mode and rename lines) between hunks are skipped. Malformed headers, unknown prefixes and hunks that do not match their header counts throw `DiffParseError` with the 1-based `line`.
+- `diffLines(before, after, context = 3)` computes a minimal line diff (Myers) and groups changes into hunks with `context` lines around them. Texts that differ only in a final newline produce no hunks.
+- `diffStats(hunks)` returns `{ added, removed }`.
+
+## Interactive example
+
+Run `npm run dev` and open [Diff](http://127.0.0.1:5178/#diff).

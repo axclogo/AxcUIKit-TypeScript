@@ -308,7 +308,7 @@ test('the column list reorders hidden columns on drop and keeps their position w
 	// Drag image rendering requires a browser.
 	transfer.setDragImage = () => {};
 	function drag(key: string, target: string, y: number) {
-		const row = grip(target).closest('.axc-table-column-item')!;
+		const row = grip(target).closest('.axc-sortable-item')!;
 		row.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
 		fireEvent.dragStart(grip(key), { dataTransfer: transfer });
 		// The DOM test runtime uses Event for DragEvent and discards pointer coordinates.
@@ -322,8 +322,8 @@ test('the column list reorders hidden columns on drop and keeps their position w
 	fireEvent.dragStart(grip('a'), { dataTransfer: transfer });
 	fireEvent.dragLeave(grip('a').closest('[role="group"]')!, { relatedTarget: document.body });
 	fireEvent.dragEnd(grip('a'));
-	fireEvent.dragOver(grip('a').closest('.axc-table-column-item')!);
-	fireEvent.drop(grip('a').closest('.axc-table-column-item')!);
+	fireEvent.dragOver(grip('a').closest('.axc-sortable-item')!);
+	fireEvent.drop(grip('a').closest('.axc-sortable-item')!);
 	drag('a', 'a', 30);
 	assert.equal(updates.length, 0);
 	drag('b', 'd', 30);

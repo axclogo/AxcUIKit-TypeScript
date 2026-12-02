@@ -10,6 +10,10 @@ import { TableExample } from '../packages/table/demo/example.js';
 import { DrawerExample } from '../packages/drawer/demo/example.js';
 import { CodeExample } from '../packages/code-editor/demo/example.js';
 import { FeedbackExample } from '../packages/feedback/demo/example.js';
+import { ListExample } from '../packages/list/demo/example.js';
+import { DiffExample } from '../packages/diff/demo/example.js';
+import { LogViewerExample } from '../packages/log-viewer/demo/example.js';
+import { ChatExample } from '../packages/chat/demo/example.js';
 import { setThemePreference, useThemePreference, type ThemePreference } from './theme.js';
 // Like a host application, the gallery loads Semi's stylesheet once.
 import '@douyinfe/semi-ui/dist/css/semi.min.css';
@@ -22,6 +26,35 @@ const examples = {
 		description: '打开详情，滚动长正文，或从详情继续查看历史版本。',
 		component: DrawerExample,
 		icon: 'M3 4h18v16H3zM12 4v16',
+	},
+	chat: {
+		name: 'Chat',
+		title: 'AI 对话',
+		description:
+			'模拟一段多 Agent 的流式对话：推理、并发工具调用（含一次失败）、工件、审批与提问卡片、排队消息和附件上传；切换线程查看草稿隔离与滚动恢复。',
+		component: ChatExample,
+		icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h6',
+	},
+	diff: {
+		name: 'Diff',
+		title: '差异查看器',
+		description: '在合并视图与分栏视图之间切换，对比两段文本或已解析的 unified diff，并查看截断与二进制提示。',
+		component: DiffExample,
+		icon: 'M12 3v18M5 8h4M7 6v4M15 16h4',
+	},
+	'log-viewer': {
+		name: 'Log Viewer',
+		title: '日志查看器',
+		description: '实时追加带 ANSI 颜色的日志，往上翻后暂停跟随；切换自动换行，或载入十万行查看虚拟滚动。',
+		component: LogViewerExample,
+		icon: 'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5',
+	},
+	list: {
+		name: 'List',
+		title: '虚拟列表与排序列表',
+		description: '在五千条的列表里追加内容观察贴底跟随，往上翻后出现「回到底部」；拖动手柄或用上下方向键调整排序。',
+		component: ListExample,
+		icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
 	},
 	feedback: {
 		name: 'Feedback',
@@ -97,7 +130,20 @@ function ThemeSwitch() {
 	);
 }
 type Page = keyof typeof examples;
-const pages: Page[] = ['condition', 'json-editor', 'table', 'table-crud', 'graph', 'drawer', 'feedback', 'code-editor'];
+const pages: Page[] = [
+	'chat',
+	'condition',
+	'json-editor',
+	'table',
+	'table-crud',
+	'graph',
+	'drawer',
+	'feedback',
+	'list',
+	'diff',
+	'log-viewer',
+	'code-editor',
+];
 function pageFromHash(): Page {
 	const id = window.location.hash.slice(1);
 	return pages.find((key) => key === id) ?? 'table';

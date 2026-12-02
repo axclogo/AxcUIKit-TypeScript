@@ -33,6 +33,10 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 
 Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
 
+## Chat, diff, logs and lists
+- `@axclogo/uikit/chat` exports ChatThread, ChatComposer and ChatQueue; `/chat/core` has the types, `parseChatMessages`, `applyChatEvent` and `safeHref`; `/chat/markdown` renders streamed Markdown (Mermaid via the optional `mermaid` peer). Import the chat, list and feedback stylesheets.
+- `@axclogo/uikit/diff` exports DiffViewer (`/diff/core`: parseUnifiedDiff, diffLines, diffStats). `@axclogo/uikit/log-viewer` exports LogViewer. `@axclogo/uikit/list` exports VirtualList and SortableList.
+
 ## Feedback
 - `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormDialog.Row` for 2–3 related fields) and `notify` toasts. Import `@axclogo/uikit/feedback/styles.css`. Tables use its `Dialog`.
 

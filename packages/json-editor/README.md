@@ -44,6 +44,12 @@ Definitions recursively support:
 
 `allowExtraParams` overrides root `additionalProperties` visibility only; it never deletes hidden values. `emptyLabel` names the schema-free root add group; `extraLabel` names the root extras group. Nested metadata controls its own extra properties. Identity, focus and expansion survive equal-value refreshes and ordinary external updates.
 
+## Advanced fields
+
+`advanced: true` on an entry of `fields` (root or nested object) groups it into one section row titled `高级配置（N）`, collapsed by default and placed after the regular fields. It is presentation only: values, `onChange` output, key order and validation do not change, and required advanced fields keep their red `*`. When a collapsed section contains invalid values, its title turns red and a tooltip reports how many entries need fixing; no row is added. The expanded state is local UI state and is never emitted.
+
+`advanced` is valid only on object properties. On a root definition, `items` or an `additionalProperties` template it throws `JsonConfigurationError` (a `TypeError`) with the issue code `invalid_advanced_field`. JSON Schema has no standard keyword for this and `jsonSchemaToField` does not invent one, so schema conversion never sets `advanced`; add it to the converted fields in host code.
+
 ## JSON source
 
 `JsonContent = { kind: 'value'; value: JsonValue } | { kind: 'text'; text: string }` distinguishes values from source text, including a string root from its JSON-encoded source. Keep the entire `onChange` result, including invalid text. `onValidValueChange(value, content)` follows `onChange` for user edits producing any valid JSON value. Mode switches alone do not call it.
@@ -187,4 +193,4 @@ try {
 }
 ```
 
-`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`. These join the three Schema issue codes above. No version field or editor-only state is persisted.
+`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`; `invalid_advanced_field` identifies `advanced` outside an object property. These join the three Schema issue codes above. No version field or editor-only state is persisted.

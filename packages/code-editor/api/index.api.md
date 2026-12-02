@@ -8,6 +8,22 @@ import { Extension } from '@uiw/react-codemirror';
 import { JSX as JSX_2 } from 'react';
 
 // @public
+export function CodeBlock(input: CodeBlockProps): JSX_2.Element;
+
+// @public
+export interface CodeBlockProps {
+    // (undocumented)
+    className?: string;
+    code: string;
+    label?: string;
+    language?: Extension;
+    languageLabel?: string;
+    maxHeight?: number | string;
+    onCopy?: (code: string) => unknown;
+    wordWrap?: boolean;
+}
+
+// @public
 export function CodeEditor(input: CodeEditorProps): JSX_2.Element;
 
 // @public (undocumented)
@@ -31,6 +47,9 @@ export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'> {
     // (undocumented)
     wordWrap?: boolean;
 }
+
+// @public
+export const semiHighlight: Extension;
 
 // @public (undocumented)
 export interface SourceTextProps {

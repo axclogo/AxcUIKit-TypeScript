@@ -77,8 +77,8 @@ const readOnlyTheme = EditorView.theme({
 	'.cm-line': { padding: '0' },
 	'.cm-cursor, .cm-dropCursor': { display: 'none' },
 });
-// Syntax colors from Semi tokens keep every language readable in both modes.
-const tokenHighlight = syntaxHighlighting(
+/** Syntax colors from Semi tokens, readable in light and dark mode; shared by every CodeMirror view in UIKit. */
+export const semiHighlight = syntaxHighlighting(
 	HighlightStyle.define([
 		{ tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: 'var(--semi-color-primary)' },
 		{ tag: [tags.string, tags.regexp], color: 'var(--semi-color-success)' },
@@ -139,7 +139,7 @@ export function CodeEditor({
 				...(disabled ? { tabindex: '-1' } : {}),
 			}),
 		];
-		if (theme === undefined) result.push(tokenTheme, tokenHighlight, readOnly ? readOnlyTheme : editableFrame);
+		if (theme === undefined) result.push(tokenTheme, semiHighlight, readOnly ? readOnlyTheme : editableFrame);
 		if (language) result.push(language);
 		if (wordWrap) result.push(EditorView.lineWrapping);
 		const keys: KeyBinding[] = [];

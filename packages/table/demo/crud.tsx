@@ -4,6 +4,7 @@ import { IconDelete, IconEdit, IconPlus } from '@douyinfe/semi-icons';
 import { DataCrudTable, type CrudFilter, type DataColumn, type TableKey } from '../src/index.js';
 import { FormDialog, notify } from '@axclogo/uikit/feedback';
 import '../../feedback/src/styles.css';
+import '../../list/src/styles.css';
 import '../src/styles.css';
 const categories = ['设计', '开发', '质量'];
 interface Doc {

@@ -18,12 +18,13 @@ The host application:
 - wraps the tree in Semi `LocaleProvider` if it needs a locale other than Semi's default;
 - switches dark mode with `body[theme-mode="dark"]`.
 
-Import the table stylesheet (layout only). `DataAnalysisTable` embeds the condition editor, so also import the condition stylesheet when you use its filter.
+Import the table stylesheet (layout only); the column settings list also needs the list stylesheet. `DataAnalysisTable` embeds the condition editor, so also import the condition stylesheet when you use its filter.
 
 ```ts
 import '@axclogo/uikit/table/styles.css';
 import '@axclogo/uikit/condition/styles.css';
 import '@axclogo/uikit/feedback/styles.css';
+import '@axclogo/uikit/list/styles.css';
 ```
 
 Components are exported from `@axclogo/uikit/table`. Framework-free helpers (`indexRows`, `togglePageSelection`, `columnWidths`, `cellValue`, `matchesColorCondition`, `COLOR_OPERATORS`) are exported from `@axclogo/uikit/table/core`. The [entry reference](api/index.api.md) and [core reference](api/core.api.md) list every type.

@@ -21,4 +21,13 @@ The shared text-control contract is exported as `SourceTextProps`.
 
 For structured JSON, use the JSON editor's source editor, which renders this component with the JSON extension. JSON parsing and invalid text belong to the JSON editor.
 
+## `CodeBlock`
+
+Read-only code block with an optional `languageLabel` and a copy button (`CopyButton` from `@axclogo/uikit/feedback`). It renders `CodeEditor` read-only, so `language` is a CodeMirror extension supplied by the caller (import it lazily to keep the block's bundle small). Props: `code`, `languageLabel`, `language`, `label` (accessible name, default 代码), `wordWrap`, `maxHeight`, `onCopy` (replaces the clipboard write) and `className`.
+
+```tsx
+import { CodeBlock } from '@axclogo/uikit/code-editor';
+<CodeBlock code={source} languageLabel="json" language={json()} maxHeight={320} />;
+```
+
 [Public interface](api/index.api.md)

@@ -1,0 +1,54 @@
+/* Layout only. The controls take their look from Semi. */
+.axc-virtual-list {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+}
+.axc-virtual-list-scroll {
+	height: 100%;
+	overflow-y: auto;
+	overflow-anchor: none;
+}
+.axc-virtual-list-space {
+	position: relative;
+	width: 100%;
+}
+.axc-virtual-list-item {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+}
+.axc-virtual-list-latest {
+	position: absolute;
+	bottom: 12px;
+	left: 50%;
+	transform: translateX(-50%);
+	box-shadow: var(--semi-shadow-elevated);
+}
+.axc-sortable-list {
+	min-width: 0;
+}
+.axc-sortable-item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+}
+.axc-sortable-item[data-dragging] {
+	opacity: 0.5;
+}
+.axc-sortable-item[data-drop='before'] {
+	box-shadow: inset 0 2px var(--semi-color-primary);
+}
+.axc-sortable-item[data-drop='after'] {
+	box-shadow: inset 0 -2px var(--semi-color-primary);
+}
+.axc-sortable-handle {
+	cursor: grab;
+	touch-action: none;
+}
+.axc-sortable-content {
+	min-width: 0;
+}

@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ChatPrompt } from '../src/index.js';
+import { threadText } from '../src/core/locales/thread.js';
+import { codes, message, renderThread, settle, withGeometry } from './thread-helpers.js';
+withGeometry(200);
+const approval = (extra: Partial<Extract<ChatPrompt, { type: 'approval' }>> = {}): ChatPrompt => ({
+	id: 'p1',
+	type: 'approval',
+	title: '允许删除文件吗',
+	toolName: 'rm_file',
+	args: { path: '/tmp/a' },
+	risk: '高风险',
+	allowReason: false,
+	status: 'pending',
+	...extra,
+});
+const question = (extra: Partial<Extract<ChatPrompt, { type: 'question' }>> = {}): ChatPrompt => ({
+	id: 'q1',
+	type: 'question',
+	question: '选择环境',
+	options: ['测试', '生产'],
+	allowFreeText: false,
+	status: 'pending',
+	...extra,
+});
+const click = (name: string) => fireEvent.click(screen.getByText(name).closest('button')!);
+const deferred = () => {
+	let resolve!: (value?: unknown) => void;
+	let reject!: (error: Error) => void;
+	const promise = new Promise((ok, no) => {
+		resolve = ok;
+		reject = no;
+	});
+	return { promise, resolve, reject };
+};
+test('an approval card shows title, tool, risk, arguments and the detail slot after the messages', async () => {
+	await renderThread({
+		messages: [message('m1')],
+		prompts: [approval()],
+		onRespond: () => undefined,
+		renderPromptDetail: (prompt) => <div>{'详情 ' + prompt.id}</div>,
+	});
+	assert.ok(screen.getByText('允许删除文件吗'));
+	assert.ok(screen.getByText('rm_file'));
+	assert.ok(screen.getByText('高风险'));
+	assert.ok(screen.getByText('详情 p1'));
+	assert.deepEqual(codes(), ['{  "path": "/tmp/a"}']);
+	const card = document.querySelector('.axc-chat-prompt')!;
+	assert.ok(
+		document.querySelector('[data-message-id="m1"]')!.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+	);
+});
+test('approving and rejecting call onRespond; a reason is sent only when typed and allowed', async () => {
+	const calls: unknown[][] = [];
+	const view = await renderThread({
+		prompts: [approval()],
+		onRespond: (...args: unknown[]) => void calls.push(args),
+	});
+	assert.equal(document.querySelector('textarea'), null);
+	click(threadText.approve);
+	await settle();
+	await view.update({ prompts: [approval({ allowReason: true })] });
+	click(threadText.reject);
+	await settle();
+	fireEvent.change(document.querySelector('textarea')!, { target: { value: '  不安全 ' } });
+	click(threadText.reject);
+	await settle();
+	assert.deepEqual(calls, [
+		['p1', { approved: true }],
+		['p1', { approved: false }],
+		['p1', { approved: false, reason: '  不安全 ' }],
+	]);
+});
+test('an approval without arguments or risk shows neither', async () => {
+	await renderThread({ prompts: [approval({ args: undefined, risk: undefined })], onRespond: () => undefined });
+	assert.deepEqual(codes(), []);
+	assert.ok(!screen.queryByText('高风险'));
+});
+test('arguments that cannot be stringified show the real error', async () => {
+	await renderThread({ prompts: [approval({ args: 1n })], onRespond: () => undefined });
+	assert.ok(screen.getByText(/BigInt/));
+});
+test('while the callback runs the clicked button loads and the others wait', async () => {
+	const pending = deferred();
+	await renderThread({ prompts: [approval()], onRespond: () => pending.promise });
+	click(threadText.approve);
+	await settle();
+	assert.ok(screen.getByText(threadText.approve).closest('button')!.className.includes('loading'));
+	assert.equal(screen.getByText(threadText.reject).closest('button')!.disabled, true);
+	await act(async () => pending.resolve());
+	assert.ok(!screen.getByText(threadText.approve).closest('button')!.className.includes('loading'));
+	assert.equal(screen.getByText(threadText.reject).closest('button')!.disabled, false);
+});
+test('a failed callback toasts the error and keeps the card actionable', async () => {
+	let attempts = 0;
+	await renderThread({
+		prompts: [approval()],
+		onRespond: async () => {
+			attempts += 1;
+			if (attempts === 1) throw new Error('服务暂时不可用');
+		},
+	});
+	click(threadText.approve);
+	await waitFor(() => assert.ok(screen.getByText('服务暂时不可用')));
+	await settle();
+	assert.equal(screen.getByText(threadText.approve).closest('button')!.disabled, false);
+	click(threadText.approve);
+	await settle();
+	assert.equal(attempts, 2);
+});
+test('answered and expired prompts are inert, as are prompts without onRespond', async () => {
+	const view = await renderThread({
+		prompts: [approval({ status: 'expired' }), question({ status: 'answered' })],
+		onRespond: () => undefined,
+	});
+	assert.ok(screen.getByText(threadText.expired));
+	assert.ok(screen.getByText(threadText.answered));
+	const controls = () =>
+		[threadText.approve, threadText.reject, '测试', '生产'].filter((name) => screen.queryByText(name));
+	assert.deepEqual(controls(), []);
+	await view.update({ prompts: [approval(), question()], onRespond: undefined });
+	assert.deepEqual(controls(), []);
+	assert.ok(screen.getByText('选择环境'));
+});
+test('a question offers its options as buttons', async () => {
+	const calls: unknown[][] = [];
+	await renderThread({ prompts: [question()], onRespond: (...args: unknown[]) => void calls.push(args) });
+	assert.equal(document.querySelector('.axc-chat-prompt-free'), null);
+	click('生产');
+	await settle();
+	assert.deepEqual(calls, [['q1', { answer: '生产' }]]);
+});
+test('free text answers send with the button or Enter, never while composing or empty', async () => {
+	const calls: unknown[][] = [];
+	await renderThread({
+		prompts: [question({ allowFreeText: true })],
+		onRespond: (...args: unknown[]) => void calls.push(args),
+	});
+	const input = screen.getByPlaceholderText(threadText.answerPlaceholder);
+	assert.equal(screen.getByText(threadText.answerSend).closest('button')!.disabled, true);
+	fireEvent.keyDown(input, { key: 'Enter' });
+	fireEvent.change(input, { target: { value: '预发布' } });
+	fireEvent.compositionStart(input);
+	fireEvent.keyDown(input, { key: 'Enter' });
+	assert.equal(calls.length, 0);
+	fireEvent.compositionEnd(input);
+	fireEvent.keyDown(input, { key: 'Enter' });
+	await settle();
+	click(threadText.answerSend);
+	await settle();
+	assert.deepEqual(calls, [
+		['q1', { answer: '预发布' }],
+		['q1', { answer: '预发布' }],
+	]);
+});
+test('a pending free-text answer ignores a second Enter', async () => {
+	const pending = deferred();
+	let count = 0;
+	await renderThread({
+		prompts: [question({ allowFreeText: true })],
+		onRespond: () => {
+			count += 1;
+			return pending.promise;
+		},
+	});
+	const input = screen.getByPlaceholderText(threadText.answerPlaceholder);
+	fireEvent.change(input, { target: { value: 'x' } });
+	fireEvent.keyDown(input, { key: 'Enter' });
+	await settle();
+	fireEvent.keyDown(input, { key: 'Enter' });
+	await act(async () => pending.resolve());
+	assert.equal(count, 1);
+});
