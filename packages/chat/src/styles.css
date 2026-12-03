@@ -32,7 +32,6 @@
 	flex: 1;
 	min-height: 0;
 	position: relative;
-	background: linear-gradient(180deg, var(--semi-color-fill-0), transparent 22%);
 }
 .axc-chat-empty {
 	box-sizing: border-box;
@@ -49,8 +48,7 @@
 	flex-direction: column;
 	gap: 8px;
 	min-width: 0;
-	padding: 12px 16px 14px;
-	border-top: 1px solid var(--semi-color-border);
+	padding: 8px 16px 16px;
 	background: var(--semi-color-bg-0);
 }
 .axc-chat-thread-bottom:empty {
@@ -110,26 +108,22 @@
 	gap: 6px;
 	min-height: 18px;
 }
+/* The assistant answer is plain text on the page; only the user's message sits in a soft bubble. */
 .axc-chat-shell {
 	box-sizing: border-box;
 	display: grid;
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
 	min-width: 0;
-	padding: 12px;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-0);
-	box-shadow: 0 1px 2px var(--semi-color-shadow);
 	line-height: 1.7;
 	word-break: break-word;
 }
 .axc-chat-message-user .axc-chat-shell {
 	width: fit-content;
 	max-width: 100%;
-	border-color: var(--semi-color-primary-light-active);
-	background: var(--semi-color-primary-light-default);
-	box-shadow: none;
+	padding: 8px 12px;
+	border-radius: var(--semi-border-radius-large);
+	background: var(--semi-color-fill-0);
 }
 .axc-chat-system {
 	box-sizing: border-box;
@@ -163,13 +157,24 @@
 .axc-chat-text {
 	min-width: 0;
 }
-.axc-chat-text > div > :first-child {
+.axc-chat-md > :first-child {
 	margin-top: 0;
 }
-.axc-chat-text > div > :last-child {
+.axc-chat-md > :last-child {
 	margin-bottom: 0;
 }
-.axc-chat-text.is-streaming > div > :last-child::after {
+.axc-chat-md + .axc-chat-md {
+	margin-top: 8px;
+}
+.axc-chat-md .task-list-item {
+	list-style: none;
+	margin-inline-start: -1.25em;
+}
+.axc-chat-md-table {
+	margin: 8px 0;
+	overflow-x: auto;
+}
+.axc-chat-text.is-streaming .axc-chat-md:last-child > :last-child::after {
 	content: '';
 	display: inline-block;
 	width: 6px;
@@ -190,7 +195,7 @@
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.axc-chat-text.is-streaming > div > :last-child::after {
+	.axc-chat-text.is-streaming .axc-chat-md:last-child > :last-child::after {
 		animation: none;
 	}
 }
@@ -244,27 +249,18 @@
 	background: var(--semi-color-fill-0);
 }
 
-/* Part cards */
+/* Parts: quiet collapsed rows, so the answer text stays the focus. */
 .axc-chat-part {
 	box-sizing: border-box;
-	width: 100%;
+	width: fit-content;
+	max-width: 100%;
 	min-width: 0;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-0);
+	background: var(--semi-color-fill-0);
 }
-.axc-chat-part-info {
-	border-color: var(--semi-color-info-light-active);
-}
-.axc-chat-part-warning {
-	border-color: var(--semi-color-warning-light-active);
-}
-.axc-chat-part-primary {
-	border-color: var(--semi-color-primary-light-active);
-}
-.axc-chat-part-danger {
-	border-color: var(--semi-color-danger-light-active);
+.axc-chat-part:has(> .axc-chat-part-body) {
+	width: 100%;
 }
 .axc-chat-part-head {
 	box-sizing: border-box;
@@ -272,9 +268,14 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
-	padding: 8px 12px;
-	background: var(--semi-color-fill-0);
+	padding: 6px 10px;
 	cursor: pointer;
+}
+.axc-chat-part-head:hover {
+	background: var(--semi-color-fill-1);
+}
+.axc-chat-part-head.is-static:hover {
+	background: none;
 }
 .axc-chat-part-head.is-static {
 	cursor: default;
@@ -287,18 +288,7 @@
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	justify-content: center;
-	width: 22px;
-	height: 22px;
-	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-0);
-	color: var(--semi-color-primary);
-}
-.axc-chat-part-info .axc-chat-part-icon {
-	color: var(--semi-color-info);
-}
-.axc-chat-part-warning .axc-chat-part-icon {
-	color: var(--semi-color-warning);
+	color: var(--semi-color-text-2);
 }
 .axc-chat-part-danger .axc-chat-part-icon {
 	color: var(--semi-color-danger);
@@ -320,25 +310,25 @@
 	display: grid;
 	gap: 8px;
 	min-width: 0;
-	padding: 12px;
-	border-top: 1px solid var(--semi-color-border);
+	padding: 4px 10px 10px;
 }
 .axc-chat-part-step {
-	border-left-width: 3px;
-	border-left-color: var(--semi-color-primary);
-	background: var(--semi-color-fill-0);
+	width: 100%;
+	background: none;
 }
 .axc-chat-part-step .axc-chat-part-head {
-	padding: 6px 10px;
+	padding: 4px 6px;
 }
-.axc-chat-part-step.axc-chat-step-done {
-	border-left-color: var(--semi-color-success);
+.axc-chat-artifact {
+	width: min(560px, 100%);
 }
-.axc-chat-part-step.axc-chat-step-error {
-	border-left-color: var(--semi-color-danger);
+.axc-chat-artifact .axc-chat-part-head {
+	flex-wrap: wrap;
+	row-gap: 2px;
 }
-.axc-chat-part-step.axc-chat-step-aborted {
-	border-left-color: var(--semi-color-disabled-text);
+.axc-chat-artifact-detail {
+	flex: 1 1 160px;
+	min-width: 0;
 }
 .axc-chat-section {
 	display: flex;
@@ -348,7 +338,10 @@
 }
 .axc-chat-links {
 	display: inline-flex;
-	gap: 16px;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
 }
 .axc-chat-notice {
 	align-self: stretch;
@@ -374,8 +367,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 6px 8px 6px 12px;
-	border-bottom: 1px solid var(--semi-color-border);
+	padding: 4px 8px 4px 12px;
 	background: var(--semi-color-fill-0);
 }
 .axc-chat-diagram-view {
@@ -407,7 +399,6 @@
 .axc-chat-prompt {
 	max-width: 960px;
 	border-radius: var(--semi-border-radius-large);
-	box-shadow: 0 1px 2px var(--semi-color-shadow);
 }
 .axc-chat-prompt-body {
 	display: flex;
@@ -475,8 +466,7 @@
 	align-items: center;
 	gap: 10px;
 	min-width: 0;
-	padding: 8px 12px;
-	border: 1px solid var(--semi-color-border);
+	padding: 6px 12px;
 	border-radius: var(--semi-border-radius-large);
 	background: var(--semi-color-fill-0);
 }
@@ -524,9 +514,8 @@
 	width: 100%;
 	min-width: 0;
 	padding: 6px 8px;
-	border: 1px solid var(--semi-color-border);
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-0);
+	background: var(--semi-color-fill-0);
 }
 .axc-chat-queue-order {
 	display: inline-flex;
@@ -548,6 +537,11 @@
 .axc-chat-queue-actions {
 	flex: none;
 	margin-left: auto;
+}
+.axc-chat-preview-loading {
+	display: flex;
+	justify-content: center;
+	padding: 48px 0;
 }
 .axc-chat-queue-edit {
 	flex: 1;

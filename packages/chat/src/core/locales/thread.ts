@@ -16,6 +16,7 @@ export const threadText = {
 	output: '输出',
 	error: '错误',
 	view: '查看',
+	preview: '预览',
 	download: '下载',
 	retry: '重试',
 	copy: '复制',

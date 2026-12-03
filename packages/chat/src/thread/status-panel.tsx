@@ -19,12 +19,10 @@ export function StatusTag(props: { status: ChatPartStatus; label?: string }) {
 		</Tag>
 	);
 }
-/** Border tint of a part card. A failed part is always tinted as an error. */
-export type PanelTone = 'info' | 'warning' | 'primary';
 /**
- * Collapsible card with a head of icon tile, title, status, meta text (duration), extra header content and
- * a chevron. `variant="step"` is the compact form used for the calls inside a tool group: a colored bar on the
- * left reflects the status. Used by reasoning, tool and tool group. Controlled through `open` and `onOpenChange`.
+ * Collapsible row with an icon, title, status tag (omitted once done), meta text (duration), extra header
+ * content and a chevron. `variant="step"` is the compact form used for the calls inside a tool group. Used by
+ * reasoning, tool and tool group. Controlled through `open` and `onOpenChange`.
  */
 export function StatusPanel(props: {
 	title: ReactNode;
@@ -34,7 +32,6 @@ export function StatusPanel(props: {
 	/** Extra header content, for example the failed calls of a group. */
 	surfaced?: ReactNode;
 	icon: ReactNode;
-	tone: PanelTone;
 	variant?: 'card' | 'step';
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -54,9 +51,11 @@ export function StatusPanel(props: {
 				'axc-chat-part',
 				'axc-chat-panel',
 				'axc-chat-part-' + variant,
-				'axc-chat-part-' + (props.status === 'error' ? 'danger' : props.tone),
+				props.status === 'error' ? 'axc-chat-part-danger' : '',
 				'axc-chat-step-' + props.status,
-			].join(' ')}
+			]
+				.filter(Boolean)
+				.join(' ')}
 		>
 			<div
 				className="axc-chat-part-head"
@@ -67,10 +66,11 @@ export function StatusPanel(props: {
 				onKeyDown={onKeyDown}
 			>
 				{variant === 'card' && <span className="axc-chat-part-icon">{props.icon}</span>}
-				<Typography.Text strong ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
+				<Typography.Text type="secondary" ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
 					{props.title}
 				</Typography.Text>
-				<StatusTag status={props.status} label={props.statusLabel} />
+				{/* A finished part needs no badge; only states that need attention are tagged. */}
+				{props.status !== 'done' && <StatusTag status={props.status} label={props.statusLabel} />}
 				{props.meta && (
 					<Typography.Text type="tertiary" size="small">
 						{props.meta}

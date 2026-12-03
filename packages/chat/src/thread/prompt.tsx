@@ -42,9 +42,9 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 	return (
 		<Card
 			className={'axc-chat-prompt axc-chat-prompt-' + prompt.type}
-			headerLine
-			headerStyle={{ padding: '12px 16px' }}
-			bodyStyle={{ padding: 16 }}
+			headerLine={false}
+			headerStyle={{ padding: '12px 16px 0' }}
+			bodyStyle={{ padding: '12px 16px 16px' }}
 			title={prompt.type === 'approval' ? prompt.title : prompt.question}
 			headerExtraContent={
 				<Space spacing={4}>

@@ -18,28 +18,27 @@ test('text parts render Markdown lazily and mark only the last streaming part', 
 	await renderThread({ messages: [message('m1', [text('t', '**粗体**文字')], { status: 'streaming' })] });
 	await waitFor(() => assert.equal(screen.getByText('粗体').tagName, 'STRONG'));
 });
-test('reasoning is open while running and collapses when it finishes', async () => {
+test('reasoning starts collapsed, also while running; only attention states carry a tag', async () => {
 	const view = await renderThread({ messages: [message('m1', [reasoning('running')])] });
-	assert.ok(screen.getByText(threadText.reasoningRunning));
-	assert.ok(screen.getByText('先看一下目录'));
+	assert.equal(expanded(threadText.reasoningRunning), false);
+	assert.ok(!screen.queryByText('先看一下目录'));
 	assert.ok(screen.getByText(threadText.status.running));
 	await view.update({ messages: [message('m1', [reasoning('done')])] });
 	assert.equal(expanded(threadText.reasoning), false);
-	assert.ok(screen.getByText(threadText.status.done));
+	assert.ok(!screen.queryByText(threadText.status.done));
 	fireEvent.click(header(threadText.reasoning));
 	assert.equal(expanded(threadText.reasoning), true);
+	assert.ok(screen.getByText('先看一下目录'));
 });
-test('reasoning the user opened or closed by hand is left alone', async () => {
+test('reasoning the user opened while running stays open when it finishes', async () => {
 	const view = await renderThread({ messages: [message('m1', [reasoning('running')])] });
 	fireEvent.click(header(threadText.reasoningRunning));
-	assert.equal(expanded(threadText.reasoningRunning), false);
 	await view.update({ messages: [message('m1', [reasoning('running', { text: '更多' })])] });
-	assert.equal(expanded(threadText.reasoningRunning), false);
-	await view.update({ messages: [message('m1', [reasoning('done')])] });
-	assert.equal(expanded(threadText.reasoning), false);
-	fireEvent.click(header(threadText.reasoning));
+	assert.equal(expanded(threadText.reasoningRunning), true);
 	await view.update({ messages: [message('m1', [reasoning('done', { title: '想法' })])] });
 	assert.equal(expanded('想法'), true);
+	fireEvent.click(header('想法'));
+	assert.equal(expanded('想法'), false);
 });
 test('reasoning opened by hand stays open after it finishes', async () => {
 	const view = await renderThread({ messages: [message('m1', [reasoning('done')])] });
@@ -65,7 +64,7 @@ test('a lone tool call is collapsed and shows label, status and duration; openin
 	});
 	assert.ok(screen.getByText('读取文件:tool_t1'));
 	assert.ok(screen.getByText('1.5s'));
-	assert.ok(screen.getByText(threadText.status.done));
+	assert.ok(!screen.queryByText(threadText.status.done));
 	assert.ok(!screen.queryByText(threadText.args));
 	fireEvent.click(header('读取文件:tool_t1'));
 	assert.ok(screen.getByText(threadText.args));
@@ -119,7 +118,7 @@ test('consecutive tool calls form a group with the overall status', async () => 
 		);
 	const view = await renderThread({ messages: [calls(['done', 'done'])] });
 	assert.ok(screen.getByText(threadText.toolGroup(2)));
-	assert.ok(screen.getByText(threadText.groupStatus.done));
+	assert.ok(!screen.queryByText(threadText.groupStatus.done));
 	assert.ok(!screen.queryByText('tool_t0'));
 	await view.update({ messages: [calls(['done', 'error', 'running'])] });
 	assert.ok(screen.getByText(threadText.toolGroup(3)));
@@ -215,6 +214,52 @@ test('an artifact without links or details shows only its title; the Link prop r
 	});
 	assert.ok(screen.getByText('空产物'));
 	assert.equal(screen.getByText(threadText.view).getAttribute('data-custom'), 'true');
+});
+test('with loadArtifact, 预览 opens a drawer: Markdown for markdown artifacts, code for other kinds', async () => {
+	const loaded: string[] = [];
+	const signals: AbortSignal[] = [];
+	await renderThread({
+		loadArtifact: (artifact, signal) => {
+			loaded.push(artifact.id);
+			signals.push(signal);
+			return Promise.resolve(artifact.kind === 'markdown' ? '# 报告\n\n**结论**' : 'a,b\n1,2');
+		},
+		messages: [
+			message('m1', [
+				{
+					id: 'a1',
+					type: 'artifact',
+					artifact: { id: 'md', title: '报告.md', kind: 'markdown', viewUrl: '/v', downloadUrl: '/d.md' },
+				},
+				{ id: 'a2', type: 'artifact', artifact: { id: 'csv', title: '数据.csv', kind: 'csv' } },
+			]),
+		],
+	});
+	assert.ok(!screen.queryByText(threadText.view));
+	const [markdown, csv] = screen.getAllByRole('button', { name: threadText.preview });
+	fireEvent.click(markdown);
+	await settle();
+	const drawer = () => document.querySelector<HTMLElement>('.semi-sidesheet')!;
+	await waitFor(() => assert.equal(within(drawer()).getByText('结论').tagName, 'STRONG'));
+	assert.ok(within(drawer()).getByText('报告.md'));
+	assert.equal(within(drawer()).getByText(threadText.download).closest('a')?.getAttribute('href'), '/d.md');
+	fireEvent.click(csv);
+	await settle();
+	assert.deepEqual(loaded, ['md', 'csv']);
+	assert.equal(signals[0].aborted, true);
+	assert.ok(within(drawer()).getByText('csv'));
+	assert.ok(drawer().textContent?.includes('a,b'));
+});
+test('a failed artifact load shows its message in the drawer', async () => {
+	await renderThread({
+		loadArtifact: () => Promise.reject(new Error('文件已过期')),
+		messages: [message('m1', [{ id: 'a1', type: 'artifact', artifact: { id: 'x', title: '旧文件', kind: 'txt' } }])],
+	});
+	fireEvent.click(screen.getByRole('button', { name: threadText.preview }));
+	await settle();
+	assert.ok(screen.getByText('文件已过期'));
+	fireEvent.click(screen.getByRole('button', { name: /close|关闭/i }));
+	await settle();
 });
 test('notices render as banners by tone', async () => {
 	await renderThread({

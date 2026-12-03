@@ -25,6 +25,9 @@ export interface ChatActor {
 }
 
 // @public
+export type ChatArtifactLoader = (artifact: ChatArtifactRef, signal: AbortSignal) => Promise<string>;
+
+// @public
 export interface ChatArtifactRef {
     // (undocumented)
     downloadUrl?: string;
@@ -325,6 +328,7 @@ export interface ChatThreadProps {
     // Warning: (ae-forgotten-export) The symbol "ChatMarkdownLanguages" needs to be exported by the entry point index.d.ts
     languages?: ChatMarkdownLanguages;
     Link?: ComponentType<ChatLinkProps>;
+    loadArtifact?: ChatArtifactLoader;
     messages: readonly ChatMessage[];
     onCopy?: (message: ChatMessage, text: string) => unknown;
     onEdit?: (message: ChatMessage, text: string) => unknown;

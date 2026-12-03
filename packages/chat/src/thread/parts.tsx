@@ -9,17 +9,16 @@ import { MarkdownText } from './markdown-text.js';
 import { StatusPanel, StatusTag } from './status-panel.js';
 import { CodeBlock } from '@axclogo/uikit/code-editor';
 type Of<T extends ChatPart['type']> = Extract<ChatPart, { type: T }>;
-/** Reasoning of the assistant: open while running, collapsed once finished unless the user opened it. */
+/** Reasoning of the assistant, collapsed until the user opens it. */
 export function ReasoningPart(props: { part: Of<'reasoning'>; messageId: string }) {
 	const { part } = props;
 	const running = part.status === 'running';
-	const [open, setOpen] = usePanelState(props.messageId + '/' + part.id, running);
+	const [open, setOpen] = usePanelState(props.messageId + '/' + part.id);
 	return (
 		<StatusPanel
 			title={part.title ?? (running ? threadText.reasoningRunning : threadText.reasoning)}
 			status={part.status}
 			icon={<IconBranch />}
-			tone="info"
 			open={open}
 			onOpenChange={setOpen}
 		>
@@ -32,7 +31,7 @@ export function ReasoningPart(props: { part: Of<'reasoning'>; messageId: string 
 /** Card with view and download links. Links only appear for URLs that pass `safeHref`. */
 export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: string }) {
 	const { artifact, summary } = props;
-	const { Link } = useThread();
+	const { Link, previewArtifact } = useThread();
 	const view = artifact.viewUrl === undefined ? undefined : safeHref(artifact.viewUrl);
 	const download = artifact.downloadUrl === undefined ? undefined : safeHref(artifact.downloadUrl);
 	const detail =
@@ -40,7 +39,7 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 			? [summary, artifact.size === undefined ? undefined : formatSize(artifact.size)].filter(Boolean).join(' · ')
 			: undefined;
 	return (
-		<div className="axc-chat-part axc-chat-part-card axc-chat-part-primary axc-chat-artifact">
+		<div className="axc-chat-part axc-chat-part-card axc-chat-artifact">
 			<div className="axc-chat-part-head is-static">
 				<span className="axc-chat-part-icon">
 					<IconFile />
@@ -52,17 +51,26 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 					{artifact.kind}
 				</Tag>
 			</div>
-			{(detail !== undefined || view || download) && (
-				<div className="axc-chat-part-body">
-					{detail !== undefined && <Typography.Text type="tertiary">{detail}</Typography.Text>}
-					{(view || download) && (
-						<span className="axc-chat-links">
-							{view && <Link href={view}>{threadText.view}</Link>}
-							{download && <Link href={download}>{threadText.download}</Link>}
-						</span>
-					)}
-				</div>
+			{detail !== undefined && (
+				<Typography.Text
+					type="tertiary"
+					size="small"
+					ellipsis={{ showTooltip: false }}
+					className="axc-chat-artifact-detail"
+				>
+					{detail}
+				</Typography.Text>
 			)}
+			<span className="axc-chat-links">
+				{previewArtifact ? (
+					<Button size="small" theme="borderless" onClick={() => previewArtifact(artifact)}>
+						{threadText.preview}
+					</Button>
+				) : (
+					view && <Link href={view}>{threadText.view}</Link>
+				)}
+				{download && <Link href={download}>{threadText.download}</Link>}
+			</span>
 		</div>
 	);
 }
@@ -98,7 +106,7 @@ export function InlineError(props: { message: string; retry?: () => unknown }) {
 export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?: 'card' | 'step' }) {
 	const { part } = props;
 	const { toolLabel, languages } = useThread();
-	const [open, setOpen] = usePanelState(props.messageId + '/' + part.id, false);
+	const [open, setOpen] = usePanelState(props.messageId + '/' + part.id);
 	const live = part.status === 'pending' || part.status === 'running';
 	const preview = part.argsPreview !== undefined && (live || part.args === undefined);
 	const language = typeof languages === 'function' ? languages('json') : languages?.json;
@@ -108,7 +116,6 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
 			icon={<IconTerminal />}
-			tone="warning"
 			variant={props.variant}
 			open={open}
 			onOpenChange={setOpen}
@@ -167,7 +174,7 @@ const groupTag = { running: 'running', failed: 'error', aborted: 'aborted', done
  */
 export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; messageId: string }) {
 	const { toolLabel } = useThread();
-	const [open, setOpen] = usePanelState(props.messageId + '/group:' + props.id, false);
+	const [open, setOpen] = usePanelState(props.messageId + '/group:' + props.id);
 	const status = groupStatus(props.parts);
 	const surfaced = props.parts.filter((part) => part.status !== 'done' && part.status !== 'aborted');
 	return (
@@ -176,7 +183,6 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			status={groupTag[status]}
 			statusLabel={threadText.groupStatus[status]}
 			icon={<IconTerminal />}
-			tone="warning"
 			surfaced={surfaced.map((part) => (
 				<StatusTag
 					key={part.id}

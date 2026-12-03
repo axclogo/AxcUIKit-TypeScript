@@ -1,6 +1,6 @@
 import { createContext, useContext, useReducer, type ComponentType } from 'react';
 import type { ChatMarkdownLanguages, ChatMarkdownLinkProps } from '@axclogo/uikit/chat/markdown';
-import type { ChatActor, ChatMessage, ChatPart, ChatPrompt } from '../core/index.js';
+import type { ChatActor, ChatArtifactRef, ChatMessage, ChatPart, ChatPrompt } from '../core/index.js';
 /** Props of the link component of the thread. `href` has already passed `safeHref`. */
 export type ChatLinkProps = ChatMarkdownLinkProps;
 /** Callbacks and settings shared by the parts of one thread. */
@@ -12,7 +12,9 @@ export interface ThreadContext {
 	renderPart?: (part: Extract<ChatPart, { type: 'custom' }>, message: ChatMessage) => React.ReactNode;
 	renderPromptDetail?: (prompt: ChatPrompt) => React.ReactNode;
 	languages?: ChatMarkdownLanguages;
-	/** Panels the user opened or closed by hand, so auto-collapse never overrides them. Survives virtualization. */
+	/** Opens the preview drawer; set only when the host gives `loadArtifact`. */
+	previewArtifact?: (artifact: ChatArtifactRef) => void;
+	/** Panels the user opened. Every panel starts collapsed; the choice survives virtualization. */
 	toggles: Map<string, boolean>;
 	onCopy?: (message: ChatMessage, text: string) => unknown;
 	onRetry?: (message: ChatMessage) => unknown;
@@ -34,13 +36,13 @@ export const Thread = createContext<ThreadContext | undefined>(undefined);
 export function useThread(): ThreadContext {
 	return useContext(Thread)!;
 }
-/** An open state that follows `auto` until the user toggles it, and remembers the user's choice per panel. */
-export function usePanelState(key: string, auto: boolean): [boolean, (open: boolean) => void] {
+/** Open state of a collapsible panel: collapsed until the user opens it, remembered per panel. */
+export function usePanelState(key: string): [boolean, (open: boolean) => void] {
 	const thread = useThread();
 	const [, update] = useReducer((n: number) => n + 1, 0);
 	const id = thread.threadId + '/' + key;
 	return [
-		thread.toggles.get(id) ?? auto,
+		thread.toggles.get(id) ?? false,
 		(open) => {
 			thread.toggles.set(id, open);
 			update();

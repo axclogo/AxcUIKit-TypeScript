@@ -1,8 +1,14 @@
-import { memo, useMemo, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import ReactMarkdown, { type Components } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import {
+	isValidElement,
+	memo,
+	useMemo,
+	type ComponentProps,
+	type ComponentType,
+	type ReactElement,
+	type ReactNode,
+} from 'react';
 import remend from 'remend';
-import { Checkbox, Divider, Typography } from '@douyinfe/semi-ui';
+import { Checkbox, MarkdownRender, Typography } from '@douyinfe/semi-ui';
 import { CodeBlock, type CodeBlockProps } from '@axclogo/uikit/code-editor';
 import { safeHref } from '../core/href.js';
 import { splitBlocks } from './blocks.js';
@@ -28,84 +34,59 @@ export interface ChatMarkdownProps {
 	/** Language extensions for code fences. Without a match the code is plain monospace. */
 	languages?: ChatMarkdownLanguages;
 }
+type Components = NonNullable<ComponentProps<typeof MarkdownRender>['components']>;
+const Semi = MarkdownRender.defaultComponents;
 const DefaultLink = ({ href, children }: ChatMarkdownLinkProps) => (
 	<Typography.Text link={{ href, target: '_blank', rel: 'noopener noreferrer' }}>{children}</Typography.Text>
 );
-const tableCell: CSSProperties = {
-	padding: '8px 12px',
-	border: '1px solid var(--semi-color-border)',
-};
-const listStyle: CSSProperties = { margin: '4px 0', paddingInlineStart: 24 };
+interface MdNode {
+	type: string;
+	children?: MdNode[];
+}
+/** Remark plugin: raw HTML stays visible as text instead of being dropped or rendered. */
+function htmlAsText() {
+	const walk = (node: MdNode) => {
+		if (node.type === 'html') node.type = 'text';
+		node.children?.forEach(walk);
+	};
+	return walk;
+}
+const remarkPlugins = [htmlAsText];
 const resolveLanguage = (languages: ChatMarkdownLanguages | undefined, name: string) =>
 	typeof languages === 'function' ? languages(name) : languages?.[name];
+/** Semi MarkdownRender components, with safe links, CodeBlock fences, Mermaid diagrams and unpaginated tables. */
 function createComponents(
 	Link: ComponentType<ChatMarkdownLinkProps>,
 	languages: ChatMarkdownLanguages | undefined,
 	pending: boolean,
 ): Components {
-	const heading = (level: 1 | 2 | 3 | 4 | 5 | 6) =>
-		function Heading({ children }: { children?: ReactNode }) {
-			return <Typography.Title heading={level}>{children}</Typography.Title>;
-		};
 	return {
-		h1: heading(1),
-		h2: heading(2),
-		h3: heading(3),
-		h4: heading(4),
-		h5: heading(5),
-		h6: heading(6),
-		p: ({ children }) => <Typography.Paragraph>{children}</Typography.Paragraph>,
-		a: ({ href, children }) => {
+		a: ({ href, children }: { href?: string; children?: ReactNode }) => {
 			const safe = href === undefined ? undefined : safeHref(href);
 			return safe === undefined ? <>{children}</> : <Link href={safe}>{children}</Link>;
 		},
-		img: ({ alt }) => <>{alt}</>,
-		ul: ({ children, className }) => (
-			<ul className={className} style={listStyle}>
-				{children}
-			</ul>
+		img: ({ alt }: { alt?: string }) => <>{alt}</>,
+		input: ({ checked }: { checked?: boolean }) => (
+			<Checkbox checked={checked} disabled style={{ display: 'inline-flex', marginInlineEnd: 4 }} />
 		),
-		ol: ({ children, start }) => (
-			<ol start={start} style={listStyle}>
-				{children}
-			</ol>
+		table: ({ children }: { children?: ReactNode }) => (
+			<div className="axc-chat-md-table">
+				<Semi.table size="small" pagination={false} bordered>
+					{children}
+				</Semi.table>
+			</div>
 		),
-		li: ({ children, className }) => (
-			<li
-				style={
-					className === 'task-list-item'
-						? { display: 'flex', alignItems: 'baseline', gap: 4, listStyle: 'none', marginInlineStart: -24 }
-						: undefined
-				}
-			>
-				{children}
-			</li>
-		),
-		input: ({ checked }) => <Checkbox checked={checked} disabled style={{ marginInlineEnd: 4 }} />,
-		blockquote: ({ children }) => (
-			<blockquote
-				style={{
-					margin: '8px 0',
-					paddingInlineStart: 12,
-					borderInlineStart: '4px solid var(--semi-color-border)',
-					color: 'var(--semi-color-text-2)',
-				}}
-			>
-				{children}
-			</blockquote>
-		),
-		hr: () => <Divider margin="12px" />,
-		code: ({ children }) => <Typography.Text code>{children}</Typography.Text>,
-		pre: ({ node }) => {
-			const code = node?.children[0];
-			const raw = code?.type === 'element' && code.children[0]?.type === 'text' ? code.children[0].value : '';
-			const classes = code?.type === 'element' ? code.properties.className : undefined;
-			const name = Array.isArray(classes)
-				? classes
-						.map(String)
-						.find((value) => value.startsWith('language-'))
-						?.slice('language-'.length)
+		// Inline code; fences reach `pre`, which reads the code element's props.
+		code: ({ children }: { children?: ReactNode }) => <Typography.Text code>{children}</Typography.Text>,
+		pre: ({ children }: { children?: ReactNode }) => {
+			const code = isValidElement(children)
+				? (children as ReactElement<{ className?: string; children?: ReactNode }>)
 				: undefined;
+			const raw = typeof code?.props.children === 'string' ? code.props.children : '';
+			const name = code?.props.className
+				?.split(' ')
+				.find((value) => value.startsWith('language-'))
+				?.slice('language-'.length);
 			const source = raw.endsWith('\n') ? raw.slice(0, -1) : raw;
 			if (name === 'mermaid') return <MermaidDiagram code={source} pending={pending} />;
 			return (
@@ -117,15 +98,6 @@ function createComponents(
 				/>
 			);
 		},
-		table: ({ children }) => (
-			<div style={{ overflowX: 'auto', margin: '8px 0' }}>
-				<table style={{ borderCollapse: 'collapse' }}>{children}</table>
-			</div>
-		),
-		th: ({ children, style }) => (
-			<th style={{ ...tableCell, background: 'var(--semi-color-fill-0)', textAlign: 'start', ...style }}>{children}</th>
-		),
-		td: ({ children, style }) => <td style={{ ...tableCell, ...style }}>{children}</td>,
 	};
 }
 interface BlockProps {
@@ -135,19 +107,23 @@ interface BlockProps {
 	languages: ChatMarkdownLanguages | undefined;
 	repair: boolean;
 }
-const remarkPlugins = [remarkGfm];
 const Block = memo(function Block({ text, pending, Link, languages, repair }: BlockProps) {
 	const components = useMemo(() => createComponents(Link, languages, pending), [Link, languages, pending]);
 	return (
-		<ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
-			{repair ? remend(text) : text}
-		</ReactMarkdown>
+		<MarkdownRender
+			className="axc-chat-md"
+			format="md"
+			raw={repair ? remend(text) : text}
+			components={components}
+			remarkPlugins={remarkPlugins}
+		/>
 	);
 });
 /**
- * Streaming-safe Markdown view for chat messages. Text is split into top-level blocks, finished blocks are
+ * Streaming-safe Markdown view for chat messages, rendered by Semi `MarkdownRender` in plain Markdown
+ * mode (no MDX expressions; it compiles with `new Function`, so a CSP needs `unsafe-eval`). Text is split into top-level blocks, finished blocks are
  * memoized so they do not re-render while the last block grows, and while `streaming` the last block is
- * repaired with `remend`. GFM tables, task lists, strikethrough and autolinks are supported; raw HTML is
+ * repaired with `remend`. GFM tables (Semi Table), task lists, strikethrough and autolinks are supported; raw HTML is
  * shown as text, images show their alt text, math is not supported. Links render only for `safeHref`-allowed
  * URLs. Code fences use `CodeBlock`; closed `mermaid` fences render as diagrams.
  */

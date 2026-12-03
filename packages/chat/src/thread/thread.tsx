@@ -3,11 +3,20 @@ import { Empty, Typography } from '@douyinfe/semi-ui';
 import { Dialog } from '@axclogo/uikit/feedback';
 import { VirtualList } from '@axclogo/uikit/list';
 import type { ChatMarkdownLanguages } from '@axclogo/uikit/chat/markdown';
-import type { ChatActor, ChatMessage, ChatPrompt, ChatQueueItem, ChatSendMode, ChatAttachment } from '../core/index.js';
+import type {
+	ChatActor,
+	ChatArtifactRef,
+	ChatMessage,
+	ChatPrompt,
+	ChatQueueItem,
+	ChatSendMode,
+	ChatAttachment,
+} from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 import { ChatComposer, type ChatSendPayload } from '../composer/index.js';
 import { ChatQueue, type ChatQueueActions } from '../queue/index.js';
 import { messageText } from './actions.js';
+import { ArtifactPreview, type ChatArtifactLoader } from './artifact-preview.js';
 import { Thread, type ChatLinkProps, type ChatRespondAnswer, type ThreadContext } from './context.js';
 import { MessageView } from './message.js';
 import { PromptCard } from './prompt.js';
@@ -44,6 +53,11 @@ export interface ChatThreadProps {
 	toolLabel?: (name: string) => string;
 	/** Language extensions for Markdown code fences, and `json` for arguments and output. Keep stable. */
 	languages?: ChatMarkdownLanguages;
+	/**
+	 * Loads the text of an artifact. When given, artifact cards show a preview button that opens a drawer with the text:
+	 * Markdown for `kind: 'markdown'`, code for other kinds. Without it the card links to `viewUrl`.
+	 */
+	loadArtifact?: ChatArtifactLoader;
 	/** Accepted file types of the composer. */
 	accept?: string;
 	/** Sends a message. Without it the thread has no composer. A rejection keeps the draft and shows its message. */
@@ -97,6 +111,7 @@ export function ChatThread(props: ChatThreadProps) {
 	const toggles = useRef(new Map<string, boolean>());
 	const [edit, setEdit] = useState<{ id: string; text: string; busy: boolean }>();
 	const [preview, setPreview] = useState<{ message: ChatMessage; text: string; impact: string }>();
+	const [artifact, setArtifact] = useState<ChatArtifactRef>();
 	// An edit in progress belongs to its thread; switching threads drops it.
 	const [editThread, setEditThread] = useState(threadId);
 	if (editThread !== threadId) {
@@ -136,6 +151,7 @@ export function ChatThread(props: ChatThreadProps) {
 		renderPart: props.renderPart,
 		renderPromptDetail: props.renderPromptDetail,
 		languages: props.languages,
+		previewArtifact: props.loadArtifact && setArtifact,
 		toggles: toggles.current,
 		onCopy: props.onCopy,
 		onRetry: props.onRetry,
@@ -225,6 +241,9 @@ export function ChatThread(props: ChatThreadProps) {
 				>
 					<Typography.Paragraph>{preview?.impact}</Typography.Paragraph>
 				</Dialog>
+				{props.loadArtifact && (
+					<ArtifactPreview artifact={artifact} load={props.loadArtifact} onClose={() => setArtifact(undefined)} />
+				)}
 			</div>
 		</Thread.Provider>
 	);

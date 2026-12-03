@@ -1,5 +1,11 @@
 export { ChatComposer, type ChatComposerProps, type ChatSendPayload } from './composer/index.js';
-export { ChatThread, type ChatLinkProps, type ChatRespondAnswer, type ChatThreadProps } from './thread/index.js';
+export {
+	ChatThread,
+	type ChatArtifactLoader,
+	type ChatLinkProps,
+	type ChatRespondAnswer,
+	type ChatThreadProps,
+} from './thread/index.js';
 export { ChatQueue, type ChatQueueActions, type ChatQueueProps } from './queue/index.js';
 export type {
 	ChatActor,

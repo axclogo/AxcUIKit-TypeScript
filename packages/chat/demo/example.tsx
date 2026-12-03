@@ -21,6 +21,7 @@ import {
 import '../src/styles.css';
 import '@axclogo/uikit/list/styles.css';
 import '@axclogo/uikit/feedback/styles.css';
+import '@axclogo/uikit/drawer/styles.css';
 const actors: ChatActor[] = [
 	{ id: 'me', name: '我', color: 'var(--semi-color-primary)' },
 	{ id: 'planner', name: '规划助手', color: 'var(--semi-color-success)' },
@@ -138,6 +139,27 @@ const seed: Record<string, ThreadState> = {
 };
 /** Fence and JSON highlighting the demo host supplies; ChatThread stays free of language packages. */
 const languages = { ts: javascript({ typescript: true }), json: json() };
+const report = [
+	'# 迁移报告',
+	'',
+	'共检查 **12** 个模块，其中 11 个可自动迁移。',
+	'',
+	'| 模块 | 结果 | 说明 |',
+	'| --- | --- | --- |',
+	'| billing | 通过 | 兼容新版本配置 |',
+	'| auth | 需处理 | 令牌字段改名 |',
+	'',
+	'## 建议',
+	'',
+	'- [x] 先迁移无依赖模块',
+	'- [ ] 手动更新 `auth.tokenKey`',
+	'',
+	'```json',
+	'{ "auth": { "tokenKey": "access_token" } }',
+	'```',
+].join('\n');
+/** Simulates fetching the report text for the preview drawer. */
+const loadReport = () => new Promise<string>((resolve) => setTimeout(() => resolve(report), 300));
 /** A realistic agent conversation: streaming, tools, prompts, queue, upload and every message action. */
 export function ChatExample() {
 	const [threadId, setThreadId] = useState('a');
@@ -374,6 +396,7 @@ export function ChatExample() {
 			<div style={{ width: '100%', height: 960 }}>
 				<ChatThread
 					languages={languages}
+					loadArtifact={loadReport}
 					threadId={threadId}
 					messages={state.messages}
 					actors={actors}

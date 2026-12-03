@@ -13,8 +13,8 @@ const TEXT_ATTRIBUTES = ['label', 'placeholder', 'title', 'aria-label', 'alt'];
 const SEMI = ['@douyinfe/semi-ui', '@douyinfe/semi-icons'];
 // Diff builds its merge views on the CodeMirror packages Code Editor already uses.
 const MERGE = ['@codemirror/merge', '@codemirror/state', '@codemirror/view'];
-// Chat Markdown parses streamed text; Mermaid is an optional peer loaded only for closed diagrams.
-const MARKDOWN = ['react-markdown', 'remark-gfm', 'remend', 'mermaid'];
+// Chat Markdown repairs streamed text for Semi MarkdownRender; Mermaid is an optional peer loaded only for closed diagrams.
+const MARKDOWN = ['remend', 'mermaid'];
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 const CODEMIRROR = ['@codemirror/lang-json', '@codemirror/language', '@lezer/highlight', '@uiw/react-codemirror'];
 const GRAPH_PEERS = ['@antv/g6', '@xyflow/react', '@dagrejs/dagre'];
@@ -91,6 +91,7 @@ for (const component of components) {
 							'@axclogo/uikit/list',
 							'@axclogo/uikit/feedback',
 							'@axclogo/uikit/code-editor',
+							'@axclogo/uikit/drawer',
 							'@axclogo/uikit/chat/markdown',
 						);
 					if (component === 'graph') allowed.push('@axclogo/uikit/condition', ...GRAPH_PEERS);
