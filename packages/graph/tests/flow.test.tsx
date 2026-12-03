@@ -173,7 +173,7 @@ test('layout focuses a selected node when inspector or palette is present', asyn
 		/>,
 	);
 	await v.findByText('B');
-	await waitFor(() => assert.ok(v.container.querySelector('.react-flow__node')));
+	await waitFor(() => assert.ok(v.container.querySelector('.react-flow__node'), 'The canvas renders a node'));
 	v.rerender(<GraphWorkbench nodes={[a, { ...b, selected: false }]} edges={[]} layout={{}} palette={<p>pal</p>} />);
 	assert.ok(v.getByText('pal'));
 });

@@ -150,12 +150,12 @@ test('renders with the real G6 canvas and the zoom, fit and layout controls driv
 	assert.ok(zoomOf() <= 1);
 	const before = zoomOf();
 	fireEvent.click(v.getByRole('button', { name: '放大' }));
-	await waitFor(() => assert.ok(zoomOf() > before));
+	await waitFor(() => assert.ok(zoomOf() > before, 'Zoom in increases the viewport scale'));
 	const zoomed = zoomOf();
 	fireEvent.click(v.getByRole('button', { name: '缩小' }));
-	await waitFor(() => assert.ok(zoomOf() < zoomed));
+	await waitFor(() => assert.ok(zoomOf() < zoomed, 'Zoom out decreases the viewport scale'));
 	fireEvent.click(v.getByRole('button', { name: '适配视图' }));
-	await waitFor(() => assert.ok(zoomOf() <= 1));
+	await waitFor(() => assert.ok(zoomOf() <= 1, 'Fit view caps the viewport scale at one'));
 	fireEvent.click(v.getByRole('button', { name: '重新布局' }));
 	await act(async () => {
 		await new Promise((r) => setTimeout(r, 300));

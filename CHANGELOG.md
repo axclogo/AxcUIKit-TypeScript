@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.7.0 (2026-12-03)
 
 0.7.0 is a breaking release throughout. Removed and renamed APIs have no aliases, deprecated paths or compatibility shims; each export has one import path. Migrate by following the entries below.
+
+- Test setup: resolve Semi's ESM wrappers through data URLs so the shared DOM setup remains compatible with the Node 22.18 TypeScript loader. Explicit asynchronous assertion messages also avoid Node 22.18 repeatedly parsing transformed test source during retries.
 
 - Decision plugins: the HTTP JSON body is edited in the JSON editor (parameter tree and source, loaded lazily) instead of a text area. An empty body shows 添加 and the editor opens on `{}`; tree edits are stored as two-space JSON text, so `body` stays a string. Hosts also import `@axclogo/uikit/json-editor/styles.css`. Query parameter, header and output lists become tables laid out like the JSON editor tree, with the add action in the header and a remove action on every line; outputs read name, type, JSONPath.
 - Chat: a pending prompt's outline and its countdown are one 2 px outline over the card border that recedes counterclockwise from the top-left corner (primary, then warning and danger) and is gone at zero; the top `Progress` bar and the halo are removed. The artifact summary and links sit under the title, aligned past the file icon, instead of flush with the card edge.

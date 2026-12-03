@@ -199,7 +199,9 @@ test('FormDialog reports a rejected onSubmit and rejects rows with the wrong num
 	assert.deepEqual(
 		await errors(async () => {
 			click('确定');
-			await waitFor(() => assert.ok(document.querySelector('.semi-button-loading') === null));
+			await waitFor(() =>
+				assert.ok(document.querySelector('.semi-button-loading') === null, 'The submit button finishes loading'),
+			);
 			await flush();
 		}),
 		['提交失败'],
@@ -301,10 +303,14 @@ test('FormDialog decorates label objects, required flags, natural-width controls
 	assert.equal(fields[1]!.querySelector<HTMLElement>('.semi-switch')?.style.marginLeft, '4px');
 	assert.equal(fields[0]!.querySelector<HTMLElement>('.semi-input-wrapper')?.style.width, '100%');
 	click('确定');
-	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	await waitFor(() =>
+		assert.ok(document.querySelector('.semi-input-wrapper-error'), 'Invalid fields show the error state'),
+	);
 	fireEvent.change(screen.getByRole('textbox', { name: /编码/ }), { target: { value: 'ab' } });
 	click('确定');
-	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	await waitFor(() =>
+		assert.ok(document.querySelector('.semi-input-wrapper-error'), 'Invalid fields show the error state'),
+	);
 	const code = fields[4] as HTMLElement;
 	await act(async () => {
 		fireEvent.mouseEnter(code);
@@ -324,7 +330,9 @@ test('FormDialog shows the tooltip on focus, accepts two-column rows and renders
 	);
 	assert.equal(modalWidth(), '640px');
 	click('确定');
-	await waitFor(() => assert.ok(document.querySelector('.semi-input-wrapper-error')));
+	await waitFor(() =>
+		assert.ok(document.querySelector('.semi-input-wrapper-error'), 'Invalid fields show the error state'),
+	);
 	const input = screen.getByRole('textbox', { name: /A/ });
 	await act(async () => {
 		fireEvent.focus(input);

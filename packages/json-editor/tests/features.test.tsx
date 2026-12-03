@@ -568,7 +568,10 @@ test('required markers and key errors use tooltips, never extra rows', async () 
 	assert.equal(star.nextElementSibling?.textContent, 'title');
 	await act(async () => fireEvent.mouseEnter(star));
 	await waitFor(() =>
-		assert.ok([...document.querySelectorAll('.semi-tooltip-content')].some((node) => node.textContent === '必填')),
+		assert.ok(
+			[...document.querySelectorAll('.semi-tooltip-content')].some((node) => node.textContent === '必填'),
+			'The required field tooltip becomes visible',
+		),
 	);
 	fireEvent.click(button('添加 · 额外参数'));
 	const before = document.querySelectorAll('.axc-json-line').length;

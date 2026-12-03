@@ -153,7 +153,7 @@ test('a rejected send keeps the draft, shows the error and reuses the request id
 	fireEvent.click(sendButton());
 	await flush();
 	type('hello!');
-	await waitFor(() => assert.ok(!screen.queryByText('网络错误')));
+	await waitFor(() => assert.ok(!screen.queryByText('网络错误'), 'Editing clears the previous send error'));
 	fireEvent.click(sendButton());
 	await flush();
 	assert.equal(ids[0], ids[1]);
