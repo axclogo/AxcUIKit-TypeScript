@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Button, Card, Input, InputGroup, Progress, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { Button, Card, Input, InputGroup, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
 import { IconClock, IconHelpCircle } from '@douyinfe/semi-icons';
 import type { ChatPrompt } from '../core/index.js';
 import { useAsyncAction, useImeSafeEnter } from '@axclogo/uikit/feedback';
@@ -22,15 +22,42 @@ function useCountdown(createdAt: string | undefined, expiresAt: string | undefin
 	const left = Math.max(0, end - now);
 	return { seconds: Math.ceil(left / 1000), percent: end > start ? Math.min(100, (left / (end - start)) * 100) : 0 };
 }
-/** Bar color by the share of time left: primary, then warning under 30% and danger under 10%. */
-const countdownStroke = (percent: number) =>
-	percent < 10 ? 'var(--semi-color-danger)' : percent < 30 ? 'var(--semi-color-warning)' : 'var(--semi-color-primary)';
+/** Outline tone by the share of time left: primary, then warning under 30% and danger under 10%. */
+const countdownTone = (percent: number) => (percent < 10 ? 'danger' : percent < 30 ? 'warning' : 'primary');
 /**
- * Card for an approval or a question. A pending card is outlined in the primary color so it stands out from
- * the messages. With `expiresAt` a bar on top shrinks and the header counts the seconds down; at zero the
- * card stops taking answers and shows the expired tag until the host updates the status. Controls show only while the prompt is pending and the host handles
- * `onRespond`. While the callback runs its button loads and the rest wait; a failure shows an error toast and
- * leaves the card actionable.
+ * Highlighted outline over the card border. The rectangle path starts at the top-left corner and runs
+ * clockwise, so drawing only its first `percent` makes the highlight recede counterclockwise from that corner.
+ * With a countdown the outline is the progress bar; without one it stays whole.
+ */
+function PromptOutline(props: { countdown?: { seconds: number; percent: number } }) {
+	const { countdown } = props;
+	const percent = countdown?.percent ?? 100;
+	return (
+		<svg
+			className="axc-chat-prompt-outline"
+			data-tone={countdownTone(percent)}
+			{...(countdown
+				? {
+						role: 'progressbar',
+						'aria-label': threadText.countdown,
+						'aria-valuemin': 0,
+						'aria-valuemax': 100,
+						'aria-valuenow': percent,
+						'aria-valuetext': threadText.remaining(countdown.seconds),
+					}
+				: { 'aria-hidden': true })}
+		>
+			<rect width="100%" height="100%" rx={11} pathLength={100} style={{ strokeDashoffset: 100 - percent }} />
+		</svg>
+	);
+}
+/**
+ * Card for an approval or a question. A pending card has a highlighted outline so it stands out from the
+ * messages. With `expiresAt` that outline is the countdown: it recedes counterclockwise from the top-left
+ * corner and the header counts the seconds down; at zero the outline is gone, the card stops taking answers
+ * and shows the expired tag until the host updates the status. Controls show only while the prompt is pending
+ * and the host handles `onRespond`. While the callback runs its button loads and the rest wait; a failure
+ * shows an error toast and leaves the card actionable.
  */
 export function PromptCard(props: { prompt: ChatPrompt }) {
 	const { prompt } = props;
@@ -118,19 +145,6 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 					</Space>
 				}
 			>
-				{/* Positioned against the card's top edge; Card's cover slot renders below the header. */}
-				{pending && countdown && (
-					<Progress
-						className="axc-chat-prompt-countdown"
-						percent={countdown.percent}
-						stroke={countdownStroke(countdown.percent)}
-						size="small"
-						// The bar moves once a second; Semi's tween would restart on every tick.
-						motion={false}
-						aria-label={threadText.countdown}
-						aria-valuetext={threadText.remaining(countdown.seconds)}
-					/>
-				)}
 				<div className="axc-chat-prompt-body">
 					{prompt.type === 'approval' && (
 						<>
@@ -214,6 +228,8 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 					)}
 				</div>
 			</Card>
+			{/* A sibling of the card: Card clips its content inside the border, and the outline paints over it. */}
+			{pending && <PromptOutline countdown={countdown} />}
 		</section>
 	);
 }

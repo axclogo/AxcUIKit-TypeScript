@@ -323,15 +323,27 @@
 .axc-chat-part-step .axc-chat-part-head {
 	padding: 4px 6px;
 }
+/* Icon in the first column; the title row and the summary row share the second, so both start after the icon. */
 .axc-chat-artifact {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 2px 8px;
 	width: min(560px, 100%);
+	padding: 6px 10px;
 }
-.axc-chat-artifact .axc-chat-part-head {
-	flex-wrap: wrap;
-	row-gap: 2px;
+.axc-chat-artifact-title,
+.axc-chat-artifact-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.axc-chat-artifact-foot {
+	grid-column: 2;
 }
 .axc-chat-artifact-detail {
-	flex: 1 1 160px;
+	flex: 1 1 auto;
 	min-width: 0;
 }
 .axc-chat-section {
@@ -400,22 +412,48 @@
 	margin: 0 auto;
 	padding: 0 18px 0 52px;
 }
-.axc-chat-prompt {
+/* The region is exactly the card's box, so the outline drawn over it lines up with the card border. */
+.axc-chat-prompt-region {
 	position: relative;
 	max-width: 960px;
+}
+.axc-chat-prompt {
 	border-radius: var(--semi-border-radius-large);
 }
-/* A question waiting for the user: primary outline with a soft halo, calmer than an alert. */
-.axc-chat-prompt.is-pending {
-	border-color: var(--semi-color-primary);
-	box-shadow: 0 0 0 3px var(--semi-color-primary-light-default);
-}
-.axc-chat-prompt-countdown {
+/*
+ * A prompt waiting for the user: a 2px outline over the card's 1px border. The path runs 1px inside the
+ * card edge, so the stroke covers the border and one pixel within. With a countdown it recedes as time runs out.
+ */
+.axc-chat-prompt-outline {
 	position: absolute;
-	top: 0;
-	right: 0;
-	left: 0;
-	margin: 0;
+	top: 1px;
+	left: 1px;
+	width: calc(100% - 2px);
+	height: calc(100% - 2px);
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+}
+.axc-chat-prompt-outline rect {
+	rx: calc(var(--semi-border-radius-large) - 1px);
+	stroke: var(--semi-color-primary);
+	stroke-width: 2px;
+	stroke-dasharray: 100 100;
+	/* The countdown ticks once a second; a one-second linear transition turns the ticks into steady motion. */
+	transition:
+		stroke-dashoffset 1s linear,
+		stroke 0.3s ease;
+}
+.axc-chat-prompt-outline[data-tone='warning'] rect {
+	stroke: var(--semi-color-warning);
+}
+.axc-chat-prompt-outline[data-tone='danger'] rect {
+	stroke: var(--semi-color-danger);
+}
+@media (prefers-reduced-motion: reduce) {
+	.axc-chat-prompt-outline rect {
+		transition: none;
+	}
 }
 .axc-chat-prompt-title {
 	display: inline-flex;

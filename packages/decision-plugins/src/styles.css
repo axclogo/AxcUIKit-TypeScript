@@ -86,27 +86,42 @@
 .axc-plugin-spacer {
 	flex: 1;
 }
-.axc-plugin-list {
+.axc-plugin-stack {
 	display: grid;
-	justify-items: start;
 	gap: 8px;
 	min-width: 0;
 }
-.axc-plugin-list > .axc-plugin-item {
-	justify-self: stretch;
-}
-.axc-plugin-item {
+/* Parameter and output tables follow the JSON editor's tree: a framed grid with a header and one line per row. */
+.axc-plugin-table {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 7rem auto;
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--semi-color-border);
+	border-radius: var(--semi-border-radius-large);
+	background: var(--semi-color-bg-1);
+}
+/* Name, the middle select, value, then a fixed action slot so add and remove line up. */
+.axc-plugin-row {
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1.4fr) 32px;
 	align-items: center;
 	gap: 8px;
+	min-height: 36px;
+	padding: 4px 4px 4px 8px;
 }
-[data-list='params'] .axc-plugin-item {
-	grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1.4fr) auto;
+.axc-plugin-row + .axc-plugin-row {
+	border-top: 1px solid var(--semi-color-border);
 }
-.axc-plugin-item[data-head] {
-	color: var(--semi-color-text-2);
-	font-size: 12px;
+.axc-plugin-row:not([data-head]):hover {
+	background: var(--semi-color-fill-0);
+}
+.axc-plugin-row[data-head] {
+	min-height: 32px;
+	background: var(--semi-color-fill-0);
+}
+.axc-plugin-row > :last-child {
+	justify-self: center;
 }
 .axc-plugin-available {
 	display: flex;

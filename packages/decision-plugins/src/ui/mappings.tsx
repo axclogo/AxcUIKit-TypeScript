@@ -5,6 +5,7 @@ import { Hint } from './field.js';
 import { EditableList, RemoveButton } from './list.js';
 const outputTypes = ['number', 'string', 'boolean'] as const;
 const typeOptions = outputTypes.map((t) => ({ value: t, label: l.types[t] }));
+/** One line per output in the JSON editor's column order: name, type, then the JSONPath that supplies the value. */
 export function OutputBindings({
 	outputs,
 	change,
@@ -18,16 +19,14 @@ export function OutputBindings({
 	return (
 		<EditableList
 			title={l.outputs}
-			kind="outputs"
-			columns={[l.outputKey, l.path, l.type]}
-			rows={outputs.length}
+			columns={[l.outputKey, l.type, l.path]}
 			addText={l.add}
 			onAdd={() => change([...outputs, { key: '', type: 'string', path: '$' }])}
 		>
 			{outputs.map((o, i) => {
 				const edit = (p: Partial<PluginOutput>) => change(outputs.map((v, j) => (j === i ? { ...v, ...p } : v)));
 				return (
-					<div className="axc-plugin-item" key={i}>
+					<div className="axc-plugin-row" key={i}>
 						<Hint message={invalid.has(i) ? l.outputNames : undefined}>
 							<Input
 								size="small"
@@ -38,13 +37,6 @@ export function OutputBindings({
 								onChange={(key) => edit({ key })}
 							/>
 						</Hint>
-						<Input
-							size="small"
-							placeholder={l.pathHint}
-							aria-label={l.path}
-							value={o.path}
-							onChange={(path) => edit({ path })}
-						/>
 						<Hint label={l.type}>
 							<Select
 								size="small"
@@ -53,6 +45,13 @@ export function OutputBindings({
 								onChange={(type) => edit({ type: type as PluginOutput['type'] })}
 							/>
 						</Hint>
+						<Input
+							size="small"
+							placeholder={l.pathHint}
+							aria-label={l.path}
+							value={o.path}
+							onChange={(path) => edit({ path })}
+						/>
 						<RemoveButton
 							label={l.remove + ' · ' + (o.key || String(i + 1))}
 							onClick={() => change(outputs.filter((_, j) => i !== j))}

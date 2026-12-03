@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
-import { Button } from '@douyinfe/semi-ui';
+import { Button, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
+import { words } from '../core/locales/index.js';
 import { Field } from './field.js';
-/** A titled list of one-line rows beside its label; column captions appear once rows exist and the add action follows the rows. */
+/**
+ * A titled table beside its label, laid out like the JSON editor's parameter tree: a header with the column
+ * captions and the add action, then one line per row (`axc-plugin-row`) ending in its remove action.
+ */
 export function EditableList({
 	title,
-	kind,
 	columns,
-	rows,
 	addText,
 	onAdd,
 	children,
 }: {
 	title: string;
-	kind: 'outputs' | 'params';
 	columns: readonly string[];
-	rows: number;
 	addText: string;
 	onAdd: () => void;
 	children: ReactNode;
@@ -23,32 +23,43 @@ export function EditableList({
 	return (
 		<Field label={title} tall>
 			{(labelId) => (
-				<div role="group" aria-labelledby={labelId} className="axc-plugin-list" data-list={kind}>
-					{rows > 0 && (
-						<div className="axc-plugin-item" data-head="" aria-hidden="true">
-							{columns.map((column) => (
-								<span key={column}>{column}</span>
-							))}
-						</div>
-					)}
+				<div role="group" aria-labelledby={labelId} className="axc-plugin-table">
+					<div className="axc-plugin-row" data-head="">
+						{columns.map((column) => (
+							<span key={column} aria-hidden="true">
+								<Typography.Text type="tertiary" strong size="small">
+									{column}
+								</Typography.Text>
+							</span>
+						))}
+						<Tooltip content={addText}>
+							<Button
+								size="small"
+								theme="borderless"
+								icon={<IconPlus />}
+								aria-label={addText + ' · ' + title}
+								onClick={onAdd}
+							/>
+						</Tooltip>
+					</div>
 					{children}
-					<Button
-						size="small"
-						theme="borderless"
-						icon={<IconPlus />}
-						aria-label={addText + ' · ' + title}
-						onClick={onAdd}
-					>
-						{addText}
-					</Button>
 				</div>
 			)}
 		</Field>
 	);
 }
-/** Icon-only remove action; `label` is its accessible name. */
+/** Icon-only remove action with a tooltip; `label` is its accessible name. */
 export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
 	return (
-		<Button size="small" theme="borderless" type="danger" icon={<IconDelete />} aria-label={label} onClick={onClick} />
+		<Tooltip content={words.remove}>
+			<Button
+				size="small"
+				theme="borderless"
+				type="danger"
+				icon={<IconDelete />}
+				aria-label={label}
+				onClick={onClick}
+			/>
+		</Tooltip>
 	);
 }

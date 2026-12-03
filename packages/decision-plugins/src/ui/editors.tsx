@@ -7,6 +7,23 @@ const Code = lazy(async () => ({ default: (await import('@axclogo/uikit/code-edi
 const Json = lazy(async () => ({
 	default: (await import('@axclogo/uikit/json-editor/codemirror')).CodeMirrorSourceEditor,
 }));
+const JsonEditor = lazy(async () => ({ default: (await import('@axclogo/uikit/json-editor')).JsonObjectEditor }));
+/**
+ * Edit JSON text with the JSON editor's parameter tree and source modes. Tree edits are stored as JSON text
+ * with two-space indentation; source text, including invalid text, is stored as typed.
+ */
+export function JsonText({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+	return (
+		<Suspense fallback={<Spin size="small" />}>
+			<JsonEditor
+				content={{ kind: 'text', text: value }}
+				onChange={(content) =>
+					onChange(content.kind === 'text' ? content.text : JSON.stringify(content.value, null, 2))
+				}
+			/>
+		</Suspense>
+	);
+}
 export function JsonView({ value, label }: { value: unknown; label: string }) {
 	const theme = useThemeMode();
 	return (

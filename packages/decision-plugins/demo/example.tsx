@@ -12,6 +12,8 @@ import {
 import type { AxcAssistTransport, AxcConditionCatalog, AxcRule, AxcConditionValue } from '@axclogo/uikit/condition';
 import { Button, Checkbox, Input, Space, Spin, Typography } from '@douyinfe/semi-ui';
 import initEval, * as evaluator from '@axclogo/eval/web';
+// The HTTP body uses the JSON editor, whose layout comes from its own stylesheet.
+import '../../json-editor/src/styles.css';
 import '../src/styles.css';
 const catalog: AxcConditionCatalog = {
 	fields: [

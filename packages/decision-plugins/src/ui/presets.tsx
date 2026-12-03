@@ -1,7 +1,9 @@
 import type { DecisionPlugin, PluginConfig, PluginEditorProps, ResourceService } from '../types.js';
 import { httpRequest, javascript, requiredText, validateHttp } from '../execute.js';
-import { Input, Select, TextArea } from '@douyinfe/semi-ui';
-import { PluginTextAssist, Source } from './editors.js';
+import { useState } from 'react';
+import { Button, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
+import { IconPlus } from '@douyinfe/semi-icons';
+import { JsonText, PluginTextAssist, Source } from './editors.js';
 import { Field, Hint } from './field.js';
 import { EditableList, RemoveButton } from './list.js';
 import { words as l } from '../core/locales/index.js';
@@ -55,16 +57,14 @@ function Params({ p, name }: { p: PluginEditorProps; name: 'query' | 'headers' }
 	return (
 		<EditableList
 			title={l[name]}
-			kind="params"
 			columns={[l.key, l.valueSource, l.value]}
-			rows={rows.length}
 			addText={l.add}
 			onAdd={() => update([...rows, { key: '', source: 'literal', value: '' }])}
 		>
 			{rows.map((row, i) => {
 				const patch = (change: PluginConfig) => update(rows.map((v, j) => (i === j ? { ...v, ...change } : v)));
 				return (
-					<div key={i} className="axc-plugin-item">
+					<div key={i} className="axc-plugin-row">
 						<Input
 							size="small"
 							aria-label={l.key}
@@ -136,18 +136,57 @@ function HttpEditor(p: PluginEditorProps) {
 			</Field>
 			<Params p={p} name="query" />
 			<Params p={p} name="headers" />
-			<Field label={l.body} tall>
+			<Body p={p} />
+		</>
+	);
+}
+/**
+ * The optional JSON body. An empty body is sent as no body, so it shows only an add action; adding starts
+ * from `{}` in the JSON editor and removing clears it. Clearing the source text keeps the editor open.
+ */
+function Body({ p }: { p: PluginEditorProps }) {
+	const body = p.config.body as string;
+	const [open, setOpen] = useState(body !== '');
+	const change = (next: string) => p.onChange({ ...p.config, body: next });
+	if (!open && body === '')
+		return (
+			<Field label={l.body}>
 				{() => (
-					<TextArea
-						rows={3}
-						aria-label={l.body}
-						value={p.config.body as string}
-						placeholder={l.bodyHint}
-						onChange={(body) => p.onChange({ ...p.config, body })}
-					/>
+					<Button
+						size="small"
+						theme="borderless"
+						icon={<IconPlus />}
+						aria-label={l.add + ' · ' + l.body}
+						onClick={() => {
+							setOpen(true);
+							change('{}');
+						}}
+					>
+						{l.add}
+					</Button>
 				)}
 			</Field>
-		</>
+		);
+	return (
+		<Field label={l.body} tall>
+			{(labelId) => (
+				<div role="group" aria-labelledby={labelId} className="axc-plugin-stack">
+					<JsonText value={body} onChange={change} />
+					<div className="axc-plugin-inline">
+						<Typography.Text type="tertiary" size="small" className="axc-plugin-grow">
+							{l.bodyHint}
+						</Typography.Text>
+						<RemoveButton
+							label={l.remove + ' · ' + l.body}
+							onClick={() => {
+								setOpen(false);
+								change('');
+							}}
+						/>
+					</div>
+				</div>
+			)}
+		</Field>
 	);
 }
 function ResourceEditor({

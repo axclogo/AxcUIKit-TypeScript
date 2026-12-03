@@ -24,6 +24,7 @@ import {
 	type PluginPlan,
 } from '@axclogo/uikit/decision-plugins';
 import '@axclogo/uikit/condition/styles.css';
+import '@axclogo/uikit/json-editor/styles.css';
 import '@axclogo/uikit/decision-plugins/styles.css';
 
 const catalog = {
@@ -110,9 +111,9 @@ AI 始终提供 `plugin.text`，内容为原始回答。如果完整回答可解
 
 ## HTTP 测试与 JavaScript 执行
 
-HTTP 支持 GET、POST、PUT、PATCH、DELETE。查询参数和请求头每行格式为 `{ key, source: 'literal' | 'input', value }`；`value` 是固定文本或入参名。JSON 请求体中可以用完整值 `{ "$input": "参数名" }` 插入有类型的入参，包括嵌套对象、数组。GET 不接受请求体。请求遵循浏览器 CORS、CSP 限制；不要把密钥保存在规则配置中。
+HTTP 支持 GET、POST、PUT、PATCH、DELETE。查询参数和请求头每行格式为 `{ key, source: 'literal' | 'input', value }`；`value` 是固定文本或入参名。JSON 请求体中可以用完整值 `{ "$input": "参数名" }` 插入有类型的入参，包括嵌套对象、数组。`body` 为空表示不发送请求体，只显示“添加”；添加后以 `{}` 打开 JSON 编辑器（`JsonObjectEditor`，按需加载，宿主还需引入 `@axclogo/uikit/json-editor/styles.css`），移除后 `body` 重新为空。参数树的修改以两空格缩进的 JSON 文本保存；源码模式按输入原样保存，无效文本也保留，编辑器会标出错误，校验时拒绝。GET 不接受请求体。请求遵循浏览器 CORS、CSP 限制；不要把密钥保存在规则配置中。
 
-HTTP 保存前必须成功点击一次“测试插件”。测试会使用所选样本直接调用插件，下方只读 JSON 编辑区展示返回结果，再下方定义输出路径并预览提取值。这个操作不执行前置、后置条件。修改请求配置、输入映射、样本或接入服务后须重新测试。非 2xx、网络错误、无效 JSON 都会报错。“使用样例输出”的模拟判断不能替代真实 HTTP 测试。
+HTTP 保存前必须成功点击一次“测试插件”。测试会使用所选样本直接调用插件，下方只读 JSON 编辑区展示返回结果，再下方定义输出路径并预览提取值。查询参数、请求头和插件输出都是与 JSON 编辑器参数树相同布局的表格：表头为列名和添加按钮，每行末尾是移除按钮。插件输出每行依次为输出名、类型、JSONPath。这个操作不执行前置、后置条件。修改请求配置、输入映射、样本或接入服务后须重新测试。非 2xx、网络错误、无效 JSON 都会报错。“使用样例输出”的模拟判断不能替代真实 HTTP 测试。
 
 “模拟判断”会执行前后置条件，并实际调用插件，或使用用户明确选择的样例输出。结果展示跳过、命中或未命中及条件轨迹。AI 样例输出须填 JSON 字符串，例如 `"需要复核"`。
 

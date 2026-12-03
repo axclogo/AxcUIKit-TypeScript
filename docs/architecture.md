@@ -54,7 +54,7 @@ Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation
 
 ## Decision plugins
 
-`@axclogo/uikit/decision-plugins` is an independent entry. It composes the public Condition editor and lazily loads Code Editor and the JSON source adapter. The Condition entry graph does not load plugin runtimes. See the [plugin contract](../packages/decision-plugins/README.md).
+`@axclogo/uikit/decision-plugins` is an independent entry. It composes the public Condition editor and lazily loads Code Editor, the JSON source adapter and the JSON editor (for the HTTP body). The Condition entry graph does not load plugin runtimes. See the [plugin contract](../packages/decision-plugins/README.md).
 
 The version-one plugin plan has one optional precondition, one explicitly selected plugin and a mandatory nonempty postcondition. Eval owns all validation, JSONPath projection, comparisons, correlation and evidence. UIKit supplies configuration controls, invokes an enabled plugin only after the precondition passes, and returns JSON to Eval. Original fields and namespaced `plugin.*` outputs are available together to the postcondition. AI always exposes its original text; valid JSON additionally supplies mapped outputs. A JSON parse failure only omits those AI outputs; it does not invent a decision.
 

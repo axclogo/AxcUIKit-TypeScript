@@ -195,6 +195,10 @@ test('an artifact part renders a card with safe view and download links only', a
 	assert.ok(screen.getByText('报表'));
 	assert.ok(screen.getByText('pdf'));
 	assert.ok(screen.getByText('销售报表 · 2.0 KB'));
+	// The summary and links share the row under the title, which starts after the file icon.
+	const foot = screen.getByText('销售报表 · 2.0 KB').closest('.axc-chat-artifact-foot')!;
+	assert.ok(foot.contains(screen.getByText(threadText.view)));
+	assert.equal(foot.previousElementSibling?.className, 'axc-chat-artifact-title');
 	const view = screen.getByText(threadText.view).closest('a')!;
 	assert.equal(view.getAttribute('href'), 'https://example.com/r');
 	assert.equal(view.getAttribute('target'), '_blank');
@@ -215,6 +219,10 @@ test('an artifact without links or details shows only its title; the Link prop r
 		],
 	});
 	assert.ok(screen.getByText('空产物'));
+	assert.equal(
+		screen.getByText('空产物').closest('.axc-chat-artifact')!.querySelector('.axc-chat-artifact-foot'),
+		null,
+	);
 	assert.equal(screen.getByText(threadText.view).getAttribute('data-custom'), 'true');
 });
 test('with loadArtifact, 预览 opens a drawer: Markdown for markdown artifacts, code for other kinds', async () => {

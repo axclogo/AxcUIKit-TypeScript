@@ -28,7 +28,10 @@ export function ReasoningPart(props: { part: Of<'reasoning'>; messageId: string 
 		</StatusPanel>
 	);
 }
-/** Card with view and download links. Links only appear for URLs that pass `safeHref`. */
+/**
+ * Card with view and download links. Links only appear for URLs that pass `safeHref`. The summary line and
+ * links sit under the title, indented past the file icon.
+ */
 export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: string }) {
 	const { artifact, summary } = props;
 	const { Link, previewArtifact } = useThread();
@@ -38,39 +41,44 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 		summary !== undefined || artifact.size !== undefined
 			? [summary, artifact.size === undefined ? undefined : formatSize(artifact.size)].filter(Boolean).join(' · ')
 			: undefined;
+	const open = previewArtifact !== undefined || view !== undefined;
 	return (
 		<div className="axc-chat-part axc-chat-part-card axc-chat-artifact">
-			<div className="axc-chat-part-head is-static">
-				<span className="axc-chat-part-icon">
-					<IconFile />
-				</span>
+			<span className="axc-chat-part-icon">
+				<IconFile />
+			</span>
+			<span className="axc-chat-artifact-title">
 				<Typography.Text strong ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
 					{artifact.title}
 				</Typography.Text>
 				<Tag size="small" type="light">
 					{artifact.kind}
 				</Tag>
-			</div>
-			{detail !== undefined && (
-				<Typography.Text
-					type="tertiary"
-					size="small"
-					ellipsis={{ showTooltip: false }}
-					className="axc-chat-artifact-detail"
-				>
-					{detail}
-				</Typography.Text>
-			)}
-			<span className="axc-chat-links">
-				{previewArtifact ? (
-					<Button size="small" theme="borderless" onClick={() => previewArtifact(artifact)}>
-						{threadText.preview}
-					</Button>
-				) : (
-					view && <Link href={view}>{threadText.view}</Link>
-				)}
-				{download && <Link href={download}>{threadText.download}</Link>}
 			</span>
+			{(detail !== undefined || open || download) && (
+				<span className="axc-chat-artifact-foot">
+					{detail !== undefined && (
+						<Typography.Text
+							type="tertiary"
+							size="small"
+							ellipsis={{ showTooltip: false }}
+							className="axc-chat-artifact-detail"
+						>
+							{detail}
+						</Typography.Text>
+					)}
+					<span className="axc-chat-links">
+						{previewArtifact ? (
+							<Button size="small" theme="borderless" onClick={() => previewArtifact(artifact)}>
+								{threadText.preview}
+							</Button>
+						) : (
+							view && <Link href={view}>{threadText.view}</Link>
+						)}
+						{download && <Link href={download}>{threadText.download}</Link>}
+					</span>
+				</span>
+			)}
 		</div>
 	);
 }

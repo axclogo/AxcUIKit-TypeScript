@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { pick } from './semi.js';
 import { Button } from '@douyinfe/semi-ui';
 import { builtinDecisionPlugins } from '../src/ui/presets.js';
@@ -150,17 +150,28 @@ test('HTTP controls preserve configuration while editing explicit query and head
 	view.rerender(plugin.renderEditor(props()));
 	fireEvent.change(view.getByRole('textbox', { name: 'URL' }), { target: { value: 'https://example.test' } });
 	view.rerender(plugin.renderEditor(props()));
-	fireEvent.change(view.getByRole('textbox', { name: 'JSON 请求体' }), { target: { value: '{"ok":true}' } });
+	// An empty body is no body; adding one opens the JSON editor on an empty object.
+	fireEvent.click(view.getByRole('button', { name: '添加 · JSON 请求体' }));
+	assert.equal(current.body, '{}');
 	view.rerender(plugin.renderEditor(props()));
+	const body = within(view.getByRole('group', { name: 'JSON 请求体' }));
+	fireEvent.click(await body.findByRole('button', { name: '添加 · 参数' }));
+	fireEvent.change(body.getByRole('textbox', { name: '参数名' }), { target: { value: 'ok' } });
+	view.rerender(plugin.renderEditor(props()));
+	assert.equal(current.body, '{\n  "ok": ""\n}');
+	fireEvent.change(body.getByRole('textbox', { name: 'ok' }), { target: { value: 'yes' } });
+	view.rerender(plugin.renderEditor(props()));
+	assert.equal(current.body, '{\n  "ok": "yes"\n}');
+	const query = () => within(view.getByRole('group', { name: '查询参数' }));
 	fireEvent.click(view.getByRole('button', { name: '添加 · 查询参数' }));
 	view.rerender(plugin.renderEditor(props()));
-	fireEvent.change(view.getByRole('textbox', { name: '参数名' }), { target: { value: 'total' } });
+	fireEvent.change(query().getByRole('textbox', { name: '参数名' }), { target: { value: 'total' } });
 	view.rerender(plugin.renderEditor(props()));
-	fireEvent.change(view.getByRole('textbox', { name: '值' }), { target: { value: 'literal' } });
+	fireEvent.change(query().getByRole('textbox', { name: '值' }), { target: { value: 'literal' } });
 	view.rerender(plugin.renderEditor(props()));
 	await pick('取值方式', '记录字段', view.container);
 	view.rerender(plugin.renderEditor(props()));
-	assert.equal(view.queryByRole('textbox', { name: '值' }), null);
+	assert.equal(query().queryByRole('textbox', { name: '值' }), null);
 	assert.equal(selectOf(view.container, '值').textContent, '记录字段');
 	await pick('值', 'amount', view.container);
 	view.rerender(plugin.renderEditor(props()));
@@ -169,10 +180,47 @@ test('HTTP controls preserve configuration while editing explicit query and head
 	assert.deepEqual(current, {
 		method: 'POST',
 		url: 'https://example.test',
-		body: '{"ok":true}',
+		body: '{\n  "ok": "yes"\n}',
 		query: [{ key: 'total', source: 'input', value: 'amount' }],
 		headers: [{ key: '', source: 'literal', value: '' }],
 	});
+	plugin.validate({ ...current, headers: [] });
 	fireEvent.click(view.getByRole('button', { name: '移除 · total' }));
 	assert.deepEqual(current.query, []);
+	view.rerender(plugin.renderEditor(props()));
+	fireEvent.click(view.getByRole('button', { name: '移除 · JSON 请求体' }));
+	assert.equal(current.body, '');
+	view.rerender(plugin.renderEditor(props()));
+	assert.equal(view.queryByRole('group', { name: 'JSON 请求体' }), null);
+	assert.ok(view.getByRole('button', { name: '添加 · JSON 请求体' }));
+});
+test('a stored JSON body opens in the JSON editor: source edits are kept as typed and invalid text shows its issue', async () => {
+	const plugin = builtinDecisionPlugins().find((p) => p.id === 'http')!;
+	let current: PluginConfig = {
+		...plugin.initialConfig(),
+		method: 'POST',
+		url: 'https://example.test',
+		body: '{"user":{"$input":"amount"}}',
+	};
+	const props = () => ({
+		config: current,
+		onChange: (next: PluginConfig) => {
+			current = next;
+		},
+		inputs: { amount: 'amount' },
+		outputs: [],
+	});
+	const view = render(plugin.renderEditor(props()));
+	const body = within(view.getByRole('group', { name: 'JSON 请求体' }));
+	assert.ok(await body.findByRole('button', { name: '收起 · user' }));
+	assert.equal(body.getByRole<HTMLInputElement>('textbox', { name: '$input' }).value, 'amount');
+	// Switching to source formats the stored text once.
+	await act(async () => fireEvent.click(body.getByRole('radio', { name: 'JSON' })));
+	assert.equal(current.body, '{\n  "user": {\n    "$input": "amount"\n  }\n}');
+	view.unmount();
+	current = { ...current, body: '{' };
+	const invalid = render(plugin.renderEditor(props()));
+	const alert = await within(invalid.getByRole('group', { name: 'JSON 请求体' })).findByRole('alert');
+	assert.equal(alert.textContent, '请输入有效的 JSON');
+	assert.throws(() => plugin.validate(current), SyntaxError);
 });

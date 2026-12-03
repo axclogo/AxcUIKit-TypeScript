@@ -24,6 +24,7 @@ import {
 	type PluginPlan,
 } from '@axclogo/uikit/decision-plugins';
 import '@axclogo/uikit/condition/styles.css';
+import '@axclogo/uikit/json-editor/styles.css';
 import '@axclogo/uikit/decision-plugins/styles.css';
 
 const catalog = {
@@ -110,9 +111,9 @@ The precondition is optional. A false precondition skips invocation. The postcon
 
 ## HTTP testing and JavaScript execution
 
-HTTP supports GET, POST, PUT, PATCH and DELETE. Query and header rows contain `{ key, source: 'literal' | 'input', value }`; `value` is literal text or an input argument name. JSON body text can use `{ "$input": "argumentName" }` as an entire value to insert a typed input, including nested objects and arrays. GET does not accept a body. Requests use the browser's CORS and CSP rules. Do not store secrets in persisted rule configuration.
+HTTP supports GET, POST, PUT, PATCH and DELETE. Query and header rows contain `{ key, source: 'literal' | 'input', value }`; `value` is literal text or an input argument name. JSON body text can use `{ "$input": "argumentName" }` as an entire value to insert a typed input, including nested objects and arrays. An empty `body` sends no body and shows only 添加; adding one opens the JSON editor (`JsonObjectEditor`, loaded lazily, so hosts also import `@axclogo/uikit/json-editor/styles.css`) on `{}`, and its remove action clears `body` again. Tree edits are stored as JSON text with two-space indentation; source text is stored as typed, including invalid text, which the editor marks and validation rejects. GET does not accept a body. Requests use the browser's CORS and CSP rules. Do not store secrets in persisted rule configuration.
 
-A successful **Test plugin** is required before HTTP can be saved. Testing executes the plugin directly on the selected sample and shows its read-only JSON response, followed by output-path definitions and the mapped preview. It does not run the precondition or postcondition. Changing request configuration, inputs, sample or integration invalidates the test. A non-2xx response, network error or invalid JSON remains an error. A mock decision result does not satisfy this test requirement.
+A successful **Test plugin** is required before HTTP can be saved. Testing executes the plugin directly on the selected sample and shows its read-only JSON response, followed by output-path definitions and the mapped preview. Query parameters, headers and outputs are tables laid out like the JSON editor's parameter tree: a header with the column captions and the add action, then one line per row with its remove action. Output lines read name, type, JSONPath. It does not run the precondition or postcondition. Changing request configuration, inputs, sample or integration invalidates the test. A non-2xx response, network error or invalid JSON remains an error. A mock decision result does not satisfy this test requirement.
 
 **Run decision** executes both gates and the plugin, or uses an explicitly selected sample output. The result shows skipped, matched or unmatched together with condition traces. Sample AI output is a JSON string literal, for example `"review required"`.
 

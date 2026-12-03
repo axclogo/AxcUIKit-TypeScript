@@ -19,6 +19,7 @@
 			"@axclogo/uikit/diff": ["./packages/diff/src/index.ts"],
 			"@axclogo/uikit/chat/markdown": ["./packages/chat/src/markdown/index.ts"],
 			"@axclogo/uikit/code-editor": ["./packages/code-editor/src/index.ts"],
+			"@axclogo/uikit/json-editor": ["./packages/json-editor/src/index.ts"],
 			"@axclogo/uikit/json-editor/codemirror": ["./packages/json-editor/src/codemirror.tsx"]
 		}
 	},

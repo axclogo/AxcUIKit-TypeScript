@@ -173,7 +173,21 @@ test('a pending free-text answer ignores a second Enter', async () => {
 	await act(async () => pending.resolve());
 	assert.equal(count, 1);
 });
-test('a pending prompt is outlined; with expiresAt a bar and the seconds count down, then it stops taking answers', async () => {
+/** The outline drawn over a prompt card, a sibling of the card inside its region. */
+const outline = (card: Element) => card.closest('.axc-chat-prompt-region')!.querySelector('.axc-chat-prompt-outline');
+/** How much of the outline is drawn: the rect path is 100 long and the dash offset hides the rest. */
+const drawn = (card: Element) =>
+	100 - Number(outline(card)!.querySelector('rect')!.style.strokeDashoffset.replace('px', ''));
+test('a pending prompt is outlined; without expiresAt the outline stays whole and is not a progress bar', async () => {
+	await renderThread({ prompts: [question(), approval({ status: 'answered' })] });
+	const [pending, answered] = [...document.querySelectorAll('.axc-chat-prompt')];
+	assert.equal(outline(pending)!.getAttribute('role'), null);
+	assert.equal(outline(pending)!.getAttribute('aria-hidden'), 'true');
+	assert.equal(drawn(pending), 100);
+	assert.equal(outline(answered), null);
+	assert.equal(document.querySelector('[role="progressbar"]'), null);
+});
+test('with expiresAt the outline recedes with the seconds, changes tone, then the card stops taking answers', async () => {
 	let now = Date.parse('2026-01-01T00:00:00Z');
 	const clock = mock.method(Date, 'now', () => now);
 	const tick = async (ms: number) => {
@@ -192,17 +206,29 @@ test('a pending prompt is outlined; with expiresAt a bar and the seconds count d
 		const [pending, answered] = [...document.querySelectorAll('.axc-chat-prompt')];
 		assert.ok(pending.classList.contains('is-pending'));
 		assert.ok(!answered.classList.contains('is-pending'));
-		assert.equal(answered.querySelector('[role="progressbar"]'), null);
-		const bar = () => pending.querySelector('[role="progressbar"]')!;
+		assert.equal(outline(answered), null);
+		const bar = () => outline(pending)!;
+		assert.equal(bar().getAttribute('role'), 'progressbar');
+		assert.equal(bar().getAttribute('aria-label'), threadText.countdown);
 		assert.equal(Math.round(Number(bar().getAttribute('aria-valuenow'))), 100);
+		assert.equal(Math.round(drawn(pending)), 100);
+		assert.equal(bar().getAttribute('data-tone'), 'primary');
 		assert.ok(screen.getByText('1 分 05 秒'));
-		await tick(60_000);
+		await tick(45_000);
+		assert.equal(Math.round(drawn(pending)), 31);
+		assert.equal(bar().getAttribute('data-tone'), 'primary');
+		await tick(5_000);
+		assert.equal(Math.round(drawn(pending)), 23);
+		assert.equal(bar().getAttribute('data-tone'), 'warning');
+		await tick(10_000);
 		assert.ok(screen.getByText('5 秒'));
 		assert.equal(Math.round(Number(bar().getAttribute('aria-valuenow'))), 8);
+		assert.equal(Math.round(drawn(pending)), 8);
 		assert.equal(bar().getAttribute('aria-valuetext'), '5 秒');
+		assert.equal(bar().getAttribute('data-tone'), 'danger');
 		await tick(5_000);
 		assert.ok(!pending.classList.contains('is-pending'));
-		assert.equal(pending.querySelector('[role="progressbar"]'), null);
+		assert.equal(outline(pending), null);
 		assert.ok(screen.getAllByText(threadText.expired).length >= 1);
 		assert.equal(screen.queryByText('测试'), null);
 		assert.deepEqual(calls, []);
@@ -210,10 +236,11 @@ test('a pending prompt is outlined; with expiresAt a bar and the seconds count d
 		clock.mock.restore();
 	}
 });
-test('without createdAt the countdown bar starts full when the card first renders', async () => {
+test('without createdAt the countdown outline starts whole when the card first renders', async () => {
 	await renderThread({ prompts: [question({ expiresAt: new Date(Date.now() + 30_000).toISOString() })] });
-	const bar = document.querySelector('.axc-chat-prompt [role="progressbar"]')!;
+	const bar = document.querySelector('.axc-chat-prompt-region [role="progressbar"]')!;
 	assert.equal(Math.round(Number(bar.getAttribute('aria-valuenow'))), 100);
+	assert.equal(drawn(document.querySelector('.axc-chat-prompt')!), 100);
 	assert.ok(screen.getByText('30 秒'));
 });
 test('approveOptions replace 批准 with one button per scope; the chosen id and a typed reason arrive as the answer', async () => {

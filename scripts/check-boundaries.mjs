@@ -74,6 +74,7 @@ for (const component of components) {
 						allowed.push(
 							'@axclogo/uikit/condition',
 							'@axclogo/uikit/code-editor',
+							'@axclogo/uikit/json-editor',
 							'@axclogo/uikit/json-editor/codemirror',
 						);
 					if (component === 'code-editor')

@@ -42,7 +42,7 @@ Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation
 
 ## Decision plugins
 
-- `@axclogo/uikit/decision-plugins` exports PluginDecisionEditor, builtinDecisionPlugins, runPluginDecision and PluginTextAssist. Import its stylesheet and Condition styles. Eval 0.4 supplies validation, JSONPath mapping, two-phase execution and evidence; UIKit does not bundle WASM.
+- `@axclogo/uikit/decision-plugins` exports PluginDecisionEditor, builtinDecisionPlugins, runPluginDecision and PluginTextAssist. Import its stylesheet with the Condition and JSON Editor styles; the HTTP body uses the JSON editor. Eval 0.4 supplies validation, JSONPath mapping, two-phase execution and evidence; UIKit does not bundle WASM.
 - A plugin plan contains an optional precondition, one plugin and a mandatory postcondition. Built-ins are AI, model, JavaScript, HTTP and script. Model loading, resource catalogs and stored scripts remain host-owned. Missing services remain unavailable.
 - `AxcAssistAction` in the Condition entry is a developer-enabled draft/preview/adopt primitive reusable by custom plugins. AI assistance is independent of runtime AI decisions.
 - [Plugin contract](./packages/decision-plugins/README.md)
