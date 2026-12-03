@@ -22,11 +22,12 @@ export const notify = {
 		Toast.warning({ content: message, duration: duration.warning });
 	},
 	/**
-	 * Show an error for 5 seconds with a close button.
-	 * An `Error` contributes its `message`; an empty message falls back to a generic failure text.
+	 * Show an error for 5 seconds with a close button. Takes a message or anything a callback threw:
+	 * an `Error` contributes its `message`, other values their string form; an empty message falls back to a
+	 * generic failure text.
 	 */
-	error(errorOrMessage: Error | string): void {
-		const message = errorOrMessage instanceof Error ? errorOrMessage.message : errorOrMessage;
+	error(error: unknown): void {
+		const message = error instanceof Error ? error.message : String(error);
 		Toast.error({ content: message || text.failed, duration: duration.error, showClose: true });
 	},
 };

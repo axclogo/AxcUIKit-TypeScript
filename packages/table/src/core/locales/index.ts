@@ -27,7 +27,6 @@ export const text = {
 	left: '固定左侧',
 	right: '固定右侧',
 	confirm: '确定',
-	cancel: '取消',
 	add: '添加',
 	remove: '删除',
 	yes: '是',

@@ -17,7 +17,7 @@
 | [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                                      | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                                          | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                                                    | `@axclogo/uikit/code-editor`      |
-| [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗，以及 `notify` 提示。                                                                         | `@axclogo/uikit/feedback`         |
+| [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗、`notify` 提示、复制按钮，以及通用的 `useAsyncAction` 与 `useImeSafeEnter`。                  | `@axclogo/uikit/feedback`         |
 | [Chat](./packages/chat/README.md)                               | AI 对话线程：流式 Markdown、推理、工具调用分组、审批与提问、排队消息，以及支持输入法和附件的输入框；附带不依赖 React 的数据核心。 | `@axclogo/uikit/chat`             |
 | [Diff](./packages/diff/README.md)                               | 只读的统一/并排差异查看器，附 unified diff 解析与行级差异计算。                                                                   | `@axclogo/uikit/diff`             |
 | [Log Viewer](./packages/log-viewer/README.md)                   | 虚拟滚动的只读日志查看器，支持 ANSI 颜色、跟随、换行、复制与下载。                                                                | `@axclogo/uikit/log-viewer`       |

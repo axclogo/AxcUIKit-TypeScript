@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Form, Toast } from '@douyinfe/semi-ui';
-import { CopyButton, Dialog, FormDialog, notify } from '../src/index.js';
+import { Button, Form, Input, Toast } from '@douyinfe/semi-ui';
+import { CopyButton, Dialog, FormDialog, notify, useAsyncAction, useImeSafeEnter } from '../src/index.js';
 afterEach(() => {
 	cleanup();
 	Toast.destroyAll();
@@ -420,4 +420,82 @@ test('CopyButton onCopy replaces the clipboard write and failures are reported',
 		await flush();
 	});
 	assert.deepEqual(failed, ['无权限', '被拒绝']);
+});
+function Runner(props: { task: () => unknown; onError?: (error: unknown) => void; results: boolean[] }) {
+	const { busy, run } = useAsyncAction(props.onError);
+	return (
+		<Button loading={busy} onClick={() => void run(props.task).then((ok) => props.results.push(ok))}>
+			执行
+		</Button>
+	);
+}
+test('useAsyncAction loads while a promise is pending, ignores clicks meanwhile and resolves true', async () => {
+	let finish!: () => void;
+	let calls = 0;
+	const results: boolean[] = [];
+	render(
+		<Runner
+			results={results}
+			task={() => {
+				calls += 1;
+				return new Promise<void>((resolve) => (finish = resolve));
+			}}
+		/>,
+	);
+	click('执行');
+	await flush();
+	const loading = () => screen.getByText('执行').closest('button')!.classList.contains('semi-button-loading');
+	assert.ok(loading());
+	click('执行');
+	await act(async () => finish());
+	await flush();
+	assert.equal(calls, 1);
+	assert.deepEqual(results, [false, true]);
+	assert.ok(!loading());
+});
+test('useAsyncAction reports failures to onError, or as an error toast without it, and resolves false', async () => {
+	const handled: unknown[] = [];
+	const failure = new Error('保存失败');
+	const results: boolean[] = [];
+	render(<Runner results={results} onError={(error) => handled.push(error)} task={() => Promise.reject(failure)} />);
+	click('执行');
+	await flush();
+	assert.deepEqual(handled, [failure]);
+	cleanup();
+	const shown = await errors(async () => {
+		render(
+			<Runner
+				results={results}
+				task={() => {
+					throw new Error('网络中断');
+				}}
+			/>,
+		);
+		click('执行');
+		await flush();
+	});
+	assert.deepEqual(shown, ['网络中断']);
+	assert.deepEqual(results, [false, false]);
+});
+function Search(props: { onEnter: () => void }) {
+	return <Input aria-label="搜索" {...useImeSafeEnter<HTMLInputElement>(props.onEnter)} />;
+}
+test('useImeSafeEnter ignores Enter while composing and Shift+Enter, and fires on a plain Enter', () => {
+	let entered = 0;
+	render(<Search onEnter={() => (entered += 1)} />);
+	const input = screen.getByLabelText('搜索');
+	fireEvent.compositionStart(input);
+	fireEvent.keyDown(input, { key: 'Enter' });
+	fireEvent.compositionEnd(input);
+	fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+	fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+	fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+	fireEvent.keyDown(input, { key: 'a' });
+	assert.equal(entered, 0);
+	fireEvent.keyDown(input, { key: 'Enter' });
+	assert.equal(entered, 1);
+});
+test('notify.error shows the string form of a thrown non-Error value', async () => {
+	const shown = await errors(async () => notify.error(404));
+	assert.deepEqual(shown, ['404']);
 });

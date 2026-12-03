@@ -38,7 +38,7 @@ Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation
 - `@axclogo/uikit/diff` exports DiffViewer (`/diff/core`: parseUnifiedDiff, diffLines, diffStats). `@axclogo/uikit/log-viewer` exports LogViewer. `@axclogo/uikit/list` exports VirtualList and SortableList.
 
 ## Feedback
-- `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormDialog.Row` for 2–3 related fields) and `notify` toasts. Import `@axclogo/uikit/feedback/styles.css`. Tables use its `Dialog`.
+- `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormDialog.Row` for 2–3 related fields) `notify` toasts, `CopyButton`, `useAsyncAction` (loading, no double run, failures to `onError` or `notify.error`) and `useImeSafeEnter` (Enter that ignores IME composition). Import `@axclogo/uikit/feedback/styles.css`. Every component uses these for dialogs, callbacks and Enter handling.
 
 ## Decision plugins
 

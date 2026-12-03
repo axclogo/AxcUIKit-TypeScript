@@ -3,6 +3,7 @@ import type { Graph, IElementEvent } from '@antv/g6';
 import { Button, ButtonGroup, Empty, Input, Tag, Tooltip } from '@douyinfe/semi-ui';
 import { IconExpand, IconMinus, IconPlus, IconRefresh, IconSearch } from '@douyinfe/semi-icons';
 import { normalizeRelationGraph, RelationGraphDataError } from './core/index.js';
+import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import {
 	relationGraphPointerMoved,
@@ -262,6 +263,8 @@ export function RelationGraph(p: RelationGraphProps) {
 		p.onSelectionChange?.({ id: n.id, type: 'node' });
 		session?.enqueue(() => session.graph.focusElement(relationGraphRendererNodeId(n.id), false));
 	};
+	const searchKeys = useImeSafeEnter<HTMLInputElement>(search);
+
 	return (
 		<GraphWorkspace
 			className={p.className}
@@ -291,7 +294,7 @@ export function RelationGraph(p: RelationGraphProps) {
 								setTerm(v);
 								setMiss(false);
 							}}
-							onEnterPress={search}
+							{...searchKeys}
 						/>
 						{miss && (
 							<span role="status">

@@ -171,7 +171,7 @@ test('keyword input reports edits and searches on Enter, and the search button n
 	);
 	const input = v.getByPlaceholderText('找一找');
 	fireEvent.change(input, { target: { value: 'ab' } });
-	fireEvent.keyPress(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
+	fireEvent.keyDown(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
 	assert.deepEqual(keys, ['ab']);
 	assert.deepEqual(searches, [['a', {}]]);
 	v.rerender(<DataCrudTable {...base} />);

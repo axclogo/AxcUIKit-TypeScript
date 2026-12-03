@@ -58,10 +58,10 @@ test('Enter commits the search only after input composition finishes', () => {
 	const v = render(<DataCrudTable {...props} keyword="标题" onSearch={(text) => searches.push(text)} />);
 	const input = v.getByRole('textbox');
 	fireEvent.compositionStart(input);
-	fireEvent.keyPress(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13, isComposing: true });
+	fireEvent.keyDown(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13, isComposing: true });
 	assert.deepEqual(searches, []);
 	fireEvent.compositionEnd(input);
-	fireEvent.keyPress(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
+	fireEvent.keyDown(input, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
 	assert.deepEqual(searches, ['标题']);
 });
 test('text and number filters write their values and drop them when emptied', () => {

@@ -2,7 +2,6 @@
 export const threadText = {
 	messageList: '消息列表',
 	empty: '暂无消息',
-	toBottom: '回到底部',
 	aborted: '已中止',
 	failed: '生成失败',
 	messageStatus: { streaming: '生成中', error: '出错' },

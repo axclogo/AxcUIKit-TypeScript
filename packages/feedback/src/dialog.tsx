@@ -53,7 +53,7 @@ export function Dialog({
 			if ((await onOk?.()) === false) return;
 			onClose();
 		} catch (error) {
-			notify.error(error instanceof Error ? error : String(error));
+			notify.error(error);
 		} finally {
 			setLoading(false);
 		}

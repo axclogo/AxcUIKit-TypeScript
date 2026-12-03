@@ -1,7 +1,7 @@
-import { Button, Dropdown, Modal, Popconfirm, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { Button, Dropdown, Popconfirm, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconMore } from '@douyinfe/semi-icons';
-import type { ReactNode } from 'react';
-import { useTableTask } from './table-task.js';
+import { useState, type ReactNode } from 'react';
+import { Dialog, useAsyncAction } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import type { ActionContent, TableAction, TableBatchContext } from './types.js';
 /** Icon-only actions need an icon to show. Throws TypeError naming the action. */
@@ -21,7 +21,7 @@ function ActionButton<T>({
 	item: T;
 	onError?: (error: unknown) => void;
 }) {
-	const { busy, run } = useTableTask(onError);
+	const { busy, run } = useAsyncAction(onError);
 	const label = content(action.label, item);
 	const execute = () => void run(() => action.onClick(item));
 	const disabled = busy || isDisabled(action, item);
@@ -61,41 +61,48 @@ function OverflowMenu<T>({
 	item: T;
 	onError?: (error: unknown) => void;
 }) {
-	const { run } = useTableTask(onError);
+	const { run } = useAsyncAction(onError);
+	// An overflow action that asks for confirmation waits in the standard Dialog.
+	const [confirming, setConfirming] = useState<TableAction<T>>();
 	const choose = (action: TableAction<T>) => {
-		const execute = () => void run(() => action.onClick(item));
-		if (action.confirm === undefined) return execute();
-		Modal.confirm({
-			title: content(action.confirmTitle, item) ?? text.confirm,
-			content: content(action.confirm, item),
-			okType: action.type === 'danger' ? 'danger' : 'primary',
-			okText: text.confirm,
-			cancelText: text.cancel,
-			onOk: execute,
-		});
+		if (action.confirm === undefined) void run(() => action.onClick(item));
+		else setConfirming(action);
 	};
 	return (
-		<Dropdown
-			trigger="click"
-			position="bottomRight"
-			render={
-				<Dropdown.Menu>
-					{actions.map((action) => (
-						<Dropdown.Item
-							key={action.key}
-							type={action.type === 'danger' ? 'danger' : undefined}
-							disabled={isDisabled(action, item)}
-							icon={content(action.icon, item)}
-							onClick={() => choose(action)}
-						>
-							{content(action.label, item)}
-						</Dropdown.Item>
-					))}
-				</Dropdown.Menu>
-			}
-		>
-			<Button size="small" theme="borderless" type="tertiary" icon={<IconMore />} aria-label={text.more} />
-		</Dropdown>
+		<>
+			<Dropdown
+				trigger="click"
+				clickToHide
+				position="bottomRight"
+				render={
+					<Dropdown.Menu>
+						{actions.map((action) => (
+							<Dropdown.Item
+								key={action.key}
+								type={action.type === 'danger' ? 'danger' : undefined}
+								disabled={isDisabled(action, item)}
+								icon={content(action.icon, item)}
+								onClick={() => choose(action)}
+							>
+								{content(action.label, item)}
+							</Dropdown.Item>
+						))}
+					</Dropdown.Menu>
+				}
+			>
+				<Button size="small" theme="borderless" type="tertiary" icon={<IconMore />} aria-label={text.more} />
+			</Dropdown>
+			<Dialog
+				visible={confirming !== undefined}
+				title={confirming && (content(confirming.confirmTitle, item) ?? text.confirm)}
+				okType={confirming?.type === 'danger' ? 'danger' : 'primary'}
+				// A failure goes to onError (or a toast) through run and keeps the dialog open.
+				onOk={async () => (await run(() => confirming!.onClick(item))) || false}
+				onClose={() => setConfirming(undefined)}
+			>
+				{confirming && content(confirming.confirm, item)}
+			</Dialog>
+		</>
 	);
 }
 /** The visible actions of a row, split into inline buttons and those beyond `overflow` for the "more" menu. */

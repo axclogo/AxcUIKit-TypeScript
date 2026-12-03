@@ -2,9 +2,10 @@ import { useId } from 'react';
 import { Button, DatePicker, Input, InputNumber, Select, Space } from '@douyinfe/semi-ui';
 import { IconSearch } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
-import { RefreshButton } from './table-task.js';
+import { RefreshButton } from './refresh-button.js';
 import { cellFormatter } from './DataTable.js';
 import { TableBody } from './BaseTable.js';
+import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import type { DataCrudTableProps, CrudMove, TableDrop } from './types.js';
 function reorder<Row>({ drag, target, position }: TableDrop<Row>): CrudMove<Row> | undefined {
@@ -162,6 +163,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 		}
 	});
 	const search = () => p.onSearch?.(keyword.trim(), values);
+	const searchKeys = useImeSafeEnter<HTMLInputElement>(search);
 	const drag = p.dragSort;
 	const hasKeyword = p.keyword !== undefined || !!p.onKeywordChange;
 	return (
@@ -190,9 +192,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 								placeholder={p.searchPlaceholder ?? text.search}
 								value={keyword}
 								onChange={p.onKeywordChange}
-								onEnterPress={(e) => {
-									if (!e.nativeEvent.isComposing) search();
-								}}
+								{...searchKeys}
 							/>
 						)}
 						{controls}

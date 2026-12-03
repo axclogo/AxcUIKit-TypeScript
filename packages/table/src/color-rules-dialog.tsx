@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Empty, Input, Select, Typography } from '@douyinfe/semi-ui';
-import { Dialog } from '@axclogo/uikit/feedback';
+import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 import { COLOR_OPERATORS } from './core/columns.js';
 import { text } from './core/locales/index.js';
@@ -74,6 +74,7 @@ export function ColorsDialog({
 		]);
 		setDraft({ ...draft, value: '' });
 	}
+	const valueKeys = useImeSafeEnter<HTMLInputElement>(() => ready && add());
 	return (
 		<Dialog visible title={text.colorRuleTitle} width="large" onClose={onClose} onOk={() => onChange([...list])}>
 			<div className="axc-table-color-editor">
@@ -113,7 +114,7 @@ export function ColorsDialog({
 							placeholder={field ? text.pleaseInput : text.selectField}
 							value={draft.value}
 							onChange={(value) => setDraft({ ...draft, value })}
-							onEnterPress={() => ready && add()}
+							{...valueKeys}
 						/>
 					)}
 					<Select

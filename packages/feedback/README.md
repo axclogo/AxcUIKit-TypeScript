@@ -60,14 +60,35 @@ Borderless small Semi `Button` with `IconCopy` and a Tooltip. It writes `text` t
 
 ## `notify`
 
-| Method                  | Duration | Notes                                                                |
-| ----------------------- | -------- | -------------------------------------------------------------------- |
-| `success(message)`      | 2 s      |                                                                      |
-| `info(message)`         | 3 s      |                                                                      |
-| `warning(message)`      | 4 s      |                                                                      |
-| `error(errorOrMessage)` | 5 s      | Close button. Uses `Error.message`; an empty message shows 操作失败. |
+| Method             | Duration | Notes                                                                                                                           |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `success(message)` | 2 s      |                                                                                                                                 |
+| `info(message)`    | 3 s      |                                                                                                                                 |
+| `warning(message)` | 4 s      |                                                                                                                                 |
+| `error(error)`     | 5 s      | Close button. Takes a message or any thrown value: `Error.message`, otherwise the string form; an empty message shows 操作失败. |
 
 Wording convention for operation results: past tense, no trailing punctuation, for example `notify.success('已保存')`, `notify.success('已删除 3 条记录')`, `notify.error(error)`.
+
+## Shared interaction hooks
+
+Every UIKit component that runs a host callback or listens for Enter uses these hooks, so hosts get the same behavior in their own buttons and inputs.
+
+### `useAsyncAction(onError?)`
+
+Returns `{ busy, run }`. `run(task)` calls the task; while a returned promise is pending `busy` is true and further `run` calls are ignored. It resolves `true` on success and `false` on failure or when ignored, and never rejects. A failure goes to `onError` when given, otherwise to `notify.error`.
+
+```tsx
+const { busy, run } = useAsyncAction();
+<Button loading={busy} onClick={() => void run(() => api.save(values))}>
+	保存
+</Button>;
+```
+
+Used by chat message actions and prompts, table row actions and refresh, and the queue.
+
+### `useImeSafeEnter(onEnter, accepts?)`
+
+Returns `onCompositionStart`, `onCompositionEnd` and `onKeyDown` to spread on a Semi `Input` or `TextArea`. Enter never fires while an input method composes (composition events, `isComposing`, or Safari's key code 229). `accepts` picks the Enter variants that count, by default Enter without Shift. A matching Enter has its default prevented. Used by the chat composer, prompts and queue editor, the table and graph search boxes and the color-rule value input.
 
 ## Interactive example
 

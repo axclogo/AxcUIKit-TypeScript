@@ -16,7 +16,7 @@ Host setup: load Semi's CSS, switch dark mode with `body[theme-mode="dark"]`, an
 | -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `text`         | `string`                  | Log text, split on `\n` or `\r\n`. Exclusive with `lines`.                                                                      |
 | `lines`        | `readonly string[]`       | Log lines. Exclusive with `text`.                                                                                               |
-| `follow`       | `boolean`                 | Keep the last line in view while lines arrive. Scrolling up pauses; a 跟随 button over the list scrolls to the end and resumes. |
+| `follow`       | `boolean`                 | Keep the last line in view while lines arrive. Scrolling up pauses; the list's 回到底部 button scrolls to the end and resumes.  |
 | `wrap`         | `boolean`                 | Wrap long lines (rows are measured). Otherwise one line per row with horizontal scrolling.                                      |
 | `onWrapChange` | `(wrap: boolean) => void` | Shows an 自动换行 switch in the toolbar; called with the new value.                                                             |
 | `ansi`         | `boolean`                 | Render ANSI SGR colors and bold. Default `true`. When `false`, lines show as given.                                             |

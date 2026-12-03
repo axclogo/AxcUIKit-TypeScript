@@ -99,17 +99,17 @@ test('follow keeps the bottom, stops when scrolled up and 回到底部 returns',
 	const view = await renderThread({ messages: many(30) });
 	const el = scroller();
 	assert.equal(geometry().top(el), bottom());
-	assert.ok(!screen.queryByText(threadText.toBottom));
+	assert.ok(!screen.queryByText('回到底部'));
 	await view.update({ messages: many(32) });
 	assert.equal(geometry().top(el), bottom());
 	await geometry().scrollTo(el, 500);
 	await view.update({ messages: many(34) });
 	assert.equal(geometry().top(el), 500);
-	const back = screen.getByText(threadText.toBottom).closest('button')!;
+	const back = screen.getByText('回到底部').closest('button')!;
 	fireEvent.click(back);
 	await settle();
 	assert.equal(geometry().top(el), bottom());
-	assert.ok(!screen.queryByText(threadText.toBottom));
+	assert.ok(!screen.queryByText('回到底部'));
 });
 test('scroll position is restored per thread id', async () => {
 	const view = await renderThread({ threadId: 'a', messages: many(30) });

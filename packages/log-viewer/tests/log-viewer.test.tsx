@@ -80,14 +80,14 @@ test('100,000 lines render only a window', async () => {
 	assert.ok(screen.getByText('line 50001'));
 	assert.equal(screen.queryByText('line 1'), null);
 });
-test('follow sticks to the bottom, pauses on scroll up and resumes with 跟随', async () => {
+test('follow sticks to the bottom, pauses on scroll up and resumes with 回到底部', async () => {
 	const view = render(<LogViewer lines={many(100)} height={200} follow />);
 	await settle();
 	const el = scroller(view);
 	assert.equal(geometry.top(el), 2000 - 200);
-	assert.equal(screen.queryByRole('button', { name: /跟随/ }), null);
+	assert.equal(screen.queryByRole('button', { name: /回到底部/ }), null);
 	await geometry.scrollTo(el, 0);
-	const resume = screen.getByRole('button', { name: /跟随/ });
+	const resume = screen.getByRole('button', { name: /回到底部/ });
 	view.rerender(<LogViewer lines={many(120)} height={200} follow />);
 	await settle();
 	assert.equal(geometry.top(el), 0, 'paused while scrolled up');
@@ -96,16 +96,16 @@ test('follow sticks to the bottom, pauses on scroll up and resumes with 跟随',
 		await Promise.resolve();
 	});
 	assert.equal(geometry.top(el), 2400 - 200);
-	assert.equal(screen.queryByRole('button', { name: /跟随/ }), null);
+	assert.equal(screen.queryByRole('button', { name: /回到底部/ }), null);
 	view.rerender(<LogViewer lines={many(130)} height={200} follow />);
 	await settle();
 	assert.equal(geometry.top(el), 2600 - 200);
 });
-test('without follow there is no 跟随 button', async () => {
+test('without follow there is no 回到底部 button', async () => {
 	const view = render(<LogViewer lines={many(100)} height={200} />);
 	await settle();
 	await geometry.scrollTo(scroller(view), 500);
-	assert.equal(screen.queryByRole('button', { name: /跟随/ }), null);
+	assert.equal(screen.queryByRole('button', { name: /回到底部/ }), null);
 });
 test('the wrap switch exists only with onWrapChange and toggles wrapping', async () => {
 	const view = render(<LogViewer lines={['a']} height={200} />);

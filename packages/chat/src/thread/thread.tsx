@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Empty, Typography } from '@douyinfe/semi-ui';
-import { Dialog } from '@axclogo/uikit/feedback';
+import { Dialog, notify } from '@axclogo/uikit/feedback';
 import { VirtualList } from '@axclogo/uikit/list';
 import type { ChatMarkdownLanguages } from '@axclogo/uikit/chat/markdown';
 import type {
@@ -20,7 +20,6 @@ import { ArtifactPreview, type ChatArtifactLoader } from './artifact-preview.js'
 import { Thread, type ChatLinkProps, type ChatRespondAnswer, type ThreadContext } from './context.js';
 import { MessageView } from './message.js';
 import { PromptCard } from './prompt.js';
-import { report } from './report.js';
 /** Props of {@link ChatThread}. */
 export interface ChatThreadProps {
 	/** Identifies the conversation: scroll position and composer draft are kept per thread id. */
@@ -139,7 +138,7 @@ export function ChatThread(props: ChatThreadProps) {
 				return;
 			}
 		} catch (error) {
-			report(error);
+			notify.error(error);
 		}
 		setEdit((current) => current && { ...current, busy: false });
 	}
@@ -186,7 +185,6 @@ export function ChatThread(props: ChatThreadProps) {
 							estimateSize={120}
 							follow
 							restoreKey={threadId}
-							latestLabel={threadText.toBottom}
 							role="log"
 							aria-live="polite"
 							aria-label={threadText.messageList}

@@ -58,7 +58,7 @@ test('filter-only fields drive conditions, sorting and color; search drafts comm
 	assert.equal(changes.length, 0);
 	press('搜索');
 	assert.equal(changes[0].keyword, 'coffee');
-	fireEvent.keyPress(search, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
+	fireEvent.keyDown(search, { key: 'Enter', charCode: 13, keyCode: 13, which: 13 });
 	assert.deepEqual(searches, ['coffee', 'coffee']);
 });
 test('change-mode search, sort, density, pagination and column settings follow controlled inputs', async () => {

@@ -1,29 +1,8 @@
-import { useState } from 'react';
 import { Button, Tooltip } from '@douyinfe/semi-ui';
 import { IconRefresh } from '@douyinfe/semi-icons';
+import { useAsyncAction } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
-/**
- * Run host tasks, track a pending promise and route failures to `onError`.
- * Without a handler the original error is rethrown.
- */
-export function useTableTask(onError?: (error: unknown) => void) {
-	const [busy, setBusy] = useState(false);
-	const run = async (task: () => void | Promise<void>) => {
-		try {
-			const result = task();
-			if (result) {
-				setBusy(true);
-				await result;
-			}
-		} catch (error) {
-			if (!onError) throw error;
-			onError(error);
-		} finally {
-			setBusy(false);
-		}
-	};
-	return { busy, run };
-}
+/** Icon-only refresh button; a pending promise shows loading and a failure goes to `onError` or a toast. */
 export function RefreshButton({
 	onRefresh,
 	loading,
@@ -33,7 +12,7 @@ export function RefreshButton({
 	loading?: boolean;
 	onError?: (error: unknown) => void;
 }) {
-	const { busy, run } = useTableTask(onError);
+	const { busy, run } = useAsyncAction(onError);
 	return (
 		<Tooltip content={text.refresh}>
 			<Button

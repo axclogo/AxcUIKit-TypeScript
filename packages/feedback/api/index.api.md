@@ -5,7 +5,14 @@
 ```ts
 
 import { JSX as JSX_2 } from 'react';
+import { KeyboardEvent as KeyboardEvent_2 } from 'react';
 import { ReactNode } from 'react';
+
+// @public
+export interface AsyncAction {
+    busy: boolean;
+    run: (task: () => unknown) => Promise<boolean>;
+}
 
 // @public
 export function CopyButton(input: CopyButtonProps): JSX_2.Element;
@@ -65,12 +72,28 @@ export interface FormRowProps {
 }
 
 // @public
+export interface ImeSafeEnterHandlers<E extends HTMLElement> {
+    // (undocumented)
+    onCompositionEnd: () => void;
+    // (undocumented)
+    onCompositionStart: () => void;
+    // (undocumented)
+    onKeyDown: (event: KeyboardEvent_2<E>) => void;
+}
+
+// @public
 export const notify: {
     success(message: string): void;
     info(message: string): void;
     warning(message: string): void;
-    error(errorOrMessage: Error | string): void;
+    error(error: unknown): void;
 };
+
+// @public
+export function useAsyncAction(onError?: (error: unknown) => void): AsyncAction;
+
+// @public
+export function useImeSafeEnter<E extends HTMLElement>(onEnter: (event: KeyboardEvent_2<E>) => void, accepts?: (event: KeyboardEvent_2<E>) => boolean): ImeSafeEnterHandlers<E>;
 
 // (No @packageDocumentation comment for this package)
 

@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { Button, Cascader, Input, InputGroup, Select, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconFilter, IconSearch, IconSetting, IconColorPalette } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
-import { RefreshButton } from './table-task.js';
+import { RefreshButton } from './refresh-button.js';
 import { TableBody } from './BaseTable.js';
 import { cellFormatter } from './DataTable.js';
 import { ColumnSettings } from './column-settings.js';
-import { Dialog } from '@axclogo/uikit/feedback';
+import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { ConditionDialog, conditionCatalog } from './analysis-dialogs.js';
 import { ColorsDialog } from './color-rules-dialog.js';
 import { columnWidths, cellValue, matchesColorCondition } from './core/columns.js';
@@ -75,6 +75,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		if (p.searchMode === 'submit' && keyword !== config.keyword) emit({ ...config, keyword });
 		p.onSearch?.(keyword, config.searchField);
 	};
+	const submitKeys = useImeSafeEnter<HTMLInputElement>(submit);
 	const searchables = fields.filter((f) => f.searchable);
 	const scopeField = searchables.find((f) => f.name === config.searchField);
 	if (config.searchField !== undefined && !scopeField)
@@ -113,7 +114,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				setTerm(keyword);
 				if (p.searchMode !== 'submit') emit({ ...config, keyword });
 			}}
-			onEnterPress={submit}
+			{...submitKeys}
 		/>
 	);
 	const rowColor = (row: Row) =>

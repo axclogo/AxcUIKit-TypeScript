@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Input, InputGroup, Progress, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
 import { IconClock, IconHelpCircle } from '@douyinfe/semi-icons';
 import type { ChatPrompt } from '../core/index.js';
+import { useAsyncAction, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { threadText } from '../core/locales/thread.js';
-import { useImeSafeEnter } from '../internal/ime.js';
 import { useThread, type ChatRespondAnswer } from './context.js';
 import { JsonBlock } from './json.js';
-import { report } from './report.js';
 /** Milliseconds left until `expiresAt` and the share of the window left, ticking every second until it ends. */
 function useCountdown(createdAt: string | undefined, expiresAt: string | undefined) {
 	const [mounted] = useState(Date.now);
@@ -36,8 +35,10 @@ const countdownStroke = (percent: number) =>
 export function PromptCard(props: { prompt: ChatPrompt }) {
 	const { prompt } = props;
 	const thread = useThread();
-	const [busy, setBusy] = useState<string>();
-	const running = useRef(false);
+	const [clicked, setClicked] = useState<string>();
+	const action = useAsyncAction();
+	// The control that started the pending answer; the others wait.
+	const busy = action.busy ? clicked : undefined;
 	const [reason, setReason] = useState('');
 	const [free, setFree] = useState('');
 	const language = typeof thread.languages === 'function' ? thread.languages('json') : thread.languages?.json;
@@ -45,18 +46,9 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 	const timedOut = countdown?.seconds === 0;
 	const pending = prompt.status === 'pending' && !timedOut;
 	const active = pending && thread.onRespond !== undefined;
-	async function respond(id: string, answer: ChatRespondAnswer) {
-		if (running.current) return;
-		running.current = true;
-		setBusy(id);
-		try {
-			await thread.onRespond!(prompt.id, answer);
-		} catch (error) {
-			report(error);
-		} finally {
-			running.current = false;
-			setBusy(undefined);
-		}
+	function respond(id: string, answer: ChatRespondAnswer) {
+		setClicked(id);
+		return action.run(() => thread.onRespond!(prompt.id, answer));
 	}
 	const sendFree = () => {
 		if (free.trim() !== '') void respond('free', { answer: free });

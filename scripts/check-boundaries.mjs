@@ -94,7 +94,8 @@ for (const component of components) {
 							'@axclogo/uikit/drawer',
 							'@axclogo/uikit/chat/markdown',
 						);
-					if (component === 'graph') allowed.push('@axclogo/uikit/condition', ...GRAPH_PEERS);
+					if (component === 'graph')
+						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback', ...GRAPH_PEERS);
 					if (core || !allowed.includes(specifier)) fail(node, `dependency not allowed: ${specifier}`);
 				} else {
 					const target = path.normalize(path.join(path.dirname(file), specifier)).replace(/\.[jt]sx?$/, '');

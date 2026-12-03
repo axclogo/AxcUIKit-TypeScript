@@ -1,27 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Tooltip } from '@douyinfe/semi-ui';
 import { IconBranch, IconEdit, IconRefresh, IconThumbUpStroked } from '@douyinfe/semi-icons';
-import { CopyButton } from '@axclogo/uikit/feedback';
+import { CopyButton, useAsyncAction } from '@axclogo/uikit/feedback';
 import type { ChatMessage } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 import { useThread } from './context.js';
-import { report } from './report.js';
 /** The text parts of a message joined by blank lines. */
 export function messageText(message: ChatMessage): string {
 	return message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n');
 }
 function ActionButton(props: { icon: ReactNode; label: string; onClick: () => unknown }) {
-	const [busy, setBusy] = useState(false);
-	async function click() {
-		setBusy(true);
-		try {
-			await props.onClick();
-		} catch (error) {
-			report(error);
-		} finally {
-			setBusy(false);
-		}
-	}
+	const { busy, run } = useAsyncAction();
 	return (
 		<Tooltip content={props.label}>
 			<Button
@@ -31,7 +20,7 @@ function ActionButton(props: { icon: ReactNode; label: string; onClick: () => un
 				icon={props.icon}
 				loading={busy}
 				aria-label={props.label}
-				onClick={() => void click()}
+				onClick={() => void run(props.onClick)}
 			/>
 		</Tooltip>
 	);

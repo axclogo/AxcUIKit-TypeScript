@@ -23,7 +23,7 @@ export function CopyButton({ text: value, onCopy, label = text.copy, className }
 			else await navigator.clipboard.writeText(value);
 			notify.success(text.copied);
 		} catch (error) {
-			notify.error(error instanceof Error ? error : String(error));
+			notify.error(error);
 		}
 	}
 	return (

@@ -46,7 +46,7 @@ const props = (extra: Partial<RelationGraphProps> = {}): RelationGraphProps => (
 	selected: null,
 	...extra,
 });
-const enter = (el: HTMLElement) => fireEvent.keyPress(el, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
+const enter = (el: HTMLElement) => fireEvent.keyDown(el, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
 const click = (name: string, target: string) => handlers.get(name)!({ target: { id: target } });
 const mountOf = (v: RenderResult) => v.container.querySelector('.axc-graph-mount')!;
 const zoomOf = () => created[0].getZoom();

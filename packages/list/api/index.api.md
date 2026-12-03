@@ -38,7 +38,6 @@ export type VirtualListProps<T> = KeyProps<T> & {
     overscan?: number;
     follow?: boolean;
     onAtBottomChange?: (atBottom: boolean) => void;
-    latestLabel?: string;
     restoreKey?: Key;
     height?: number | string;
     className?: string;

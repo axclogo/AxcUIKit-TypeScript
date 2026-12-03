@@ -150,7 +150,6 @@ export function LogViewer(props: LogViewerProps) {
 						estimateSize={LINE_HEIGHT}
 						overscan={20}
 						follow={follow}
-						latestLabel={text.follow}
 						role="log"
 						aria-label={label}
 						renderItem={(line, index) => (

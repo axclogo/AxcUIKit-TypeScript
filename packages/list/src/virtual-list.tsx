@@ -27,8 +27,6 @@ export type VirtualListProps<T> = KeyProps<T> & {
 	follow?: boolean;
 	/** Called when the list enters or leaves the bottom zone (within 80px of the bottom). */
 	onAtBottomChange?: (atBottom: boolean) => void;
-	/** Text of the button that returns to the bottom after the user scrolls away. Defaults to the locale's back-to-bottom text. */
-	latestLabel?: string;
 	/** Remembers the scroll position per key and restores it when the key returns. */
 	restoreKey?: Key;
 	/** Container height. Without it the list fills its parent. */
@@ -148,7 +146,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
 					icon={<IconArrowDown />}
 					onClick={() => pin(scroll.current!)}
 				>
-					{props.latestLabel ?? text.toBottom}
+					{text.toBottom}
 				</Button>
 			)}
 		</div>

@@ -72,7 +72,7 @@ Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. D
 - `actionOverflow` shows that many actions inline. The rest open from a "more" dropdown.
 - An action with `confirm` asks in a Semi `Popconfirm` first. Cancelling skips `onClick`.
 - `onClick` may return a promise. The button stays disabled until it settles.
-- A thrown or rejected action, and a failed refresh, reaches `onActionError(error)` with the original error. `onActionError` is required when actions are declared.
+- A thrown or rejected action, and a failed refresh, reaches `onActionError(error)` with the original error (without it, a failed refresh shows `notify.error`). Overflow-menu actions with `confirm` ask in the feedback `Dialog`; a failure keeps it open. `onActionError` is required when actions are declared.
 - `iconOnly` renders only `icon`. A string `label` becomes the accessible name and tooltip.
 
 ### Batch actions

@@ -21,10 +21,10 @@ test('searching for an unknown node reports no match and a known node selects it
 	const v = render(<RelationGraph data={data} selected={null} onSelectionChange={(s) => selections.push(s)} />);
 	const search = v.getByRole('textbox', { name: '查找节点' });
 	fireEvent.change(search, { target: { value: '不存在' } });
-	fireEvent.keyPress(search, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
+	fireEvent.keyDown(search, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
 	assert.ok(v.getByText('未找到节点').closest('[role=status]'));
 	fireEvent.change(search, { target: { value: '设计' } });
 	assert.equal(v.queryByText('未找到节点'), null);
-	fireEvent.keyPress(search, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
+	fireEvent.keyDown(search, { key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13 });
 	assert.deepEqual(selections, [{ id: 'a', type: 'node' }]);
 });

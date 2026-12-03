@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react';
+import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { Button, Dropdown, SplitButtonGroup, Space, TextArea, Upload } from '@douyinfe/semi-ui';
 import { IconPaperclip, IconSend, IconStop, IconTreeTriangleDown } from '@douyinfe/semi-icons';
 import type { ChatAttachment, ChatSendMode } from '../core/index.js';
 import { composerText } from '../core/locales/composer.js';
 import { AttachmentList, type AttachmentView } from '../internal/attachments.js';
 import { Hint } from '../internal/hint.js';
-import { useImeSafeEnter } from '../internal/ime.js';
 import { useObjectUrls } from '../internal/object-urls.js';
 import { accepts, fileId } from './files.js';
 /** What {@link ChatComposer} hands to `onSend`. */

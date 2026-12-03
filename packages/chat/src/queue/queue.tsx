@@ -14,11 +14,10 @@ import {
 	IconTick,
 } from '@douyinfe/semi-icons';
 import { SortableList } from '@axclogo/uikit/list';
-import { notify } from '@axclogo/uikit/feedback';
+import { notify, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import type { ChatQueueItem } from '../core/index.js';
 import { queueText } from '../core/locales/composer.js';
 import { Hint } from '../internal/hint.js';
-import { useImeSafeEnter } from '../internal/ime.js';
 /** Callbacks of {@link ChatQueue}. A control shows only when its callback is given. A rejection shows as an error toast. */
 export interface ChatQueueActions {
 	/** Adds drag handles and the move up, move down and set-next buttons. Receives the ids of one group in their new order. */
@@ -44,7 +43,7 @@ async function run(task: () => unknown): Promise<boolean> {
 		await task();
 		return true;
 	} catch (error) {
-		notify.error(error instanceof Error ? error : String(error));
+		notify.error(error);
 		return false;
 	}
 }
