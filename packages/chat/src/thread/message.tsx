@@ -80,6 +80,10 @@ function Editor() {
 				value={edit.text}
 				disabled={edit.busy}
 				onChange={setEditText}
+				onKeyDown={(event) => {
+					// Escape ends an input method composition first; only a later Escape cancels the edit.
+					if (event.key === 'Escape' && !event.nativeEvent.isComposing && !edit.busy) cancelEdit();
+				}}
 			/>
 			<Space>
 				<Button size="small" disabled={edit.busy} onClick={cancelEdit}>
@@ -99,8 +103,11 @@ function Editor() {
 		</div>
 	);
 }
-/** One message: avatar, name, parts (tool runs grouped), attachments, error, usage and actions. */
-export function MessageView(props: { message: ChatMessage }) {
+/**
+ * One message: avatar, name, parts (tool runs grouped), attachments, error, usage and actions. Each content
+ * block carries `data-part-id`; a tool group carries `data-part-group` and its calls their own `data-part-id`.
+ */
+export function MessageView(props: { message: ChatMessage; previous?: ChatMessage }) {
 	const { message } = props;
 	const thread = useThread();
 	const actor = thread.actors.get(message.actorId)!;
@@ -114,14 +121,13 @@ export function MessageView(props: { message: ChatMessage }) {
 			) : (
 				items.map((item) =>
 					item.kind === 'tools' ? (
-						<ToolGroup key={'group:' + item.id} id={item.id} parts={item.parts} messageId={message.id} />
+						<div key={'group:' + item.id} className="axc-chat-block" data-part-group={item.id}>
+							<ToolGroup id={item.id} parts={item.parts} messageId={message.id} />
+						</div>
 					) : (
-						<Part
-							key={item.part.id}
-							part={item.part}
-							message={message}
-							last={item.part === message.parts[message.parts.length - 1]}
-						/>
+						<div key={item.part.id} className="axc-chat-block" data-part-id={item.part.id}>
+							<Part part={item.part} message={message} last={item.part === message.parts[message.parts.length - 1]} />
+						</div>
 					),
 				)
 			)}
@@ -151,7 +157,9 @@ export function MessageView(props: { message: ChatMessage }) {
 			{!user && avatar}
 			<div className="axc-chat-stack">
 				<div className="axc-chat-meta">
-					<Typography.Text strong>{actor.name}</Typography.Text>
+					{(thread.showActorName?.(message, props.previous) ?? true) && (
+						<Typography.Text strong>{actor.name}</Typography.Text>
+					)}
 					<Typography.Text type="tertiary" size="small">
 						{clock(message.createdAt)}
 					</Typography.Text>

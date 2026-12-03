@@ -110,16 +110,26 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 	const live = part.status === 'pending' || part.status === 'running';
 	const preview = part.argsPreview !== undefined && (live || part.args === undefined);
 	const language = typeof languages === 'function' ? languages('json') : languages?.json;
+	const title = part.title ?? toolLabel?.(part.toolName) ?? part.toolName;
 	return (
 		<StatusPanel
-			title={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
+			title={title}
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
 			icon={<IconTerminal />}
 			variant={props.variant}
+			partId={props.variant === 'step' ? part.id : undefined}
 			open={open}
 			onOpenChange={setOpen}
 		>
+			{title !== part.toolName && (
+				<Typography.Text type="tertiary" size="small">
+					{threadText.tool}
+					<Typography.Text code size="small">
+						{part.toolName}
+					</Typography.Text>
+				</Typography.Text>
+			)}
 			{(preview || part.args !== undefined) && (
 				<Section title={threadText.args}>
 					{preview ? (

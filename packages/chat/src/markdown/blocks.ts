@@ -43,3 +43,23 @@ export function splitBlocks(markdown: string): MarkdownBlock[] {
 	if (fence && blocks.length > 0) blocks[blocks.length - 1].open = true;
 	return blocks;
 }
+/** A link reference definition such as `[docs]: https://example.com "Docs"`; footnotes (`[^1]:`) are excluded. */
+const DEFINITION = /^ {0,3}\[(?!\^)[^\]]+\]:\s*\S/;
+/**
+ * Link reference definition lines outside code fences, in order. They are added to every block when it is
+ * rendered on its own, so `[text][docs]` resolves even when the definition sits in another block.
+ */
+export function linkDefinitions(markdown: string): string[] {
+	const found: string[] = [];
+	let fence: { char: string; length: number } | undefined;
+	for (const line of markdown.split('\n')) {
+		if (fence) {
+			if (new RegExp(`^\\s*${fence.char}{${fence.length},}\\s*$`).test(line)) fence = undefined;
+			continue;
+		}
+		const opening = FENCE.exec(line)?.[1];
+		if (opening) fence = { char: opening[0], length: opening.length };
+		else if (DEFINITION.test(line)) found.push(line);
+	}
+	return found;
+}

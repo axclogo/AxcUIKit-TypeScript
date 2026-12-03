@@ -16,80 +16,12 @@ import { OnNodesChange } from '@xyflow/react';
 import type { ReactNode } from 'react';
 
 // @public
-export interface AxcConditionValue {
-    // (undocumented)
-    combinator: 'and' | 'or';
-    // (undocumented)
-    not: boolean;
-    // (undocumented)
-    rules: Array<AxcRule | AxcConditionValue>;
-}
-
-// @public
-export interface AxcRule {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    value: unknown;
-    // (undocumented)
-    valueSource?: 'field';
-}
-
-// @public
-export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
-
-// @public
-export type ConditionField = ConditionFieldBase & ({
-    dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object';
-    values?: never;
-} | {
-    dataType?: 'string' | 'enum' | 'array';
-    values?: ConditionOption[];
-});
-
-// @public
-export interface ConditionFieldBase {
-    // (undocumented)
-    description?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    name: string;
-    operators?: ConditionOperator[];
-    valueSources?: Array<'value' | 'field'>;
-}
-
-// @public
-export interface ConditionOperator {
-    // (undocumented)
-    label?: string;
-    // (undocumented)
-    name: string;
-    // (undocumented)
-    valueShape: ConditionValueShape;
-}
-
-// @public
-export interface ConditionOption {
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
-
-// @public
 export function ControlConditionNodeEditor(input: ControlConditionNodeEditorProps): JSX_2.Element;
 
 // @public (undocumented)
 export interface ControlConditionNodeEditorProps {
+    // Warning: (ae-forgotten-export) The symbol "ConditionField" needs to be exported by the entry point workbench.d.ts
+    //
     // (undocumented)
     fields: ConditionField[];
     // (undocumented)
@@ -101,6 +33,8 @@ export interface ControlConditionNodeEditorProps {
         rule: AxcConditionValue;
         isDefault?: boolean;
     }) => void;
+    // Warning: (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point workbench.d.ts
+    //
     // (undocumented)
     rule: AxcConditionValue;
     // (undocumented)
@@ -152,22 +86,6 @@ export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbench
 
 // @public (undocumented)
 export type GraphWorkbenchEdge = Edge;
-
-// @public
-export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps): JSX_2.Element;
-
-// Warning: (ae-forgotten-export) The symbol "GraphWorkspaceInspectorProps" needs to be exported by the entry point workbench.d.ts
-//
-// @public (undocumented)
-export type GraphWorkbenchEditorProps = GraphWorkspaceInspectorProps;
-
-// @public
-export function GraphWorkbenchEditorSection(p: GraphWorkbenchEditorSectionProps): JSX_2.Element;
-
-// Warning: (ae-forgotten-export) The symbol "GraphWorkspaceInspectorSectionProps" needs to be exported by the entry point workbench.d.ts
-//
-// @public (undocumented)
-export type GraphWorkbenchEditorSectionProps = GraphWorkspaceInspectorSectionProps;
 
 // @public (undocumented)
 export interface GraphWorkbenchLayoutOptions {

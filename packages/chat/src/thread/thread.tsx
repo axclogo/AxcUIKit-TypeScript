@@ -53,8 +53,13 @@ export interface ChatThreadProps {
 	renderPromptDetail?: ThreadContext['renderPromptDetail'];
 	/** Link component for Markdown and artifacts. Receives only `safeHref`-allowed URLs. Default: Semi link in a new tab. */
 	Link?: ComponentType<ChatLinkProps>;
-	/** Display name of a tool. Default: the tool name. A part's own `title` wins. */
+	/** Display name of a tool. Default: the tool name. A part's own `title` wins; the raw name shows when a call is opened. */
 	toolLabel?: (name: string) => string;
+	/**
+	 * Whether a message shows its sender's name, given the message before it (for example `false` for consecutive
+	 * messages of one actor). Default: always. The avatar, time and status stay.
+	 */
+	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
 	/** Language extensions for Markdown code fences, and `json` for arguments and output. Keep stable. */
 	languages?: ChatMarkdownLanguages;
 	/**
@@ -62,6 +67,9 @@ export interface ChatThreadProps {
 	 * Markdown for `kind: 'markdown'`, code for other kinds. Without it the card links to `viewUrl`.
 	 */
 	loadArtifact?: ChatArtifactLoader;
+	/** Placeholder and accessible name of the composer input. */
+	placeholder?: string;
+	inputLabel?: string;
 	/** Accepted file types of the composer. */
 	accept?: string;
 	/** Sends a message. Without it the thread has no composer. A rejection keeps the draft and shows its message. */
@@ -152,6 +160,7 @@ export function ChatThread(props: ChatThreadProps) {
 		actors,
 		Link: props.Link ?? DefaultLink,
 		toolLabel: props.toolLabel,
+		showActorName: props.showActorName,
 		renderPart: props.renderPart,
 		renderPromptDetail: props.renderPromptDetail,
 		languages: props.languages,
@@ -200,7 +209,7 @@ export function ChatThread(props: ChatThreadProps) {
 									}
 								>
 									{row.message ? (
-										<MessageView message={row.message} />
+										<MessageView message={row.message} previous={messages[index - 1]} />
 									) : (
 										<div className="axc-chat-prompt-row">
 											<PromptCard prompt={row.prompt} />
@@ -218,6 +227,8 @@ export function ChatThread(props: ChatThreadProps) {
 						<ChatComposer
 							ref={props.composerRef}
 							tools={slots?.composerTools}
+							placeholder={props.placeholder}
+							inputLabel={props.inputLabel}
 							threadId={threadId}
 							running={props.running}
 							sendModes={props.sendModes}

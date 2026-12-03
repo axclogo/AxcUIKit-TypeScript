@@ -56,28 +56,6 @@ export interface AnalysisConfig {
 }
 
 // @public
-export interface AxcConditionValue {
-    // (undocumented)
-    combinator: 'and' | 'or';
-    // (undocumented)
-    not: boolean;
-    // (undocumented)
-    rules: Array<AxcRule | AxcConditionValue>;
-}
-
-// @public
-export interface AxcRule {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    value: unknown;
-    // (undocumented)
-    valueSource?: 'field';
-}
-
-// @public
 export function BaseTable<Row extends object>(props: BaseTableProps<Row>): JSX_2.Element;
 
 // @public (undocumented)
@@ -94,54 +72,6 @@ export interface CellFormatting {
     // (undocumented)
     types?: Record<string, (value: unknown) => ReactNode>;
 }
-
-// @public
-export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
-
-// @public
-export type ConditionField = ConditionFieldBase & ({
-    dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object';
-    values?: never;
-} | {
-    dataType?: 'string' | 'enum' | 'array';
-    values?: ConditionOption[];
-});
-
-// @public
-export interface ConditionFieldBase {
-    // (undocumented)
-    description?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    name: string;
-    operators?: ConditionOperator[];
-    valueSources?: Array<'value' | 'field'>;
-}
-
-// @public
-export interface ConditionOperator {
-    // (undocumented)
-    label?: string;
-    // (undocumented)
-    name: string;
-    // (undocumented)
-    valueShape: ConditionValueShape;
-}
-
-// @public
-export interface ConditionOption {
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 // @public
 export type CrudFilter = {
@@ -170,8 +100,12 @@ export interface DataAnalysisField {
     colorable?: boolean;
     // (undocumented)
     conditionable?: boolean;
+    // Warning: (ae-forgotten-export) The symbol "ConditionField" needs to be exported by the entry point index.d.ts
+    //
     // (undocumented)
     conditionField?: ConditionField;
+    // Warning: (ae-forgotten-export) The symbol "ConditionDataType" needs to be exported by the entry point index.d.ts
+    //
     // (undocumented)
     dataType: ConditionDataType;
     group?: string;
@@ -510,6 +444,10 @@ export interface TreeMove<Row> {
     // (undocumented)
     target: TreeLocation<Row>;
 }
+
+// Warnings were encountered during analysis:
+//
+// dist/types/table/src/types.d.ts:192:9 - (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

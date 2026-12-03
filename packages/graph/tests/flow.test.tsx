@@ -12,8 +12,6 @@ import {
 import {
 	GraphNodeShell,
 	GraphWorkbench,
-	GraphWorkbenchEditor,
-	GraphWorkbenchEditorSection,
 	ControlConditionNodeEditor,
 	type GraphNodeShellProps,
 	type GraphWorkbenchNode,
@@ -251,9 +249,9 @@ test('workspace panels collapse, honor defaultExpanded and render side panels an
 				<GraphWorkspaceInspectorSection title="Sec">sec body</GraphWorkspaceInspectorSection>
 				<GraphWorkspaceInspectorSection>untitled body</GraphWorkspaceInspectorSection>
 			</GraphWorkspaceInspector>
-			<GraphWorkbenchEditor>
-				<GraphWorkbenchEditorSection title="Ed">ed body</GraphWorkbenchEditorSection>
-			</GraphWorkbenchEditor>
+			<GraphWorkspaceInspector>
+				<GraphWorkspaceInspectorSection title="Ed">ed body</GraphWorkspaceInspectorSection>
+			</GraphWorkspaceInspector>
 			<GraphWorkspaceToolbar title="Tool" className="t">
 				tool child
 			</GraphWorkspaceToolbar>

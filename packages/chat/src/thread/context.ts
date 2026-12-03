@@ -9,6 +9,7 @@ export interface ThreadContext {
 	actors: ReadonlyMap<string, ChatActor>;
 	Link: ComponentType<ChatLinkProps>;
 	toolLabel?: (name: string) => string;
+	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
 	renderPart?: (part: Extract<ChatPart, { type: 'custom' }>, message: ChatMessage) => React.ReactNode;
 	renderPromptDetail?: (prompt: ChatPrompt) => React.ReactNode;
 	languages?: ChatMarkdownLanguages;

@@ -33,6 +33,8 @@ export function StatusPanel(props: {
 	surfaced?: ReactNode;
 	icon: ReactNode;
 	variant?: 'card' | 'step';
+	/** Set on the calls inside a tool group, which have no block of their own. */
+	partId?: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	children: ReactNode;
@@ -56,6 +58,7 @@ export function StatusPanel(props: {
 			]
 				.filter(Boolean)
 				.join(' ')}
+			data-part-id={props.partId}
 		>
 			<div
 				className="axc-chat-part-head"

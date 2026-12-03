@@ -11,7 +11,6 @@ import type {
 	OnEdgesChange,
 	OnNodesChange,
 } from '@xyflow/react';
-import type { GraphWorkspaceInspectorProps, GraphWorkspaceInspectorSectionProps } from './types.js';
 export type { Edge, Node, OnConnect, OnNodesChange, OnEdgesChange } from '@xyflow/react';
 export interface GraphWorkbenchLayoutOptions {
 	direction?: 'right' | 'down';
@@ -79,8 +78,6 @@ export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWor
 export type GraphNodeShellProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = NodeProps<
 	GraphWorkbenchNode<T>
 >;
-export type GraphWorkbenchEditorProps = GraphWorkspaceInspectorProps;
-export type GraphWorkbenchEditorSectionProps = GraphWorkspaceInspectorSectionProps;
 export interface GraphWorkbenchRightSidebarToolbarProps {
 	items: readonly { key: string; label: ReactNode; onClick: () => void }[];
 }

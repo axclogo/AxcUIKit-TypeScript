@@ -66,7 +66,9 @@ test('a lone tool call is collapsed and shows label, status and duration; openin
 	assert.ok(screen.getByText('1.5s'));
 	assert.ok(!screen.queryByText(threadText.status.done));
 	assert.ok(!screen.queryByText(threadText.args));
+	assert.equal(screen.queryByText('tool_t1'), null);
 	fireEvent.click(header('读取文件:tool_t1'));
+	assert.ok(screen.getByText('tool_t1'), 'the raw tool name shows once the call is opened');
 	assert.ok(screen.getByText(threadText.args));
 	assert.ok(screen.getByText(threadText.output));
 	assert.deepEqual(codes(), ['{  "path": "/a.txt"}', '{  "lines": 3}']);
@@ -329,4 +331,36 @@ test('message attachments show names and image previews', async () => {
 	assert.ok(screen.getByText('b.pdf'));
 	assert.equal(document.querySelectorAll('.axc-chat-file').length, 1);
 	await settle();
+});
+test('content blocks carry data-part-id; a tool group carries data-part-group and its calls their own ids', async () => {
+	await renderThread({
+		messages: [message('m1', [text('t1', '说明'), tool('a', 'done'), tool('b', 'done'), text('t2', '结论')])],
+	});
+	const ids = () =>
+		[...document.querySelectorAll<HTMLElement>('.axc-chat-shell [data-part-id]')].map((el) => el.dataset.partId);
+	assert.deepEqual(ids(), ['t1', 't2']);
+	const group = document.querySelector<HTMLElement>('[data-part-group]')!;
+	assert.equal(group.dataset.partGroup, 'a');
+	fireEvent.click(header(threadText.toolGroup(2)));
+	assert.deepEqual(ids(), ['t1', 'a', 'b', 't2']);
+});
+test('showActorName hides the sender name per message and receives the previous message', async () => {
+	const seen: [string, string | undefined][] = [];
+	await renderThread({
+		messages: [message('m1'), message('m2'), message('m3', undefined, { actorId: 'b' })],
+		showActorName: (current, previous) => {
+			seen.push([current.id, previous?.id]);
+			return previous?.actorId !== current.actorId;
+		},
+	});
+	assert.equal(screen.getAllByText('助手甲').length, 1);
+	assert.equal(screen.getAllByText('审阅乙').length, 1);
+	assert.deepEqual(
+		seen.filter(([id], i) => seen.findIndex(([other]) => other === id) === i),
+		[
+			['m1', undefined],
+			['m2', 'm1'],
+			['m3', 'm2'],
+		],
+	);
 });

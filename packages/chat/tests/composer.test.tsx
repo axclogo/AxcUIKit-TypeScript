@@ -557,3 +557,13 @@ test('tools render at the start of the bar and clicking them never opens the fil
 	assert.equal(opened, 0);
 	assert.ok(screen.getByText('模型').closest('.axc-chat-composer-tools'));
 });
+test('the input has an accessible name and a placeholder, both replaceable; its wrapper has no own frame', () => {
+	const { rerender } = setup();
+	const box = screen.getByRole('textbox', { name: composerText.inputLabel });
+	assert.equal(box.getAttribute('placeholder'), composerText.placeholder);
+	const wrapper = box.closest<HTMLElement>('.semi-input-textarea-wrapper')!;
+	assert.equal(wrapper.style.backgroundColor, 'transparent');
+	assert.equal(wrapper.style.borderStyle, 'none');
+	rerender({ placeholder: '问点什么', inputLabel: '提问' });
+	assert.equal(screen.getByRole('textbox', { name: '提问' }).getAttribute('placeholder'), '问点什么');
+});

@@ -244,3 +244,12 @@ test('approveOptions replace 批准 with one button per scope; the chosen id and
 		['p1', { approved: false, reason: '只读操作' }],
 	]);
 });
+test('a prompt card is a region named by its title', async () => {
+	await renderThread({ prompts: [approval(), question()] });
+	assert.ok(screen.getByRole('region', { name: '允许删除文件吗' }));
+	assert.ok(screen.getByRole('region', { name: '选择环境' }));
+	assert.equal(
+		document.querySelector<HTMLElement>('[data-prompt-id="q1"]')?.getAttribute('aria-labelledby') !== null,
+		true,
+	);
+});

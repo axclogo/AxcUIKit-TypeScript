@@ -246,3 +246,11 @@ test('switching threads drops an edit in progress', async () => {
 	await view.update({ threadId: 'other' });
 	assert.equal(screen.queryByRole('textbox', { name: threadText.editInput }), null);
 });
+test('Escape cancels an edit, but not while an input method is composing', async () => {
+	await renderThread({ messages: [user()], onEdit: () => undefined });
+	const box = await startEdit();
+	fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+	assert.ok(screen.getByRole('textbox', { name: threadText.editInput }));
+	fireEvent.keyDown(box, { key: 'Escape' });
+	assert.equal(screen.queryByRole('textbox', { name: threadText.editInput }), null);
+});

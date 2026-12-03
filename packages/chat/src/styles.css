@@ -249,6 +249,10 @@
 	background: var(--semi-color-fill-0);
 }
 
+/* One content block of a message; parts size themselves inside it. */
+.axc-chat-block {
+	min-width: 0;
+}
 /* Parts: quiet collapsed rows, so the answer text stays the focus. */
 .axc-chat-part {
 	box-sizing: border-box;

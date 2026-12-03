@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { ChatMarkdown } from '../src/markdown/index.js';
-import { splitBlocks } from '../src/markdown/blocks.js';
+import { linkDefinitions, splitBlocks } from '../src/markdown/blocks.js';
 import { mermaidLoader, type MermaidApi } from '../src/markdown/mermaid-loader.js';
 afterEach(() => {
 	cleanup();
@@ -315,4 +315,21 @@ test('a theme change re-renders the diagram with the new theme', async () => {
 });
 test('the default loader is a lazy import, not a static dependency', () => {
 	assert.equal(typeof originalLoad, 'function');
+});
+test('link reference definitions resolve across blocks, but not into an open fence or from inside code', async () => {
+	const view = render(
+		<ChatMarkdown
+			text={
+				'先看 [文档][docs] 和 [规范]。\n\n第二段\n\n[docs]: https://example.com/docs\n[规范]: https://example.com/spec\n\n```\n[fake]: https://evil.example\n```\n\n[假的][fake]'
+			}
+		/>,
+	);
+	const links = [...view.container.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]);
+	assert.deepEqual(links, [
+		['文档', 'https://example.com/docs'],
+		['规范', 'https://example.com/spec'],
+	]);
+	assert.deepEqual(linkDefinitions('[a]: /x\n[^1]: note\n~~~\n[b]: /y\n~~~'), ['[a]: /x']);
+	view.rerender(<ChatMarkdown streaming text={'[docs]: https://example.com\n\n```js\nconst a = 1'} />);
+	assert.ok(!view.container.textContent?.includes('https://example.com'));
 });

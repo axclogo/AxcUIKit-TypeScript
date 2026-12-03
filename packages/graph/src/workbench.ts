@@ -3,19 +3,7 @@
 export {
 	GraphWorkbench,
 	GraphNodeShell,
-	GraphWorkbenchEditor,
-	GraphWorkbenchEditorSection,
 	GraphWorkbenchRightSidebarToolbar,
 	ControlConditionNodeEditor,
 } from './GraphWorkbench.js';
 export type * from './workbench-types.js';
-export type {
-	AxcConditionValue,
-	AxcRule,
-	ConditionDataType,
-	ConditionField,
-	ConditionFieldBase,
-	ConditionOperator,
-	ConditionOption,
-	ConditionValueShape,
-} from '@axclogo/uikit/condition';

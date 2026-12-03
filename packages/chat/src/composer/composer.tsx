@@ -67,6 +67,8 @@ export interface ChatComposerProps {
 	disabledReason?: string;
 	/** Placeholder of the input. */
 	placeholder?: string;
+	/** Accessible name of the input. Default is the Chinese for message input. */
+	inputLabel?: string;
 	/** `enter` (default): Enter sends and Shift+Enter inserts a newline. `mod-enter`: Ctrl/Cmd+Enter sends. */
 	submitKey?: 'enter' | 'mod-enter';
 	/** Host controls at the start of the input bar, such as a model picker or a mode switch. Use `size="small"`. */
@@ -81,6 +83,7 @@ interface Draft {
 type Phase = 'idle' | 'uploading' | 'sending';
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const stop = (event: MouseEvent) => event.stopPropagation();
+const bare = { border: 'none', backgroundColor: 'transparent' } as const;
 /**
  * Message input with attachments, send modes and stop. Enter sends (see `submitKey`), never while an input
  * method is composing. Sending uploads the attachments sequentially, then calls `onSend`. Any failure keeps
@@ -280,9 +283,13 @@ function Body(
 				<TextArea
 					ref={input}
 					borderless
+					// Semi still paints a hover background and a focus border on borderless text areas; the composer
+					// frame shows focus instead, so the wrapper's own look is cleared through its style prop.
+					style={bare}
 					autosize={{ minRows: 1, maxRows: 8 }}
 					value={text}
 					placeholder={props.placeholder ?? composerText.placeholder}
+					aria-label={props.inputLabel ?? composerText.inputLabel}
 					disabled={Boolean(disabledReason) || busy}
 					onChange={(value) => commit({ ...latest.current, text: value })}
 					onPaste={

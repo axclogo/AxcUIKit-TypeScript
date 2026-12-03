@@ -5,7 +5,6 @@ import {
 	GraphWorkspaceCanvas,
 	GraphWorkspaceToolbar,
 	GraphWorkspacePanelSection,
-	GraphWorkspaceInspector,
 	GraphWorkspaceInspectorSection,
 } from './workspace.js';
 import { Button, Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
@@ -17,8 +16,6 @@ import type {
 	GraphWorkbenchProps,
 	GraphWorkbenchNodeData,
 	GraphNodeShellProps,
-	GraphWorkbenchEditorProps,
-	GraphWorkbenchEditorSectionProps,
 	GraphWorkbenchRightSidebarToolbarProps,
 } from './workbench-types.js';
 
@@ -86,14 +83,6 @@ export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbench
 	const { module, error } = useCanvas();
 	return error !== undefined ? <GraphAlert>{error}</GraphAlert> : module ? <module.NodeShell {...p} /> : null;
 }
-/** Group editor controls inside the common inspector. */
-export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps) {
-	return <GraphWorkspaceInspector {...p} />;
-}
-/** Render an editor section with an optional heading. */
-export function GraphWorkbenchEditorSection(p: GraphWorkbenchEditorSectionProps) {
-	return <GraphWorkspaceInspectorSection {...p} />;
-}
 /** Display host-owned sidebar commands in declaration order. */
 export function GraphWorkbenchRightSidebarToolbar({ items }: GraphWorkbenchRightSidebarToolbarProps) {
 	return (
@@ -116,7 +105,7 @@ export function ControlConditionNodeEditor({
 	onChange,
 }: ControlConditionNodeEditorProps) {
 	return (
-		<GraphWorkbenchEditorSection title={text.condition}>
+		<GraphWorkspaceInspectorSection title={text.condition}>
 			{showDefaultSwitch && (
 				<Space>
 					<Switch
@@ -137,6 +126,6 @@ export function ControlConditionNodeEditor({
 					onChange={(rule) => onChange(showDefaultSwitch ? { rule, isDefault } : { rule })}
 				/>
 			)}
-		</GraphWorkbenchEditorSection>
+		</GraphWorkspaceInspectorSection>
 	);
 }

@@ -11,7 +11,7 @@ import remend from 'remend';
 import { Checkbox, MarkdownRender, Typography } from '@douyinfe/semi-ui';
 import { CodeBlock, type CodeBlockProps } from '@axclogo/uikit/code-editor';
 import { safeHref } from '../core/href.js';
-import { splitBlocks } from './blocks.js';
+import { linkDefinitions, splitBlocks } from './blocks.js';
 import { MermaidDiagram } from './mermaid.js';
 /** CodeMirror language extension accepted by the code blocks. */
 export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
@@ -106,14 +106,16 @@ interface BlockProps {
 	Link: ComponentType<ChatMarkdownLinkProps>;
 	languages: ChatMarkdownLanguages | undefined;
 	repair: boolean;
+	/** Link reference definitions of the whole text, appended after the (repaired) block. */
+	definitions: string;
 }
-const Block = memo(function Block({ text, pending, Link, languages, repair }: BlockProps) {
+const Block = memo(function Block({ text, pending, Link, languages, repair, definitions }: BlockProps) {
 	const components = useMemo(() => createComponents(Link, languages, pending), [Link, languages, pending]);
 	return (
 		<MarkdownRender
 			className="axc-chat-md"
 			format="md"
-			raw={repair ? remend(text) : text}
+			raw={(repair ? remend(text) : text) + (definitions === '' ? '' : '\n\n' + definitions)}
 			components={components}
 			remarkPlugins={remarkPlugins}
 		/>
@@ -129,6 +131,8 @@ const Block = memo(function Block({ text, pending, Link, languages, repair }: Bl
  */
 export function ChatMarkdown({ text, streaming = false, Link = DefaultLink, languages }: ChatMarkdownProps) {
 	const blocks = useMemo(() => splitBlocks(text), [text]);
+	// Definitions render nothing, so every block can carry all of them and resolve references across blocks.
+	const definitions = useMemo(() => linkDefinitions(text).join('\n'), [text]);
 	return (
 		<div style={{ minWidth: 0 }}>
 			{blocks.map((block, index) => {
@@ -139,6 +143,8 @@ export function ChatMarkdown({ text, streaming = false, Link = DefaultLink, lang
 						// while streaming only ever changes the last one.
 						key={index}
 						text={block.text}
+						// Inside an unclosed fence the definitions would turn into code.
+						definitions={block.open ? '' : definitions}
 						pending={block.open || (last && streaming)}
 						repair={last && streaming}
 						Link={Link}

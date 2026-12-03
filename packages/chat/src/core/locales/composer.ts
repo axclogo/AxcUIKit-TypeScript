@@ -6,6 +6,7 @@ export const composerText = {
 	cancelUpload: '取消上传',
 	attach: '添加附件',
 	placeholder: '输入消息',
+	inputLabel: '消息',
 } as const;
 /** Chinese copy of the chat queue. */
 export const queueText = {

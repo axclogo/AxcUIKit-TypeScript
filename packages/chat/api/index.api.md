@@ -85,6 +85,7 @@ export interface ChatComposerProps {
     className?: string;
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
+    inputLabel?: string;
     onSend: (payload: ChatSendPayload) => Promise<unknown>;
     onStop?: () => void;
     placeholder?: string;
@@ -356,6 +357,8 @@ export interface ChatThreadProps {
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
     height?: number | string;
+    // (undocumented)
+    inputLabel?: string;
     // Warning: (ae-forgotten-export) The symbol "ChatMarkdownLanguages" needs to be exported by the entry point index.d.ts
     languages?: ChatMarkdownLanguages;
     Link?: ComponentType<ChatLinkProps>;
@@ -376,6 +379,7 @@ export interface ChatThreadProps {
     onSend?: (payload: ChatSendPayload) => Promise<unknown>;
     // (undocumented)
     onStop?: () => void;
+    placeholder?: string;
     prompts?: readonly ChatPrompt[];
     queue?: readonly ChatQueueItem[];
     queueActions?: ChatQueueActions;
@@ -384,6 +388,7 @@ export interface ChatThreadProps {
     renderPromptDetail?: ThreadContext['renderPromptDetail'];
     running: boolean;
     sendModes: readonly ChatSendMode[];
+    showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
     slots?: {
         header?: ReactNode;
         empty?: ReactNode;
