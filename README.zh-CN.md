@@ -135,3 +135,5 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 插件示例直接运行已发布的 `@axclogo/eval` 0.4 web 构建（锁定版本的开发依赖）。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
 
 完整聊天草稿、带会话及版本检查的替换与排队消息取回见 [Chat 接入契约](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall)。Semi 2.79 开发模式 StrictMode 的 Portal 限制及已验证的显隐方式见 [Feedback 文档](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals)。
+
+宿主接入还包含 `@axclogo/uikit/testing` 虚拟列表几何测试辅助入口、命名多选聊天提示、输入栏名称/占位文字、发送者名称显示控制和文档级 Markdown 引用解析。对应验收命令为 `npm run verify`、`npm run test:relation-build` 与 `npm run test:composer-browser`。

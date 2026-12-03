@@ -18,6 +18,7 @@ export type { ChatProtocolLinkProps, ChatProtocolLinks } from './markdown/index.
 export type {
 	ChatActor,
 	ChatApprovalOption,
+	ChatChoiceOption,
 	ChatArtifactRef,
 	ChatAttachment,
 	ChatEvent,

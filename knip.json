@@ -11,7 +11,8 @@
 		"scripts/*.mjs",
 		"packages/*/tests/build-probe.ts",
 		"packages/*/tests/**/*.test.{ts,tsx}",
-		"tests/setup/*"
+		"tests/setup/*",
+		"tests/browser/*.tsx"
 	],
 	"project": [
 		"packages/*/src/**",
@@ -19,7 +20,8 @@
 		"demo/**",
 		"scripts/**",
 		"packages/*/tests/**",
-		"tests/setup/**"
+		"tests/setup/**",
+		"tests/browser/**"
 	],
 	"ignoreDependencies": ["tsx"]
 }

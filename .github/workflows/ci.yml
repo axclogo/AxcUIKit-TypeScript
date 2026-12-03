@@ -21,6 +21,11 @@ jobs:
       - run: npm ci
       # format, types, boundaries, lint, knip, tests on React 18 with coverage gates, build, API report, size.
       - run: npm run verify
+      - name: Composer visual checks
+        if: matrix.node == '24.x'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:composer-browser
       - name: Release gate (CHANGELOG and version)
         if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
         run: node scripts/check-release.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
@@ -41,7 +46,7 @@ jobs:
           const jsonCore = await import('@axclogo/uikit/json-editor/core');
           assert.deepEqual(jsonCore.parseJsonValue({ active: false }), { active: false });
           // Component entries import Semi UI, which needs a bundler for its stylesheets; they must resolve to built files.
-          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat', 'chat/markdown']) {
+          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat', 'chat/markdown', 'graph/relation', 'graph/workbench', 'testing']) {
             await access(fileURLToPath(import.meta.resolve('@axclogo/uikit/' + entry)));
           }
           assert.throws(() => import.meta.resolve('@axclogo/uikit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });

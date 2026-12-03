@@ -115,7 +115,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 					<span className="axc-chat-prompt-title">
 						{pending && <IconHelpCircle className="axc-chat-prompt-icon" aria-label={threadText.needsYou} />}
 						<Typography.Text strong id={titleId}>
-							{prompt.type === 'approval' ? prompt.title : prompt.question}
+							{prompt.type === 'question' ? prompt.question : prompt.title}
 						</Typography.Text>
 					</span>
 				}
@@ -185,6 +185,21 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 								</Space>
 							)}
 						</>
+					)}
+					{prompt.type === 'choice' && active && (
+						<Space wrap spacing={8} className="axc-chat-prompt-actions">
+							{prompt.options.map((option) => (
+								<Button
+									key={option.id}
+									size="small"
+									loading={busy === 'choice:' + option.id}
+									disabled={busy !== undefined && busy !== 'choice:' + option.id}
+									onClick={() => void respond('choice:' + option.id, { choice: option.id })}
+								>
+									{option.label}
+								</Button>
+							))}
+						</Space>
 					)}
 					{prompt.type === 'question' && active && (
 						<>

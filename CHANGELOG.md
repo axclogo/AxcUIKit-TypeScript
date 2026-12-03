@@ -7,6 +7,8 @@
 - Tables add grouped row sources, row class/style context, column wrapping/tooltips/classes, action themes, visible tree range selection, named tree expansion columns and asynchronous `defaultExpandAll`.
 - Table composition adds `fillHeight` measurement for virtualized bodies, custom action/empty labels, CRUD header/toolbar/notice slots, single-date and enabled filters, retained empty filter values and pagination total labels.
 - Analysis tables add independent feature switches, separate sort controls, refresh loading, presentation props and host-defined color palettes while preserving the existing condition-based color-rule contract.
+- Add `@axclogo/uikit/testing` with deterministic virtual-list geometry helpers, plus host-integration browser and Vite build checks.
+- Chat completes host integration with composer labels/placeholders, named choice prompts, actor/message name visibility, document-scoped Markdown references and accessible part/tool metadata.
 
 ## 0.10.0 (2026-12-08)
 

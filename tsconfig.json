@@ -24,5 +24,5 @@
 			"@axclogo/uikit/json-editor/codemirror": ["./packages/json-editor/src/codemirror.tsx"]
 		}
 	},
-	"include": ["packages/*/src", "packages/*/tests", "packages/*/demo", "demo", "tests/setup"]
+	"include": ["packages/*/src", "packages/*/tests", "packages/*/demo", "demo", "tests/setup", "tests/browser"]
 }

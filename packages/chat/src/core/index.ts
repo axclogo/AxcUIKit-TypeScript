@@ -1,6 +1,7 @@
 export type {
 	ChatActor,
 	ChatApprovalOption,
+	ChatChoiceOption,
 	ChatArtifactRef,
 	ChatAttachment,
 	ChatEvent,

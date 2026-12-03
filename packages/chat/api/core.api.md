@@ -17,6 +17,7 @@ export interface ChatActor {
     id: string;
     // (undocumented)
     name: string;
+    showName?: boolean;
 }
 
 // @public
@@ -55,6 +56,14 @@ export interface ChatAttachment {
     size?: number;
     // (undocumented)
     url: string;
+}
+
+// @public
+export interface ChatChoiceOption {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
 }
 
 // @public
@@ -132,6 +141,7 @@ export interface ChatMessage {
     parts: ChatPart[];
     // (undocumented)
     role: ChatRole;
+    showName?: boolean;
     // (undocumented)
     status: ChatMessageStatus;
     // (undocumented)
@@ -226,6 +236,12 @@ export type ChatPrompt = ChatPromptDeadline & ({
     risk?: string;
     approveOptions?: ChatApprovalOption[];
     allowReason: boolean;
+    status: 'pending' | 'answered' | 'expired';
+} | {
+    id: string;
+    type: 'choice';
+    title: string;
+    options: ChatChoiceOption[];
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;

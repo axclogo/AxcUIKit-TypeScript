@@ -230,8 +230,8 @@ export function ChatThread(props: ChatThreadProps) {
 					{props.onSend && (
 						<ChatComposer
 							ref={props.composerRef}
-							tools={slots?.composerTools}
 							placeholder={props.placeholder}
+							tools={slots?.composerTools}
 							inputLabel={props.inputLabel}
 							threadId={threadId}
 							running={props.running}

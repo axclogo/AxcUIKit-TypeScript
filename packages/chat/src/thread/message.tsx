@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Avatar, Button, Image, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
 import { IconFile } from '@douyinfe/semi-icons';
 import { formatUsage, safeHref, type ChatAttachment, type ChatMessage, type ChatPart } from '../core/index.js';
@@ -72,6 +73,7 @@ function MessageAttachments(props: { items: readonly ChatAttachment[] }) {
 function Editor() {
 	const { editing, setEditText, cancelEdit, confirmEdit } = useThread();
 	const edit = editing!;
+	const composing = useRef(false);
 	return (
 		<div className="axc-chat-edit">
 			<TextArea
@@ -80,9 +82,19 @@ function Editor() {
 				value={edit.text}
 				disabled={edit.busy}
 				onChange={setEditText}
+				onCompositionStart={() => {
+					composing.current = true;
+				}}
+				onCompositionEnd={() => {
+					composing.current = false;
+				}}
 				onKeyDown={(event) => {
 					// Escape ends an input method composition first; only a later Escape cancels the edit.
-					if (event.key === 'Escape' && !event.nativeEvent.isComposing && !edit.busy) cancelEdit();
+					if (event.key === 'Escape' && !composing.current && !event.nativeEvent.isComposing
+						&& event.keyCode !== 229 && !edit.busy) {
+						event.preventDefault();
+						cancelEdit();
+					}
 				}}
 			/>
 			<Space>
@@ -157,7 +169,7 @@ export function MessageView(props: { message: ChatMessage; previous?: ChatMessag
 			{!user && avatar}
 			<div className="axc-chat-stack">
 				<div className="axc-chat-meta">
-					{(thread.showActorName?.(message, props.previous) ?? true) && (
+					{(thread.showActorName?.(message, props.previous) ?? message.showName ?? actor.showName ?? true) && (
 						<Typography.Text strong>{actor.name}</Typography.Text>
 					)}
 					<Typography.Text type="tertiary" size="small">

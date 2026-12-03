@@ -410,3 +410,25 @@ test('host protocol component exceptions propagate to the host error boundary', 
 		error,
 	);
 });
+
+test('reference links have document scope, CommonMark normalization and unchanged URL safety', () => {
+	const view = render(
+		<ChatMarkdown
+			text={
+				'[forward][REF]\n\n[shortcut] and [collapsed][]\n\n[unsafe][bad]\n\n[ref]: <https://example.com/a> "Title"\n[REF]: https://ignored.example\n[shortcut]: /local\n[collapsed]: https://example.com/c\n[bad]: javascript:alert(1)'
+			}
+		/>,
+	);
+	assert.deepEqual(
+		[...view.container.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+		['https://example.com/a', '/local', 'https://example.com/c'],
+	);
+	assert.ok(view.container.textContent?.includes('unsafe'));
+	assert.ok(!view.container.textContent?.includes('[ref]:'));
+	view.rerender(<ChatMarkdown text={'[later][ref]\n\n[ref]: https://example.com'} streaming />);
+	assert.equal(view.container.querySelector('a')?.textContent, 'later');
+	view.rerender(<ChatMarkdown text={'[later][ref]\n\n[ref]: https://changed.example'} />);
+	assert.equal(view.container.querySelector('a')?.getAttribute('href'), 'https://changed.example');
+	view.rerender(<ChatMarkdown text={'```\n[x]: literal\n```'} />);
+	assert.ok(view.container.textContent?.includes('[x]: literal'));
+});

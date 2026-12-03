@@ -27,3 +27,5 @@ for (const component of components) {
 		logLevel: 'info',
 	});
 }
+
+await build({ entryPoints: ['packages/testing/src/index.ts'], outdir: 'dist/testing', ...bundleOptions });
