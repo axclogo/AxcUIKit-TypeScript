@@ -40,6 +40,10 @@ export interface ChatThreadProps {
 	defaultSendMode?: ChatSendMode;
 	/** Disables the composer and shows the reason in a tooltip. */
 	disabledReason?: string;
+	/** Placeholder forwarded to the composer. */
+	placeholder?: string;
+	/** Accessible composer input name. Defaults to the Chinese message input label. */
+	composerLabel?: string;
 	/**
 	 * Replaceable areas: above the list, instead of the default empty state, between the list and the composer,
 	 * and host controls at the start of the composer's input bar (for example a model picker).
@@ -217,6 +221,8 @@ export function ChatThread(props: ChatThreadProps) {
 					{props.onSend && (
 						<ChatComposer
 							ref={props.composerRef}
+							placeholder={props.placeholder}
+							label={props.composerLabel}
 							tools={slots?.composerTools}
 							threadId={threadId}
 							running={props.running}

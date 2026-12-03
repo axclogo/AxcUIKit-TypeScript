@@ -195,3 +195,32 @@ Rendering:
 ## Visuals
 
 `ChatThread` is one bordered frame (large radius, content clipped to it). `slots.header` becomes a header bar with a bottom border. Messages sit in a centered 1,120 px column with an 18 px gap. User messages are right-aligned primary-tinted bubbles, assistant messages are bordered cards with a soft shadow, system messages a centered note. Each message has a meta line (name, `HH:mm` from `createdAt`, a tag while streaming, failed or aborted) and actions that appear on hover or keyboard focus. A caret blinks after the streaming text. Reasoning, tool, group, artifact and error parts are cards with a tinted border; calls inside a group are compact steps with a colored left bar. The composer is one bordered box with attachment chips, the input and the attach, stop and send controls. The queue is a compact strip above the composer (counts, next item, quick actions); its expand button opens a Popover with the full sortable list. All styling uses Semi tokens and the package's own `axc-chat-*` classes.
+
+## Host integration (0.8)
+
+- `ChatThread.placeholder` forwards to the composer. `ChatThread.composerLabel` and standalone `ChatComposer.label` name the textarea; the default is `消息输入`.
+- Pass a `ChatComposerHandle` ref as `ChatThread.composerRef` (or `ChatComposer.ref`) and call `setText`, `insertText`, or `focus` to edit a draft externally. Text and attachments remain scoped to `threadId` while mounted. A successful in-flight send clears its draft, as documented by `setText`.
+- `slots.composerTools` (standalone `tools`) places small host controls in the input bar alongside attachment/send controls. Clicking a tool does not open the file picker.
+- `ChatActor.showName` controls name visibility for that actor; `ChatMessage.showName` overrides it per message. Unspecified means visible. `parseChatMessages` accepts only boolean values for the message option.
+- Each rendered part has a `data-part-id` root, including tools inside an expanded group. Locate it beneath `[data-message-id]` because part ids are unique within a message. Collapsed group children and virtualized offscreen messages are not mounted.
+- Tool title tooltips retain the original `toolName` even when `toolLabel` or `part.title` changes the display label. Escape cancels inline message editing, except during IME composition.
+- Every prompt is a `region` named by its title (or question). For arbitrary confirmation choices, use the `choice` variant below. The host owns options and handles the selected id; pending callbacks disable other choices. Answered, expired and read-only prompts have no action buttons.
+
+```tsx
+const prompt: ChatPrompt = {
+	id: 'permission',
+	type: 'choice',
+	title: '是否允许执行工具？',
+	status: 'pending',
+	options: [
+		{ id: 'deny', label: '拒绝' },
+		{ id: 'agent', label: '允许本 Agent' },
+		{ id: 'session', label: '允许本会话' },
+	],
+};
+// onRespond('permission', { choice: 'agent' })
+```
+
+ChatMarkdown supports CommonMark full/collapsed/shortcut link references with definitions anywhere in the document. Unsafe URLs remain unlinked. Documents with possible definitions use a single document parse so definition scope and first-definition precedence stay correct; other streams retain memoized blocks.
+
+For jsdom tests use the public [test geometry helper](../testing/README.md). `npm run test:composer-browser` checks inner/outer borders on hover and focus in both themes and writes four screenshots under `docs/screenshots`.

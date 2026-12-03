@@ -67,6 +67,8 @@ export interface ChatComposerProps {
 	disabledReason?: string;
 	/** Placeholder of the input. */
 	placeholder?: string;
+	/** Accessible input name. Defaults to the Chinese message input label. */
+	label?: string;
 	/** `enter` (default): Enter sends and Shift+Enter inserts a newline. `mod-enter`: Ctrl/Cmd+Enter sends. */
 	submitKey?: 'enter' | 'mod-enter';
 	/** Host controls at the start of the input bar, such as a model picker or a mode switch. Use `size="small"`. */
@@ -280,6 +282,8 @@ function Body(
 				<TextArea
 					ref={input}
 					borderless
+					style={{ border: 'none', backgroundColor: 'transparent' }}
+					aria-label={props.label ?? composerText.inputLabel}
 					autosize={{ minRows: 1, maxRows: 8 }}
 					value={text}
 					placeholder={props.placeholder ?? composerText.placeholder}

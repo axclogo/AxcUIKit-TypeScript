@@ -131,3 +131,11 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
 插件示例直接运行已发布的 `@axclogo/eval` 0.4 web 构建（锁定版本的开发依赖）。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
+
+## 0.8.0 宿主接入
+
+图形画布按依赖拆分：从 `@axclogo/uikit/graph/relation` 导入 `RelationGraph`，从 `@axclogo/uikit/graph/workbench` 导入 `GraphWorkbench`。公共 `graph` 入口只保留无引擎依赖的布局组件和解析器，不提供兼容别名。RelationGraph 只需 G6，Workbench 需要 React Flow 和 Dagre；三者均为按子路径选择的可选 peer。
+
+`Dialog` 支持 `closeOnly`/`closeText`；`notify.*` 支持一个 `{ action: { text, onClick } }` 按钮，保持原时长；`Drawer.subtitle` 在标题下显示描述。Chat 补齐外部草稿控制、输入栏插槽、占位文字和可访问名称、多选确认区域、输入法安全的 Esc 取消编辑、内容块标识、工具原名提示、发送者名称显示控制以及 CommonMark 引用链接。详见 [Chat 接入说明](packages/chat/README.md#host-integration-08) 和 [jsdom 测试辅助入口](packages/testing/README.md)。
+
+验收命令：`npm run verify`、`npm run test:relation-build`（Vite 7、未安装 React Flow/Dagre）、`npm run test:composer-browser`（亮暗色悬停和聚焦截图）。通过 `npm install github:axclogo/AxcUIKit-TypeScript#<commit>` 固定远端完整 commit；Git 安装会执行 `prepare`，构建源码与声明文件。

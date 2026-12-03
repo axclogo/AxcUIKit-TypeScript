@@ -137,3 +137,11 @@ Use `@axclogo/uikit/graph/core` for relation parsing. Import RelationGraph from 
 Drawer and Code Editor are available from `@axclogo/uikit/drawer` and `@axclogo/uikit/code-editor`. Import `@axclogo/uikit/drawer/styles.css` for the drawer layout. [Drawer guide](./packages/drawer/README.md) · [Code Editor guide](./packages/code-editor/README.md)
 
 The plugin gallery runs the published `@axclogo/eval` 0.4 web build, a pinned development dependency. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
+
+## 0.8.0 host integration
+
+Graph canvases have separate public entries: import `RelationGraph` from `@axclogo/uikit/graph/relation` and `GraphWorkbench` from `@axclogo/uikit/graph/workbench`. The shared `graph` entry has engine-free primitives; no compatibility aliases are provided. RelationGraph requires only G6; Workbench requires React Flow and Dagre. All graph engines remain optional peers because requirements depend on the imported entry.
+
+`Dialog` supports `closeOnly`/`closeText`; `notify.*` accepts one `{ action: { text, onClick } }` while retaining the standard duration; `Drawer.subtitle` adds a description below its title. Chat adds external draft handles, composer tools/labels/placeholders, named multi-choice prompts, IME-safe Escape editing, part ids, original-tool tooltips, actor/message name visibility, and CommonMark reference links. See [Chat integration](packages/chat/README.md#host-integration-08) and [public jsdom test geometry](packages/testing/README.md).
+
+Validation: `npm run verify`, `npm run test:relation-build` (Vite 7 with React Flow/Dagre absent), and `npm run test:composer-browser` (light/dark hover/focus screenshots). Git dependencies run `prepare` to build source and declarations; install a pushed full commit using `npm install github:axclogo/AxcUIKit-TypeScript#<commit>`.

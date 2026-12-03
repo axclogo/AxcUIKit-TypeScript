@@ -537,13 +537,13 @@ async function captureToasts(calls: ToastCall[], run: () => Promise<void>) {
 	}
 	return closed;
 }
-test('notify with an action renders its button, stays 6 seconds with a close button and closes after the action succeeds', async () => {
+test('notify with an action renders its button, stays 2 seconds with a close button and closes after the action succeeds', async () => {
 	let undone = 0;
 	const calls: ToastCall[] = [];
 	const closed = await captureToasts(calls, async () => {
 		notify.success('已删除 3 条记录', { action: { text: '撤销', onClick: () => void (undone += 1) } });
 		const { opts } = calls[0];
-		assert.equal(opts.duration, 6);
+		assert.equal(opts.duration, 2);
 		assert.equal(opts.showClose, true);
 		render(<>{opts.content as React.ReactNode}</>);
 		click('撤销');
@@ -553,7 +553,7 @@ test('notify with an action renders its button, stays 6 seconds with a close but
 	assert.deepEqual(closed, ['toast-1']);
 	assert.ok(screen.getByText('已删除 3 条记录'));
 });
-test('a failing notify action keeps the toast open and reports the error; error toasts keep 6 seconds with an action', async () => {
+test('a failing notify action keeps the toast open and reports the error; error toasts keep 5 seconds with an action', async () => {
 	const shown: unknown[] = [];
 	const calls: ToastCall[] = [];
 	const closed = await captureToasts(calls, async () => {
@@ -565,7 +565,7 @@ test('a failing notify action keeps the toast open and reports the error; error 
 		click('重试');
 		await flush();
 	});
-	assert.equal(calls[0].opts.duration, 6);
+	assert.equal(calls[0].opts.duration, 5);
 	assert.deepEqual(closed, []);
 	assert.deepEqual(shown, ['仍然失败']);
 });

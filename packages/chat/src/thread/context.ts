@@ -37,7 +37,8 @@ export type ChatRespondAnswer =
 			reason?: string;
 	  }
 	| { approved: false; reason?: string }
-	| { answer: string };
+	| { answer: string }
+	| { choice: string };
 export const Thread = createContext<ThreadContext | undefined>(undefined);
 /** The settings of the enclosing thread. */
 export function useThread(): ThreadContext {

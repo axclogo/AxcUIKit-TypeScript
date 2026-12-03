@@ -138,6 +138,7 @@ const message = shaped({
 	id: req(id),
 	role: req(literal('user', 'assistant', 'system')),
 	actorId: req(id),
+	showName: opt(boolean),
 	createdAt: req(date),
 	status: req(literal('pending', 'streaming', 'done', 'error', 'aborted')),
 	parts: req(parts),

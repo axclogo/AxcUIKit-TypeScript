@@ -1,6 +1,6 @@
 {
 	"name": "@axclogo/uikit",
-	"version": "0.7.0",
+	"version": "0.8.0",
 	"type": "module",
 	"description": "Focused React and TypeScript components for condition building, JSON editing, data tables and graph workspaces, built on Semi UI.",
 	"keywords": [
@@ -138,12 +138,16 @@
 		"./list/styles.css": "./dist/list/styles.css",
 		"./diff/styles.css": "./dist/diff/styles.css",
 		"./log-viewer/styles.css": "./dist/log-viewer/styles.css",
-		"./chat/styles.css": "./dist/chat/styles.css"
+		"./chat/styles.css": "./dist/chat/styles.css",
+		"./testing": {
+			"types": "./dist/types/testing/src/index.d.ts",
+			"default": "./dist/testing/index.js"
+		}
 	},
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
 		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && eslint . --max-warnings 0 && knip",
-		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
+		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat && npm run test:testing",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -152,7 +156,7 @@
 		"api": "node scripts/check-api.mjs --update",
 		"api:check": "node scripts/check-api.mjs",
 		"size": "node scripts/check-size.mjs",
-		"verify": "npm run format:check && npm run check && npm run test:publish && npm test && npm run build && npm run api:check && npm run size && tsc -p tests/entries && node scripts/check-table-graph-build.mjs",
+		"verify": "npm run format:check && npm run check && npm run test:publish && npm test && npm run build && npm run api:check && npm run size && tsc -p tests/entries && node scripts/check-table-graph-build.mjs && npm run test:relation-build",
 		"demo:build": "node scripts/dev.mjs --build",
 		"test:condition": "node scripts/test-package.mjs condition",
 		"test:json-editor": "node scripts/test-package.mjs json-editor",
@@ -165,7 +169,10 @@
 		"test:list": "node scripts/test-package.mjs list",
 		"test:diff": "node scripts/test-package.mjs diff",
 		"test:log-viewer": "node scripts/test-package.mjs log-viewer",
-		"test:chat": "node scripts/test-package.mjs chat"
+		"test:chat": "node scripts/test-package.mjs chat",
+		"test:testing": "node scripts/test-package.mjs testing",
+		"test:relation-build": "node scripts/check-relation-vite.mjs",
+		"test:composer-browser": "node scripts/check-composer-browser.mjs"
 	},
 	"engines": {
 		"node": ">=22.18"
@@ -191,6 +198,7 @@
 		"@douyinfe/semi-ui": "2.79.0",
 		"@happy-dom/global-registrator": "21.0.4",
 		"@microsoft/api-extractor": "7.60.1",
+		"@playwright/test": "1.65.1",
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/react": "16.3.3",
 		"@types/node": "26.1.0",
@@ -208,7 +216,8 @@
 		"react-dom": "18.3.1",
 		"tsx": "4.22.4",
 		"typescript": "6.0.3",
-		"typescript-eslint": "8.73.0"
+		"typescript-eslint": "8.73.0",
+		"vite": "7.3.8"
 	},
 	"repository": {
 		"type": "git",

@@ -25,6 +25,7 @@ export interface ChatActor {
     id: string;
     // (undocumented)
     name: string;
+    showName?: boolean;
 }
 
 // @public
@@ -69,6 +70,14 @@ export interface ChatAttachment {
 }
 
 // @public
+export interface ChatChoiceOption {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+}
+
+// @public
 export const ChatComposer: ForwardRefExoticComponent<ChatComposerProps & RefAttributes<ChatComposerHandle>>;
 
 // @public
@@ -85,6 +94,7 @@ export interface ChatComposerProps {
     className?: string;
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
+    label?: string;
     onSend: (payload: ChatSendPayload) => Promise<unknown>;
     onStop?: () => void;
     placeholder?: string;
@@ -176,6 +186,7 @@ export interface ChatMessage {
     parts: ChatPart[];
     // (undocumented)
     role: ChatRole;
+    showName?: boolean;
     // (undocumented)
     status: ChatMessageStatus;
     // (undocumented)
@@ -273,6 +284,12 @@ export type ChatPrompt = ChatPromptDeadline & ({
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;
+    type: 'choice';
+    title: string;
+    options: ChatChoiceOption[];
+    status: 'pending' | 'answered' | 'expired';
+} | {
+    id: string;
     type: 'question';
     question: string;
     options: string[];
@@ -327,6 +344,8 @@ export type ChatRespondAnswer = {
     reason?: string;
 } | {
     answer: string;
+} | {
+    choice: string;
 };
 
 // @public
@@ -352,6 +371,7 @@ export interface ChatThreadProps {
     actors: readonly ChatActor[];
     // (undocumented)
     className?: string;
+    composerLabel?: string;
     composerRef?: Ref<ChatComposerHandle>;
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
@@ -376,6 +396,7 @@ export interface ChatThreadProps {
     onSend?: (payload: ChatSendPayload) => Promise<unknown>;
     // (undocumented)
     onStop?: () => void;
+    placeholder?: string;
     prompts?: readonly ChatPrompt[];
     queue?: readonly ChatQueueItem[];
     queueActions?: ChatQueueActions;

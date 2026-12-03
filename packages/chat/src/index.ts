@@ -15,6 +15,7 @@ export { ChatQueue, type ChatQueueActions, type ChatQueueProps } from './queue/i
 export type {
 	ChatActor,
 	ChatApprovalOption,
+	ChatChoiceOption,
 	ChatArtifactRef,
 	ChatAttachment,
 	ChatEvent,

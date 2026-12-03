@@ -8,6 +8,8 @@ export type ChatPartStatus = 'pending' | 'running' | 'done' | 'error' | 'aborted
 export interface ChatActor {
 	id: string;
 	name: string;
+	/** Whether messages show this actor's name. Defaults to true; a message overrides it. */
+	showName?: boolean;
 	avatar?: string;
 	color?: string;
 }
@@ -71,6 +73,8 @@ export interface ChatMessage {
 	id: string;
 	role: ChatRole;
 	actorId: string;
+	/** Overrides the actor's name visibility for this message. */
+	showName?: boolean;
 	createdAt: string;
 	status: ChatMessageStatus;
 	parts: ChatPart[];
@@ -91,6 +95,11 @@ export interface ChatPromptDeadline {
 	/** When the prompt stops accepting answers. */
 	expiresAt?: string;
 }
+/** A host-defined confirmation button. Its id is returned as `choice`. */
+export interface ChatChoiceOption {
+	id: string;
+	label: string;
+}
 export type ChatPrompt = ChatPromptDeadline &
 	(
 		| {
@@ -106,6 +115,14 @@ export type ChatPrompt = ChatPromptDeadline &
 				 */
 				approveOptions?: ChatApprovalOption[];
 				allowReason: boolean;
+				status: 'pending' | 'answered' | 'expired';
+		  }
+		| {
+				id: string;
+				type: 'choice';
+				title: string;
+				/** Non-empty choices with unique ids, in button order. */
+				options: ChatChoiceOption[];
 				status: 'pending' | 'answered' | 'expired';
 		  }
 		| {

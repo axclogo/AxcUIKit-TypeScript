@@ -4,8 +4,6 @@ import { useAsyncAction } from './async-action.js';
 import { text } from './core/locales/index.js';
 /** Toast durations in seconds. */
 const duration = { success: 2, info: 3, warning: 4, error: 5 } as const;
-/** A toast with an action stays at least this long so the user can reach the button. */
-const ACTION_SECONDS = 6;
 /** A button inside a toast, such as undo or retry. */
 export interface NotifyAction {
 	text: string;
@@ -17,7 +15,7 @@ export interface NotifyAction {
 }
 /** Options of a toast. */
 export interface NotifyOptions {
-	/** Adds one action button; the toast then shows a close button and stays at least 6 seconds. */
+	/** Adds one action button and a close button; the duration stays unchanged. */
 	action?: NotifyAction;
 }
 type Kind = keyof typeof duration;
@@ -47,7 +45,7 @@ function show(kind: Kind, message: string, options: NotifyOptions | undefined, s
 	);
 	id = Toast[kind]({
 		content,
-		duration: action ? Math.max(duration[kind], ACTION_SECONDS) : duration[kind],
+		duration: duration[kind],
 		showClose: showClose || action !== undefined,
 	});
 }

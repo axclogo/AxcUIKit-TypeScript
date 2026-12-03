@@ -1,9 +1,20 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.8.0 (unreleased)
+
+- Complete host integration fixes on React 18.3 and Semi 2.79.0. The graph entry split below is a breaking change from the host's 0.7.0 integration; no compatibility aliases are added.
+- Add `@axclogo/uikit/testing`: `installGeometry` and `Geometry` for deterministic virtual list dimensions in jsdom/happy-dom, with restoration after cleanup.
+- Chat adds `ChatComposer.label`, `ChatThread.placeholder`/`composerLabel`, and default accessible input names. Clear the inner TextArea frame via Semi's public style prop so only the composer frame remains on hover/focus in both themes.
+- Add host-defined `ChatPrompt` type `choice`, `ChatChoiceOption`, and `{ choice: string }` responses. Every prompt has a named region. Existing approval/question semantics remain.
+- Add `ChatActor.showName` and `ChatMessage.showName` (message overrides actor, default true), with strict message parsing. Add `data-part-id` roots, original tool names in tooltips, and IME-safe Escape to cancel message editing.
+- ChatMarkdown resolves CommonMark reference definitions across the entire document, retaining safe URL filtering. Documents containing potential reference definitions use document-level parsing; other streams retain block memoization.
+- Toast actions preserve the standard success/info/warning/error durations (2/3/4/5 seconds).
+- Add a Vite 7 production build smoke test with React Flow and Dagre absent, public geometry/component regression tests, and light/dark hover/focus screenshot checks.
+
+## 0.7.0 (unreleased baseline)
 
 - **Breaking:** Graph splits by engine. `RelationGraph` moves to `@axclogo/uikit/graph/relation` (needs `@antv/g6`) and `GraphWorkbench`, `GraphNodeShell`, the editor components and their types to `@axclogo/uikit/graph/workbench` (needs `@xyflow/react` and `@dagrejs/dagre`). `@axclogo/uikit/graph` keeps the engine-free workspace primitives and relation parser. Bundlers resolve dynamic imports too, so the shared entry used to require all engines even for a relation graph; the build check now walks every chunk of each entry.
-- Feedback: `Dialog` adds `closeOnly` (one 关闭 button, `closeText`); `DialogProps` is now `ConfirmDialogProps | CloseOnlyDialogProps`. `notify.*` accepts `{ action: { text, onClick } }` for one button such as 撤销, with a close button and at least 6 s. Drawer adds `subtitle`.
+- Feedback: `Dialog` adds `closeOnly` (one 关闭 button, `closeText`); `DialogProps` is now `ConfirmDialogProps | CloseOnlyDialogProps`. `notify.*` accepts `{ action: { text, onClick } }` for one button such as 撤销, with a close button (the duration rule is corrected in 0.8.0). Drawer adds `subtitle`.
 - Chat: `ChatThread` adds `composerRef` (`ChatComposerHandle` with `setText`, `insertText`, `focus`) and `slots.composerTools` for host controls in the input bar (`ChatComposer` takes `ref` and `tools`). Approval prompts take `approveOptions` for scoped approval such as 本 Agent / 本会话; `ChatRespondAnswer` becomes `{ approved: true, option?, reason? } | { approved: false, reason? } | { answer }`.
 - Shared interactions: `@axclogo/uikit/feedback` exports `useAsyncAction` and `useImeSafeEnter`, and every component uses them for host callbacks (loading, no double run, failures to `onError` or `notify.error`) and Enter handling (never during IME composition; the table and graph searches and the color-rule input were not IME safe before). `notify.error` accepts any thrown value. Chat and Log Viewer share the list's 回到底部 follow button; **breaking:** `VirtualList` drops `latestLabel`. Table overflow confirmations use the feedback `Dialog` instead of `Modal.confirm`, and a refresh failure without `onActionError` shows a toast instead of an unhandled rejection.
 - Chat: Markdown renders through Semi `MarkdownRender` (`format="md"`, tables as Semi `Table`, fences as `CodeBlock`), dropping the `react-markdown` and `remark-gfm` dependencies. Reasoning, tool calls and groups always start collapsed and render as quiet rows without borders, colored bars or a gradient; finished parts show no status tag. The assistant answer is plain text and only the user's message sits in a soft bubble. Pending approval and question cards stand out with a primary outline; prompts accept `createdAt`/`expiresAt` for a countdown bar and seconds tag, after which the card stops taking answers. `ChatThread` adds `loadArtifact`: artifact cards offer 预览, which opens the text in a `Drawer` (Markdown for markdown artifacts).

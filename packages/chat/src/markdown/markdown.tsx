@@ -128,7 +128,13 @@ const Block = memo(function Block({ text, pending, Link, languages, repair }: Bl
  * URLs. Code fences use `CodeBlock`; closed `mermaid` fences render as diagrams.
  */
 export function ChatMarkdown({ text, streaming = false, Link = DefaultLink, languages }: ChatMarkdownProps) {
-	const blocks = useMemo(() => splitBlocks(text), [text]);
+	const blocks = useMemo(() => {
+		const split = splitBlocks(text);
+		// Reference definitions have document scope. Let Semi's CommonMark parser resolve the
+		// complete document whenever a definition may be present (including nested definitions).
+		// Ordinary streamed documents retain block memoization.
+		return text.includes(']:') ? [{ text, open: split.at(-1)?.open ?? false }] : split;
+	}, [text]);
 	return (
 		<div style={{ minWidth: 0 }}>
 			{blocks.map((block, index) => {

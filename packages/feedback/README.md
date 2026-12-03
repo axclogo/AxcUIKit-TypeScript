@@ -73,7 +73,7 @@ Borderless small Semi `Button` with `IconCopy` and a Tooltip. It writes `text` t
 | `warning(message)` | 4 s      |                                                                                                                                 |
 | `error(error)`     | 5 s      | Close button. Takes a message or any thrown value: `Error.message`, otherwise the string form; an empty message shows 操作失败. |
 
-Every method takes an optional second argument `{ action: { text, onClick } }` for one button in the toast, such as 撤销 or 重试. A toast with an action shows a close button and stays at least 6 s. The button loads while a returned promise is pending; success closes the toast, a failure keeps it open and shows `notify.error`.
+Every method takes an optional second argument `{ action: { text, onClick } }` for one button in the toast, such as 撤销 or 重试. A toast with an action shows a close button and keeps the same 2/3/4/5 s duration. The button loads while a returned promise is pending; success closes the toast, a failure keeps it open and shows `notify.error`.
 
 ```tsx
 notify.success('已删除 3 条记录', { action: { text: '撤销', onClick: () => api.restore(ids) } });

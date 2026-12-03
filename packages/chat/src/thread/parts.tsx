@@ -2,6 +2,7 @@ import { Banner, Button, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconAlertCircle, IconBranch, IconFile, IconTerminal } from '@douyinfe/semi-icons';
 import { safeHref, formatDuration, type ChatArtifactRef, type ChatMessage, type ChatPart } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
+import { Hint } from '../internal/hint.js';
 import { formatSize } from '../internal/attachments.js';
 import { usePanelState, useThread } from './context.js';
 import { JsonBlock } from './json.js';
@@ -112,7 +113,7 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 	const language = typeof languages === 'function' ? languages('json') : languages?.json;
 	return (
 		<StatusPanel
-			title={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
+			title={<Hint content={part.toolName}>{part.title ?? toolLabel?.(part.toolName) ?? part.toolName}</Hint>}
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
 			icon={<IconTerminal />}
@@ -184,17 +185,20 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			statusLabel={threadText.groupStatus[status]}
 			icon={<IconTerminal />}
 			surfaced={surfaced.map((part) => (
-				<StatusTag
-					key={part.id}
-					status={part.status === 'error' ? 'error' : 'running'}
-					label={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
-				/>
+				<Hint key={part.id} content={part.toolName}>
+					<StatusTag
+						status={part.status === 'error' ? 'error' : 'running'}
+						label={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
+					/>
+				</Hint>
 			))}
 			open={open}
 			onOpenChange={setOpen}
 		>
 			{props.parts.map((part) => (
-				<ToolPart key={part.id} part={part} messageId={props.messageId} variant="step" />
+				<div key={part.id} data-part-id={part.id}>
+					<ToolPart part={part} messageId={props.messageId} variant="step" />
+				</div>
 			))}
 		</StatusPanel>
 	);
