@@ -8,6 +8,7 @@
 - Add host-defined `ChatPrompt` type `choice`, `ChatChoiceOption`, and `{ choice: string }` responses. Every prompt has a named region. Existing approval/question semantics remain.
 - Add `ChatActor.showName` and `ChatMessage.showName` (message overrides actor, default true), with strict message parsing. Add `data-part-id` roots, original tool names in tooltips, and IME-safe Escape to cancel message editing.
 - ChatMarkdown resolves CommonMark reference definitions across the entire document, retaining safe URL filtering. Documents containing potential reference definitions use document-level parsing; other streams retain block memoization.
+- Composer tools remain adjacent to the attachment button instead of stretching across the bar; browser screenshots finish CSS transitions before capture.
 - Toast actions preserve the standard success/info/warning/error durations (2/3/4/5 seconds).
 - Add a Vite 7 production build smoke test with React Flow and Dagre absent, public geometry/component regression tests, and light/dark hover/focus screenshot checks.
 

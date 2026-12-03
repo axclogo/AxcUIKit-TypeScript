@@ -31,6 +31,12 @@ try {
 	await page.goto(pathToFileURL(join(folder, 'index.html')).href);
 	const input = page.getByRole('textbox', { name: '消息输入' });
 	await input.fill('把排队消息拉回编辑，继续对话');
+	const toolsBox = await page.getByRole('button', { name: '审批模式', exact: true }).boundingBox();
+	const attachBox = await page.getByRole('button', { name: '添加附件', exact: true }).boundingBox();
+	assert.ok(
+		toolsBox && attachBox && Math.abs(attachBox.x - toolsBox.x - toolsBox.width - 8) < 1,
+		'composer tools must sit beside the attachment button',
+	);
 	for (const theme of ['light', 'dark']) {
 		await page.evaluate((theme) => document.body.setAttribute('theme-mode', theme), theme);
 		for (const state of ['hover', 'focus']) {
@@ -57,7 +63,7 @@ try {
 			assert.equal(styles.wrapper.background, 'rgba(0, 0, 0, 0)', `${theme}/${state}: inner background`);
 			assert.equal(styles.input.border, '0px');
 			assert.equal(styles.frame.border, '1px');
-			await page.screenshot({ path: join(screenshots, `composer-${theme}-${state}.png`) });
+			await page.screenshot({ animations: 'disabled', path: join(screenshots, `composer-${theme}-${state}.png`) });
 		}
 	}
 	assert.deepEqual(errors, []);
