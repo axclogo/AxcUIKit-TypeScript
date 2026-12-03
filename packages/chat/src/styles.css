@@ -521,7 +521,7 @@
 }
 .axc-chat-composer-tools {
 	display: flex;
-	flex: 1;
+	flex: 0 1 auto;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
