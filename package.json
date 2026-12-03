@@ -75,6 +75,14 @@
 			"types": "./dist/types/graph/src/core/index.d.ts",
 			"default": "./dist/graph/core.js"
 		},
+		"./graph/relation": {
+			"types": "./dist/types/graph/src/relation.d.ts",
+			"default": "./dist/graph/relation.js"
+		},
+		"./graph/workbench": {
+			"types": "./dist/types/graph/src/workbench.d.ts",
+			"default": "./dist/graph/workbench.js"
+		},
 		"./graph/styles.css": "./dist/graph/styles.css",
 		"./drawer": {
 			"types": "./dist/types/drawer/src/index.d.ts",

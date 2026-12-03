@@ -3,13 +3,9 @@ import { Button, Dropdown, Empty, Radio, RadioGroup, Space, Switch, Tag, Tooltip
 import { notify } from '@axclogo/uikit/feedback';
 import { IconBolt, IconClose, IconMore, IconPlus, IconTickCircle } from '@douyinfe/semi-icons';
 import { addEdge, applyEdgeChanges, applyNodeChanges } from '@xyflow/react';
-import {
-	GraphWorkbench,
-	RelationGraph,
-	type GraphWorkbenchNode,
-	type GraphWorkbenchEdge,
-	type RelationGraphSelection,
-} from '../src/index.js';
+import type { RelationGraphSelection } from '../src/index.js';
+import { RelationGraph } from '../src/relation.js';
+import { GraphWorkbench, type GraphWorkbenchNode, type GraphWorkbenchEdge } from '../src/workbench.js';
 import '@xyflow/react/dist/style.css';
 import '../src/styles.css';
 

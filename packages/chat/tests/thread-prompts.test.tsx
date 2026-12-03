@@ -216,3 +216,31 @@ test('without createdAt the countdown bar starts full when the card first render
 	assert.equal(Math.round(Number(bar.getAttribute('aria-valuenow'))), 100);
 	assert.ok(screen.getByText('30 秒'));
 });
+test('approveOptions replace 批准 with one button per scope; the chosen id and a typed reason arrive as the answer', async () => {
+	const calls: unknown[] = [];
+	await renderThread({
+		prompts: [
+			approval({
+				allowReason: true,
+				approveOptions: [
+					{ id: 'agent', label: '本 Agent' },
+					{ id: 'session', label: '本会话' },
+				],
+			}),
+		],
+		onRespond: (...args: unknown[]) => void calls.push(args),
+	});
+	assert.equal(screen.queryByText(threadText.approve), null);
+	click('本会话');
+	await settle();
+	fireEvent.change(screen.getByPlaceholderText(threadText.reasonPlaceholder), { target: { value: '只读操作' } });
+	click('本 Agent');
+	await settle();
+	click(threadText.reject);
+	await settle();
+	assert.deepEqual(calls, [
+		['p1', { approved: true, option: 'session' }],
+		['p1', { approved: true, option: 'agent', reason: '只读操作' }],
+		['p1', { approved: false, reason: '只读操作' }],
+	]);
+});

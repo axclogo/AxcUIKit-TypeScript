@@ -1,7 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { RelationGraph } from '../src/index.js';
+import { RelationGraph } from '../src/relation.js';
 import { relationGraphToG6Layout } from '../src/relation/g6-adapter.js';
 afterEach(cleanup);
 test('invalid input is visible in the canvas and an empty dataset uses host empty content', () => {

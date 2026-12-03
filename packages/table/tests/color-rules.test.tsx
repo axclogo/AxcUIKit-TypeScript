@@ -78,12 +78,15 @@ test('add a rule on a hidden nested field, see rows tinted, then delete it', asy
 	click('添加');
 	assert.ok(within(dialog()).getByText('Title 等于 First 绿'));
 	click('确定');
+	// The dialog finishes its confirm before the user can open it again.
+	await act(async () => {});
 	assert.deepEqual(marked(), [['1', 'green']]);
 	assert.equal(updates[0].colorRules[0].name, 'Title 等于 First 绿');
 	assert.equal(view.container.querySelectorAll('tr[data-axc-row]').length, 2);
 	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	fireEvent.click(screen.getByLabelText(/删除 Title/));
 	click('确定');
+	await act(async () => {});
 	assert.deepEqual(marked(), []);
 });
 test('cancel discards edits; typed values and operators follow the field, first match wins', async () => {

@@ -3,19 +3,21 @@ import { Component, type ReactNode } from 'react';
 import { test, afterEach, mock } from 'node:test';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import {
-	GraphNodeShell,
-	GraphWorkbench,
-	GraphWorkbenchEditor,
-	GraphWorkbenchEditorSection,
 	GraphWorkspaceInspector,
 	GraphWorkspaceInspectorSection,
 	GraphWorkspacePanelSection,
 	GraphWorkspaceSidePanel,
 	GraphWorkspaceToolbar,
+} from '../src/index.js';
+import {
+	GraphNodeShell,
+	GraphWorkbench,
+	GraphWorkbenchEditor,
+	GraphWorkbenchEditorSection,
 	ControlConditionNodeEditor,
 	type GraphNodeShellProps,
 	type GraphWorkbenchNode,
-} from '../src/index.js';
+} from '../src/workbench.js';
 import { layoutNodes, layoutOptions } from '../src/layout.js';
 afterEach(() => {
 	cleanup();

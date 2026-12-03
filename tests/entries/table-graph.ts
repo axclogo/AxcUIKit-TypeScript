@@ -2,11 +2,13 @@
 import type { AxcConditionValue } from '@axclogo/uikit/condition';
 import type { Edge, Node, OnNodesChange } from '@xyflow/react';
 import type { BaseTableProps, DataAnalysisTableProps, TreeExpansion } from '@axclogo/uikit/table';
+import type { GraphWorkspaceProps } from '@axclogo/uikit/graph';
+import type { RelationGraphProps } from '@axclogo/uikit/graph/relation';
 import type {
 	GraphWorkbenchProps,
 	GraphWorkbenchNodeData,
 	ControlConditionNodeEditorProps,
-} from '@axclogo/uikit/graph';
+} from '@axclogo/uikit/graph/workbench';
 import type { RelationGraphInput } from '@axclogo/uikit/graph/core';
 import type { RowKey } from '@axclogo/uikit/table/core';
 
@@ -46,3 +48,5 @@ export function workbench(
 ): GraphWorkbenchProps {
 	return { nodes, edges, onNodesChange, layout: { direction: 'right', snapToGrid: true } };
 }
+export const workspace: GraphWorkspaceProps = { children: null };
+export const relation: RelationGraphProps = { data: [], selected: null };

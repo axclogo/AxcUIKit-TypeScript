@@ -1,8 +1,15 @@
 # Graphs
 
-Import components from `@axclogo/uikit/graph` and load `@axclogo/uikit/graph/styles.css`. The React-free `@axclogo/uikit/graph/core` entry parses relation data without graph engines. See the [component reference](api/index.api.md) and [core reference](api/core.api.md).
+Each canvas has its own entry, so a host bundles and installs only the engine it mounts. Load `@axclogo/uikit/graph/styles.css` with any of them.
 
-Install the peer for each canvas you mount:
+| Entry                                                                                                                                                                                                                                                                                                                                               | Exports                                                                                                                                                                      | Peers                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `@axclogo/uikit/graph/relation`                                                                                                                                                                                                                                                                                                                     | `RelationGraph` and its prop types                                                                                                                                           | `@antv/g6`                        |
+| `@axclogo/uikit/graph/workbench`                                                                                                                                                                                                                                                                                                                    | `GraphWorkbench`, `GraphNodeShell`, `GraphWorkbenchEditor`, `GraphWorkbenchEditorSection`, `GraphWorkbenchRightSidebarToolbar`, `ControlConditionNodeEditor` and their types | `@xyflow/react`, `@dagrejs/dagre` |
+| `@axclogo/uikit/graph`                                                                                                                                                                                                                                                                                                                              | Workspace layout primitives (`GraphWorkspace*`) and the relation parser                                                                                                      | none                              |
+| `@axclogo/uikit/graph/core`                                                                                                                                                                                                                                                                                                                         | React-free relation parsing                                                                                                                                                  | none                              |
+| Bundlers resolve dynamic imports at build time, so importing an entry needs its peers installed even before a canvas mounts; the other entries never reference them. See the [component reference](api/index.api.md), [relation reference](api/relation.api.md), [workbench reference](api/workbench.api.md) and [core reference](api/core.api.md). |
+| Install the peer for each canvas you mount:                                                                                                                                                                                                                                                                                                         |
 
 ```sh
 npm install @antv/g6@5.1.1                         # RelationGraph
@@ -17,7 +24,8 @@ Pass records, JSON text containing a record array, or a table with named columns
 
 ```tsx
 import { useState } from 'react';
-import { RelationGraph, type RelationGraphProps, type RelationGraphSelection } from '@axclogo/uikit/graph';
+import type { RelationGraphSelection } from '@axclogo/uikit/graph';
+import { RelationGraph, type RelationGraphProps } from '@axclogo/uikit/graph/relation';
 import '@axclogo/uikit/graph/styles.css';
 
 const props: RelationGraphProps = {
@@ -43,7 +51,7 @@ Use React Flow nodes, edges and change callbacks. The host owns both arrays and 
 ```tsx
 import { useState } from 'react';
 import { addEdge, applyEdgeChanges, applyNodeChanges } from '@xyflow/react';
-import { GraphWorkbench, type GraphWorkbenchNode, type GraphWorkbenchEdge } from '@axclogo/uikit/graph';
+import { GraphWorkbench, type GraphWorkbenchNode, type GraphWorkbenchEdge } from '@axclogo/uikit/graph/workbench';
 import '@xyflow/react/dist/style.css';
 import '@axclogo/uikit/graph/styles.css';
 

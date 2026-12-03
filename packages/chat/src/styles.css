@@ -475,6 +475,14 @@
 	justify-content: flex-end;
 	gap: 8px;
 }
+.axc-chat-composer-tools {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
 .axc-chat-composer-actions {
 	display: flex;
 	align-items: center;

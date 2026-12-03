@@ -106,3 +106,12 @@ for (const animation of ['slide', 'fade'] as const) {
 		assert.equal(exits, 1);
 	});
 }
+test('a subtitle shows under the title', () => {
+	render(
+		<Drawer {...props} open subtitle="编号 D-102 · 已发布">
+			详情
+		</Drawer>,
+	);
+	const main = screen.getByText('报告').closest('.axc-drawer-title-main')!;
+	assert.ok(main.textContent?.includes('编号 D-102 · 已发布'));
+});

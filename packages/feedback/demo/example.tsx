@@ -3,7 +3,8 @@ import { Button, Form, Space, Typography } from '@douyinfe/semi-ui';
 import { CopyButton, Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
 import '../src/styles.css';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-type Open = 'small' | 'medium' | 'large' | 'async' | 'failing' | 'danger' | 'one' | 'two' | 'three' | undefined;
+type Open =
+	'small' | 'medium' | 'large' | 'async' | 'failing' | 'danger' | 'info' | 'one' | 'two' | 'three' | undefined;
 const widths: { key: DialogWidth; label: string }[] = [
 	{ key: 'small', label: '小弹窗 480' },
 	{ key: 'medium', label: '中弹窗 640' },
@@ -46,6 +47,9 @@ export function FeedbackExample() {
 		<Space vertical align="start" spacing={16} style={{ width: '100%' }}>
 			<Block title="弹窗宽度" hint="small 480、medium 640、large 800 三档固定宽度">
 				<Space wrap>
+					<Dialog visible={open === 'info'} closeOnly title="版本说明" onClose={close}>
+						<Typography.Paragraph>0.7.0 起所有组件直接基于 Semi UI，弹窗、提示与交互行为统一。</Typography.Paragraph>
+					</Dialog>
 					{widths.map(({ key, label }) => (
 						<Button key={key} onClick={() => setOpen(key)}>
 							{label}
@@ -60,6 +64,7 @@ export function FeedbackExample() {
 					<Button type="danger" onClick={() => setOpen('danger')}>
 						危险确认
 					</Button>
+					<Button onClick={() => setOpen('info')}>仅关闭（closeOnly）</Button>
 				</Space>
 			</Block>
 			<Block title="表单弹窗" hint="一到三列的表单布局，必填项以红色 * 标记">
@@ -99,6 +104,15 @@ export function FeedbackExample() {
 					</Button>
 					<Button type="danger" onClick={() => notify.error(new Error('网络连接已断开'))}>
 						错误（5 秒，可关闭）
+					</Button>
+					<Button
+						onClick={() =>
+							notify.success('已删除 3 条记录', {
+								action: { text: '撤销', onClick: async () => (await wait(400), notify.info('已撤销')) },
+							})
+						}
+					>
+						带操作（撤销）
 					</Button>
 				</Space>
 			</Block>

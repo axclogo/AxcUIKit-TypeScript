@@ -6,8 +6,11 @@
 
 import { ComponentType } from 'react';
 import type { Extension } from '@uiw/react-codemirror';
+import { ForwardRefExoticComponent } from 'react';
 import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
+import { Ref } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
 export function applyChatEvent(messages: readonly ChatMessage[], event: ChatEvent): ChatMessage[];
@@ -22,6 +25,14 @@ export interface ChatActor {
     id: string;
     // (undocumented)
     name: string;
+}
+
+// @public
+export interface ChatApprovalOption {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
 }
 
 // @public
@@ -58,7 +69,14 @@ export interface ChatAttachment {
 }
 
 // @public
-export function ChatComposer(props: ChatComposerProps): JSX_2.Element;
+export const ChatComposer: ForwardRefExoticComponent<ChatComposerProps & RefAttributes<ChatComposerHandle>>;
+
+// @public
+export interface ChatComposerHandle {
+    focus: () => void;
+    insertText: (text: string) => void;
+    setText: (text: string) => void;
+}
 
 // @public
 export interface ChatComposerProps {
@@ -74,6 +92,7 @@ export interface ChatComposerProps {
     sendModes: readonly ChatSendMode[];
     submitKey?: 'enter' | 'mod-enter';
     threadId: string;
+    tools?: ReactNode;
     upload?: (file: File, signal: AbortSignal) => Promise<ChatAttachment>;
 }
 
@@ -249,6 +268,7 @@ export type ChatPrompt = ChatPromptDeadline & ({
     toolName: string;
     args?: unknown;
     risk?: string;
+    approveOptions?: ChatApprovalOption[];
     allowReason: boolean;
     status: 'pending' | 'answered' | 'expired';
 } | {
@@ -299,7 +319,11 @@ export interface ChatQueueProps {
 
 // @public
 export type ChatRespondAnswer = {
-    approved: boolean;
+    approved: true;
+    option?: string;
+    reason?: string;
+} | {
+    approved: false;
     reason?: string;
 } | {
     answer: string;
@@ -328,6 +352,7 @@ export interface ChatThreadProps {
     actors: readonly ChatActor[];
     // (undocumented)
     className?: string;
+    composerRef?: Ref<ChatComposerHandle>;
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
     height?: number | string;
@@ -363,6 +388,7 @@ export interface ChatThreadProps {
         header?: ReactNode;
         empty?: ReactNode;
         composerTop?: ReactNode;
+        composerTools?: ReactNode;
     };
     threadId: string;
     toolLabel?: (name: string) => string;

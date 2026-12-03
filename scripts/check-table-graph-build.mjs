@@ -30,7 +30,15 @@ const imports = async (entry) => {
 		write: false,
 		metafile: true,
 		format: 'esm',
-		external: ['*'],
+		// Bundle the package's own files and chunks; every package import stays external and is reported.
+		plugins: [
+			{
+				name: 'externals',
+				setup(build) {
+					build.onResolve({ filter: /^[^./]/ }, (args) => ({ path: args.path, external: true }));
+				},
+			},
+		],
 		logLevel: 'silent',
 	});
 	return Object.values(metafile.outputs).flatMap((output) => output.imports);
@@ -39,9 +47,18 @@ const kinds = (list, path) => list.filter((entry) => entry.path === path).map((e
 const table = await imports('dist/table/index.js');
 assert.ok(kinds(table, '@douyinfe/semi-ui').includes('import-statement'));
 for (const peer of ['@antv/g6', '@xyflow/react', '@dagrejs/dagre']) assert.deepEqual(kinds(table, peer), []);
+// Bundlers resolve dynamic imports too, so each graph entry may reach only the engine it renders: the root
+// none, relation only G6 and workbench only React Flow and Dagre. Imports include every reachable chunk.
+const engines = ['@antv/g6', '@xyflow/react', '@dagrejs/dagre'];
+const reached = (list) => engines.filter((peer) => kinds(list, peer).length > 0);
 const graph = await imports('dist/graph/index.js');
 assert.ok(kinds(graph, '@douyinfe/semi-ui').includes('import-statement'));
-assert.deepEqual([...new Set(kinds(graph, '@antv/g6'))], ['dynamic-import']);
+assert.deepEqual(reached(graph), []);
+const relation = await imports('dist/graph/relation.js');
+assert.deepEqual(reached(relation), ['@antv/g6']);
+assert.deepEqual([...new Set(kinds(relation, '@antv/g6'))], ['dynamic-import']);
+const workbench = await imports('dist/graph/workbench.js');
+assert.deepEqual(reached(workbench), ['@xyflow/react', '@dagrejs/dagre']);
 // The graph peers load and run through package resolution from built ESM.
 const folder = await mkdtemp(join(process.cwd(), '.axc-probe-'));
 try {

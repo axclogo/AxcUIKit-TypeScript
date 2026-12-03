@@ -12,8 +12,14 @@
 .axc-drawer .axc-drawer-content > * {
 	margin-block: 0;
 }
-.axc-drawer .axc-drawer-title-text {
+.axc-drawer .axc-drawer-title-main {
+	display: flex;
 	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.axc-drawer .axc-drawer-title-text {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

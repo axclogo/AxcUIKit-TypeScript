@@ -20,6 +20,14 @@ export interface ChatActor {
 }
 
 // @public
+export interface ChatApprovalOption {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+}
+
+// @public
 export interface ChatArtifactRef {
     // (undocumented)
     downloadUrl?: string;
@@ -216,6 +224,7 @@ export type ChatPrompt = ChatPromptDeadline & ({
     toolName: string;
     args?: unknown;
     risk?: string;
+    approveOptions?: ChatApprovalOption[];
     allowReason: boolean;
     status: 'pending' | 'answered' | 'expired';
 } | {

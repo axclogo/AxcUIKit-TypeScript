@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
 import { cleanup, render, fireEvent } from '@testing-library/react';
-import { ControlConditionNodeEditor, GraphWorkbench, GraphWorkbenchRightSidebarToolbar } from '../src/index.js';
+import { ControlConditionNodeEditor, GraphWorkbench, GraphWorkbenchRightSidebarToolbar } from '../src/workbench.js';
 afterEach(cleanup);
 test('condition default switch emits original rule and sidebar commands retain identity', () => {
 	const rule = { combinator: 'and' as const, not: false, rules: [] };

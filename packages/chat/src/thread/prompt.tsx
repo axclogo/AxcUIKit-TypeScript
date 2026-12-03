@@ -54,8 +54,27 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 		if (free.trim() !== '') void respond('free', { answer: free });
 	};
 	const ime = useImeSafeEnter<HTMLInputElement>(sendFree);
-	const approve = (approved: boolean) =>
-		respond(approved ? 'approve' : 'reject', reason.trim() === '' ? { approved } : { approved, reason });
+	const withReason = <A extends ChatRespondAnswer>(answer: A): A =>
+		reason.trim() === '' ? answer : { ...answer, reason };
+	const approve = (option?: string) =>
+		respond(
+			option === undefined ? 'approve' : 'approve:' + option,
+			withReason(option === undefined ? { approved: true } : { approved: true, option }),
+		);
+	const reject = () => respond('reject', withReason({ approved: false }));
+	const approveButton = (key: string, label: string, solid: boolean, option?: string) => (
+		<Button
+			key={key}
+			size="small"
+			theme={solid ? 'solid' : 'light'}
+			type="primary"
+			loading={busy === key}
+			disabled={busy !== undefined && busy !== key}
+			onClick={() => void approve(option)}
+		>
+			{label}
+		</Button>
+	);
 	return (
 		<Card
 			className={'axc-chat-prompt axc-chat-prompt-' + prompt.type + (pending ? ' is-pending' : '')}
@@ -127,23 +146,18 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 						)}
 						{active && (
 							<Space spacing={8} className="axc-chat-prompt-actions">
-								<Button
-									size="small"
-									theme="solid"
-									type="primary"
-									loading={busy === 'approve'}
-									disabled={busy !== undefined && busy !== 'approve'}
-									onClick={() => void approve(true)}
-								>
-									{threadText.approve}
-								</Button>
+								{prompt.approveOptions === undefined
+									? approveButton('approve', threadText.approve, true)
+									: prompt.approveOptions.map((option, index) =>
+											approveButton('approve:' + option.id, option.label, index === 0, option.id),
+										)}
 								<Button
 									size="small"
 									theme="light"
 									type="danger"
 									loading={busy === 'reject'}
 									disabled={busy !== undefined && busy !== 'reject'}
-									onClick={() => void approve(false)}
+									onClick={() => void reject()}
 								>
 									{threadText.reject}
 								</Button>

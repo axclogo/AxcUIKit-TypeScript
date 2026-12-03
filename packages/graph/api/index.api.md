@@ -4,256 +4,9 @@
 
 ```ts
 
-import { Edge } from '@xyflow/react';
-import type { FitViewOptions } from '@xyflow/react';
 import type { HTMLAttributes } from 'react';
 import { JSX as JSX_2 } from 'react';
-import { Node as Node_2 } from '@xyflow/react';
-import type { NodeProps } from '@xyflow/react';
-import type { NodeTypes } from '@xyflow/react';
-import { OnConnect } from '@xyflow/react';
-import { OnEdgesChange } from '@xyflow/react';
-import { OnNodesChange } from '@xyflow/react';
 import type { ReactNode } from 'react';
-
-// @public
-export interface AxcConditionValue {
-    // (undocumented)
-    combinator: 'and' | 'or';
-    // (undocumented)
-    not: boolean;
-    // (undocumented)
-    rules: Array<AxcRule | AxcConditionValue>;
-}
-
-// @public
-export interface AxcRule {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    value: unknown;
-    // (undocumented)
-    valueSource?: 'field';
-}
-
-// @public
-export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
-
-// @public
-export type ConditionField = ConditionFieldBase & ({
-    dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object';
-    values?: never;
-} | {
-    dataType?: 'string' | 'enum' | 'array';
-    values?: ConditionOption[];
-});
-
-// @public
-export interface ConditionFieldBase {
-    // (undocumented)
-    description?: string;
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    name: string;
-    operators?: ConditionOperator[];
-    valueSources?: Array<'value' | 'field'>;
-}
-
-// @public
-export interface ConditionOperator {
-    // (undocumented)
-    label?: string;
-    // (undocumented)
-    name: string;
-    // (undocumented)
-    valueShape: ConditionValueShape;
-}
-
-// @public
-export interface ConditionOption {
-    // (undocumented)
-    disabled?: boolean;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    value: string;
-}
-
-// @public
-export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
-
-// @public
-export function ControlConditionNodeEditor(input: ControlConditionNodeEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface ControlConditionNodeEditorProps {
-    // (undocumented)
-    fields: ConditionField[];
-    // (undocumented)
-    isDefault?: boolean;
-    // (undocumented)
-    maxLevels?: number;
-    // (undocumented)
-    onChange: (next: {
-        rule: AxcConditionValue;
-        isDefault?: boolean;
-    }) => void;
-    // (undocumented)
-    rule: AxcConditionValue;
-    // (undocumented)
-    showDefaultSwitch?: boolean;
-}
-
-export { Edge }
-
-// @public
-export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>): JSX_2.Element | null;
-
-// @public (undocumented)
-export type GraphNodeShellProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = NodeProps<GraphWorkbenchNode<T>>;
-
-// @public (undocumented)
-export interface GraphNodeViewMeta {
-    // (undocumented)
-    badges?: string[];
-    // (undocumented)
-    color?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    // (undocumented)
-    content?: ReactNode;
-    // (undocumented)
-    details?: Array<{
-        label: string;
-        value: ReactNode;
-        tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    }>;
-    // (undocumented)
-    icon?: ReactNode;
-    // (undocumented)
-    metrics?: Array<{
-        label: string;
-        value: ReactNode;
-        tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    }>;
-    // (undocumented)
-    showStatus?: boolean;
-    // (undocumented)
-    size?: 'normal' | 'wide' | 'compact' | 'hub';
-    // (undocumented)
-    subtitle?: string;
-    // (undocumented)
-    title: string;
-}
-
-// @public
-export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>): JSX_2.Element;
-
-// @public (undocumented)
-export type GraphWorkbenchEdge = Edge;
-
-// @public
-export function GraphWorkbenchEditor(p: GraphWorkbenchEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export type GraphWorkbenchEditorProps = GraphWorkspaceInspectorProps;
-
-// @public
-export function GraphWorkbenchEditorSection(p: GraphWorkbenchEditorSectionProps): JSX_2.Element;
-
-// @public (undocumented)
-export type GraphWorkbenchEditorSectionProps = GraphWorkspaceInspectorSectionProps;
-
-// @public (undocumented)
-export interface GraphWorkbenchLayoutOptions {
-    // (undocumented)
-    columnGap?: number;
-    // (undocumented)
-    direction?: 'right' | 'down';
-    // (undocumented)
-    nodeHeight?: number;
-    // (undocumented)
-    nodeWidth?: number;
-    // (undocumented)
-    rowGap?: number;
-    // (undocumented)
-    snapToGrid?: boolean;
-}
-
-// @public (undocumented)
-export type GraphWorkbenchMode = 'edit' | 'readonly';
-
-// @public (undocumented)
-export type GraphWorkbenchNode<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = Node_2<T>;
-
-// @public (undocumented)
-export interface GraphWorkbenchNodeData extends Record<string, unknown> {
-    // (undocumented)
-    view: GraphNodeViewMeta;
-}
-
-// @public (undocumented)
-export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> {
-    // (undocumented)
-    className?: string;
-    // (undocumented)
-    edges: GraphWorkbenchEdge[];
-    // (undocumented)
-    empty?: ReactNode;
-    // (undocumented)
-    fitViewOptions?: FitViewOptions<GraphWorkbenchNode<T>>;
-    // (undocumented)
-    inspector?: ReactNode;
-    // (undocumented)
-    inspectorPlacement?: 'left' | 'right';
-    // (undocumented)
-    inspectorTitle?: ReactNode;
-    // (undocumented)
-    layout?: GraphWorkbenchLayoutOptions;
-    // (undocumented)
-    mode?: GraphWorkbenchMode;
-    // (undocumented)
-    nodes: GraphWorkbenchNode<T>[];
-    // (undocumented)
-    nodeTypes?: NodeTypes;
-    // (undocumented)
-    onConnect?: OnConnect;
-    // (undocumented)
-    onEdgesChange?: OnEdgesChange<GraphWorkbenchEdge>;
-    // (undocumented)
-    onNodeClick?: (node: GraphWorkbenchNode<T>) => void;
-    // (undocumented)
-    onNodesChange?: OnNodesChange<GraphWorkbenchNode<T>>;
-    // (undocumented)
-    onPaneClick?: () => void;
-    // (undocumented)
-    palette?: ReactNode;
-    // (undocumented)
-    palettePlacement?: 'left' | 'right';
-    // (undocumented)
-    rightSidebarSize?: 'default' | 'compact';
-    // (undocumented)
-    showMiniMap?: boolean;
-    // (undocumented)
-    title?: ReactNode;
-    // (undocumented)
-    toolbar?: ReactNode;
-}
-
-// @public
-export function GraphWorkbenchRightSidebarToolbar(input: GraphWorkbenchRightSidebarToolbarProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface GraphWorkbenchRightSidebarToolbarProps {
-    // (undocumented)
-    items: readonly {
-        key: string;
-        label: ReactNode;
-        onClick: () => void;
-    }[];
-}
 
 // @public
 export function GraphWorkspace(input: GraphWorkspaceProps): JSX_2.Element;
@@ -328,19 +81,8 @@ export function GraphWorkspaceToolbar(input: GraphWorkspaceToolbarProps): JSX_2.
 // @public (undocumented)
 export type GraphWorkspaceToolbarProps = GraphWorkspaceInspectorSectionProps;
 
-export { Node_2 as Node }
-
 // @public
 export function normalizeRelationGraph(input: unknown): RelationGraphModel;
-
-export { OnConnect }
-
-export { OnEdgesChange }
-
-export { OnNodesChange }
-
-// @public
-export function RelationGraph(p: RelationGraphProps): JSX_2.Element;
 
 // @public
 export class RelationGraphDataError extends Error {
@@ -361,26 +103,6 @@ export type RelationGraphInput = readonly RelationGraphRecord[] | string | {
 };
 
 // @public (undocumented)
-export type RelationGraphLayout = {
-    type: 'force';
-    chargeStrength?: number;
-    iterations?: number;
-    linkDistance?: number;
-    nodeSpacing?: number;
-} | {
-    type: 'circular';
-    nodeSpacing?: number;
-} | {
-    type: 'concentric';
-    nodeSpacing?: number;
-} | {
-    type: 'dagre';
-    direction?: 'LR' | 'TB';
-    nodeGap?: number;
-    rankGap?: number;
-};
-
-// @public (undocumented)
 export interface RelationGraphModel {
     // (undocumented)
     nodes: RelationGraphNode[];
@@ -396,85 +118,6 @@ export interface RelationGraphNode {
     id: string;
     // (undocumented)
     name: string;
-}
-
-// @public (undocumented)
-export type RelationGraphNodeShape = 'card' | 'circle' | 'diamond' | 'hexagon' | 'rect';
-
-// @public (undocumented)
-export interface RelationGraphNodeView {
-    // (undocumented)
-    color?: string;
-    // (undocumented)
-    fill?: string;
-    // (undocumented)
-    highlight?: boolean;
-    // (undocumented)
-    iconText?: string;
-    // (undocumented)
-    labelAlign?: 'left' | 'center';
-    // (undocumented)
-    labelMaxLines?: number;
-    // (undocumented)
-    labelPlacement?: 'center' | 'bottom';
-    // (undocumented)
-    ribbon?: {
-        text: string;
-        background: string;
-        foreground: string;
-    };
-    // (undocumented)
-    shape?: RelationGraphNodeShape;
-    // (undocumented)
-    size?: number | [number, number];
-    // (undocumented)
-    subtitle?: string;
-    // (undocumented)
-    tone?: RelationGraphTone;
-}
-
-// @public (undocumented)
-export interface RelationGraphProps {
-    // (undocumented)
-    className?: string;
-    // (undocumented)
-    data: RelationGraphInput;
-    // (undocumented)
-    empty?: ReactNode;
-    // (undocumented)
-    fitViewMinZoom?: number;
-    // (undocumented)
-    inspector?: ReactNode;
-    // (undocumented)
-    inspectorSize?: 'default' | 'compact';
-    // (undocumented)
-    inspectorTitle?: ReactNode;
-    // (undocumented)
-    layout?: RelationGraphLayout;
-    // (undocumented)
-    nodeDraggable?: boolean;
-    // (undocumented)
-    onSelectionChange?: (selection: RelationGraphSelection | null) => void;
-    // (undocumented)
-    resolveNodeView?: (node: RelationGraphNode) => RelationGraphNodeView | undefined;
-    // (undocumented)
-    resolveRelationView?: (relation: RelationGraphRelation) => RelationGraphRelationView | undefined;
-    // (undocumented)
-    searchPlaceholder?: string;
-    // (undocumented)
-    selected: RelationGraphSelection | null;
-    // (undocumented)
-    selectionMode?: 'node' | 'node-and-relation';
-    // (undocumented)
-    showToolbar?: boolean;
-    // (undocumented)
-    straightEdges?: boolean;
-    // (undocumented)
-    title?: ReactNode;
-    // (undocumented)
-    toolbar?: ReactNode;
-    // (undocumented)
-    zoomRange?: readonly [min: number, max: number];
 }
 
 // @public (undocumented)
@@ -506,22 +149,6 @@ export interface RelationGraphRelation {
 export function relationGraphRelationKey(source: string, target: string, type: string): string;
 
 // @public (undocumented)
-export interface RelationGraphRelationView {
-    // (undocumented)
-    color?: string;
-    // (undocumented)
-    dashed?: boolean;
-    // (undocumented)
-    directed?: boolean;
-    // (undocumented)
-    label?: string;
-    // (undocumented)
-    tone?: RelationGraphTone;
-    // (undocumented)
-    width?: number;
-}
-
-// @public (undocumented)
 export type RelationGraphSelection = {
     id: string;
     type: 'node';
@@ -532,9 +159,6 @@ export type RelationGraphSelection = {
     relationType: string;
     type: 'relation';
 };
-
-// @public (undocumented)
-export type RelationGraphTone = 'blue' | 'cyan' | 'green' | 'orange' | 'purple' | 'red' | 'grey';
 
 // (No @packageDocumentation comment for this package)
 

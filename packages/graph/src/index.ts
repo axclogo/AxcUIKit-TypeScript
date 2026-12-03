@@ -1,22 +1,14 @@
+// Engine-free graph entry: relation data parsing and the workspace layout primitives. RelationGraph lives in
+// `@axclogo/uikit/graph/relation` (needs @antv/g6) and GraphWorkbench in `@axclogo/uikit/graph/workbench`
+// (needs @xyflow/react and @dagrejs/dagre), so a host bundles only the engine it mounts.
 export * from './core/index.js';
-export type * from './types.js';
 export type {
-	AxcConditionValue,
-	AxcRule,
-	ConditionDataType,
-	ConditionField,
-	ConditionFieldBase,
-	ConditionOperator,
-	ConditionOption,
-	ConditionValueShape,
-} from '@axclogo/uikit/condition';
+	GraphWorkspaceCanvasProps,
+	GraphWorkspaceInspectorProps,
+	GraphWorkspaceInspectorSectionProps,
+	GraphWorkspacePanelSectionProps,
+	GraphWorkspaceProps,
+	GraphWorkspaceSidePanelProps,
+	GraphWorkspaceToolbarProps,
+} from './types.js';
 export * from './workspace.js';
-export { RelationGraph } from './RelationGraph.js';
-export {
-	GraphWorkbench,
-	GraphNodeShell,
-	GraphWorkbenchEditor,
-	GraphWorkbenchEditorSection,
-	GraphWorkbenchRightSidebarToolbar,
-	ControlConditionNodeEditor,
-} from './GraphWorkbench.js';

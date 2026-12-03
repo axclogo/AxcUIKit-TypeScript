@@ -14,7 +14,7 @@
 | [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。                      | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                                                   | `@axclogo/uikit/decision-plugins` |
 | [Table](./packages/table/README.md)                             | 平面、树形、分析与 CRUD 表格，支持排序、显隐和填色。                                                                              | `@axclogo/uikit/table`            |
-| [Graph](./packages/graph/README.md)                             | 关系查看器与可编辑图工作台。                                                                                                      | `@axclogo/uikit/graph`            |
+| [Graph](./packages/graph/README.md)                             | 关系查看器（`/graph/relation`）与可编辑图工作台（`/graph/workbench`）。                                                           | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                                          | `@axclogo/uikit/drawer`           |
 | [Code Editor](./packages/code-editor/README.md)                 | 通用 CodeMirror 编辑器，语言扩展由开发者配置。                                                                                    | `@axclogo/uikit/code-editor`      |
 | [Feedback](./packages/feedback/README.md)                       | 标准弹窗、每行 2–3 个字段的表单弹窗、`notify` 提示、复制按钮，以及通用的 `useAsyncAction` 与 `useImeSafeEnter`。                  | `@axclogo/uikit/feedback`         |
@@ -126,7 +126,7 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 0.7.0 新增平面表、树表、分析表和 CRUD 表。组件从 `@axclogo/uikit/table` 导入，同时引入 `@axclogo/uikit/table/styles.css`。每张表都要提供稳定的 `rowKey`。使用分析表高级筛选时，还需引入 `@axclogo/uikit/condition/styles.css`。[表格用法和示例](./packages/table/README.md)
 
-仅解析关系数据可使用 `@axclogo/uikit/graph/core`。画布组件从 `@axclogo/uikit/graph` 导入，同时引入 `@axclogo/uikit/graph/styles.css`。关系图需要安装 `@antv/g6@5.1.1`。工作台需要安装 `@xyflow/react@12.11.1` 和 `@dagrejs/dagre@3.1.4`，并引入 `@xyflow/react/dist/style.css`。[图组件用法和示例](./packages/graph/README.md)
+仅解析关系数据可使用 `@axclogo/uikit/graph/core`。关系图从 `@axclogo/uikit/graph/relation` 导入，需要安装 `@antv/g6@5.1.1`。工作台从 `@axclogo/uikit/graph/workbench` 导入，需要安装 `@xyflow/react@12.11.1` 和 `@dagrejs/dagre@3.1.4`，并引入 `@xyflow/react/dist/style.css`。每个入口只引用自己的图引擎，只用关系图时不需要装 React Flow 和 Dagre。`@axclogo/uikit/graph` 只有不依赖图引擎的工作区布局组件。都要引入 `@axclogo/uikit/graph/styles.css`。[图组件用法和示例](./packages/graph/README.md)
 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 

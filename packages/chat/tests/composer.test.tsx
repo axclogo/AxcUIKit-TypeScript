@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
-import { StrictMode, useState } from 'react';
+import { StrictMode, createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ChatComposer, type ChatComposerProps, type ChatSendPayload } from '../src/index.js';
+import { ChatComposer, type ChatComposerHandle, type ChatComposerProps, type ChatSendPayload } from '../src/index.js';
 import { composerText } from '../src/core/locales/composer.js';
 import { accepts } from '../src/composer/files.js';
 afterEach(cleanup);
@@ -509,4 +509,51 @@ test('the draft survives re-rendering with the same props inside a parent', asyn
 	fireEvent.click(screen.getByRole('button', { name: 'n0' }));
 	assert.equal((screen.getByRole('textbox') as HTMLTextAreaElement).value, 'kept');
 	assert.ok(within(document.body).getByText('n1'));
+});
+test('the handle sets and inserts text, keeps attachments and focuses the input', async () => {
+	const ref = createRef<ChatComposerHandle>();
+	render(
+		<ChatComposer
+			ref={ref}
+			threadId="t1"
+			running={false}
+			sendModes={['send']}
+			onSend={async () => undefined}
+			upload={async (f) => attachment(f.name)}
+		/>,
+	);
+	const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+	pick(document.body, file('a.txt'));
+	await flush();
+	act(() => ref.current!.setText('总结这段代码'));
+	assert.equal(box().value, '总结这段代码');
+	assert.ok(screen.getByText('a.txt (1 B)'));
+	act(() => ref.current!.insertText('，用中文'));
+	assert.equal(box().value, '总结这段代码，用中文');
+	act(() => ref.current!.focus());
+	assert.equal(document.activeElement, box());
+	box().setSelectionRange(2, 4);
+	act(() => ref.current!.insertText('这个'));
+	assert.equal(box().value, '总结这个代码，用中文');
+	assert.equal(sendButton().hasAttribute('disabled'), false);
+});
+test('tools render at the start of the bar and clicking them never opens the file picker', () => {
+	let clicked = 0;
+	render(
+		<ChatComposer
+			threadId="t1"
+			running={false}
+			sendModes={['send']}
+			onSend={async () => undefined}
+			upload={async (f) => attachment(f.name)}
+			tools={<button onClick={() => (clicked += 1)}>模型</button>}
+		/>,
+	);
+	const picker = document.querySelector('input[type=file]') as HTMLInputElement;
+	let opened = 0;
+	picker.addEventListener('click', () => (opened += 1));
+	fireEvent.click(screen.getByText('模型'));
+	assert.equal(clicked, 1);
+	assert.equal(opened, 0);
+	assert.ok(screen.getByText('模型').closest('.axc-chat-composer-tools'));
 });

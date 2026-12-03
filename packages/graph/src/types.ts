@@ -1,18 +1,12 @@
-import type { RelationGraphSelection } from './core/index.js';
-import type { AxcConditionValue, ConditionField } from '@axclogo/uikit/condition';
+// Engine-free types: relation graph props and the workspace primitives. Workbench types live in
+// workbench-types.ts because they reference React Flow.
 import type { ReactNode, HTMLAttributes } from 'react';
 import type {
-	Edge,
-	FitViewOptions,
-	Node,
-	NodeProps,
-	NodeTypes,
-	OnConnect,
-	OnEdgesChange,
-	OnNodesChange,
-} from '@xyflow/react';
-import type { RelationGraphInput, RelationGraphNode, RelationGraphRelation } from './core/index.js';
-export type { Edge, Node, OnConnect, OnNodesChange, OnEdgesChange } from '@xyflow/react';
+	RelationGraphInput,
+	RelationGraphNode,
+	RelationGraphRelation,
+	RelationGraphSelection,
+} from './core/index.js';
 export type RelationGraphTone = 'blue' | 'cyan' | 'green' | 'orange' | 'purple' | 'red' | 'grey';
 export type RelationGraphNodeShape = 'card' | 'circle' | 'diamond' | 'hexagon' | 'rect';
 
@@ -79,72 +73,6 @@ export interface RelationGraphProps {
 	toolbar?: ReactNode;
 	zoomRange?: readonly [min: number, max: number];
 }
-export interface GraphWorkbenchLayoutOptions {
-	direction?: 'right' | 'down';
-	nodeWidth?: number;
-	nodeHeight?: number;
-	columnGap?: number;
-	rowGap?: number;
-	snapToGrid?: boolean;
-}
-
-export type GraphWorkbenchMode = 'edit' | 'readonly';
-
-export interface GraphNodeViewMeta {
-	title: string;
-	subtitle?: string;
-	icon?: ReactNode;
-	color?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-	showStatus?: boolean;
-	badges?: string[];
-	size?: 'normal' | 'wide' | 'compact' | 'hub';
-	metrics?: Array<{
-		label: string;
-		value: ReactNode;
-		tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-	}>;
-	details?: Array<{
-		label: string;
-		value: ReactNode;
-		tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-	}>;
-	content?: ReactNode;
-}
-
-export interface GraphWorkbenchNodeData extends Record<string, unknown> {
-	view: GraphNodeViewMeta;
-}
-
-export type GraphWorkbenchNode<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = Node<T>;
-export type GraphWorkbenchEdge = Edge;
-
-export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> {
-	nodes: GraphWorkbenchNode<T>[];
-	edges: GraphWorkbenchEdge[];
-	nodeTypes?: NodeTypes;
-	mode?: GraphWorkbenchMode;
-	layout?: GraphWorkbenchLayoutOptions;
-	title?: ReactNode;
-	palette?: ReactNode;
-	palettePlacement?: 'left' | 'right';
-	inspector?: ReactNode;
-	inspectorTitle?: ReactNode;
-	inspectorPlacement?: 'left' | 'right';
-	rightSidebarSize?: 'default' | 'compact';
-	toolbar?: ReactNode;
-	empty?: ReactNode;
-	className?: string;
-	fitViewOptions?: FitViewOptions<GraphWorkbenchNode<T>>;
-	showMiniMap?: boolean;
-	onNodesChange?: OnNodesChange<GraphWorkbenchNode<T>>;
-	onEdgesChange?: OnEdgesChange<GraphWorkbenchEdge>;
-	onConnect?: OnConnect;
-	onNodeClick?: (node: GraphWorkbenchNode<T>) => void;
-	onPaneClick?: () => void;
-}
-export type GraphNodeShellProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = NodeProps<
-	GraphWorkbenchNode<T>
->;
 export interface GraphWorkspaceProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
 	children: ReactNode;
 	toolbar?: ReactNode;
@@ -169,17 +97,4 @@ export interface GraphWorkspacePanelSectionProps {
 }
 export interface GraphWorkspaceSidePanelProps extends GraphWorkspaceInspectorSectionProps {
 	empty?: ReactNode;
-}
-export type GraphWorkbenchEditorProps = GraphWorkspaceInspectorProps;
-export type GraphWorkbenchEditorSectionProps = GraphWorkspaceInspectorSectionProps;
-export interface GraphWorkbenchRightSidebarToolbarProps {
-	items: readonly { key: string; label: ReactNode; onClick: () => void }[];
-}
-export interface ControlConditionNodeEditorProps {
-	fields: ConditionField[];
-	rule: AxcConditionValue;
-	isDefault?: boolean;
-	showDefaultSwitch?: boolean;
-	maxLevels?: number;
-	onChange: (next: { rule: AxcConditionValue; isDefault?: boolean }) => void;
 }

@@ -5,6 +5,8 @@
 		"packages/*/src/core/index.ts",
 		"packages/json-editor/src/codemirror.tsx",
 		"packages/chat/src/markdown/index.ts",
+		"packages/graph/src/relation.ts",
+		"packages/graph/src/workbench.ts",
 		"demo/main.tsx",
 		"scripts/*.mjs",
 		"packages/*/tests/build-probe.ts",

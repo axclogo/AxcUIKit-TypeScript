@@ -16,6 +16,8 @@ for (const component of components) {
 	};
 	if (component === 'json-editor') entryPoints.codemirror = `${source}/codemirror.tsx`;
 	if (component === 'chat') entryPoints.markdown = `${source}/markdown/index.ts`;
+	if (component === 'graph')
+		Object.assign(entryPoints, { relation: `${source}/relation.ts`, workbench: `${source}/workbench.ts` });
 
 	await build({
 		entryPoints,

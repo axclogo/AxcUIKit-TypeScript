@@ -66,6 +66,7 @@ export function DrawerExample() {
 				size={size}
 				animation={animation}
 				title={saved}
+				subtitle="编号 D-102 · 最后更新 2026-11-26"
 				closeOnEsc={closeOnEsc}
 				maskClosable={maskClosable}
 				onClose={() => setOpen(false)}

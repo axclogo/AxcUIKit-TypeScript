@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { Empty, Typography } from '@douyinfe/semi-ui';
 import { Dialog, notify } from '@axclogo/uikit/feedback';
 import { VirtualList } from '@axclogo/uikit/list';
@@ -13,7 +13,7 @@ import type {
 	ChatAttachment,
 } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
-import { ChatComposer, type ChatSendPayload } from '../composer/index.js';
+import { ChatComposer, type ChatComposerHandle, type ChatSendPayload } from '../composer/index.js';
 import { ChatQueue, type ChatQueueActions } from '../queue/index.js';
 import { messageText } from './actions.js';
 import { ArtifactPreview, type ChatArtifactLoader } from './artifact-preview.js';
@@ -40,8 +40,13 @@ export interface ChatThreadProps {
 	defaultSendMode?: ChatSendMode;
 	/** Disables the composer and shows the reason in a tooltip. */
 	disabledReason?: string;
-	/** Replaceable areas: above the list, instead of the default empty state, and between the list and the composer. */
-	slots?: { header?: ReactNode; empty?: ReactNode; composerTop?: ReactNode };
+	/**
+	 * Replaceable areas: above the list, instead of the default empty state, between the list and the composer,
+	 * and host controls at the start of the composer's input bar (for example a model picker).
+	 */
+	slots?: { header?: ReactNode; empty?: ReactNode; composerTop?: ReactNode; composerTools?: ReactNode };
+	/** Receives the composer's handle to set or insert its text and focus it from outside. */
+	composerRef?: Ref<ChatComposerHandle>;
 	/** Renders `custom` parts. A `custom` part without it throws a `TypeError`. */
 	renderPart?: ThreadContext['renderPart'];
 	/** Renders extra detail inside an approval card, for example a diff of the change. */
@@ -211,6 +216,8 @@ export function ChatThread(props: ChatThreadProps) {
 					{queue && <ChatQueue items={queue} actions={props.queueActions ?? {}} />}
 					{props.onSend && (
 						<ChatComposer
+							ref={props.composerRef}
+							tools={slots?.composerTools}
 							threadId={threadId}
 							running={props.running}
 							sendModes={props.sendModes}

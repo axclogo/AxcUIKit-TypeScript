@@ -10,14 +10,14 @@ import {
 	type ReactNode,
 } from 'react';
 import { Form, Tooltip } from '@douyinfe/semi-ui';
-import { Dialog, type DialogProps, type DialogWidth } from './dialog.js';
+import { Dialog, type ConfirmDialogProps, type DialogWidth } from './dialog.js';
 import { text as copy } from './core/locales/index.js';
 type FormApi<Values extends Record<string, unknown>> = Parameters<
 	NonNullable<ComponentProps<typeof Form<Values>>['getFormApi']>
 >[0];
 /** Props of `FormDialog`. */
 export interface FormDialogProps<Values extends Record<string, unknown>> extends Pick<
-	DialogProps,
+	ConfirmDialogProps,
 	'visible' | 'title' | 'width' | 'okDisabled' | 'onClose'
 > {
 	/** Semi `Form.*` fields. Group related fields with `FormDialog.Row`; other fields take the full width. */
@@ -25,7 +25,7 @@ export interface FormDialogProps<Values extends Record<string, unknown>> extends
 	/** Initial form values. */
 	initValues?: Partial<Values>;
 	/**
-	 * Called with the validated values after the form passes validation. Behaves like `DialogProps.onOk`:
+	 * Called with the validated values after the form passes validation. Behaves like `ConfirmDialogProps.onOk`:
 	 * a promise shows loading, a rejection is reported with `notify.error`, and success closes the dialog.
 	 * When validation fails the dialog stays open; invalid fields turn red and show their message in a tooltip.
 	 */

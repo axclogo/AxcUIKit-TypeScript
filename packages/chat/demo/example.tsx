@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, RadioGroup, Radio, Space, Tag, Typography } from '@douyinfe/semi-ui';
+import { Button, RadioGroup, Radio, Select, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconRefresh, IconShareStroked } from '@douyinfe/semi-icons';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
@@ -9,6 +9,7 @@ import {
 	ChatThread,
 	applyChatEvent,
 	type ChatActor,
+	type ChatComposerHandle,
 	type ChatAttachment,
 	type ChatEvent,
 	type ChatMessage,
@@ -163,6 +164,8 @@ const loadReport = () => new Promise<string>((resolve) => setTimeout(() => resol
 /** A realistic agent conversation: streaming, tools, prompts, queue, upload and every message action. */
 export function ChatExample() {
 	const [threadId, setThreadId] = useState('a');
+	const composer = useRef<ChatComposerHandle>(null);
+	const [model, setModel] = useState('fast');
 	const [threads, setThreads] = useState(seed);
 	const aborts = useRef(new Map<string, AbortController>());
 	const respondedOnce = useRef(false);
@@ -267,6 +270,11 @@ export function ChatExample() {
 					toolName: 'write_file',
 					args: { path: 'config/retry.ts', mode: 'overwrite' },
 					risk: '中风险',
+					approveOptions: [
+						{ id: 'once', label: '仅本次' },
+						{ id: 'agent', label: '本 Agent' },
+						{ id: 'session', label: '本会话' },
+					],
 					allowReason: true,
 					status: 'pending',
 				},
@@ -407,9 +415,34 @@ export function ChatExample() {
 					prompts={state.prompts}
 					queue={state.queue}
 					running={state.running}
+					composerRef={composer}
 					sendModes={['send', 'enqueue', 'insert']}
 					defaultSendMode="send"
 					slots={{
+						composerTools: (
+							<Space spacing={8}>
+								<Select
+									size="small"
+									value={model}
+									onChange={(value) => setModel(String(value))}
+									aria-label="模型"
+									optionList={[
+										{ value: 'fast', label: '快速模型' },
+										{ value: 'deep', label: '深度推理' },
+									]}
+								/>
+								<Button
+									size="small"
+									theme="borderless"
+									onClick={() => {
+										composer.current?.setText('把迁移结果整理成一份周报');
+										composer.current?.focus();
+									}}
+								>
+									填入示例问题
+								</Button>
+							</Space>
+						),
 						header: (
 							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
 								<Space spacing={8}>

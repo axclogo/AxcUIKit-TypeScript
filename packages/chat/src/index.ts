@@ -1,4 +1,9 @@
-export { ChatComposer, type ChatComposerProps, type ChatSendPayload } from './composer/index.js';
+export {
+	ChatComposer,
+	type ChatComposerHandle,
+	type ChatComposerProps,
+	type ChatSendPayload,
+} from './composer/index.js';
 export {
 	ChatThread,
 	type ChatArtifactLoader,
@@ -9,6 +14,7 @@ export {
 export { ChatQueue, type ChatQueueActions, type ChatQueueProps } from './queue/index.js';
 export type {
 	ChatActor,
+	ChatApprovalOption,
 	ChatArtifactRef,
 	ChatAttachment,
 	ChatEvent,

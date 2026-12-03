@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type React from 'react';
 import { Button, Form, Input, Toast } from '@douyinfe/semi-ui';
 import { CopyButton, Dialog, FormDialog, notify, useAsyncAction, useImeSafeEnter } from '../src/index.js';
 afterEach(() => {
@@ -39,9 +40,9 @@ test('notify uses fixed durations and derives error text from an Error', () => {
 		Object.assign(Toast, original);
 	}
 	assert.deepEqual(calls, [
-		['success', { content: '已保存', duration: 2 }],
-		['info', { content: '已刷新', duration: 3 }],
-		['warning', { content: '已跳过 2 条', duration: 4 }],
+		['success', { content: '已保存', duration: 2, showClose: false }],
+		['info', { content: '已刷新', duration: 3, showClose: false }],
+		['warning', { content: '已跳过 2 条', duration: 4, showClose: false }],
 		['error', { content: '网络错误', duration: 5, showClose: true }],
 		['error', { content: '保存失败', duration: 5, showClose: true }],
 		['error', { content: '操作失败', duration: 5, showClose: true }],
@@ -498,4 +499,73 @@ test('useImeSafeEnter ignores Enter while composing and Shift+Enter, and fires o
 test('notify.error shows the string form of a thrown non-Error value', async () => {
 	const shown = await errors(async () => notify.error(404));
 	assert.deepEqual(shown, ['404']);
+});
+test('a closeOnly Dialog shows one 关闭 button that closes it, or a custom close text', () => {
+	let closed = 0;
+	const view = render(
+		<Dialog visible closeOnly title="版本说明" onClose={() => (closed += 1)}>
+			内容
+		</Dialog>,
+	);
+	assert.equal(screen.queryByText('取消'), null);
+	assert.equal(screen.queryByText('确定'), null);
+	click('关闭');
+	assert.equal(closed, 1);
+	view.rerender(
+		<Dialog visible closeOnly closeText="知道了" title="版本说明" onClose={() => (closed += 1)}>
+			内容
+		</Dialog>,
+	);
+	click('知道了');
+	assert.equal(closed, 2);
+});
+/** Captures the options of every Toast call while `run` executes. */
+type ToastCall = { kind: string; opts: Record<string, unknown> };
+async function captureToasts(calls: ToastCall[], run: () => Promise<void>) {
+	const original = { ...Toast };
+	for (const kind of ['success', 'info', 'warning', 'error'] as const)
+		Toast[kind] = ((opts: Record<string, unknown>) => {
+			calls.push({ kind, opts });
+			return 'toast-' + calls.length;
+		}) as never;
+	const closed: string[] = [];
+	Toast.close = ((id: string) => void closed.push(id)) as never;
+	try {
+		await run();
+	} finally {
+		Object.assign(Toast, original);
+	}
+	return closed;
+}
+test('notify with an action renders its button, stays 6 seconds with a close button and closes after the action succeeds', async () => {
+	let undone = 0;
+	const calls: ToastCall[] = [];
+	const closed = await captureToasts(calls, async () => {
+		notify.success('已删除 3 条记录', { action: { text: '撤销', onClick: () => void (undone += 1) } });
+		const { opts } = calls[0];
+		assert.equal(opts.duration, 6);
+		assert.equal(opts.showClose, true);
+		render(<>{opts.content as React.ReactNode}</>);
+		click('撤销');
+		await flush();
+	});
+	assert.equal(undone, 1);
+	assert.deepEqual(closed, ['toast-1']);
+	assert.ok(screen.getByText('已删除 3 条记录'));
+});
+test('a failing notify action keeps the toast open and reports the error; error toasts keep 6 seconds with an action', async () => {
+	const shown: unknown[] = [];
+	const calls: ToastCall[] = [];
+	const closed = await captureToasts(calls, async () => {
+		notify.error(new Error('同步失败'), {
+			action: { text: '重试', onClick: () => Promise.reject(new Error('仍然失败')) },
+		});
+		Toast.error = ((opts: { content: unknown }) => void shown.push(opts.content)) as never;
+		render(<>{calls[0].opts.content as React.ReactNode}</>);
+		click('重试');
+		await flush();
+	});
+	assert.equal(calls[0].opts.duration, 6);
+	assert.deepEqual(closed, []);
+	assert.deepEqual(shown, ['仍然失败']);
 });

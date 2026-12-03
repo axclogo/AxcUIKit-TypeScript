@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRef } from 'react';
 import { test } from 'node:test';
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
@@ -13,6 +14,7 @@ import {
 } from './thread-helpers.js';
 import { threadText } from '../src/core/locales/thread.js';
 import { queueText } from '../src/core/locales/composer.js';
+import type { ChatComposerHandle } from '../src/index.js';
 const geometry = withGeometry();
 const many = (count: number, from = 0) => Array.from({ length: count }, (_, i) => message('m' + (from + i)));
 const bottom = () => scroller().scrollHeight - 600;
@@ -149,4 +151,15 @@ test('custom parts need renderPart', async () => {
 	assert.ok(screen.getByText('图表 chart {"n":1} c1'));
 	assert.deepEqual(actors.length, 3);
 	await act(async () => undefined);
+});
+test('ChatThread passes composerRef and slots.composerTools to its composer', async () => {
+	const ref = createRef<ChatComposerHandle>();
+	await renderThread({
+		onSend: async () => undefined,
+		composerRef: ref,
+		slots: { composerTools: <span>模型选择</span> },
+	});
+	act(() => ref.current!.setText('你好'));
+	assert.equal((screen.getByRole('textbox') as HTMLTextAreaElement).value, '你好');
+	assert.ok(screen.getByText('模型选择').closest('.axc-chat-composer-tools'));
 });

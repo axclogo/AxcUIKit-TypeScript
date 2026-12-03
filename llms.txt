@@ -29,7 +29,7 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 ## Tables and graphs
 
 - `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
-- `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph` exports RelationGraph (G6), GraphWorkbench (React Flow with Dagre layout), workspace and editor components. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
+- `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph/relation` exports RelationGraph (needs `@antv/g6`), `@axclogo/uikit/graph/workbench` exports GraphWorkbench (React Flow with Dagre layout) and its editor components, and `@axclogo/uikit/graph` the engine-free workspace primitives; each entry references only its own engine. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
 Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
 

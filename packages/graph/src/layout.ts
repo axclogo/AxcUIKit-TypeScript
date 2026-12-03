@@ -1,5 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre';
-import type { GraphWorkbenchLayoutOptions } from './types.js';
+import type { GraphWorkbenchLayoutOptions } from './workbench-types.js';
 type Point = { x: number; y: number };
 interface LayoutNode {
 	id: string;

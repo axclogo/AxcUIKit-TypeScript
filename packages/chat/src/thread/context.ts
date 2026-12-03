@@ -30,7 +30,14 @@ export interface ThreadContext {
 	confirmEdit: () => void;
 }
 /** What `onRespond` receives. */
-export type ChatRespondAnswer = { approved: boolean; reason?: string } | { answer: string };
+export type ChatRespondAnswer =
+	| {
+			approved: true;
+			/** The chosen `approveOptions` id, when the prompt has options. */ option?: string;
+			reason?: string;
+	  }
+	| { approved: false; reason?: string }
+	| { answer: string };
 export const Thread = createContext<ThreadContext | undefined>(undefined);
 /** The settings of the enclosing thread. */
 export function useThread(): ThreadContext {

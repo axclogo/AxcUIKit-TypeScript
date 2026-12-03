@@ -79,6 +79,11 @@ export interface ChatMessage {
 	actions?: ChatMessageActions;
 }
 /** A request for the user to approve a tool call or answer a question. */
+/** One way to approve an approval prompt. */
+export interface ChatApprovalOption {
+	id: string;
+	label: string;
+}
 /** Answer window of a prompt, as ISO 8601 times. The card counts down to `expiresAt`. */
 export interface ChatPromptDeadline {
 	/** When the prompt was issued; the progress bar runs from here. Default: when the card first renders. */
@@ -95,6 +100,11 @@ export type ChatPrompt = ChatPromptDeadline &
 				toolName: string;
 				args?: unknown;
 				risk?: string;
+				/**
+				 * Scoped ways to approve, such as once, for this agent or for this session. Each becomes a button next to reject and
+				 * its `id` arrives as `option` in the answer. Without it there is one approve button.
+				 */
+				approveOptions?: ChatApprovalOption[];
 				allowReason: boolean;
 				status: 'pending' | 'answered' | 'expired';
 		  }

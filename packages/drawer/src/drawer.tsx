@@ -1,11 +1,13 @@
 import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
-import { SideSheet } from '@douyinfe/semi-ui';
+import { SideSheet, Typography } from '@douyinfe/semi-ui';
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
 export type DrawerAnimation = 'slide' | 'fade';
 export interface DrawerProps {
 	open: boolean;
 	size: DrawerSize;
 	title: ReactNode;
+	/** Secondary line under the title, such as a record id or status. */
+	subtitle?: ReactNode;
 	children: ReactNode;
 	headerActions?: ReactNode;
 	footer?: ReactNode;
@@ -48,6 +50,7 @@ export function Drawer({
 	open,
 	size,
 	title,
+	subtitle,
 	children,
 	headerActions,
 	footer,
@@ -82,7 +85,14 @@ export function Drawer({
 			bodyStyle={{ overflow: 'auto' }}
 			title={
 				<div className="axc-drawer-title">
-					<div className="axc-drawer-title-text">{title}</div>
+					<div className="axc-drawer-title-main">
+						<div className="axc-drawer-title-text">{title}</div>
+						{subtitle !== undefined && (
+							<Typography.Text type="tertiary" size="small" ellipsis={{ showTooltip: true }}>
+								{subtitle}
+							</Typography.Text>
+						)}
+					</div>
 					{headerActions}
 				</div>
 			}

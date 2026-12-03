@@ -34,6 +34,7 @@ export interface DrawerProps {
     open: boolean;
     // (undocumented)
     size: DrawerSize;
+    subtitle?: ReactNode;
     // (undocumented)
     title: ReactNode;
     widths?: Partial<Record<DrawerSize, string | number>>;

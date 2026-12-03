@@ -11,7 +11,13 @@ The host loads Semi CSS. The package stylesheet only lays out the dialog body an
 
 ## `Dialog`
 
-Semi `Modal` with 取消 and 确定 buttons, a scrolling body and consistent padding.
+Semi `Modal` with 取消 and 确定 buttons, a scrolling body and consistent padding. For information that needs no decision pass `closeOnly`: the dialog then has one 关闭 button (`closeText` changes it) and takes no `onOk`, `okDisabled`, `okType`, `okText` or `cancelText`; TypeScript rejects mixing the two forms.
+
+```tsx
+<Dialog visible={open} closeOnly title="版本说明" onClose={() => setOpen(false)}>
+	{notes}
+</Dialog>
+```
 
 | Prop                   | Type                             | Description                                                                                                                                                                                        |
 | ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,6 +72,12 @@ Borderless small Semi `Button` with `IconCopy` and a Tooltip. It writes `text` t
 | `info(message)`    | 3 s      |                                                                                                                                 |
 | `warning(message)` | 4 s      |                                                                                                                                 |
 | `error(error)`     | 5 s      | Close button. Takes a message or any thrown value: `Error.message`, otherwise the string form; an empty message shows 操作失败. |
+
+Every method takes an optional second argument `{ action: { text, onClick } }` for one button in the toast, such as 撤销 or 重试. A toast with an action shows a close button and stays at least 6 s. The button loads while a returned promise is pending; success closes the toast, a failure keeps it open and shows `notify.error`.
+
+```tsx
+notify.success('已删除 3 条记录', { action: { text: '撤销', onClick: () => api.restore(ids) } });
+```
 
 Wording convention for operation results: past tense, no trailing punctuation, for example `notify.success('已保存')`, `notify.success('已删除 3 条记录')`, `notify.error(error)`.
 

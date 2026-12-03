@@ -17,7 +17,7 @@ import type {
 	GraphNodeShellProps,
 	GraphWorkbenchNode,
 	GraphWorkbenchLayoutOptions,
-} from './types.js';
+} from './workbench-types.js';
 import { layoutNodes, layoutOptions } from './layout.js';
 import { Empty, Tag, Typography } from '@douyinfe/semi-ui';
 import { text } from './core/locales/index.js';

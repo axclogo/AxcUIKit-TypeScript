@@ -20,7 +20,7 @@ import type {
 	GraphWorkbenchEditorProps,
 	GraphWorkbenchEditorSectionProps,
 	GraphWorkbenchRightSidebarToolbarProps,
-} from './types.js';
+} from './workbench-types.js';
 
 function useCanvas() {
 	const [state, set] = useState<{ module?: typeof CanvasModule; error?: string }>({});

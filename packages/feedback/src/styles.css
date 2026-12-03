@@ -14,3 +14,11 @@
 	display: grid;
 	column-gap: 16px;
 }
+.axc-notify {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.axc-notify-message {
+	min-width: 0;
+}

@@ -1,4 +1,14 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react';
+import {
+	forwardRef,
+	useEffect,
+	useImperativeHandle,
+	useRef,
+	useState,
+	type ClipboardEvent,
+	type ForwardedRef,
+	type MouseEvent,
+	type ReactNode,
+} from 'react';
 import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { Button, Dropdown, SplitButtonGroup, Space, TextArea, Upload } from '@douyinfe/semi-ui';
 import { IconPaperclip, IconSend, IconStop, IconTreeTriangleDown } from '@douyinfe/semi-icons';
@@ -18,6 +28,15 @@ export interface ChatSendPayload {
 	mode: ChatSendMode;
 	/** Uploaded attachments, in the order they were added. */
 	attachments: ChatAttachment[];
+}
+/** Imperative control of a {@link ChatComposer}, for example to fill in a suggested prompt. */
+export interface ChatComposerHandle {
+	/** Replaces the draft text of the current thread; attachments stay. A send in flight still clears the draft when it succeeds. */
+	setText: (text: string) => void;
+	/** Inserts text at the caret, replacing the selection, or appends it when the input has no focus. */
+	insertText: (text: string) => void;
+	/** Moves focus to the input. */
+	focus: () => void;
 }
 /** Props of {@link ChatComposer}. */
 export interface ChatComposerProps {
@@ -50,6 +69,8 @@ export interface ChatComposerProps {
 	placeholder?: string;
 	/** `enter` (default): Enter sends and Shift+Enter inserts a newline. `mod-enter`: Ctrl/Cmd+Enter sends. */
 	submitKey?: 'enter' | 'mod-enter';
+	/** Host controls at the start of the input bar, such as a model picker or a mode switch. Use `size="small"`. */
+	tools?: ReactNode;
 	className?: string;
 }
 interface Draft {
@@ -68,7 +89,10 @@ const stop = (event: MouseEvent) => event.stopPropagation();
  * Throws a `TypeError` when `sendModes` is empty, or has several modes and `defaultSendMode` is missing or not
  * among them.
  */
-export function ChatComposer(props: ChatComposerProps) {
+export const ChatComposer = forwardRef(function ChatComposer(
+	props: ChatComposerProps,
+	ref: ForwardedRef<ChatComposerHandle>,
+) {
 	const { sendModes, threadId } = props;
 	if (sendModes.length === 0) throw new TypeError('ChatComposer: sendModes must not be empty');
 	const mode = sendModes.length === 1 ? sendModes[0] : props.defaultSendMode;
@@ -80,6 +104,7 @@ export function ChatComposer(props: ChatComposerProps) {
 			key={threadId}
 			{...props}
 			mode={mode}
+			handle={ref}
 			draft={drafts.current.get(threadId) ?? { text: '', files: [] }}
 			onDraft={(draft) => {
 				if (draft.text === '' && draft.files.length === 0 && !draft.request) drafts.current.delete(threadId);
@@ -98,10 +123,11 @@ export function ChatComposer(props: ChatComposerProps) {
 			}}
 		/>
 	);
-}
+});
 function Body(
 	props: ChatComposerProps & {
 		mode: ChatSendMode;
+		handle: ForwardedRef<ChatComposerHandle>;
 		draft: Draft;
 		onDraft: (draft: Draft) => void;
 		onSent: (sent: Draft) => void;
@@ -141,6 +167,19 @@ function Body(
 		setFiles(next.files);
 		setSendError(undefined);
 	}
+	useImperativeHandle(props.handle, () => ({
+		setText: (value) => commit({ ...latest.current, text: value }),
+		insertText: (value) => {
+			const current = latest.current.text;
+			const element = input.current;
+			const focused = element !== null && document.activeElement === element;
+			const start = focused ? element.selectionStart : current.length;
+			const end = focused ? element.selectionEnd : current.length;
+			commit({ ...latest.current, text: current.slice(0, start) + value + current.slice(end) });
+			if (focused) requestAnimationFrame(() => element.setSelectionRange(start + value.length, start + value.length));
+		},
+		focus: () => input.current?.focus(),
+	}));
 	function addFiles(added: File[]) {
 		commit({ ...latest.current, files: [...latest.current.files, ...added] });
 	}
@@ -260,6 +299,12 @@ function Body(
 				/>
 			</div>
 			<div className="axc-chat-composer-bar">
+				{props.tools !== undefined && (
+					// Clicks in the tools must not open the file picker of the surrounding upload area.
+					<div className="axc-chat-composer-tools" onClick={stop}>
+						{props.tools}
+					</div>
+				)}
 				<div className="axc-chat-composer-actions">
 					{upload ? (
 						<Hint content={composerText.attach}>

@@ -14,6 +14,26 @@ export interface AsyncAction {
     run: (task: () => unknown) => Promise<boolean>;
 }
 
+// Warning: (ae-forgotten-export) The symbol "DialogBaseProps" needs to be exported by the entry point index.d.ts
+//
+// @public
+export interface CloseOnlyDialogProps extends DialogBaseProps {
+    // (undocumented)
+    closeOnly: true;
+    closeText?: string;
+}
+
+// @public
+export interface ConfirmDialogProps extends DialogBaseProps {
+    cancelText?: string;
+    // (undocumented)
+    closeOnly?: false;
+    okDisabled?: boolean;
+    okText?: string;
+    okType?: 'primary' | 'danger';
+    onOk?: () => unknown;
+}
+
 // @public
 export function CopyButton(input: CopyButtonProps): JSX_2.Element;
 
@@ -27,23 +47,10 @@ export interface CopyButtonProps {
 }
 
 // @public
-export function Dialog(input: DialogProps): JSX_2.Element;
+export function Dialog(props: DialogProps): JSX_2.Element;
 
 // @public
-export interface DialogProps {
-    cancelText?: string;
-    // (undocumented)
-    children?: ReactNode;
-    okDisabled?: boolean;
-    okText?: string;
-    okType?: 'primary' | 'danger';
-    onClose: () => void;
-    onOk?: () => unknown;
-    // (undocumented)
-    title: ReactNode;
-    visible: boolean;
-    width?: DialogWidth;
-}
+export type DialogProps = ConfirmDialogProps | CloseOnlyDialogProps;
 
 // @public
 export type DialogWidth = 'small' | 'medium' | 'large';
@@ -60,7 +67,7 @@ export namespace FormDialog {
 }
 
 // @public
-export interface FormDialogProps<Values extends Record<string, unknown>> extends Pick<DialogProps, 'visible' | 'title' | 'width' | 'okDisabled' | 'onClose'> {
+export interface FormDialogProps<Values extends Record<string, unknown>> extends Pick<ConfirmDialogProps, 'visible' | 'title' | 'width' | 'okDisabled' | 'onClose'> {
     children: ReactNode;
     initValues?: Partial<Values>;
     onSubmit: (values: Values) => unknown;
@@ -83,11 +90,23 @@ export interface ImeSafeEnterHandlers<E extends HTMLElement> {
 
 // @public
 export const notify: {
-    success(message: string): void;
-    info(message: string): void;
-    warning(message: string): void;
-    error(error: unknown): void;
+    success(message: string, options?: NotifyOptions): void;
+    info(message: string, options?: NotifyOptions): void;
+    warning(message: string, options?: NotifyOptions): void;
+    error(error: unknown, options?: NotifyOptions): void;
 };
+
+// @public
+export interface NotifyAction {
+    onClick: () => unknown;
+    // (undocumented)
+    text: string;
+}
+
+// @public
+export interface NotifyOptions {
+    action?: NotifyAction;
+}
 
 // @public
 export function useAsyncAction(onError?: (error: unknown) => void): AsyncAction;
