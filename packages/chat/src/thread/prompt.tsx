@@ -1,13 +1,35 @@
-import { useRef, useState } from 'react';
-import { Button, Card, Input, InputGroup, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Card, Input, InputGroup, Progress, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { IconClock, IconHelpCircle } from '@douyinfe/semi-icons';
 import type { ChatPrompt } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 import { useImeSafeEnter } from '../internal/ime.js';
 import { useThread, type ChatRespondAnswer } from './context.js';
 import { JsonBlock } from './json.js';
 import { report } from './report.js';
+/** Milliseconds left until `expiresAt` and the share of the window left, ticking every second until it ends. */
+function useCountdown(createdAt: string | undefined, expiresAt: string | undefined) {
+	const [mounted] = useState(Date.now);
+	const [now, setNow] = useState(Date.now);
+	const end = expiresAt === undefined ? undefined : Date.parse(expiresAt);
+	const running = end !== undefined && now < end;
+	useEffect(() => {
+		if (!running) return;
+		const timer = setInterval(() => setNow(Date.now()), 1000);
+		return () => clearInterval(timer);
+	}, [running]);
+	if (end === undefined) return undefined;
+	const start = createdAt === undefined ? mounted : Date.parse(createdAt);
+	const left = Math.max(0, end - now);
+	return { seconds: Math.ceil(left / 1000), percent: end > start ? Math.min(100, (left / (end - start)) * 100) : 0 };
+}
+/** Bar color by the share of time left: primary, then warning under 30% and danger under 10%. */
+const countdownStroke = (percent: number) =>
+	percent < 10 ? 'var(--semi-color-danger)' : percent < 30 ? 'var(--semi-color-warning)' : 'var(--semi-color-primary)';
 /**
- * Card for an approval or a question. Controls show only while the prompt is pending and the host handles
+ * Card for an approval or a question. A pending card is outlined in the primary color so it stands out from
+ * the messages. With `expiresAt` a bar on top shrinks and the header counts the seconds down; at zero the
+ * card stops taking answers and shows the expired tag until the host updates the status. Controls show only while the prompt is pending and the host handles
  * `onRespond`. While the callback runs its button loads and the rest wait; a failure shows an error toast and
  * leaves the card actionable.
  */
@@ -19,7 +41,10 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 	const [reason, setReason] = useState('');
 	const [free, setFree] = useState('');
 	const language = typeof thread.languages === 'function' ? thread.languages('json') : thread.languages?.json;
-	const active = prompt.status === 'pending' && thread.onRespond !== undefined;
+	const countdown = useCountdown(prompt.createdAt, prompt.expiresAt);
+	const timedOut = countdown?.seconds === 0;
+	const pending = prompt.status === 'pending' && !timedOut;
+	const active = pending && thread.onRespond !== undefined;
 	async function respond(id: string, answer: ChatRespondAnswer) {
 		if (running.current) return;
 		running.current = true;
@@ -41,19 +66,35 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 		respond(approved ? 'approve' : 'reject', reason.trim() === '' ? { approved } : { approved, reason });
 	return (
 		<Card
-			className={'axc-chat-prompt axc-chat-prompt-' + prompt.type}
+			className={'axc-chat-prompt axc-chat-prompt-' + prompt.type + (pending ? ' is-pending' : '')}
 			headerLine={false}
 			headerStyle={{ padding: '12px 16px 0' }}
 			bodyStyle={{ padding: '12px 16px 16px' }}
-			title={prompt.type === 'approval' ? prompt.title : prompt.question}
+			title={
+				<span className="axc-chat-prompt-title">
+					{pending && <IconHelpCircle className="axc-chat-prompt-icon" aria-label={threadText.needsYou} />}
+					<Typography.Text strong>{prompt.type === 'approval' ? prompt.title : prompt.question}</Typography.Text>
+				</span>
+			}
 			headerExtraContent={
 				<Space spacing={4}>
+					{pending && countdown && (
+						<Tag
+							size="small"
+							type="light"
+							color={countdown.percent < 10 ? 'red' : countdown.percent < 30 ? 'orange' : 'blue'}
+							prefixIcon={<IconClock />}
+							className="axc-chat-prompt-seconds"
+						>
+							{threadText.remaining(countdown.seconds)}
+						</Tag>
+					)}
 					{prompt.type === 'approval' && prompt.risk !== undefined && (
 						<Tag size="small" color="orange" type="light">
 							{prompt.risk}
 						</Tag>
 					)}
-					{prompt.status !== 'pending' && (
+					{!pending && (
 						<Tag size="small" color="grey" type="light">
 							{prompt.status === 'answered' ? threadText.answered : threadText.expired}
 						</Tag>
@@ -61,6 +102,19 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 				</Space>
 			}
 		>
+			{/* Positioned against the card's top edge; Card's cover slot renders below the header. */}
+			{pending && countdown && (
+				<Progress
+					className="axc-chat-prompt-countdown"
+					percent={countdown.percent}
+					stroke={countdownStroke(countdown.percent)}
+					size="small"
+					// The bar moves once a second; Semi's tween would restart on every tick.
+					motion={false}
+					aria-label={threadText.countdown}
+					aria-valuetext={threadText.remaining(countdown.seconds)}
+				/>
+			)}
 			<div className="axc-chat-prompt-body">
 				{prompt.type === 'approval' && (
 					<>

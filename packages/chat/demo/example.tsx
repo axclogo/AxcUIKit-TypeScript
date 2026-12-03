@@ -261,6 +261,8 @@ export function ChatExample() {
 				{
 					id: 'approve-1',
 					type: 'approval',
+					createdAt: new Date().toISOString(),
+					expiresAt: new Date(Date.now() + 120_000).toISOString(),
 					title: '写入新的重试配置？',
 					toolName: 'write_file',
 					args: { path: 'config/retry.ts', mode: 'overwrite' },
@@ -271,6 +273,8 @@ export function ChatExample() {
 				{
 					id: 'ask-1',
 					type: 'question',
+					createdAt: new Date().toISOString(),
+					expiresAt: new Date(Date.now() + 45_000).toISOString(),
 					question: '迁移后在哪个环境验证？',
 					options: ['测试环境', '预发布环境'],
 					allowFreeText: true,

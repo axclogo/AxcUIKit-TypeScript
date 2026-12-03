@@ -27,7 +27,7 @@ The core is React-free and imports nothing external.
 
 ### Types
 
-`ChatMessage`, `ChatPart` (`text`, `reasoning`, `tool`, `artifact`, `notice`, `error`, `custom`), `ChatActor`, `ChatAttachment`, `ChatArtifactRef`, `ChatUsage`, `ChatMessageActions`, `ChatPrompt`, `ChatQueueItem`, `ChatSendMode`, `ChatEvent`, `ChatIssue`, `ChatParseResult`. React keys come only from ids. `ChatPrompt` has no `detail` field; the thread renders extra detail through `renderPromptDetail`.
+`ChatMessage`, `ChatPart` (`text`, `reasoning`, `tool`, `artifact`, `notice`, `error`, `custom`), `ChatActor`, `ChatAttachment`, `ChatArtifactRef`, `ChatUsage`, `ChatMessageActions`, `ChatPrompt` (with optional `createdAt`/`expiresAt` from `ChatPromptDeadline`), `ChatQueueItem`, `ChatSendMode`, `ChatEvent`, `ChatIssue`, `ChatParseResult`. React keys come only from ids. `ChatPrompt` has no `detail` field; the thread renders extra detail through `renderPromptDetail`.
 
 ### `parseChatMessages(input: unknown): ChatParseResult`
 
@@ -187,7 +187,7 @@ Rendering:
 - Two or more consecutive `tool` parts form a group titled `调用 N 个工具` with an overall status (`进行中`, `有失败`, `已中止`; none once all are done). Running and failed calls appear as tags in the collapsed header.
 - `artifact` is a row with title, kind, summary and size, and download link (only `safeHref` URLs). With `loadArtifact` it offers 预览, which opens a medium `Drawer` and shows the loaded text: Markdown for `kind: 'markdown'`, a `CodeBlock` labelled with the kind otherwise; switching artifacts aborts the previous load and a rejection shows its message. Without `loadArtifact` it links to `viewUrl` as 查看. Hosts also import `@axclogo/uikit/drawer/styles.css`. `notice` is a compact Semi `Banner`. `error` is an inline message with `重试` when `retryable` and `onRetry` exists. A message in the `error` status shows its error even when it has content.
 - Edit: the edit button turns a message into a text area. Confirming calls `onPreviewEdit` (when given) and shows its description in a danger dialog; only the dialog's confirmation calls `onEdit`.
-- Approval cards show title, tool name, risk tag, read-only JSON arguments, the detail slot, `批准`/`拒绝` and an optional reason field (`allowReason`). Question cards show options as buttons and a free-text field (`allowFreeText`). Answered and expired prompts are inert.
+- Approval cards show title, tool name, risk tag, read-only JSON arguments, the detail slot, `批准`/`拒绝` and an optional reason field (`allowReason`). Question cards show options as buttons and a free-text field (`allowFreeText`). Answered and expired prompts are inert. A pending card has a primary outline with a soft halo and a question icon, so it stands out from messages without looking like an error. With `expiresAt` (ISO time; `createdAt` sets where the window starts, default the first render) a Semi `Progress` bar on top shrinks from primary to warning under 30% and danger under 10%, and a header tag counts down (`45 秒`, `1 分 05 秒`) every second. At zero the card stops taking answers and shows 已过期 until the host sends the new status.
 - The list follows the bottom (within 80px), shows `回到底部` when the user scrolls away, restores the scroll position per `threadId`, and has `role="log"` with `aria-live="polite"`. Thousands of messages stay virtualized.
 
 ## Visuals

@@ -35,6 +35,10 @@ export const threadText = {
 	reject: '拒绝',
 	answered: '已处理',
 	expired: '已过期',
+	countdown: '剩余回答时间',
+	remaining: (seconds: number) =>
+		seconds >= 60 ? `${Math.floor(seconds / 60)} 分 ${String(seconds % 60).padStart(2, '0')} 秒` : `${seconds} 秒`,
+	needsYou: '需要你处理',
 	answerPlaceholder: '输入回答',
 	answerSend: '发送',
 } as const;

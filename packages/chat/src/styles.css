@@ -397,8 +397,34 @@
 	padding: 0 18px 0 52px;
 }
 .axc-chat-prompt {
+	position: relative;
 	max-width: 960px;
 	border-radius: var(--semi-border-radius-large);
+}
+/* A question waiting for the user: primary outline with a soft halo, calmer than an alert. */
+.axc-chat-prompt.is-pending {
+	border-color: var(--semi-color-primary);
+	box-shadow: 0 0 0 3px var(--semi-color-primary-light-default);
+}
+.axc-chat-prompt-countdown {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	margin: 0;
+}
+.axc-chat-prompt-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.axc-chat-prompt-icon {
+	flex: none;
+	color: var(--semi-color-primary);
+}
+.axc-chat-prompt-seconds {
+	font-variant-numeric: tabular-nums;
 }
 .axc-chat-prompt-body {
 	display: flex;

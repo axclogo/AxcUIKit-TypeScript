@@ -79,25 +79,34 @@ export interface ChatMessage {
 	actions?: ChatMessageActions;
 }
 /** A request for the user to approve a tool call or answer a question. */
-export type ChatPrompt =
-	| {
-			id: string;
-			type: 'approval';
-			title: string;
-			toolName: string;
-			args?: unknown;
-			risk?: string;
-			allowReason: boolean;
-			status: 'pending' | 'answered' | 'expired';
-	  }
-	| {
-			id: string;
-			type: 'question';
-			question: string;
-			options: string[];
-			allowFreeText: boolean;
-			status: 'pending' | 'answered' | 'expired';
-	  };
+/** Answer window of a prompt, as ISO 8601 times. The card counts down to `expiresAt`. */
+export interface ChatPromptDeadline {
+	/** When the prompt was issued; the progress bar runs from here. Default: when the card first renders. */
+	createdAt?: string;
+	/** When the prompt stops accepting answers. */
+	expiresAt?: string;
+}
+export type ChatPrompt = ChatPromptDeadline &
+	(
+		| {
+				id: string;
+				type: 'approval';
+				title: string;
+				toolName: string;
+				args?: unknown;
+				risk?: string;
+				allowReason: boolean;
+				status: 'pending' | 'answered' | 'expired';
+		  }
+		| {
+				id: string;
+				type: 'question';
+				question: string;
+				options: string[];
+				allowFreeText: boolean;
+				status: 'pending' | 'answered' | 'expired';
+		  }
+	);
 /** A message waiting to be sent while the assistant is running. */
 export type ChatQueueItem = {
 	id: string;

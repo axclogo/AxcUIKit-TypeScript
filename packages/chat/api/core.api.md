@@ -208,8 +208,8 @@ export type ChatPart = {
 // @public
 export type ChatPartStatus = 'pending' | 'running' | 'done' | 'error' | 'aborted';
 
-// @public
-export type ChatPrompt = {
+// @public (undocumented)
+export type ChatPrompt = ChatPromptDeadline & ({
     id: string;
     type: 'approval';
     title: string;
@@ -225,7 +225,13 @@ export type ChatPrompt = {
     options: string[];
     allowFreeText: boolean;
     status: 'pending' | 'answered' | 'expired';
-};
+});
+
+// @public
+export interface ChatPromptDeadline {
+    createdAt?: string;
+    expiresAt?: string;
+}
 
 // @public
 export type ChatQueueItem = {

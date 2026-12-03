@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ChatPrompt } from '../src/index.js';
 import { threadText } from '../src/core/locales/thread.js';
@@ -172,4 +172,47 @@ test('a pending free-text answer ignores a second Enter', async () => {
 	fireEvent.keyDown(input, { key: 'Enter' });
 	await act(async () => pending.resolve());
 	assert.equal(count, 1);
+});
+test('a pending prompt is outlined; with expiresAt a bar and the seconds count down, then it stops taking answers', async () => {
+	let now = Date.parse('2026-01-01T00:00:00Z');
+	const clock = mock.method(Date, 'now', () => now);
+	const tick = async (ms: number) => {
+		now += ms;
+		await act(async () => new Promise((resolve) => setTimeout(resolve, 1100)));
+	};
+	try {
+		const calls: unknown[] = [];
+		await renderThread({
+			prompts: [
+				question({ createdAt: '2026-01-01T00:00:00Z', expiresAt: '2026-01-01T00:01:05Z' }),
+				approval({ status: 'answered', expiresAt: '2026-01-01T00:01:00Z' }),
+			],
+			onRespond: (...args: unknown[]) => void calls.push(args),
+		});
+		const [pending, answered] = [...document.querySelectorAll('.axc-chat-prompt')];
+		assert.ok(pending.classList.contains('is-pending'));
+		assert.ok(!answered.classList.contains('is-pending'));
+		assert.equal(answered.querySelector('[role="progressbar"]'), null);
+		const bar = () => pending.querySelector('[role="progressbar"]')!;
+		assert.equal(Math.round(Number(bar().getAttribute('aria-valuenow'))), 100);
+		assert.ok(screen.getByText('1 分 05 秒'));
+		await tick(60_000);
+		assert.ok(screen.getByText('5 秒'));
+		assert.equal(Math.round(Number(bar().getAttribute('aria-valuenow'))), 8);
+		assert.equal(bar().getAttribute('aria-valuetext'), '5 秒');
+		await tick(5_000);
+		assert.ok(!pending.classList.contains('is-pending'));
+		assert.equal(pending.querySelector('[role="progressbar"]'), null);
+		assert.ok(screen.getAllByText(threadText.expired).length >= 1);
+		assert.equal(screen.queryByText('测试'), null);
+		assert.deepEqual(calls, []);
+	} finally {
+		clock.mock.restore();
+	}
+});
+test('without createdAt the countdown bar starts full when the card first renders', async () => {
+	await renderThread({ prompts: [question({ expiresAt: new Date(Date.now() + 30_000).toISOString() })] });
+	const bar = document.querySelector('.axc-chat-prompt [role="progressbar"]')!;
+	assert.equal(Math.round(Number(bar.getAttribute('aria-valuenow'))), 100);
+	assert.ok(screen.getByText('30 秒'));
 });
