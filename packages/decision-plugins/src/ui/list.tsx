@@ -27,7 +27,7 @@ export function EditableList({
 					<div className="axc-plugin-row" data-head="">
 						{columns.map((column) => (
 							<span key={column} aria-hidden="true">
-								<Typography.Text type="tertiary" strong size="small">
+								<Typography.Text type="secondary" strong size="small">
 									{column}
 								</Typography.Text>
 							</span>

@@ -114,7 +114,7 @@ export function LogViewer(props: LogViewerProps) {
 		>
 			<div className="axc-log-viewer-toolbar">
 				<div className="axc-log-viewer-title">{props.title}</div>
-				<Space spacing={8}>
+				<Space spacing={8} className="axc-log-viewer-actions">
 					{onWrapChange && (
 						<Space spacing={4}>
 							<Switch size="small" checked={!!wrap} onChange={onWrapChange} aria-label={text.wrap} />

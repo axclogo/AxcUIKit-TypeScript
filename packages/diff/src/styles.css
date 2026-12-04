@@ -7,21 +7,24 @@
 }
 .axc-diff-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
 	padding: 8px 12px;
-	background: var(--semi-color-fill-0);
+	background: var(--semi-color-bg-0);
 	border-bottom: 1px solid var(--semi-color-border);
 }
 .axc-diff-notices {
 	display: flex;
+	flex-wrap: wrap;
 	flex: 1;
 	min-width: 0;
 	align-items: center;
 	gap: 8px;
 }
 .axc-diff-actions {
+	margin-inline-start: auto;
 	display: flex;
 	flex: none;
 	align-items: center;

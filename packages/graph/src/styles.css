@@ -52,7 +52,7 @@
 	min-height: 48px;
 	box-sizing: border-box;
 	padding: 8px 12px;
-	background: var(--semi-color-fill-0);
+	background: var(--semi-color-bg-0);
 	display: flex;
 	gap: 8px;
 	align-items: center;

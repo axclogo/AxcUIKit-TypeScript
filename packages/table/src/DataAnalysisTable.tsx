@@ -104,7 +104,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		<Input
 			size="small"
 			// Semi sizes inputs, also inside InputGroup, through their own width style.
-			style={{ width: 200 }}
+			style={{ width: 200, minWidth: 0, flex: '1 1 200px' }}
 			prefix={<IconSearch />}
 			showClear
 			aria-label={p.searchPlaceholder ?? text.search}
@@ -140,12 +140,12 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 					{p.toolbarStart}
 					{p.searchBefore}
 					{searchables.length > 0 ? (
-						<InputGroup size="small">
+						<InputGroup size="small" style={{ width: 320, maxWidth: '100%', flexWrap: 'nowrap' }}>
 							<Cascader
 								size="small"
 								filterTreeNode
 								aria-label={text.searchScope}
-								style={{ width: 120 }}
+								style={{ width: 120, flexShrink: 0 }}
 								treeData={scopeTree}
 								value={scope}
 								// A single-choice Cascader passes the label path; only the field label is shown.
@@ -197,11 +197,11 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 						/>
 					)}
 				</Space>
-				<Space spacing={8} className="axc-table-tools-group">
+				<Space wrap spacing={8} className="axc-table-tools-group">
 					<Select
 						size="small"
 						insetLabel={text.density}
-						style={{ width: 120 }}
+						style={{ width: 120, flexShrink: 0 }}
 						value={config.rowHeight}
 						optionList={densities.map((d) => ({ value: d, label: text[d] }))}
 						onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}

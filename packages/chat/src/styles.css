@@ -63,7 +63,7 @@
 
 /* Messages */
 .axc-chat-row {
-	padding: 9px 0;
+	padding: 8px 0;
 }
 .axc-chat-row.is-first {
 	padding-top: 20px;
@@ -74,11 +74,11 @@
 .axc-chat-message {
 	box-sizing: border-box;
 	display: flex;
-	gap: 10px;
+	gap: 8px;
 	width: min(100%, 1120px);
 	min-width: 0;
 	margin: 0 auto;
-	padding: 0 18px;
+	padding: 0 16px;
 }
 .axc-chat-message-user {
 	justify-content: flex-end;
@@ -95,7 +95,7 @@
 	display: grid;
 	gap: 6px;
 	align-content: start;
-	width: min(960px, calc(100% - 44px));
+	width: min(960px, calc(100% - 40px));
 	min-width: 0;
 }
 .axc-chat-message-user .axc-chat-stack {
@@ -285,7 +285,7 @@
 	cursor: default;
 }
 .axc-chat-part-head:focus-visible {
-	outline: 2px solid var(--semi-color-primary-light-active);
+	outline: 2px solid var(--semi-color-primary);
 	outline-offset: -2px;
 }
 .axc-chat-part-icon {
@@ -340,6 +340,7 @@
 	min-width: 0;
 }
 .axc-chat-artifact-foot {
+	flex-wrap: wrap;
 	grid-column: 2;
 }
 .axc-chat-artifact-detail {
@@ -410,7 +411,7 @@
 	box-sizing: border-box;
 	width: min(100%, 1120px);
 	margin: 0 auto;
-	padding: 0 18px 0 52px;
+	padding: 0 16px 0 56px;
 }
 /* The region is exactly the card's box, so the outline drawn over it lines up with the card border. */
 .axc-chat-prompt-region {
@@ -513,6 +514,7 @@
 }
 .axc-chat-composer-bar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
 	gap: 8px;
@@ -526,6 +528,7 @@
 	min-width: 0;
 }
 .axc-chat-composer-actions {
+	margin-inline-start: auto;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -540,7 +543,7 @@
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	min-width: 0;
 	padding: 6px 12px;
 	border-radius: var(--semi-border-radius-large);
@@ -603,7 +606,8 @@
 	border-radius: 50%;
 	background: var(--semi-color-fill-1);
 	color: var(--semi-color-text-1);
-	font-size: 11px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
 	font-weight: 600;
 }
 .axc-chat-queue-text {
@@ -629,9 +633,17 @@
 		padding: 0 10px;
 	}
 	.axc-chat-stack {
-		width: calc(100% - 34px);
+		width: calc(100% - 40px);
 	}
 	.axc-chat-prompt-row {
-		padding: 0 10px 0 44px;
+		padding: 0 10px 0 50px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.axc-chat-actions,
+	.axc-chat-part-chevron,
+	.axc-chat-composer-body {
+		transition: none;
 	}
 }

@@ -1,4 +1,5 @@
 .axc-plugin-editor {
+	container-type: inline-size;
 	display: grid;
 	color: var(--semi-color-text-0);
 	gap: 16px;
@@ -19,7 +20,7 @@
 	box-sizing: border-box;
 	padding: 8px 16px;
 	border-bottom: 1px solid var(--semi-color-border);
-	background: var(--semi-color-fill-0);
+	background: var(--semi-color-bg-0);
 }
 .axc-plugin-head[data-bare] {
 	border-bottom: 0;
@@ -95,13 +96,14 @@
 .axc-plugin-table {
 	display: grid;
 	min-width: 0;
-	overflow: hidden;
+	overflow: auto;
 	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
+	border-radius: var(--semi-border-radius-medium);
 	background: var(--semi-color-bg-1);
 }
 /* Name, the middle select, value, then a fixed action slot so add and remove line up. */
 .axc-plugin-row {
+	min-width: 440px;
 	box-sizing: border-box;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1.4fr) 32px;
@@ -111,14 +113,16 @@
 	padding: 4px 4px 4px 8px;
 }
 .axc-plugin-row + .axc-plugin-row {
+	min-width: 440px;
 	border-top: 1px solid var(--semi-color-border);
 }
-.axc-plugin-row:not([data-head]):hover {
+.axc-plugin-row:not([data-head]):hover,
+.axc-plugin-row:not([data-head]):focus-within {
 	background: var(--semi-color-fill-0);
 }
 .axc-plugin-row[data-head] {
 	min-height: 32px;
-	background: var(--semi-color-fill-0);
+	background: var(--semi-color-bg-0);
 }
 .axc-plugin-row > :last-child {
 	justify-self: center;
@@ -141,7 +145,7 @@
 	align-items: center;
 	gap: 6px;
 }
-@media (max-width: 560px) {
+@container (max-width: 560px) {
 	.axc-plugin-field {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 4px;

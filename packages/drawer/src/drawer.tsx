@@ -83,6 +83,7 @@ export function Drawer({
 			closeOnEsc={closeOnEsc}
 			maskClosable={maskClosable}
 			bodyStyle={{ overflow: 'auto' }}
+			headerStyle={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}
 			title={
 				<div className="axc-drawer-title">
 					<div className="axc-drawer-title-main">

@@ -444,7 +444,15 @@ export function ChatExample() {
 							</Space>
 						),
 						header: (
-							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+							<div
+								style={{
+									display: 'flex',
+									flexWrap: 'wrap',
+									alignItems: 'center',
+									justifyContent: 'space-between',
+									gap: 12,
+								}}
+							>
 								<Space spacing={8}>
 									<Typography.Title heading={5} style={{ margin: 0 }}>
 										{threadId === 'big' ? '2,000 条消息的虚拟列表' : '迁移配置到新版本'}

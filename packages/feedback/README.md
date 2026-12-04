@@ -50,7 +50,7 @@ Borderless small Semi `Button` with `IconCopy` and a Tooltip. It writes `text` t
 
 `visible`, `title`, `okDisabled` and `onClose` work as in `Dialog`.
 
-`FormDialog.Row` places 2 or 3 related fields in equal columns and throws `TypeError` for any other count. Fields outside a row use the full width. The dialog width follows the widest direct-child row: no row or no multi-column row `small`, 2 columns `medium`, 3 columns `large`. Rows inside fragments are not detected.
+`FormDialog.Row` places 2 or 3 related fields in equal columns and throws `TypeError` for any other count. Fields outside a row use the full width. The dialog width follows the widest direct-child row: no row or no multi-column row `small`, 2 columns `medium`, 3 columns `large`. Rows inside fragments are not detected. Dialogs are capped to the viewport with a 16 px margin on each side; multi-column rows stack when the dialog body is 520 px or narrower.
 
 ```tsx
 <FormDialog visible title="新建文档" initValues={{ enabled: true }} onSubmit={save} onClose={close}>

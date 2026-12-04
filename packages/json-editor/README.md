@@ -194,3 +194,5 @@ try {
 ```
 
 `parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`; `invalid_advanced_field` identifies `advanced` outside an object property. These join the three Schema issue codes above. No version field or editor-only state is persisted.
+
+The parameter grid preserves readable column widths in narrow containers and scrolls horizontally within its own frame. The named scroll region can receive keyboard focus; arrow keys scroll it when no editor control is focused.

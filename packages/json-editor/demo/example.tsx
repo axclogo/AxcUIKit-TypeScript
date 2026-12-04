@@ -108,7 +108,7 @@ export function JsonExample() {
 	const [valid, setValid] = useState<JsonValue>();
 	return (
 		<Space vertical align="start" style={{ width: '100%' }}>
-			<Space>
+			<Space wrap>
 				<RadioGroup type="button" value={sample} onChange={(event) => setSample(event.target.value as Sample)}>
 					<Radio value="schema">声明字段</Radio>
 					<Radio value="free">自由参数</Radio>

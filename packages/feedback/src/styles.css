@@ -1,4 +1,6 @@
 .axc-dialog-body {
+	container: axc-dialog / inline-size;
+	overflow-wrap: anywhere;
 	max-height: 60vh;
 	overflow-y: auto;
 	padding: 8px 0 4px;
@@ -21,4 +23,11 @@
 }
 .axc-notify-message {
 	min-width: 0;
+}
+
+@container axc-dialog (max-width: 520px) {
+	.axc-form-row {
+		display: flex;
+		flex-direction: column;
+	}
 }

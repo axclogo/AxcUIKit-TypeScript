@@ -1,14 +1,23 @@
 .axc-json {
 	min-width: 0;
 }
+.axc-json-scroll {
+	box-sizing: border-box;
+	overflow: auto;
+	border: 1px solid var(--semi-color-border);
+	border-radius: var(--semi-border-radius-large);
+	background: var(--semi-color-bg-1);
+}
+.axc-json-scroll:focus-visible {
+	outline: 2px solid var(--semi-color-primary);
+	outline-offset: 2px;
+}
 /* Every nested level is a subgrid, so names, types, values and actions line up at any depth. */
 .axc-json-tree {
 	display: grid;
-	grid-template-columns: fit-content(16rem) 7rem minmax(8rem, 1fr) auto;
+	grid-template-columns: minmax(10rem, 16rem) 7rem minmax(12rem, 1fr) auto;
+	min-width: 600px;
 	column-gap: 8px;
-	border: 1px solid var(--semi-color-border);
-	overflow: hidden;
-	border-radius: var(--semi-border-radius-large);
 	background: var(--semi-color-bg-1);
 }
 :where(
@@ -27,7 +36,7 @@
 }
 .axc-json-head {
 	padding-block: 8px;
-	background: var(--semi-color-fill-0);
+	background: var(--semi-color-bg-0);
 	color: var(--semi-color-text-2);
 	font-size: 12px;
 }
@@ -42,11 +51,12 @@
 	padding-block: 3px;
 	border-top: 1px solid var(--semi-color-border);
 }
-.axc-json-line:hover {
+.axc-json-line:hover,
+.axc-json-line:focus-within {
 	background: var(--semi-color-fill-0);
 }
 .axc-json-line[data-absent] .axc-json-field-name {
-	opacity: 0.55;
+	color: var(--semi-color-text-2);
 }
 .axc-json-name,
 .axc-json-actions {

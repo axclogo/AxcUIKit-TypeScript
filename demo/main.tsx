@@ -118,6 +118,7 @@ function ThemeSwitch() {
 		<RadioGroup
 			type="button"
 			aria-label="颜色主题"
+			style={{ flexShrink: 0 }}
 			value={current}
 			onChange={(event) => setThemePreference(event.target.value as ThemePreference)}
 		>

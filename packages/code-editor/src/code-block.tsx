@@ -53,7 +53,7 @@ export function CodeBlock({
 					gap: 8,
 					minHeight: 24,
 					padding: '8px 12px',
-					background: 'var(--semi-color-fill-0)',
+					background: 'var(--semi-color-bg-0)',
 					borderBottom: '1px solid var(--semi-color-border)',
 				}}
 			>

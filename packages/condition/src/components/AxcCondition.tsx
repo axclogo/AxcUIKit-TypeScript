@@ -175,6 +175,7 @@ function RuleRow({
 					{...shared}
 					type="danger"
 					theme="borderless"
+					className="axc-rule-remove"
 					aria-label={ui.removeRule}
 					icon={<IconDelete />}
 					onClick={remove}

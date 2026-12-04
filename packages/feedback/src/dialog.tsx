@@ -49,7 +49,15 @@ export type DialogProps = ConfirmDialogProps | CloseOnlyDialogProps;
 export function Dialog(props: DialogProps) {
 	const { visible, title, children, width = 'small', onClose } = props;
 	const { busy, run } = useAsyncAction();
-	const shared = { visible, title, width: widths[width], onCancel: onClose };
+	const shared = {
+		visible,
+		title,
+		width: widths[width],
+		onCancel: onClose,
+		style: { maxWidth: 'calc(100vw - 32px)' },
+		okButtonProps: { size: 'small' as const },
+		cancelButtonProps: { size: 'small' as const },
+	};
 	const body = <div className="axc-dialog-body">{children}</div>;
 	if (props.closeOnly)
 		return (
@@ -69,7 +77,7 @@ export function Dialog(props: DialogProps) {
 			okText={okText ?? text.confirm}
 			cancelText={cancelText ?? text.cancel}
 			okType={okType}
-			okButtonProps={{ disabled: okDisabled, loading: busy }}
+			okButtonProps={{ size: 'small', disabled: okDisabled, loading: busy }}
 			onOk={() => void confirm()}
 		>
 			{body}

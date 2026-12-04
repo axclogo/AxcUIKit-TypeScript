@@ -53,16 +53,21 @@ export function ParamEditor({
 	};
 	return (
 		<FileInputContext.Provider value={{ render: renderFileInput, getName: getFileName }}>
-			<div className={className ? 'axc-json ' + className : 'axc-json'}>
+			<div
+				className={['axc-json', 'axc-json-scroll', className].filter(Boolean).join(' ')}
+				role="region"
+				aria-label={words.params}
+				tabIndex={0}
+			>
 				<div className="axc-json-tree">
 					<div className="axc-json-head" aria-hidden="true">
-						<Typography.Text type="tertiary" strong>
+						<Typography.Text type="secondary" strong size="small">
 							{words.key}
 						</Typography.Text>
-						<Typography.Text type="tertiary" strong>
+						<Typography.Text type="secondary" strong size="small">
 							{words.type}
 						</Typography.Text>
-						<Typography.Text type="tertiary" strong>
+						<Typography.Text type="secondary" strong size="small">
 							{words.value}
 						</Typography.Text>
 						<span />
