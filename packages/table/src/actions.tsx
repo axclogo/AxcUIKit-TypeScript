@@ -48,7 +48,9 @@ function ActionButton<T>({
 			okType={action.type === 'danger' ? 'danger' : 'primary'}
 			onConfirm={execute}
 		>
-			<span className="axc-table-action">{button}</span>
+			<span className="axc-table-action" tabIndex={-1}>
+				{button}
+			</span>
 		</Popconfirm>
 	);
 }

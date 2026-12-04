@@ -95,6 +95,7 @@ export interface ChatThreadProps {
 	height?: number | string;
 	className?: string;
 }
+const rowKey = (row: Row) => row.key;
 const DefaultLink = ({ href, children }: ChatLinkProps) => (
 	<Typography.Text link={{ href, target: '_blank', rel: 'noopener noreferrer' }}>{children}</Typography.Text>
 );
@@ -195,7 +196,7 @@ export function ChatThread(props: ChatThreadProps) {
 					) : (
 						<VirtualList
 							items={rows}
-							getKey={(row) => row.key}
+							getKey={rowKey}
 							estimateSize={120}
 							follow
 							restoreKey={threadId}

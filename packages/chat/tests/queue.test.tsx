@@ -287,3 +287,9 @@ test('the strip summarizes the queue and offers quick actions for the next item'
 	render(<ChatQueue items={[items[4]]} actions={actions} />);
 	assert.ok(!screen.queryByRole('button', { name: queueText.steer }));
 });
+
+test('the queue strip is not an extra tab stop around its actionable buttons', () => {
+	render(<ChatQueue items={items} actions={all()} />);
+	assert.equal(document.querySelector<HTMLElement>('.axc-chat-queue')!.tabIndex, -1);
+	assert.equal(screen.getByRole('button', { name: queueText.expand }).tabIndex, 0);
+});

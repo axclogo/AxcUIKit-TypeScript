@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Button, Space, Switch, Tooltip } from '@douyinfe/semi-ui';
 import { IconDownload } from '@douyinfe/semi-icons';
 import { VirtualList } from '@axclogo/uikit/list';
@@ -83,16 +83,18 @@ export function LogViewer(props: LogViewerProps) {
 		() => (maxLines === undefined ? { lines: all, omitted: 0 } : trimLines(all, maxLines)),
 		[all, maxLines],
 	);
-	const visible = useMemo(
+	// Copy and download serialize the retained log only when invoked, not on every streamed update.
+	const plainText = useCallback(
 		() =>
 			ansi
 				? lines.map((line) => parseAnsi(line).reduce((out, span) => out + span.text, '')).join('\n')
 				: lines.join('\n'),
 		[lines, ansi],
 	);
+	const lineKey = useCallback((_: string, index: number) => omitted + index, [omitted]);
 	const digits = String(omitted + lines.length).length;
 	function download() {
-		const url = URL.createObjectURL(new Blob([visible], { type: 'text/plain;charset=utf-8' }));
+		const url = URL.createObjectURL(new Blob([plainText()], { type: 'text/plain;charset=utf-8' }));
 		const link = document.createElement('a');
 		link.href = url;
 		link.download = downloadName!;
@@ -121,7 +123,7 @@ export function LogViewer(props: LogViewerProps) {
 							<span className="axc-log-viewer-switch-label">{text.wrap}</span>
 						</Space>
 					)}
-					<CopyButton text={visible} />
+					<CopyButton text="" onCopy={() => navigator.clipboard.writeText(plainText())} />
 					{downloadName !== undefined && (
 						<Tooltip content={text.download}>
 							<Button
@@ -146,7 +148,7 @@ export function LogViewer(props: LogViewerProps) {
 						style={{ height: 'auto' }}
 						items={lines}
 						// Absolute line numbers stay stable when maxLines drops lines from the top.
-						getKey={(_, index) => omitted + index}
+						getKey={lineKey}
 						estimateSize={LINE_HEIGHT}
 						overscan={20}
 						follow={follow}

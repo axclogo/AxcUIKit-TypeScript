@@ -7,11 +7,11 @@ import { threadText } from '../core/locales/thread.js';
 import { useThread, type ChatRespondAnswer } from './context.js';
 import { JsonBlock } from './json.js';
 /** Milliseconds left until `expiresAt` and the share of the window left, ticking every second until it ends. */
-function useCountdown(createdAt: string | undefined, expiresAt: string | undefined) {
+function useCountdown(createdAt: string | undefined, expiresAt: string | undefined, active: boolean) {
 	const [mounted] = useState(Date.now);
 	const [now, setNow] = useState(Date.now);
 	const end = expiresAt === undefined ? undefined : Date.parse(expiresAt);
-	const running = end !== undefined && now < end;
+	const running = active && end !== undefined && now < end;
 	useEffect(() => {
 		if (!running) return;
 		const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -70,7 +70,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 	const [reason, setReason] = useState('');
 	const [free, setFree] = useState('');
 	const language = typeof thread.languages === 'function' ? thread.languages('json') : thread.languages?.json;
-	const countdown = useCountdown(prompt.createdAt, prompt.expiresAt);
+	const countdown = useCountdown(prompt.createdAt, prompt.expiresAt, prompt.status === 'pending');
 	const timedOut = countdown?.seconds === 0;
 	const pending = prompt.status === 'pending' && !timedOut;
 	const active = pending && thread.onRespond !== undefined;

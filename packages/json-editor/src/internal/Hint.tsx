@@ -5,17 +5,20 @@ import { Tooltip } from '@douyinfe/semi-ui';
  * The tooltip element is always present, so the wrapped control keeps its focus when the message appears.
  */
 export function Hint({ message, children }: { message?: string; children: ReactNode }) {
-	const [active, setActive] = useState(false);
+	const [hovered, setHovered] = useState(false);
+	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={message} trigger="custom" visible={active && message !== undefined}>
+		<Tooltip content={message} trigger="custom" visible={(hovered || focused) && message !== undefined}>
 			<span
 				className="axc-json-hint"
 				tabIndex={-1}
 				data-invalid={message ? '' : undefined}
-				onMouseEnter={() => setActive(true)}
-				onMouseLeave={() => setActive(false)}
-				onFocus={() => setActive(true)}
-				onBlur={() => setActive(false)}
+				onMouseEnter={() => setHovered(true)}
+				onMouseLeave={() => setHovered(false)}
+				onFocus={() => setFocused(true)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+				}}
 			>
 				{children}
 			</span>

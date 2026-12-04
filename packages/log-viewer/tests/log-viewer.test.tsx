@@ -215,3 +215,13 @@ test('height, autoGrow and fill-parent sizing', async () => {
 	view.rerender(<LogViewer lines={many(5)} />);
 	assert.equal(root(view).style.height, '100%');
 });
+
+test('copy reads the latest retained log after streamed data replaces the previous lines', async () => {
+	const written = stubClipboard();
+	const view = render(<LogViewer lines={['old']} height={200} />);
+	await settle();
+	view.rerender(<LogViewer lines={['old', '\u001b[32mnew\u001b[0m', 'latest']} maxLines={2} height={200} />);
+	await settle();
+	await act(async () => void fireEvent.click(screen.getByRole('button', { name: '复制' })));
+	assert.deepEqual(written, ['new\nlatest']);
+});

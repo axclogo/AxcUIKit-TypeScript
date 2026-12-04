@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Tooltip } from '@douyinfe/semi-ui';
 import { formatIssue, ui } from '../core/locales/index.js';
 import type { AxcIssue, AxcPath } from '../core/issues.js';
@@ -15,9 +15,22 @@ export const messages = (issues: AxcIssue[]) => issues.map((issue) => formatIssu
  */
 export function Hint({ label, issues, children }: { label: string; issues: AxcIssue[]; children: ReactNode }) {
 	const content = messages(issues);
+	const [hovered, setHovered] = useState(false);
+	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={content} {...(content ? {} : { trigger: 'custom' as const, visible: false })}>
-			<span className="axc-cell" role="group" aria-label={label}>
+		<Tooltip content={content} trigger="custom" visible={!!content && (hovered || focused)}>
+			<span
+				className="axc-cell"
+				role="group"
+				aria-label={label}
+				tabIndex={-1}
+				onMouseEnter={() => setHovered(true)}
+				onMouseLeave={() => setHovered(false)}
+				onFocus={() => setFocused(true)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+				}}
+			>
 				{children}
 			</span>
 		</Tooltip>

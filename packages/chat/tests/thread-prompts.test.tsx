@@ -280,3 +280,23 @@ test('a prompt card is a region named by its title', async () => {
 		true,
 	);
 });
+
+test('answered prompts stop their countdown work immediately', async () => {
+	const expiresAt = new Date(Date.now() + 120_000).toISOString();
+	let details = 0;
+	const prompt = approval({ expiresAt });
+	const view = await renderThread({
+		prompts: [prompt],
+		renderPromptDetail: () => {
+			details++;
+			return null;
+		},
+	});
+	const initial = details;
+	await act(async () => new Promise((resolve) => setTimeout(resolve, 1100)));
+	assert.ok(details > initial, 'pending prompts update their countdown');
+	await view.update({ prompts: [{ ...prompt, status: 'answered' }] });
+	const answered = details;
+	await act(async () => new Promise((resolve) => setTimeout(resolve, 1100)));
+	assert.equal(details, answered, 'answered prompts do not keep rerendering each second');
+});

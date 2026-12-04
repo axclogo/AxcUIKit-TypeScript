@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Tooltip } from '@douyinfe/semi-ui';
 /** A label in the left column and its controls in the right; `labelId` names Semi controls that ignore aria-label. */
 export function Field({
@@ -28,9 +28,22 @@ export function Field({
  * `label` names a Semi Select inside, which ignores aria-label.
  */
 export function Hint({ message, label, children }: { message?: string; label?: string; children: ReactNode }) {
+	const [hovered, setHovered] = useState(false);
+	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={message} trigger={message ? 'hover' : 'custom'}>
-			<div className="axc-plugin-hint" role={label ? 'group' : undefined} aria-label={label}>
+		<Tooltip content={message} trigger="custom" visible={!!message && (hovered || focused)}>
+			<div
+				className="axc-plugin-hint"
+				role={label ? 'group' : undefined}
+				aria-label={label}
+				tabIndex={-1}
+				onMouseEnter={() => setHovered(true)}
+				onMouseLeave={() => setHovered(false)}
+				onFocus={() => setFocused(true)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+				}}
+			>
 				{children}
 			</div>
 		</Tooltip>

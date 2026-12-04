@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix extra keyboard stops around condition, plugin, chat queue and table action controls. Keep validation hints mounted and visible while either the pointer or focus remains inside, including errors that appear after the first render.
+- Preserve VirtualList's measurement cache across scrolling and unrelated renders, while invalidating keys for reordered or replaced data. Defer full-log ANSI stripping until copy or download, and stop countdown updates for answered or expired chat prompts. No public APIs change.
 - Fix FormDialog field wrappers becoming extra keyboard tab stops through Semi Tooltip. Preserve focus on the actual controls, keep validation tooltips open while focus moves within a field, and provide persistent accessible error targets for Semi's aria-errormessage links without adding layout height. No public APIs change.
 
 ## 0.8.0 (2026-12-04)

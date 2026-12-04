@@ -259,3 +259,21 @@ test('tree row actions receive the row itself with label, icon, confirm, visibil
 	assert.deepEqual(seen, [1, 30]);
 	assert.equal(v.getAllByRole('button', { name: '全部' })[0].hasAttribute('disabled'), true);
 });
+
+test('confirmation wrappers do not add a tab stop around the real action button', async () => {
+	const user = (await import('@testing-library/user-event')).default.setup();
+	render(
+		<BaseTable
+			{...props}
+			rows={[{ id: 1 }]}
+			onActionError={noop}
+			actions={[{ key: 'remove', label: '删除', confirm: '确认删除', onClick: noop }]}
+		/>,
+	);
+	const wrapper = document.querySelector<HTMLElement>('.axc-table-action')!;
+	assert.equal(wrapper.tabIndex, -1);
+	await act(async () => user.tab());
+	assert.equal(document.activeElement, screen.getByRole('button', { name: '删除' }));
+	await act(async () => user.keyboard('{Enter}'));
+	assert.ok(screen.getByText('确认删除'));
+});

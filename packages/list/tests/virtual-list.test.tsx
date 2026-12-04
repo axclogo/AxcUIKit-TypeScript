@@ -142,3 +142,29 @@ test('scroll container takes role and aria props, ids work as keys and getKey ov
 	assert.ok(view.container.querySelector('.extra'));
 	assert.ok(screen.getByText('y'));
 });
+
+test('scrolling and unrelated renders reuse the key measurements; equal-length reorder refreshes them', async () => {
+	const items = rows(5000);
+	let keyReads = 0;
+	const getKey = (item: Row) => {
+		keyReads++;
+		return item.id;
+	};
+	const view = render(list(items, { getKey }));
+	await settle();
+	keyReads = 0;
+	view.rerender(list(items, { getKey, className: 'updated' }));
+	await settle();
+	assert.ok(keyReads < 100, `unrelated render read ${keyReads} keys for 5000 unchanged rows`);
+	keyReads = 0;
+	await geometry.scrollTo(scroller(view), 100000);
+	assert.ok(keyReads < 200, `scroll read ${keyReads} keys instead of just the visible window`);
+	assert.ok(screen.getByText('row 2000'));
+	const reversed = [...items].reverse();
+	view.rerender(list(reversed, { getKey }));
+	await settle();
+	assert.ok(screen.getByText('row 2999'), 'same-length reorder must invalidate key measurements');
+	view.rerender(list(reversed, { getKey: (item) => 'new-' + item.id }));
+	await settle();
+	assert.ok(screen.getByText('row 2999'), 'changing the key strategy keeps the correct rows');
+});

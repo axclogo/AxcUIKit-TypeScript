@@ -1,4 +1,13 @@
-import { useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type Key, type ReactNode } from 'react';
+import {
+	useCallback,
+	useLayoutEffect,
+	useReducer,
+	useRef,
+	useState,
+	type CSSProperties,
+	type Key,
+	type ReactNode,
+} from 'react';
 import {
 	Virtualizer,
 	elementScroll,
@@ -52,9 +61,14 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
 	const [, render] = useReducer((n: number) => n + 1, 0);
 	const [atBottom, setAtBottom] = useState(true);
 	const state = useRef({ atBottom: true, saved: new Map<Key, Saved>() });
-	const keyOf = (item: T, index: number): Key => (props.getKey ? props.getKey(item, index) : (item as { id: Key }).id);
-	const latest = useRef({ items, keyOf, onAtBottomChange, restoreKey });
-	latest.current = { items, keyOf, onAtBottomChange, restoreKey };
+	const { getKey } = props;
+	// Virtualizer invalidates all measurements when this callback changes; scrolling must keep it stable.
+	const itemKey = useCallback(
+		(index: number): Key => (getKey ? getKey(items[index], index) : (items[index] as { id: Key }).id),
+		[items, getKey],
+	);
+	const latest = useRef({ onAtBottomChange, restoreKey });
+	latest.current = { onAtBottomChange, restoreKey };
 	const [virtualizer] = useState(
 		() =>
 			new Virtualizer<HTMLDivElement, HTMLDivElement>({
@@ -73,7 +87,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
 		count: items.length,
 		estimateSize: () => estimateSize,
 		overscan,
-		getItemKey: (index) => latest.current.keyOf(latest.current.items[index], index),
+		getItemKey: itemKey,
 		onChange: () => render(),
 	});
 	useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);

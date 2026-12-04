@@ -7,15 +7,19 @@ import { Tooltip } from '@douyinfe/semi-ui';
  */
 export function Hint(props: { content?: ReactNode; open?: boolean; children: ReactNode; className?: string }) {
 	const { content, open, children, className } = props;
-	const [inside, setInside] = useState(false);
+	const [hovered, setHovered] = useState(false);
+	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={content} trigger="custom" visible={Boolean(content) && (open ?? inside)}>
+		<Tooltip content={content} trigger="custom" visible={Boolean(content) && (open ?? (hovered || focused))}>
 			<span
 				className={className}
-				onMouseEnter={() => setInside(true)}
-				onMouseLeave={() => setInside(false)}
-				onFocus={() => setInside(true)}
-				onBlur={() => setInside(false)}
+				tabIndex={-1}
+				onMouseEnter={() => setHovered(true)}
+				onMouseLeave={() => setHovered(false)}
+				onFocus={() => setFocused(true)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+				}}
 			>
 				{children}
 			</span>

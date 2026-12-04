@@ -277,7 +277,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 			style={{ borderRadius: 'var(--semi-border-radius-large)' }}
 			onClickOutSide={() => setOpen(false)}
 		>
-			<div className={'axc-chat-queue' + (className ? ' ' + className : '')}>
+			<div className={'axc-chat-queue' + (className ? ' ' + className : '')} tabIndex={-1}>
 				<span className="axc-chat-queue-icon">
 					<IconClock />
 				</span>
