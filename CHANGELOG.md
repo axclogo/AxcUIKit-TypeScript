@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix FormDialog field wrappers becoming extra keyboard tab stops through Semi Tooltip. Preserve focus on the actual controls, keep validation tooltips open while focus moves within a field, and provide persistent accessible error targets for Semi's aria-errormessage links without adding layout height. No public APIs change.
+
 ## 0.8.0 (2026-12-04)
 
 - Refine component surfaces within Semi: quieter headers in JSON, plugin, graph, diff, log and code views; recessed condition groups; clearer JSON labels and log line numbers; aligned chat messages and prompts, visible keyboard focus and reduced-motion handling.

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
+import userEvent from '@testing-library/user-event';
 import { Button, Form, Input, Toast } from '@douyinfe/semi-ui';
 import { CopyButton, Dialog, FormDialog, notify, useAsyncAction, useImeSafeEnter } from '../src/index.js';
 afterEach(() => {
@@ -155,14 +156,16 @@ test('FormDialog lays out rows, sizes the dialog by the widest row and submits v
 	await waitFor(() =>
 		assert.equal(title().closest('.semi-input-wrapper')?.classList.contains('semi-input-wrapper-error'), true),
 	);
-	assert.equal(screen.queryByText('请输入标题'), null, 'no message row is added');
+	assert.equal(screen.queryByRole('tooltip'), null, 'no tooltip is open before hover or focus');
+	assert.equal(document.querySelector('.semi-form-field-error-message'), null, 'no visible message row is added');
+	assert.equal(document.getElementById(title().getAttribute('aria-errormessage')!)?.textContent, '请输入标题');
 	assert.equal(field().getBoundingClientRect().height, height);
 	// Semi opens a hover tooltip after a short delay.
 	await act(async () => {
 		fireEvent.mouseEnter(field());
 		await new Promise((resolve) => setTimeout(resolve, 150));
 	});
-	assert.ok(screen.getByText('请输入标题'), 'the message appears in a tooltip');
+	assert.ok(within(screen.getByRole('tooltip')).getByText('请输入标题'), 'the message appears in a tooltip');
 	fireEvent.mouseLeave(field());
 	assert.equal(submitted.length, 0);
 	assert.equal(closed, 0);
@@ -316,7 +319,7 @@ test('FormDialog decorates label objects, required flags, natural-width controls
 		fireEvent.mouseEnter(code);
 		await new Promise((resolve) => setTimeout(resolve, 150));
 	});
-	assert.ok(screen.getByText('必须是数字'));
+	assert.ok(within(screen.getByRole('tooltip')).getByText('必须是数字'));
 	assert.deepEqual(submitted, []);
 });
 test('FormDialog shows the tooltip on focus, accepts two-column rows and renders nothing when hidden', async () => {
@@ -338,7 +341,7 @@ test('FormDialog shows the tooltip on focus, accepts two-column rows and renders
 		fireEvent.focus(input);
 		await new Promise((resolve) => setTimeout(resolve, 150));
 	});
-	assert.ok(screen.getByText('请填写 A'));
+	assert.ok(within(screen.getByRole('tooltip')).getByText('请填写 A'));
 	fireEvent.blur(input);
 	view.rerender(
 		<FormDialog visible={false} title="新建" onSubmit={() => {}} onClose={() => {}}>
@@ -577,3 +580,64 @@ test('a failing notify action keeps the toast open and reports the error; error 
 	assert.deepEqual(closed, []);
 	assert.deepEqual(shown, ['仍然失败']);
 });
+
+for (const invalid of [false, true])
+	test(`FormDialog tabs through actual controls in both directions (${invalid ? 'invalid' : 'valid'})`, async () => {
+		const user = userEvent.setup();
+		render(
+			<FormDialog visible title="焦点检查" onSubmit={() => false} onClose={() => {}}>
+				<Button size="small">起点</Button>
+				<Form.Input
+					field="title"
+					id="document-title"
+					label="标题"
+					size="small"
+					extraText="标题说明"
+					suffix={<Button size="small">字段操作</Button>}
+					rules={[{ required: true, message: '请输入标题' }]}
+				/>
+				<Form.Select field="category" label="分类" size="small" optionList={[{ value: 'design', label: '设计' }]} />
+				<Form.Switch field="enabled" label="启用" size="small" />
+				<Form.Input field="note" label="备注" size="small" />
+				<Button size="small">终点</Button>
+			</FormDialog>,
+		);
+		const input = screen.getByRole('textbox', { name: /标题/ });
+		const suffix = screen.getByRole('button', { name: '字段操作' });
+		const select = screen.getByRole('combobox');
+		const toggle = screen.getByRole('switch');
+		const note = screen.getByRole('textbox', { name: /备注/ });
+		const start = screen.getByRole('button', { name: '起点' });
+		const end = screen.getByRole('button', { name: '终点' });
+		const wrapper = input.closest<HTMLElement>('.axc-form-field')!;
+		if (invalid) {
+			await act(async () => user.click(screen.getByText('确定').closest('button')!));
+			await waitFor(() => assert.equal(input.getAttribute('aria-invalid'), 'true'));
+			assert.equal(input.getAttribute('aria-errormessage'), 'document-title-errormessage');
+			assert.equal(document.getElementById('document-title-errormessage')?.textContent, '请输入标题');
+		}
+		assert.equal(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent, '标题说明');
+		for (const field of document.querySelectorAll<HTMLElement>('.axc-form-field')) assert.equal(field.tabIndex, -1);
+		await act(async () => user.click(start));
+		for (const target of [input, suffix, select, toggle, note, end]) {
+			await act(async () => user.tab());
+			assert.equal(document.activeElement, target);
+			if (invalid && (target === input || target === suffix))
+				await waitFor(() => assert.ok(within(screen.getByRole('tooltip')).getByText('请输入标题')));
+		}
+		for (const target of [note, toggle, select, suffix, input, start]) {
+			await act(async () => user.tab({ shift: true }));
+			assert.equal(document.activeElement, target);
+		}
+		await waitFor(() => assert.equal(screen.queryByRole('tooltip'), null));
+		if (invalid) {
+			await act(async () => user.hover(wrapper));
+			await waitFor(() => assert.ok(within(screen.getByRole('tooltip')).getByText('请输入标题')));
+			await act(async () => user.unhover(wrapper));
+			await waitFor(() => assert.equal(screen.queryByRole('tooltip'), null));
+			await act(async () => user.click(input));
+			await act(async () => user.type(input, '文档'));
+			await waitFor(() => assert.equal(document.getElementById('document-title-errormessage'), null));
+			assert.equal(document.activeElement, input, 'clearing validation preserves the focused input');
+		}
+	});

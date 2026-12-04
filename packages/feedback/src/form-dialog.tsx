@@ -52,6 +52,7 @@ function FormRow({ children }: FormRowProps) {
 /** Props FormDialog reads from a Semi `Form.*` field element. */
 interface FieldElementProps {
 	field?: string;
+	id?: string;
 	label?: ReactNode | LabelObject;
 	rules?: readonly { required?: boolean }[];
 	required?: boolean;
@@ -101,7 +102,7 @@ function decorate(child: ReactNode, errors: Record<string, unknown> | undefined)
 		},
 	});
 	return (
-		<FieldHint key={field} message={message}>
+		<FieldHint key={field} message={message} errorId={`${child.props.id || field}-errormessage`}>
 			{control}
 		</FieldHint>
 	);
@@ -110,19 +111,30 @@ function decorate(child: ReactNode, errors: Record<string, unknown> | undefined)
  * Shows `message` while the field is hovered or focused. Visibility is controlled here because Semi's Tooltip
  * binds its trigger once; the wrapper stays mounted so the field keeps focus when an error appears or clears.
  */
-function FieldHint({ message, children }: { message?: string; children: ReactNode }) {
+function FieldHint({ message, errorId, children }: { message?: string; errorId: string; children: ReactNode }) {
 	const [hovered, setHovered] = useState(false),
 		[focused, setFocused] = useState(false);
 	return (
 		<Tooltip content={message} trigger="custom" visible={!!message && (hovered || focused)}>
 			<div
 				className="axc-form-field"
+				// Semi 2.79 uses child.tabIndex || 0 even for custom triggers; -1 survives that fallback.
+				tabIndex={-1}
+				aria-describedby={undefined}
 				onMouseEnter={() => setHovered(true)}
 				onMouseLeave={() => setHovered(false)}
 				onFocus={() => setFocused(true)}
-				onBlur={() => setFocused(false)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+				}}
 			>
 				{children}
+				{message && (
+					// Semi Form keeps aria-errormessage on the control when noErrorMessage hides its error row.
+					<span id={errorId} className="axc-form-error">
+						{message}
+					</span>
+				)}
 			</div>
 		</Tooltip>
 	);
