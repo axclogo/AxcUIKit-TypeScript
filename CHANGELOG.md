@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-04)
 
 - Refine component surfaces within Semi: quieter headers in JSON, plugin, graph, diff, log and code views; recessed condition groups; clearer JSON labels and log line numbers; aligned chat messages and prompts, visible keyboard focus and reduced-motion handling.
 - Keep dense editors usable in narrow host containers: condition rows reflow, JSON and plugin grids scroll locally, table tools wrap without overlap, and chat composer actions retain their own row when needed. Dialogs stay within the viewport and multi-column forms stack in narrow bodies; drawer titles wrap instead of losing content. No public APIs or data protocols change.

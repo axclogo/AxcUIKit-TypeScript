@@ -43,7 +43,7 @@ never overrides `.semi-*` classes and takes every color from Semi tokens, so its
 Component text is Chinese.
 
 Pin an exact npm version when the application needs controlled upgrades, for example
-`npm install @axclogo/uikit@0.7.0`. TypeScript declarations are included. There is intentionally no `@axclogo/uikit` root
+`npm install @axclogo/uikit@0.8.0`. TypeScript declarations are included. There is intentionally no `@axclogo/uikit` root
 entry: import only the explicit subpaths below so unused editors and the CodeMirror adapter stay out of the application.
 
 | Use                                      | Import                                  |

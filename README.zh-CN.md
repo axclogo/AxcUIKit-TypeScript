@@ -40,7 +40,7 @@ npm install @axclogo/uikit react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyi
 `body[theme-mode="dark"]` 切换深色。UIKit 不引入 Semi CSS、不覆盖 `.semi-*` 类，颜色全部取自 Semi token，因此组件跟随宿主主题。
 组件文案为中文。
 
-需要严格控制升级时请固定 npm 版本，例如 `npm install @axclogo/uikit@0.7.0`。包内自带 TypeScript 类型。
+需要严格控制升级时请固定 npm 版本，例如 `npm install @axclogo/uikit@0.8.0`。包内自带 TypeScript 类型。
 `@axclogo/uikit` 不提供根入口，必须使用下表中的显式子路径，避免未使用的编辑器或 CodeMirror 进入应用包。
 
 | 用途                       | 导入路径                                |
