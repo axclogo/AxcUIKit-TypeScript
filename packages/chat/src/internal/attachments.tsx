@@ -1,4 +1,4 @@
-import { Space, Tag } from '@douyinfe/semi-ui';
+import { Tag } from '@douyinfe/semi-ui';
 import { IconFile } from '@douyinfe/semi-icons';
 import { Hint } from './hint.js';
 /** One attachment as shown in {@link AttachmentList}. */
@@ -28,11 +28,14 @@ export function AttachmentList(props: {
 }) {
 	const { items, onRemove, className } = props;
 	return (
-		<Space wrap spacing={4} className={className}>
+		<div className={'axc-chat-attachments' + (className ? ' ' + className : '')}>
 			{items.map((item) => (
-				<Hint key={item.key} content={item.error}>
+				<Hint key={item.key} content={item.error ?? item.name} className="axc-chat-attachment">
 					<Tag
 						size="large"
+						style={{ maxWidth: '100%' }}
+						aria-label={item.name}
+						tabIndex={onRemove === undefined ? 0 : undefined}
 						color={item.error ? 'red' : 'white'}
 						type="light"
 						avatarSrc={item.previewUrl}
@@ -45,6 +48,6 @@ export function AttachmentList(props: {
 					</Tag>
 				</Hint>
 			))}
-		</Space>
+		</div>
 	);
 }

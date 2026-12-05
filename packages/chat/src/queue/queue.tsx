@@ -175,7 +175,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 						) : (
 							item.status !== 'pending' && <Tag size="small">{queueText.status[item.status]}</Tag>
 						)}
-						<Space spacing={0} className="axc-chat-queue-actions">
+						<Space wrap spacing={0} className="axc-chat-queue-actions">
 							{item.status === 'failed' && actions.retry && (
 								<Button
 									size="small"
@@ -298,7 +298,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 					</Typography.Text>
 					<Typography.Text ellipsis={{ showTooltip: true }}>{next.text}</Typography.Text>
 				</div>
-				<Space spacing={4} className="axc-chat-queue-quick">
+				<Space wrap spacing={4} className="axc-chat-queue-quick">
 					{nextCount > 0 && (
 						<Tag size="small" prefixIcon={<IconPaperclip />}>
 							{nextCount + queueText.attachments}

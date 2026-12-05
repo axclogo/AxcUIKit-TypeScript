@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (0.9.0)
+## 0.9.0 (2026-12-05)
+
+- Keep long attachment names within the composer, with the full name available on hover or keyboard focus, and wrap queue actions on narrow screens so editing, recall and removal remain reachable.
 
 - Add complete, thread-scoped composer draft snapshots and atomic replacement with optional thread/revision checks; preserve uploaded and local attachments, release replaced upload previews and prevent stale sends from clearing newer content. Add the independent pending queue `recall(item)` action without changing inline `edit` semantics.
 - Keep notify action toasts on the original success/info/warning/error durations (2/3/4/5 seconds), with close buttons and asynchronous action feedback.

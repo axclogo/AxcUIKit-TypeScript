@@ -533,6 +533,17 @@
 	align-items: center;
 	gap: 8px;
 }
+.axc-chat-attachments {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	min-width: 0;
+}
+.axc-chat-attachment {
+	display: inline-flex;
+	max-width: 100%;
+	min-width: 0;
+}
 .axc-chat-composer-files {
 	min-width: 0;
 	padding: 4px 4px 0;
@@ -540,6 +551,7 @@
 
 /* Queue */
 .axc-chat-queue {
+	flex-wrap: wrap;
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
@@ -562,12 +574,14 @@
 }
 .axc-chat-queue-main {
 	display: flex;
-	flex: 1;
+	flex: 1 0 80px;
 	flex-direction: column;
 	min-width: 0;
 }
 .axc-chat-queue-quick {
 	flex: none;
+	max-width: 100%;
+	margin-inline-start: auto;
 }
 .axc-chat-queue-popover {
 	box-sizing: border-box;
@@ -586,6 +600,7 @@
 	min-width: 0;
 }
 .axc-chat-queue-row {
+	flex-wrap: wrap;
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
@@ -611,11 +626,12 @@
 	font-weight: 600;
 }
 .axc-chat-queue-text {
-	flex: 1;
+	flex: 1 0 80px;
 	min-width: 0;
 }
 .axc-chat-queue-actions {
 	flex: none;
+	max-width: 100%;
 	margin-left: auto;
 }
 .axc-chat-preview-loading {
