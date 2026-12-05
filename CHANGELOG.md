@@ -2,6 +2,7 @@
 
 ## 0.9.0 (2026-12-05)
 
+- Preserve a distinct composer focus outline in system forced-colors mode; ordinary light/dark focus styling stays unchanged.
 - Keep long attachment names within the composer, with the full name available on hover or keyboard focus, and wrap queue actions on narrow screens so editing, recall and removal remain reachable.
 
 - Add complete, thread-scoped composer draft snapshots and atomic replacement with optional thread/revision checks; preserve uploaded and local attachments, release replaced upload previews and prevent stale sends from clearing newer content. Add the independent pending queue `recall(item)` action without changing inline `edit` semantics.

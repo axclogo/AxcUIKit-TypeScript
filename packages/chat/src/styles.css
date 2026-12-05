@@ -663,3 +663,10 @@
 		transition: none;
 	}
 }
+
+@media (forced-colors: active) {
+	.axc-chat-composer-body:focus-within {
+		outline: 2px solid var(--semi-color-primary);
+		outline-offset: 2px;
+	}
+}
