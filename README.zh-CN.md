@@ -131,3 +131,5 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
 插件示例直接运行已发布的 `@axclogo/eval` 0.4 web 构建（锁定版本的开发依赖）。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
+
+完整聊天草稿、带会话及版本检查的替换与排队消息取回见 [Chat 接入契约](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall)。Semi 2.79 开发模式 StrictMode 的 Portal 限制及已验证的显隐方式见 [Feedback 文档](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals)。

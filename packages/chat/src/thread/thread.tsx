@@ -45,7 +45,7 @@ export interface ChatThreadProps {
 	 * and host controls at the start of the composer's input bar (for example a model picker).
 	 */
 	slots?: { header?: ReactNode; empty?: ReactNode; composerTop?: ReactNode; composerTools?: ReactNode };
-	/** Receives the composer's handle to set or insert its text and focus it from outside. */
+	/** Receives the composer's handle to read or conditionally replace complete drafts, edit text and focus the input. */
 	composerRef?: Ref<ChatComposerHandle>;
 	/** Renders `custom` parts. A `custom` part without it throws a `TypeError`. */
 	renderPart?: ThreadContext['renderPart'];
@@ -53,7 +53,7 @@ export interface ChatThreadProps {
 	renderPromptDetail?: ThreadContext['renderPromptDetail'];
 	/** Link component for Markdown and artifacts. Receives only `safeHref`-allowed URLs. Default: Semi link in a new tab. */
 	Link?: ComponentType<ChatLinkProps>;
-	/** Display name of a tool. Default: the tool name. A part's own `title` wins; the raw name shows when a call is opened. */
+	/** Display name of a tool. Default: the tool name. A part's own `title` wins; the raw name shows in a tooltip on header hover or focus, and when a call is opened. */
 	toolLabel?: (name: string) => string;
 	/**
 	 * Whether a message shows its sender's name, given the message before it (for example `false` for consecutive

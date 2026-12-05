@@ -2,12 +2,15 @@ import {
 	forwardRef,
 	useEffect,
 	useImperativeHandle,
+	useMemo,
+	useReducer,
 	useRef,
 	useState,
 	type ClipboardEvent,
 	type ForwardedRef,
 	type MouseEvent,
 	type ReactNode,
+	type MutableRefObject,
 } from 'react';
 import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { Button, Dropdown, SplitButtonGroup, Space, TextArea, Upload } from '@douyinfe/semi-ui';
@@ -29,9 +32,24 @@ export interface ChatSendPayload {
 	/** Uploaded attachments, in the order they were added. */
 	attachments: ChatAttachment[];
 }
+/** Complete composer draft. Files remain local until sent; uploaded attachments are sent without uploading again. */
+export interface ChatComposerDraft {
+	text: string;
+	/** Ordered attachments. Supplying a local File requires the composer's upload callback. */
+	attachments: readonly (ChatAttachment | File)[];
+}
+/** A draft snapshot identifying the active thread and its content revision for asynchronous replacement. */
+export interface ChatComposerDraftSnapshot extends ChatComposerDraft {
+	threadId: string;
+	revision: number;
+}
 /** Imperative control of a {@link ChatComposer}, for example to fill in a suggested prompt. */
 export interface ChatComposerHandle {
-	/** Replaces the draft text of the current thread; attachments stay. A send in flight still clears the draft when it succeeds. */
+	/** Returns a detached snapshot of this handle's thread and content revision, including pending local files. A captured handle remains readable after unmount for host persistence, but then rejects writes. */
+	getDraft: () => ChatComposerDraftSnapshot;
+	/** Atomically replaces the current thread's text and attachments. Cancels pending uploads and releases local previews; an earlier send cannot clear this draft. Does not delete uploaded remote files. With expected, returns false without changing anything if the current thread or revision differs. An unmounted handle also returns false; success returns true. */
+	setDraft: (draft: ChatComposerDraft, expected?: Pick<ChatComposerDraftSnapshot, 'threadId' | 'revision'>) => boolean;
+	/** Replaces the draft text of the current thread; attachments stay. A send in flight cannot clear a subsequently changed draft. */
 	setText: (text: string) => void;
 	/** Inserts text at the caret, replacing the selection, or appends it when the input has no focus. */
 	insertText: (text: string) => void;
@@ -50,7 +68,7 @@ export interface ChatComposerProps {
 	defaultSendMode?: ChatSendMode;
 	/**
 	 * Called with the content to send. A rejection keeps the draft and shows its message in a tooltip on the
-	 * send button. Resolving clears the draft and returns focus to the input.
+	 * send button. Resolving clears the submitted draft and returns focus, unless the draft was replaced or edited in the meantime.
 	 */
 	onSend: (payload: ChatSendPayload) => Promise<unknown>;
 	/** Called by the stop button while `running`. Without it no stop button shows. */
@@ -75,11 +93,13 @@ export interface ChatComposerProps {
 	tools?: ReactNode;
 	className?: string;
 }
-interface Draft {
-	text: string;
-	files: File[];
+interface Draft extends ChatComposerDraft {
+	revision?: number;
 	request?: { key: string; id: string };
 }
+const emptyDraft: Draft = { text: '', attachments: [] };
+const attachmentKey = (item: File | ChatAttachment) => (item instanceof File ? fileId(item) : 'attachment-' + item.id);
+const copyAttachment = (item: File | ChatAttachment) => (item instanceof File ? item : { ...item });
 type Phase = 'idle' | 'uploading' | 'sending';
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const stop = (event: MouseEvent) => event.stopPropagation();
@@ -102,27 +122,27 @@ export const ChatComposer = forwardRef(function ChatComposer(
 	if (mode === undefined || !sendModes.includes(mode))
 		throw new TypeError('ChatComposer: defaultSendMode must be one of sendModes when there are several modes');
 	const drafts = useRef(new Map<string, Draft>());
+	const revision = useRef(0);
+	const uploaded = useRef(new WeakMap<File, ChatAttachment>());
+	const [, render] = useReducer((value: number) => value + 1, 0);
 	return (
 		<Body
 			key={threadId}
 			{...props}
 			mode={mode}
 			handle={ref}
-			draft={drafts.current.get(threadId) ?? { text: '', files: [] }}
+			draft={drafts.current.get(threadId) ?? emptyDraft}
+			uploaded={uploaded.current}
+			revision={revision}
 			onDraft={(draft) => {
-				if (draft.text === '' && draft.files.length === 0 && !draft.request) drafts.current.delete(threadId);
-				else drafts.current.set(threadId, draft);
+				drafts.current.set(threadId, draft);
+				render();
 			}}
 			onSent={(sent) => {
-				// The thread was left while sending: drop its draft only when the user has not changed it since.
-				const kept = drafts.current.get(threadId);
-				if (
-					kept &&
-					kept.text === sent.text &&
-					kept.files.length === sent.files.length &&
-					kept.files.every((f, i) => f === sent.files[i])
-				)
-					drafts.current.delete(threadId);
+				if (drafts.current.get(threadId) === sent) {
+					drafts.current.set(threadId, { ...emptyDraft, revision: ++revision.current });
+					render();
+				}
 			}}
 		/>
 	);
@@ -132,21 +152,27 @@ function Body(
 		mode: ChatSendMode;
 		handle: ForwardedRef<ChatComposerHandle>;
 		draft: Draft;
+		revision: MutableRefObject<number>;
+		uploaded: WeakMap<File, ChatAttachment>;
 		onDraft: (draft: Draft) => void;
 		onSent: (sent: Draft) => void;
 	},
 ) {
 	const { threadId, running, sendModes, mode, onSend, onStop, upload, accept, disabledReason, submitKey, draft } =
 		props;
-	const [text, setText] = useState(draft.text);
-	const [files, setFiles] = useState(draft.files);
+	const { text } = draft;
+	const files = useMemo(
+		() => draft.attachments.filter((item): item is File => item instanceof File),
+		[draft.attachments],
+	);
 	const [phase, setPhase] = useState<Phase>('idle');
 	const [failed, setFailed] = useState<{ file: File; reason: string }>();
 	const [sendError, setSendError] = useState<string>();
 	const latest = useRef(draft);
+	latest.current = draft;
 	const alive = useRef(true);
 	const abort = useRef<AbortController>();
-	const uploaded = useRef(new WeakMap<File, ChatAttachment>());
+	const uploaded = props.uploaded;
 	const refocus = useRef(false);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const urls = useObjectUrls(files);
@@ -164,13 +190,33 @@ function Body(
 		}
 	}, [phase, disabledReason]);
 	function commit(next: Draft) {
-		latest.current = next;
-		props.onDraft(next);
-		setText(next.text);
-		setFiles(next.files);
+		latest.current = { ...next, revision: ++props.revision.current };
+		props.onDraft(latest.current);
 		setSendError(undefined);
 	}
 	useImperativeHandle(props.handle, () => ({
+		getDraft: () => ({
+			threadId,
+			revision: latest.current.revision ?? 0,
+			text: latest.current.text,
+			attachments: latest.current.attachments.map((item) =>
+				copyAttachment(item instanceof File ? (uploaded.get(item) ?? item) : item),
+			),
+		}),
+		setDraft: (next, expected) => {
+			if (
+				!alive.current ||
+				(expected && (expected.threadId !== threadId || expected.revision !== (latest.current.revision ?? 0)))
+			)
+				return false;
+			abort.current?.abort();
+			abort.current = undefined;
+			setPhase('idle');
+			setFailed(undefined);
+			refocus.current = false;
+			commit({ text: next.text, attachments: next.attachments.map(copyAttachment) });
+			return true;
+		},
 		setText: (value) => commit({ ...latest.current, text: value }),
 		insertText: (value) => {
 			const current = latest.current.text;
@@ -184,41 +230,49 @@ function Body(
 		focus: () => input.current?.focus(),
 	}));
 	function addFiles(added: File[]) {
-		commit({ ...latest.current, files: [...latest.current.files, ...added] });
+		commit({ ...latest.current, attachments: [...latest.current.attachments, ...added] });
 	}
 	function removeFile(key: string) {
 		setFailed((current) => (current && fileId(current.file) === key ? undefined : current));
-		commit({ ...latest.current, files: latest.current.files.filter((file) => fileId(file) !== key) });
+		commit({
+			...latest.current,
+			attachments: latest.current.attachments.filter((item) => attachmentKey(item) !== key),
+		});
 	}
 	async function submit(sendMode: ChatSendMode) {
-		const { text: sentText, files: sentFiles } = latest.current;
-		const key = JSON.stringify([sentText, sentFiles.map(fileId), sendMode]);
+		const { text: sentText, attachments: sentItems } = latest.current;
+		const key = JSON.stringify([sentText, sentItems.map(attachmentKey), sendMode]);
 		if (latest.current.request?.key !== key)
 			latest.current = { ...latest.current, request: { key, id: crypto.randomUUID() } };
 		props.onDraft(latest.current);
-		const requestId = latest.current.request!.id;
+		const sentDraft = latest.current;
+		const requestId = sentDraft.request!.id;
 		const controller = new AbortController();
 		abort.current = controller;
 		setSendError(undefined);
 		setFailed(undefined);
-		setPhase(sentFiles.length > 0 ? 'uploading' : 'sending');
+		setPhase(sentItems.some((item) => item instanceof File && !uploaded.has(item)) ? 'uploading' : 'sending');
 		const attachments: ChatAttachment[] = [];
 		try {
-			for (const file of sentFiles) {
-				let done = uploaded.current.get(file);
+			for (const file of sentItems) {
+				if (!(file instanceof File)) {
+					attachments.push(file);
+					continue;
+				}
+				let done = uploaded.get(file);
 				if (!done) {
 					try {
 						// Files only enter the draft when `upload` is given.
 						done = await upload!(file, controller.signal);
 					} catch (error) {
-						if (!alive.current) return;
+						if (!alive.current || abort.current !== controller) return;
 						if (!controller.signal.aborted) setFailed({ file, reason: message(error) });
 						setPhase('idle');
 						return;
 					}
-					uploaded.current.set(file, done);
+					uploaded.set(file, done);
 				}
-				if (!alive.current) return;
+				if (!alive.current || abort.current !== controller) return;
 				if (controller.signal.aborted) {
 					setPhase('idle');
 					return;
@@ -228,22 +282,19 @@ function Body(
 			setPhase('sending');
 			await onSend({ requestId, text: sentText, mode: sendMode, attachments });
 		} catch (error) {
-			if (!alive.current) return;
+			if (!alive.current || abort.current !== controller) return;
 			setSendError(message(error));
 			setPhase('idle');
 			return;
 		} finally {
-			abort.current = undefined;
+			if (abort.current === controller) abort.current = undefined;
 		}
-		if (!alive.current) {
-			props.onSent({ text: sentText, files: sentFiles });
-			return;
-		}
-		refocus.current = true;
-		commit({ text: '', files: [] });
+		props.onSent(sentDraft);
+		if (!alive.current || controller.signal.aborted) return;
+		refocus.current = latest.current === sentDraft;
 		setPhase('idle');
 	}
-	const canSend = !disabledReason && phase === 'idle' && (text.trim() !== '' || files.length > 0);
+	const canSend = !disabledReason && phase === 'idle' && (text.trim() !== '' || draft.attachments.length > 0);
 	const ime = useImeSafeEnter<HTMLTextAreaElement>(
 		() => {
 			if (canSend) void submit(mode);
@@ -251,13 +302,22 @@ function Body(
 		(event) => (submitKey === 'mod-enter' ? event.ctrlKey || event.metaKey : !event.shiftKey),
 	);
 	const busy = phase !== 'idle';
-	const items: AttachmentView[] = files.map((file) => ({
-		key: fileId(file),
-		name: file.name,
-		size: file.size,
-		previewUrl: urls.get(file),
-		error: failed?.file === file ? failed.reason : undefined,
-	}));
+	const items: AttachmentView[] = draft.attachments.map((file) =>
+		file instanceof File
+			? {
+					key: fileId(file),
+					name: file.name,
+					size: file.size,
+					previewUrl: urls.get(file),
+					error: failed?.file === file ? failed.reason : undefined,
+				}
+			: {
+					key: attachmentKey(file),
+					name: file.name,
+					size: file.size,
+					previewUrl: file.contentType.startsWith('image/') ? file.url : undefined,
+				},
+	);
 	const others = sendModes.filter((candidate) => candidate !== mode);
 	const sendButton = (
 		<Button

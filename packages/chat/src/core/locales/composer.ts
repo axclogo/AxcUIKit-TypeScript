@@ -21,6 +21,7 @@ export const queueText = {
 	moveDown: '下移',
 	setNext: '设为下一条',
 	edit: '编辑',
+	recall: '取回',
 	save: '保存',
 	cancel: '取消',
 	remove: '删除',

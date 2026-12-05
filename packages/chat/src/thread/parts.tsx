@@ -122,6 +122,7 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 	return (
 		<StatusPanel
 			title={title}
+			titleHint={title !== part.toolName ? part.toolName : undefined}
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
 			icon={<IconTerminal />}

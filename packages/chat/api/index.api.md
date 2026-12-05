@@ -72,9 +72,26 @@ export interface ChatAttachment {
 export const ChatComposer: ForwardRefExoticComponent<ChatComposerProps & RefAttributes<ChatComposerHandle>>;
 
 // @public
+export interface ChatComposerDraft {
+    attachments: readonly (ChatAttachment | File)[];
+    // (undocumented)
+    text: string;
+}
+
+// @public
+export interface ChatComposerDraftSnapshot extends ChatComposerDraft {
+    // (undocumented)
+    revision: number;
+    // (undocumented)
+    threadId: string;
+}
+
+// @public
 export interface ChatComposerHandle {
     focus: () => void;
+    getDraft: () => ChatComposerDraftSnapshot;
     insertText: (text: string) => void;
+    setDraft: (draft: ChatComposerDraft, expected?: Pick<ChatComposerDraftSnapshot, 'threadId' | 'revision'>) => boolean;
     setText: (text: string) => void;
 }
 
@@ -293,6 +310,7 @@ export function ChatQueue(input: ChatQueueProps): JSX_2.Element | null;
 // @public
 export interface ChatQueueActions {
     edit?: (id: string, text: string) => unknown;
+    recall?: (item: ChatQueueItem) => unknown;
     remove?: (id: string) => unknown;
     reorder?: (ids: string[]) => unknown;
     retry?: (id: string) => unknown;

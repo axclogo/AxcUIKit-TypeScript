@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.9.0)
+
+- Add complete, thread-scoped composer draft snapshots and atomic replacement with optional thread/revision checks; preserve uploaded and local attachments, release replaced upload previews and prevent stale sends from clearing newer content. Add the independent pending queue `recall(item)` action without changing inline `edit` semantics.
+- Keep notify action toasts on the original success/info/warning/error durations (2/3/4/5 seconds), with close buttons and asynchronous action feedback.
+- Document the reproduced Semi 2.79 development StrictMode initial-open/conditional-mount Portal limitation and the verified public visible-prop usage, without patching dependencies.
+- Reveal renamed tools' original names in a tooltip on header hover and keyboard focus, including collapsed calls.
 
 - Fix extra keyboard stops around condition, plugin, chat queue and table action controls. Keep validation hints mounted and visible while either the pointer or focus remains inside, including errors that appear after the first render.
 - Preserve VirtualList's measurement cache across scrolling and unrelated renders, while invalidating keys for reordered or replaced data. Defer full-log ANSI stripping until copy or download, and stop countdown updates for answered or expired chat prompts. No public APIs change.

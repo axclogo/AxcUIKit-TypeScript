@@ -75,7 +75,7 @@ Tab and Shift+Tab visit the actual Semi controls, not the field wrappers. Valida
 | `warning(message)` | 4 s      |                                                                                                                                 |
 | `error(error)`     | 5 s      | Close button. Takes a message or any thrown value: `Error.message`, otherwise the string form; an empty message shows 操作失败. |
 
-Every method takes an optional second argument `{ action: { text, onClick } }` for one button in the toast, such as 撤销 or 重试. A toast with an action shows a close button and stays at least 6 s. The button loads while a returned promise is pending; success closes the toast, a failure keeps it open and shows `notify.error`.
+Every method takes an optional second argument `{ action: { text, onClick } }` for one button in the toast, such as 撤销 or 重试. A toast with an action shows a close button and retains the same 2/3/4/5 s duration for success/info/warning/error. The button loads while a returned promise is pending; success closes the toast, a failure does not close it early and shows `notify.error`; the original expiry still applies.
 
 ```tsx
 notify.success('已删除 3 条记录', { action: { text: '撤销', onClick: () => api.restore(ids) } });
@@ -107,3 +107,9 @@ Returns `onCompositionStart`, `onCompositionEnd` and `onKeyDown` to spread on a 
 ## Interactive example
 
 Run `npm run dev` and open [Feedback](http://127.0.0.1:5178/#feedback) to try every dialog width, a confirm that succeeds and one that fails, form dialogs with one to three columns per row, and the four toast types.
+
+## React 18 StrictMode and Semi 2.79 portals
+
+With React 18.3.1, Semi 2.79.0 and a development build, a Modal initially mounted with `visible=true` (including conditional mounting on open) can render into a detached portal and leave only empty containers in the document. The same minimal reproduction fails with plain Semi Modal and with UIKit FormDialog. Production builds do not reproduce this behavior. A later content update can reveal the missing modal, so checking only the final screenshot misses the first-open failure.
+
+Use Semi's documented visibility pattern: keep the modal component mounted, start with `visible=false`, then toggle the public `visible` prop. Repeated opens, closes and record switches with this pattern were verified under StrictMode. Do not remount the entire modal using a changing record key. This is a verified usage pattern, not a general fix for Semi's initial-open portal lifecycle; UIKit does not disable StrictMode, force an extra render or patch Semi internals. See [Semi Modal API and examples](https://semi.design/en-US/show/modal). Keep form-value initialization/reset separate from mounting the modal.

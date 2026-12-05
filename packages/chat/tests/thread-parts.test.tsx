@@ -372,3 +372,25 @@ test('showActorName hides the sender name per message and receives the previous 
 		],
 	);
 });
+
+test('renamed collapsed tools reveal the original name on hover and keyboard focus without changing their accessible title', async () => {
+	await renderThread({
+		messages: [message('m1', [tool('t1', 'done', { toolName: 'write_file' })])],
+		toolLabel: () => '写入文件',
+	});
+	const head = header('写入文件');
+	assert.equal(head.getAttribute('aria-expanded'), 'false');
+	fireEvent.mouseEnter(head);
+	await waitFor(() => assert.ok(screen.getByRole('tooltip').textContent?.includes('write_file')));
+	fireEvent.focus(head);
+	fireEvent.mouseLeave(head);
+	assert.ok(screen.getByRole('tooltip'));
+	fireEvent.blur(head);
+	await waitFor(() => assert.ok(!screen.queryByRole('tooltip')));
+	fireEvent.focus(head);
+	await waitFor(() => assert.ok(screen.getByRole('tooltip')));
+	fireEvent.keyDown(head, { key: 'Enter' });
+	assert.equal(head.getAttribute('aria-expanded'), 'true');
+	assert.ok(screen.getByText('写入文件'));
+	assert.ok(screen.getAllByText('write_file').length > 0);
+});

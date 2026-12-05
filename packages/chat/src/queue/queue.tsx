@@ -14,12 +14,14 @@ import {
 	IconTick,
 } from '@douyinfe/semi-icons';
 import { SortableList } from '@axclogo/uikit/list';
-import { notify, useImeSafeEnter } from '@axclogo/uikit/feedback';
+import { notify, useAsyncAction, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import type { ChatQueueItem } from '../core/index.js';
 import { queueText } from '../core/locales/composer.js';
 import { Hint } from '../internal/hint.js';
 /** Callbacks of {@link ChatQueue}. A control shows only when its callback is given. A rejection shows as an error toast. */
 export interface ChatQueueActions {
+	/** Adds a separate recall button for pending items. The host confirms draft replacement, cancels the queue item and fills the composer; this callback never edits or removes an item by itself. */
+	recall?: (item: ChatQueueItem) => unknown;
 	/** Adds drag handles and the move up, move down and set-next buttons. Receives the ids of one group in their new order. */
 	reorder?: (ids: string[]) => unknown;
 	/** Adds an edit button. Receives the new text. A rejection keeps the edit field open. */
@@ -113,6 +115,14 @@ function IconAction(props: { label: string; icon: ReactNode; onClick: () => void
 				onClick={props.onClick}
 			/>
 		</Hint>
+	);
+}
+function RecallAction(props: { item: ChatQueueItem; recall: (item: ChatQueueItem) => unknown }) {
+	const { busy, run } = useAsyncAction();
+	return (
+		<Button size="small" theme="borderless" loading={busy} onClick={() => void run(() => props.recall(props.item))}>
+			{queueText.recall}
+		</Button>
 	);
 }
 /**
@@ -211,6 +221,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 									/>
 								</>
 							)}
+							{actions.recall && item.status === 'pending' && <RecallAction item={item} recall={actions.recall} />}
 							{actions.edit && (
 								<IconAction label={queueText.edit} icon={<IconEdit />} onClick={() => setEditing(item.id)} />
 							)}

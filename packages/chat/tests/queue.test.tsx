@@ -293,3 +293,33 @@ test('the queue strip is not an extra tab stop around its actionable buttons', (
 	assert.equal(document.querySelector<HTMLElement>('.axc-chat-queue')!.tabIndex, -1);
 	assert.equal(screen.getByRole('button', { name: queueText.expand }).tabIndex, 0);
 });
+
+test('recall is a separate pending-item action, keeps the full attachment payload and suppresses repeated pending clicks', async () => {
+	const item = { ...items[0], attachments: [{ id: 'a', name: 'a.txt', contentType: 'text/plain', url: '/a.txt' }] };
+	const seen: ChatQueueItem[] = [];
+	let finish!: () => void;
+	render(
+		<ChatQueue
+			items={[item, items[1]]}
+			actions={{
+				recall: (value) => {
+					seen.push(value);
+					return new Promise<void>((resolve) => {
+						finish = resolve;
+					});
+				},
+				edit: () => {},
+			}}
+		/>,
+	);
+	fireEvent.click(screen.getByRole('button', { name: queueText.expand }));
+	await flush();
+	assert.equal(screen.getAllByRole('button', { name: queueText.recall }).length, 1);
+	const recall = screen.getByRole('button', { name: queueText.recall });
+	await act(async () => fireEvent.click(recall));
+	await act(async () => fireEvent.click(recall));
+	assert.deepEqual(seen, [item]);
+	await act(async () => finish());
+	assert.ok(screen.getAllByRole('button', { name: queueText.edit }).length > 0);
+	assert.ok(screen.getAllByText(item.text).length > 0, 'UIKit does not mutate the host queue');
+});
