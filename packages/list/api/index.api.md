@@ -22,6 +22,7 @@ export type SortableListProps<T> = KeyProps_2<T> & {
     handleLabel?: (item: T, index: number) => string;
     onMove?: (from: number, to: number) => void;
     onReorder?: (keys: Key[]) => void;
+    canReorder?: (item: T, index: number) => boolean;
     className?: string;
 };
 

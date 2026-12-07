@@ -14,6 +14,7 @@ export {
 	type ChatThreadProps,
 } from './thread/index.js';
 export { ChatQueue, type ChatQueueActions, type ChatQueueProps } from './queue/index.js';
+export type { ChatProtocolLinkProps, ChatProtocolLinks } from './markdown/index.js';
 export type {
 	ChatActor,
 	ChatApprovalOption,
@@ -30,6 +31,8 @@ export type {
 	ChatPartStatus,
 	ChatPrompt,
 	ChatPromptDeadline,
+	ChatQueueActionName,
+	ChatQueueCapabilities,
 	ChatQueueItem,
 	ChatRole,
 	ChatSendMode,

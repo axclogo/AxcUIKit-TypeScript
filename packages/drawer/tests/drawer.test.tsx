@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Dialog, ImagePreview } from '@axclogo/uikit/feedback';
 import { Drawer } from '../src/index.js';
 afterEach(cleanup);
 const props = { size: 'medium' as const, title: '报告', onClose: () => {} };
@@ -114,6 +116,131 @@ test('a subtitle shows under the title', () => {
 	);
 	const main = screen.getByText('报告').closest('.axc-drawer-title-main')!;
 	assert.ok(main.textContent?.includes('编号 D-102 · 已发布'));
+});
+
+test('one Escape closes only the top nested drawer and the next closes the outer drawer', async () => {
+	const calls: string[] = [];
+	function Host() {
+		const [outer, setOuter] = useState(true);
+		const [inner, setInner] = useState(true);
+		return (
+			<>
+				<button onClick={() => setOuter(true)}>打开外层</button>
+				<Drawer
+					{...props}
+					open={outer}
+					onClose={() => {
+						calls.push('outer');
+						setOuter(false);
+					}}
+				>
+					外层内容
+					<Drawer
+						{...props}
+						open={inner}
+						title="内层"
+						onClose={() => {
+							calls.push('inner');
+							setInner(false);
+						}}
+					>
+						内层内容
+					</Drawer>
+				</Drawer>
+			</>
+		);
+	}
+	render(<Host />);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	assert.deepEqual(calls, ['inner']);
+	assert.ok(screen.getByText('外层内容'));
+	for (const node of document.querySelectorAll('.semi-sidesheet-inner, .semi-sidesheet-mask'))
+		fireEvent.animationEnd(node);
+	await act(async () => {});
+	assert.equal(screen.queryByText('内层内容'), null);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	assert.deepEqual(calls, ['inner', 'outer']);
+});
+
+for (const top of ['dialog', 'preview'] as const) {
+	test(`one Escape closes only the ${top} above a drawer, then the drawer`, async () => {
+		const calls: string[] = [];
+		function Host() {
+			const [outer, setOuter] = useState(true);
+			const [overlay, setOverlay] = useState(true);
+			const close = () => {
+				calls.push(top);
+				setOverlay(false);
+			};
+			return (
+				<Drawer
+					{...props}
+					open={outer}
+					onClose={() => {
+						calls.push('outer');
+						setOuter(false);
+					}}
+				>
+					抽屉内容
+					{top === 'dialog' ? (
+						<Dialog visible={overlay} title="上层对话框" onClose={close}>
+							对话框内容
+						</Dialog>
+					) : (
+						<ImagePreview
+							visible={overlay}
+							src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+							onClose={close}
+						/>
+					)}
+				</Drawer>
+			);
+		}
+		render(<Host />);
+		fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+		assert.deepEqual(calls, [top]);
+		assert.ok(screen.getByText('抽屉内容'));
+		fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+		assert.deepEqual(calls, [top, 'outer']);
+	});
+}
+
+test('a top overlay with closeOnEsc=false consumes Escape without closing either layer', () => {
+	const calls: string[] = [];
+	render(
+		<Drawer {...props} open onClose={() => calls.push('outer')}>
+			抽屉内容
+			<ImagePreview
+				visible
+				closeOnEsc={false}
+				src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+				onClose={() => calls.push('preview')}
+			/>
+		</Drawer>,
+	);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	assert.deepEqual(calls, []);
+});
+
+test('Escape restores focus to the opening control after the top overlay closes', async () => {
+	function Host() {
+		const [open, setOpen] = useState(false);
+		return (
+			<>
+				<button onClick={() => setOpen(true)}>打开焦点抽屉</button>
+				<Drawer {...props} open={open} onClose={() => setOpen(false)}>
+					焦点内容
+				</Drawer>
+			</>
+		);
+	}
+	render(<Host />);
+	const trigger = screen.getByRole('button', { name: '打开焦点抽屉' });
+	trigger.focus();
+	fireEvent.click(trigger);
+	await waitFor(() => assert.ok(screen.getByText('焦点内容')));
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	await waitFor(() => assert.equal(document.activeElement, trigger));
 });
 
 test('fill layout preserves content controls and close lifecycle when switched to document mode', () => {

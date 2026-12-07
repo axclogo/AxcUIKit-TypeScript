@@ -14,6 +14,8 @@ export type {
 	ChatPartStatus,
 	ChatPrompt,
 	ChatPromptDeadline,
+	ChatQueueActionName,
+	ChatQueueCapabilities,
 	ChatQueueItem,
 	ChatRole,
 	ChatSendMode,

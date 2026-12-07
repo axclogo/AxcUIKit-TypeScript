@@ -55,7 +55,7 @@ All components are generic in the row type.
 
 - `density`: `'compact'` (default), `'normal'` or `'spacious'`.
 - `height`: body height in pixels or as a CSS length. The body scrolls and the header stays in view.
-- `virtualized`: render only visible rows. Requires a numeric `height`.
+- `virtualized`: render only visible rows and measure each rendered row's real content height. Requires a numeric `height`. Wrapped or resized content is remeasured; fixed columns and the header keep their existing alignment.
 
 Other shared props: `loading`, `empty`, `showHeader`, `className`, `style`, `onRowClick`, `actionColumnFixed` and `columnSizing` (`widths`, `onResizeEnd`).
 
@@ -188,4 +188,4 @@ Empty data, off-page selection keys and a rejected drop are valid.
 
 ## Interactive demo
 
-Run `npm run dev`, then open `#table` and `#table-crud` (for example <http://127.0.0.1:5178/#table-crud>). The CRUD page creates and edits documents, drags rows and deletes records selected across pages. Data stays in memory.
+Run `npm run dev`, then open `#table` and `#table-crud` (for example <http://127.0.0.1:5178/#table-crud>). Enable **虚拟长内容（1,200 条，动态行高）** on the Table page to scroll wrapped long text with left/right fixed columns and a fixed header. The CRUD page creates and edits documents, drags rows and deletes records selected across pages. Data stays in memory.

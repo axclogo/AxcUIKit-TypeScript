@@ -42,13 +42,14 @@ Renders only the visible window plus `overscan` items. Item heights are measured
 
 Semi `List` whose items move by dragging a handle (`IconHandle`) or by pressing ArrowUp or ArrowDown on it. The host owns the order and passes the new `items` after `onMove` or `onReorder`. Keyboard moves keep focus on the moved handle and moves past the ends are ignored.
 
-| Prop                                                                  | Type                         | Description                                        |
-| --------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------- |
-| `items`                                                               | `readonly T[]`               | Items in order.                                    |
-| `getKey`                                                              | `(item) => Key`              | Stable key. Optional when items have an `id`.      |
-| `renderItem`                                                          | `(item, index) => ReactNode` | Content beside the handle.                         |
-| `label`                                                               | `string`                     | Accessible name of the list.                       |
-| `handleLabel`                                                         | `(item, index) => string`    | Accessible name of a handle. Default `移动 <key>`. |
-| `onMove`                                                              | `(from, to) => void`         | Old and new index.                                 |
-| `onReorder`                                                           | `(keys) => void`             | Keys in the new order.                             |
+| Prop                                                                  | Type                         | Description                                          |
+| --------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| `items`                                                               | `readonly T[]`               | Items in order.                                      |
+| `getKey`                                                              | `(item) => Key`              | Stable key. Optional when items have an `id`.        |
+| `renderItem`                                                          | `(item, index) => ReactNode` | Content beside the handle.                           |
+| `label`                                                               | `string`                     | Accessible name of the list.                         |
+| `handleLabel`                                                         | `(item, index) => string`    | Accessible name of a handle. Default `移动 <key>`.   |
+| `onMove`                                                              | `(from, to) => void`         | Old and new index.                                   |
+| `onReorder`                                                           | `(keys) => void`             | Keys in the new order.                               |
+| `canReorder`                                                          | `(item, index) => boolean`   | Hide the handle and reject disabled sources/targets. |
 | [Public interface](api/index.api.md) is generated with `npm run api`. |

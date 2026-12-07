@@ -243,11 +243,19 @@ export interface ChatPromptDeadline {
 }
 
 // @public
+export type ChatQueueActionName = 'reorder' | 'edit' | 'remove' | 'retry' | 'steer' | 'recall';
+
+// @public
+export type ChatQueueCapabilities = Partial<Record<ChatQueueActionName, boolean>>;
+
+// @public
 export type ChatQueueItem = {
     id: string;
     text: string;
     mode: 'queue' | 'insert';
-    status: 'pending' | 'accepted' | 'running' | 'failed';
+    status: string;
+    statusLabel?: string;
+    capabilities?: ChatQueueCapabilities;
     error?: string;
     attachments?: ChatAttachment[];
 };

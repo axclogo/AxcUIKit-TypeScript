@@ -117,12 +117,21 @@ export type ChatPrompt = ChatPromptDeadline &
 				status: 'pending' | 'answered' | 'expired';
 		  }
 	);
+/** Row actions whose availability can be declared by the host for one queue item. */
+export type ChatQueueActionName = 'reorder' | 'edit' | 'remove' | 'retry' | 'steer' | 'recall';
+/** Per-item action availability. Omitted values keep the built-in status/mode defaults; running items allow none. */
+export type ChatQueueCapabilities = Partial<Record<ChatQueueActionName, boolean>>;
 /** A message waiting to be sent while the assistant is running. */
 export type ChatQueueItem = {
 	id: string;
 	text: string;
 	mode: 'queue' | 'insert';
-	status: 'pending' | 'accepted' | 'running' | 'failed';
+	/** Built-in statuses are `pending`, `accepted`, `running` and `failed`; hosts may supply their own status. */
+	status: string;
+	/** Display text for any status. Overrides the built-in Chinese label without changing action defaults. */
+	statusLabel?: string;
+	/** Explicit per-item action availability. A callback is still required, and running items never expose actions. */
+	capabilities?: ChatQueueCapabilities;
 	error?: string;
 	attachments?: ChatAttachment[];
 };

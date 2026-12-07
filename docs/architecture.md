@@ -6,7 +6,7 @@ AxcUIKit-TypeScript is one repository of focused React components built on Semi 
 
 - `packages/condition/src`, `packages/condition/tests`, `packages/condition/protocol`: condition components and their existing protocol. Preserve their behavior and exported names.
 - `packages/json-editor/src`, `packages/json-editor/tests`: JSON value editing, tree/form controls and raw JSON drafts.
-- `packages/table`, `packages/graph`, `packages/drawer`, `packages/feedback`, `packages/list`, `packages/diff`, `packages/log-viewer`, `packages/chat`, `packages/code-editor`, `packages/decision-plugins`: tables, graph canvases, drawer, standard dialogs and toasts, virtual and sortable lists, diff and log viewers, the AI chat module, the shared CodeMirror editor and plugin decisions. Chat keeps transport, event protocols, uploads and business cards in the host; its Markdown entry and Mermaid load lazily outside the chat entry.
+- `packages/table`, `packages/graph`, `packages/overlay`, `packages/drawer`, `packages/feedback`, `packages/list`, `packages/diff`, `packages/log-viewer`, `packages/chat`, `packages/code-editor`, `packages/decision-plugins`: tables, graph canvases, shared overlay Escape/focus arbitration, drawer, standard dialogs and toasts, virtual and sortable lists, diff and log viewers, the AI chat module, the shared CodeMirror editor and plugin decisions. Chat keeps transport, event protocols, uploads and business cards in the host; its Markdown entry and Mermaid load lazily outside the chat entry.
 - One installable package, `@axclogo/uikit`, exposes explicit subpaths: `condition`, `condition/core`, `condition/styles.css`, `json-editor`, `json-editor/core`, `json-editor/styles.css`, and `json-editor/codemirror`. There is no catch-all component barrel. The package installs as a unit. Separate ESM entry graphs keep Condition and the standard JSON Editor independent of CodeMirror loading.
 - React-free `core` subpaths load in Node.js 22.18 and later with either `import` or `require()`; both resolve to the same synchronous ESM build. Component subpaths import Semi UI, whose stylesheets require a bundler. [Node.js ESM loading from CommonJS](https://nodejs.org/download/release/v22.18.0/docs/api/modules.html#loading-ecmascript-modules-using-require)
 - The root Git package builds all entry points in `prepare`, so maintainers can test a pinned unpublished commit without subdirectory Git installation. Published consumers should install from npm.
@@ -50,7 +50,7 @@ The [tables](../packages/table/README.md) share BaseTable, built on Semi Table, 
 
 The [graph module](../packages/graph/README.md) separates strict relation parsing from canvas lifecycles. RelationGraph loads its G6 peer when mounted. GraphWorkbench loads React Flow and Dagre and uses the same workspace primitives. Graph engine peers stay external to the build.
 
-Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
+Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth and focus restoration for Drawer, Dialog and custom overlays. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
 
 ## Decision plugins
 

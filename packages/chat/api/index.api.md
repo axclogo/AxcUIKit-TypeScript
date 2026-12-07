@@ -173,10 +173,8 @@ export type ChatIssueCode =
 /** An id repeats among messages or among the parts of one message. */
 | 'duplicate_id';
 
-// Warning: (ae-forgotten-export) The symbol "ChatMarkdownLinkProps" needs to be exported by the entry point index.d.ts
-//
 // @public
-export type ChatLinkProps = ChatMarkdownLinkProps;
+export type ChatLinkProps = ChatProtocolLinkProps;
 
 // @public
 export interface ChatMessage {
@@ -305,7 +303,21 @@ export interface ChatPromptDeadline {
 }
 
 // @public
+export interface ChatProtocolLinkProps {
+    // (undocumented)
+    children: ReactNode;
+    // (undocumented)
+    href: string;
+}
+
+// @public
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
+
+// @public
 export function ChatQueue(input: ChatQueueProps): JSX_2.Element | null;
+
+// @public
+export type ChatQueueActionName = 'reorder' | 'edit' | 'remove' | 'retry' | 'steer' | 'recall';
 
 // @public
 export interface ChatQueueActions {
@@ -318,11 +330,16 @@ export interface ChatQueueActions {
 }
 
 // @public
+export type ChatQueueCapabilities = Partial<Record<ChatQueueActionName, boolean>>;
+
+// @public
 export type ChatQueueItem = {
     id: string;
     text: string;
     mode: 'queue' | 'insert';
-    status: 'pending' | 'accepted' | 'running' | 'failed';
+    status: string;
+    statusLabel?: string;
+    capabilities?: ChatQueueCapabilities;
     error?: string;
     attachments?: ChatAttachment[];
 };
@@ -399,8 +416,7 @@ export interface ChatThreadProps {
     onStop?: () => void;
     placeholder?: string;
     prompts?: readonly ChatPrompt[];
-    // Warning: (ae-forgotten-export) The symbol "ChatMarkdownProps" needs to be exported by the entry point index.d.ts
-    protocolLinks?: ChatMarkdownProps['protocolLinks'];
+    protocolLinks?: ChatProtocolLinks;
     queue?: readonly ChatQueueItem[];
     queueActions?: ChatQueueActions;
     // Warning: (ae-forgotten-export) The symbol "ThreadContext" needs to be exported by the entry point index.d.ts

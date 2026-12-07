@@ -84,6 +84,15 @@ const seed: Record<string, ThreadState> = {
 			{ id: 'q1', text: '跑完后顺便更新一下文档', mode: 'queue', status: 'pending' },
 			{ id: 'q2', text: '把测试也补上', mode: 'queue', status: 'failed', error: '上一次入队失败' },
 			{ id: 'q3', text: '先别动数据库', mode: 'insert', status: 'accepted' },
+			{
+				id: 'q4',
+				text: '生成迁移报告',
+				mode: 'queue',
+				status: 'aborted',
+				statusLabel: '已中止',
+				capabilities: { retry: true, edit: false },
+			},
+			{ id: 'q5', text: '正在执行的安全检查', mode: 'queue', status: 'running' },
 		],
 		messages: [
 			{

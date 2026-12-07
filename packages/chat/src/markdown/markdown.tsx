@@ -18,12 +18,16 @@ export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 /** Language extensions by fence name (for example `json`), or a resolver called with the fence name. Keep results stable across renders. */
 export type ChatMarkdownLanguages =
 	Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
-/** Props of a link component given to {@link ChatMarkdownProps.Link}. `href` passes `safeHref` for Link, or the registered protocol boundary for protocolLinks. */
-export interface ChatMarkdownLinkProps {
+/** Props of a link component given to `ChatMarkdownProps.Link`. `href` passes `safeHref` for Link, or the registered protocol boundary for protocolLinks. */
+export interface ChatProtocolLinkProps {
 	href: string;
 	children: ReactNode;
 }
-/** Props of {@link ChatMarkdown}. */
+/** Components keyed by lowercase custom protocol (without colon). */
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
+/** Props of a Markdown link component. */
+export type ChatMarkdownLinkProps = ChatProtocolLinkProps;
+/** Props of `ChatMarkdown`. */
 export interface ChatMarkdownProps {
 	/** Markdown source. Raw HTML is shown as text; math is not supported. */
 	text: string;
@@ -32,7 +36,7 @@ export interface ChatMarkdownProps {
 	/** Link component. The default is a Semi `Typography.Text` link that opens in a new tab with `rel="noopener noreferrer"`. */
 	Link?: ComponentType<ChatMarkdownLinkProps>;
 	/** Components keyed by lowercase custom protocol (without colon). Reject unknown entities or permissions by returning children. Never emit an unchecked href. Unsafe browser protocols and malformed URLs are never dispatched. Keep the map stable. */
-	protocolLinks?: Readonly<Record<string, ComponentType<ChatMarkdownLinkProps>>>;
+	protocolLinks?: ChatProtocolLinks;
 	/** Language extensions for code fences. Without a match the code is plain monospace. */
 	languages?: ChatMarkdownLanguages;
 }

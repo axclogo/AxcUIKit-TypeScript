@@ -79,6 +79,7 @@ for (const component of components) {
 						);
 					if (component === 'code-editor')
 						allowed.push('@uiw/react-codemirror', '@codemirror/language', '@lezer/highlight');
+					if (component === 'drawer' || component === 'feedback') allowed.push('@axclogo/uikit/overlay');
 					if (component === 'table')
 						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback', '@axclogo/uikit/list');
 					if (component === 'code-editor') allowed.push('@axclogo/uikit/feedback');

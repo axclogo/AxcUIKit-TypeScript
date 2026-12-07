@@ -27,7 +27,89 @@ const lines = (n: number, f = (i: number) => `line ${i}`): string =>
 test('diffLines: identical and empty inputs give no hunks', () => {
 	assert.deepEqual(diffLines('', ''), []);
 	assert.deepEqual(diffLines('a\nb\n', 'a\nb\n'), []);
-	assert.deepEqual(diffLines('a\n', 'a'), []);
+	assert.deepEqual(diffLines('a\r\nb\r\n', 'a\nb\n'), []);
+	assert.deepEqual(diffLines('a\n', 'a'), [
+		{
+			oldStart: 1,
+			oldLines: 1,
+			newStart: 1,
+			newLines: 1,
+			lines: [
+				{ type: 'remove', text: 'a' },
+				{ type: 'add', text: 'a', noNewline: true },
+			],
+		},
+	]);
+});
+
+test('diffLines: a terminal-newline-only change replaces the last line and preserves each side boundary', () => {
+	for (const [before, after] of [
+		['正文', '正文\n'],
+		['正文\n', '正文'],
+		['a\r\nb', 'a\r\nb\r\n'],
+		['a\r\nb\r\n', 'a\r\nb'],
+	]) {
+		const hunks = diffLines(before, after, 0);
+		assert.equal(hunks.length, 1);
+		assert.equal(hunks[0].oldLines, 1);
+		assert.equal(hunks[0].newLines, 1);
+		const last = before
+			.replace(/\r?\n$/, '')
+			.split(/\r?\n/)
+			.at(-1)!;
+		assert.deepEqual(
+			hunks[0].lines.map((line) => [line.type, line.text, line.noNewline]),
+			[
+				['remove', last, before.endsWith('\n') ? undefined : true],
+				['add', last, after.endsWith('\n') ? undefined : true],
+			],
+		);
+		assert.deepEqual(diffStats(hunks), { added: 1, removed: 1 });
+	}
+});
+
+test('diffLines: empty text and a single empty line remain distinct in both directions', () => {
+	assert.deepEqual(diffLines('', '\n'), [
+		{
+			oldStart: 0,
+			oldLines: 0,
+			newStart: 1,
+			newLines: 1,
+			lines: [{ type: 'add', text: '' }],
+		},
+	]);
+	assert.deepEqual(diffLines('\n', ''), [
+		{
+			oldStart: 1,
+			oldLines: 1,
+			newStart: 0,
+			newLines: 0,
+			lines: [{ type: 'remove', text: '' }],
+		},
+	]);
+	assert.deepEqual(diffLines('a\n', 'a\n\n')[0].lines, [
+		{ type: 'context', text: 'a' },
+		{ type: 'add', text: '' },
+	]);
+	assert.deepEqual(diffLines('a\n\n', 'a\n')[0].lines, [
+		{ type: 'context', text: 'a' },
+		{ type: 'remove', text: '' },
+	]);
+});
+
+test('diffLines: terminal-newline changes honor zero, explicit and default context', () => {
+	const before = 'a\nb\nc';
+	const after = 'a\nb\nc\n';
+	assert.deepEqual(diffLines(before, after, 0)[0].lines, [
+		{ type: 'remove', text: 'c', noNewline: true },
+		{ type: 'add', text: 'c' },
+	]);
+	assert.deepEqual(diffLines(before, after, 1)[0].lines, [
+		{ type: 'context', text: 'b' },
+		{ type: 'remove', text: 'c', noNewline: true },
+		{ type: 'add', text: 'c' },
+	]);
+	assert.equal(diffLines(before, after)[0].lines.filter((line) => line.type === 'context').length, 2);
 });
 
 test('diffLines: pure add into empty text', () => {
@@ -91,8 +173,15 @@ test('diffLines: default context is 3, zero context allowed, distant changes spl
 	assert.equal(gap(5), 2);
 });
 
-test('diffLines: CRLF and missing trailing newline are normalised', () => {
-	assert.deepEqual(diffLines('a\r\nb\r\n', 'a\nb'), []);
+test('diffLines: CRLF is normalised while a missing final terminator is preserved', () => {
+	const missingTerminator = diffLines('a\r\nb\r\n', 'a\nb');
+	assert.equal(missingTerminator.length, 1);
+	assert.deepEqual(missingTerminator[0].lines, [
+		{ type: 'context', text: 'a' },
+		{ type: 'remove', text: 'b' },
+		{ type: 'add', text: 'b', noNewline: true },
+	]);
+	assert.notDeepEqual(missingTerminator, diffLines('a\r\nb\r\n', 'a\nb\n'));
 	const hunks = diffLines('a\r\nb', 'a\r\nc\r\n');
 	assert.deepEqual(
 		hunks[0].lines.map((l) => `${l.type}:${l.text}`),

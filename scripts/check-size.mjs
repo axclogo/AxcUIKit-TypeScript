@@ -8,6 +8,7 @@ const budgets = {
 	'decision-plugins': { js: 16000, css: 1500 },
 	feedback: { js: 4000, css: 1000 },
 	drawer: { js: 4000, css: 1500 },
+	overlay: { js: 2000, css: 0 },
 	'code-editor': { js: 2500, css: 0 },
 	table: { js: 32000, css: 4500 },
 	// Each entry with its static imports, so the relation and workbench engines are checked apart.

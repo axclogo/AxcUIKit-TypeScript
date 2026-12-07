@@ -5,7 +5,7 @@
 ```ts
 
 import { JSX as JSX_2 } from 'react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 // @public
 export function Drawer(input: DrawerProps): JSX_2.Element;

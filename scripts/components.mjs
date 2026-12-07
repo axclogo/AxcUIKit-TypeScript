@@ -4,6 +4,7 @@ export const components = [
 	'json-editor',
 	'table',
 	'graph',
+	'overlay',
 	'drawer',
 	'code-editor',
 	'decision-plugins',

@@ -79,6 +79,21 @@ export interface FormRowProps {
 }
 
 // @public
+export function ImagePreview(input: ImagePreviewProps): JSX_2.Element;
+
+// @public
+export interface ImagePreviewProps {
+    closeOnEsc?: boolean;
+    currentIndex?: number;
+    maskClosable?: boolean;
+    onChange?: (index: number) => void;
+    onClose: () => void;
+    previewTitle?: ReactNode;
+    src?: string | string[];
+    visible?: boolean;
+}
+
+// @public
 export interface ImeSafeEnterHandlers<E extends HTMLElement> {
     // (undocumented)
     onCompositionEnd: () => void;
@@ -109,10 +124,23 @@ export interface NotifyOptions {
 }
 
 // @public
+export function OverlayDepthProvider(input: {
+    children?: ReactNode;
+}): JSX_2.Element;
+
+// @public
+export interface OverlayEscape {
+    restoreFocus: () => void;
+}
+
+// @public
 export function useAsyncAction(onError?: (error: unknown) => void): AsyncAction;
 
 // @public
 export function useImeSafeEnter<E extends HTMLElement>(onEnter: (event: KeyboardEvent_2<E>) => void, accepts?: (event: KeyboardEvent_2<E>) => boolean): ImeSafeEnterHandlers<E>;
+
+// @public
+export function useOverlayEscape(active: boolean, closeOnEsc: boolean, onClose: () => void): OverlayEscape;
 
 // (No @packageDocumentation comment for this package)
 

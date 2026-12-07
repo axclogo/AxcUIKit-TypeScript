@@ -5,7 +5,7 @@ export type DiffLineType = 'context' | 'add' | 'remove';
 export interface DiffLine {
 	type: DiffLineType;
 	text: string;
-	/** True when the source marked this line with `\ No newline at end of file`. Only produced by the parser. */
+	/** True when this side's last line has no terminator, from text comparison or a parser's no-newline marker. */
 	noNewline?: true;
 }
 
@@ -131,6 +131,25 @@ interface Snake {
 	v: number;
 }
 
+interface TextLine {
+	text: string;
+	noNewline?: true;
+}
+/** Splits compared text while keeping the last line's terminator state; CRLF and LF are equivalent. */
+function splitDiffText(text: string): TextLine[] {
+	if (text === '') return [];
+	const lines = text.split(/\r?\n/);
+	const terminated = lines.at(-1) === '';
+	if (terminated) lines.pop();
+	return lines.map((line, index) => ({
+		text: line,
+		...(!terminated && index === lines.length - 1 ? { noNewline: true as const } : {}),
+	}));
+}
+function sourceLine(type: DiffLineType, line: TextLine): DiffLine {
+	return { type, text: line.text, ...(line.noNewline ? { noNewline: true as const } : {}) };
+}
+
 /** Finds the middle snake of the shortest edit script between `a[aLo,aHi)` and `b[bLo,bHi)` (linear space). */
 function middleSnake(a: number[], aLo: number, aHi: number, b: number[], bLo: number, bHi: number): Snake {
 	const n = aHi - aLo;
@@ -209,24 +228,25 @@ function markEdits(
 /**
  * Diffs two texts line by line with a minimal (Myers, linear-space) edit script and groups the changes into hunks.
  *
- * Lines are split on `\n` or `\r\n`; one trailing terminator is ignored, so texts that differ only in a final newline
- * produce no hunks. Changed regions closer than twice `context` lines are merged into one hunk. Identical inputs
- * (including two empty strings) give `[]`.
+ * Lines are split on `\n` or `\r\n`, which are equivalent. The final terminator is part of the comparison: changing
+ * only that terminator replaces the last line and marks the unterminated side with `noNewline`. Changed regions
+ * closer than twice `context` lines are merged into one hunk. Identical inputs (including two empty strings) give `[]`.
  *
  * @param context Number of unchanged lines kept around each change. Defaults to 3.
  * @throws {TypeError} If `context` is not a non-negative integer.
  */
 export function diffLines(before: string, after: string, context = 3): DiffHunk[] {
 	if (!Number.isInteger(context) || context < 0) throw new TypeError('context must be a non-negative integer');
-	const oldLines = splitText(before);
-	const newLines = splitText(after);
+	const oldLines = splitDiffText(before);
+	const newLines = splitDiffText(after);
 	const ids = new Map<string, number>();
-	const toIds = (lines: string[]): number[] =>
+	const toIds = (lines: TextLine[]): number[] =>
 		lines.map((line) => {
-			let id = ids.get(line);
+			const key = JSON.stringify([line.text, line.noNewline === true]);
+			let id = ids.get(key);
 			if (id === undefined) {
 				id = ids.size;
-				ids.set(line, id);
+				ids.set(key, id);
 			}
 			return id;
 		});
@@ -246,13 +266,13 @@ export function diffLines(before: string, after: string, context = 3): DiffHunk[
 	let j = 0;
 	while (i < a.length || j < b.length) {
 		if (i < a.length && removed[i]) {
-			ops.push({ line: { type: 'remove', text: oldLines[i] }, oldIndex: i, newIndex: j });
+			ops.push({ line: sourceLine('remove', oldLines[i]), oldIndex: i, newIndex: j });
 			i++;
 		} else if (j < b.length && added[j]) {
-			ops.push({ line: { type: 'add', text: newLines[j] }, oldIndex: i, newIndex: j });
+			ops.push({ line: sourceLine('add', newLines[j]), oldIndex: i, newIndex: j });
 			j++;
 		} else {
-			ops.push({ line: { type: 'context', text: oldLines[i] }, oldIndex: i, newIndex: j });
+			ops.push({ line: sourceLine('context', oldLines[i]), oldIndex: i, newIndex: j });
 			i++;
 			j++;
 		}

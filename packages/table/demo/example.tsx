@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Checkbox } from '@douyinfe/semi-ui';
 import { notify } from '@axclogo/uikit/feedback';
 import '../../feedback/src/styles.css';
 import { IconDelete, IconEdit } from '@douyinfe/semi-icons';
@@ -95,6 +96,33 @@ const records = [
 	},
 ];
 type RecordRow = (typeof records)[number];
+const longRecords: RecordRow[] = Array.from({ length: 1200 }, (_, index) => ({
+	...records[index % records.length],
+	id: 'L-' + String(index + 1).padStart(4, '0'),
+	title: [
+		`第 ${index + 1} 条长内容：这是一段用于验证虚拟表格动态行高的真实排版样本。`,
+		'正文包含中文与 English mixed text，会在固定列宽内自然换行；不同记录的长度不同，因此不能使用同一个固定行高。',
+		'https://example.com/artifacts/' + 'very-long-unbroken-id-'.repeat((index % 5) + 1) + index,
+		...(index % 3 === 0 ? ['补充说明：滚动、横向固定列与表头列宽必须同时保持对齐。'] : []),
+	].join('\n\n'),
+}));
+const virtualColumns: DataColumn<RecordRow>[] = [
+	{ key: 'id', title: '编号', width: 110, fixed: 'left' },
+	{
+		key: 'title',
+		title: '长内容（自动换行）',
+		width: 520,
+		render: ({ row }) => (
+			<div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6 }}>{row.title}</div>
+		),
+	},
+	{ key: 'category', title: '分类', width: 90 },
+	{ key: 'owner', title: '负责人', width: 100 },
+	{ key: 'status', title: '状态', width: 100, fixed: 'right' },
+	{ key: 'score', title: '评分', width: 80, align: 'right' },
+	{ key: 'archived', title: '归档', width: 80, type: 'boolean' },
+	{ key: 'updated', title: '更新时间', width: 130 },
+];
 const columns = [
 	{ key: 'title', title: '标题', width: 200, ellipsis: true },
 	{ key: 'category', title: '分类', width: 80 },
@@ -205,6 +233,7 @@ export function TableExample() {
 	const [config, setConfig] = useState(initial);
 	const [page, setPage] = useState(1);
 	const [size, setSize] = useState(5);
+	const [virtualized, setVirtualized] = useState(false);
 	const [keys, setKeys] = useState<readonly TableKey[]>([]);
 	const keyword = config.keyword.trim().toLowerCase();
 	const sorter = config.sorters[0];
@@ -224,74 +253,93 @@ export function TableExample() {
 		});
 	const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
 	return (
-		<DataAnalysisTable
-			title="文档目录"
-			summary={'共 ' + records.length + ' 份文档，当前显示 ' + rows.length + ' 份'}
-			rows={rows.slice((current - 1) * size, current * size)}
-			columns={columns}
-			fields={fields}
-			rowKey="id"
-			config={config}
-			onConfigChange={(next) => {
-				setConfig(next);
-				setPage(1);
-			}}
-			searchPlaceholder="搜索文档"
-			searchMode="submit"
-			onSearch={(text, field) => {
-				notify.info(text ? '在' + (field ? labels[field] : '全部字段') + '中搜索：' + text : '已清除关键词');
-			}}
-			onRefresh={async () => {
-				await new Promise((resolve) => setTimeout(resolve, 600));
-				notify.success('已刷新');
-			}}
-			onActionError={(error) => {
-				notify.error(error instanceof Error ? error : String(error));
-			}}
-			selection={{ selectedRowKeys: keys, onChange: setKeys }}
-			batchActions={[
-				{
-					key: 'archive',
-					label: '批量归档',
-					onClick: ({ selectedCount }) => {
-						notify.success('已归档 ' + selectedCount + ' 份文档');
-					},
-				},
-			]}
-			actionOverflow={1}
-			actions={[
-				{
-					key: 'edit',
-					label: '编辑',
-					icon: <IconEdit />,
-					onClick: (row) => {
-						notify.info('编辑 ' + row.id);
-					},
-				},
-				{
-					key: 'delete',
-					label: '删除',
-					icon: <IconDelete />,
-					type: 'danger',
-					confirmTitle: '删除文档',
-					confirm: (row) => '确定删除「' + row.title + '」吗？',
-					onClick: (row) => {
-						notify.success('已删除 ' + row.id);
-					},
-				},
-			]}
-			pagination={{
-				currentPage: current,
-				pageSize: size,
-				total: rows.length,
-				pageSizeOpts: [5, 10],
-				showSizeChanger: true,
-				onPageChange: setPage,
-				onPageSizeChange: (n) => {
-					setSize(n);
+		<>
+			<Checkbox
+				checked={virtualized}
+				onChange={(event) => setVirtualized(!!event.target.checked)}
+				style={{ marginBottom: 12 }}
+			>
+				虚拟长内容（1,200 条，动态行高）
+			</Checkbox>
+			<DataAnalysisTable
+				title="文档目录"
+				summary={
+					virtualized
+						? '1,200 条长内容 · 虚拟滚动 · 行高按真实内容测量'
+						: '共 ' + records.length + ' 份文档，当前显示 ' + rows.length + ' 份'
+				}
+				rows={virtualized ? longRecords : rows.slice((current - 1) * size, current * size)}
+				columns={virtualized ? virtualColumns : columns}
+				virtualized={virtualized}
+				height={virtualized ? 420 : undefined}
+				fields={fields}
+				rowKey="id"
+				config={config}
+				onConfigChange={(next) => {
+					setConfig(next);
 					setPage(1);
-				},
-			}}
-		/>
+				}}
+				searchPlaceholder="搜索文档"
+				searchMode="submit"
+				onSearch={(text, field) => {
+					notify.info(text ? '在' + (field ? labels[field] : '全部字段') + '中搜索：' + text : '已清除关键词');
+				}}
+				onRefresh={async () => {
+					await new Promise((resolve) => setTimeout(resolve, 600));
+					notify.success('已刷新');
+				}}
+				onActionError={(error) => {
+					notify.error(error instanceof Error ? error : String(error));
+				}}
+				selection={{ selectedRowKeys: keys, onChange: setKeys }}
+				batchActions={[
+					{
+						key: 'archive',
+						label: '批量归档',
+						onClick: ({ selectedCount }) => {
+							notify.success('已归档 ' + selectedCount + ' 份文档');
+						},
+					},
+				]}
+				actionOverflow={1}
+				actions={[
+					{
+						key: 'edit',
+						label: '编辑',
+						icon: <IconEdit />,
+						onClick: (row) => {
+							notify.info('编辑 ' + row.id);
+						},
+					},
+					{
+						key: 'delete',
+						label: '删除',
+						icon: <IconDelete />,
+						type: 'danger',
+						confirmTitle: '删除文档',
+						confirm: (row) => '确定删除「' + row.title + '」吗？',
+						onClick: (row) => {
+							notify.success('已删除 ' + row.id);
+						},
+					},
+				]}
+				pagination={
+					virtualized
+						? undefined
+						: {
+								currentPage: current,
+								pageSize: size,
+								total: rows.length,
+								pageSizeOpts: [5, 10],
+								showSizeChanger: true,
+								onPageChange: setPage,
+								onPageSizeChange: (n) => {
+									setSize(n);
+									setPage(1);
+								},
+							}
+				}
+			/>
+		</>
 	);
 }

@@ -3,11 +3,13 @@
 `@axclogo/uikit/feedback` provides the standard dialog, form dialog and toast helpers on Semi UI. UI text is Chinese and matches Semi's zh_CN wording.
 
 ```tsx
-import { CopyButton, Dialog, FormDialog, notify } from '@axclogo/uikit/feedback';
+import { CopyButton, Dialog, FormDialog, ImagePreview, notify } from '@axclogo/uikit/feedback';
 import '@axclogo/uikit/feedback/styles.css';
 ```
 
 The host loads Semi CSS. The package stylesheet only lays out the dialog body and form rows.
+
+Dialog and ImagePreview use the independent `@axclogo/uikit/overlay` package for shared Escape arbitration, logical nesting and focus restoration. Feedback re-exports the overlay helpers, but their implementation belongs to that package.
 
 ## `Dialog`
 
@@ -29,6 +31,27 @@ Semi `Modal` with 取消 and 确定 buttons, a scrolling body and consistent pad
 | `okText`, `cancelText` | `string`                         | Button texts. Default 确定 and 取消.                                                                                                                                                               |
 | `onOk`                 | `() => unknown`                  | Runs on 确定. A returned promise puts the button in a loading state. Success calls `onClose`. `false` keeps the dialog open without a message. A rejection keeps it open and calls `notify.error`. |
 | `onClose`              | `() => void`                     | Cancel, Esc, mask, close icon, and after a successful `onOk`.                                                                                                                                      |
+
+Dialog participates in UIKit's shared overlay Escape stack with Drawer and ImagePreview. Logical React nesting depth takes precedence, then activation order within the same depth. One Escape closes only the top overlay.
+
+## `ImagePreview`
+
+Public wrapper around Semi `ImagePreview` with the same topmost-overlay Escape behavior as Dialog and Drawer.
+
+```tsx
+<ImagePreview visible={open} src={images} currentIndex={index} onClose={() => setOpen(false)} />
+```
+
+| Prop           | Type                      | Description                                                                            |
+| -------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| `visible`      | `boolean`                 | Shows the preview. Keep it mounted and toggle this prop.                               |
+| `src`          | `string \| string[]`      | One image or an ordered gallery.                                                       |
+| `previewTitle` | `ReactNode`               | Optional preview header title.                                                         |
+| `currentIndex` | `number`                  | Index of the shown image.                                                              |
+| `onChange`     | `(index: number) => void` | Called when the shown image changes.                                                   |
+| `maskClosable` | `boolean`                 | Close on mask click. Default `true`.                                                   |
+| `closeOnEsc`   | `boolean`                 | Close on Escape. Default `true`; `false` consumes Escape without closing lower layers. |
+| `onClose`      | `() => void`              | Close button, mask or Escape callback.                                                 |
 
 ## `CopyButton`
 
@@ -99,6 +122,10 @@ const { busy, run } = useAsyncAction();
 ```
 
 Used by chat message actions and prompts, table row actions and refresh, and the queue.
+
+### `OverlayDepthProvider`, `useOverlayEscape`, `OverlayEscape`
+
+These APIs are implemented by `@axclogo/uikit/overlay` and re-exported from Feedback. Import them from the overlay entry when building custom overlays; that package documents logical nesting, topmost-only Escape handling, `closeOnEsc={false}` consumption and the focus-restoration guards.
 
 ### `useImeSafeEnter(onEnter, accepts?)`
 

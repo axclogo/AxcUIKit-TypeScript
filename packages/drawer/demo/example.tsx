@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
+import { Dialog, ImagePreview } from '@axclogo/uikit/feedback';
 import { Drawer, type DrawerAnimation, type DrawerSize } from '../src/index.js';
+import '../../feedback/src/styles.css';
 import '../src/styles.css';
 const sizes: DrawerSize[] = ['small', 'medium', 'large', 'full'];
 export function DrawerExample() {
 	const [open, setOpen] = useState(false),
 		[history, setHistory] = useState(false),
 		[canvasOpen, setCanvasOpen] = useState(false),
+		[modalOpen, setModalOpen] = useState(false),
+		[previewOpen, setPreviewOpen] = useState(false),
 		[toolbar, setToolbar] = useState(true),
 		[size, setSize] = useState<DrawerSize>('medium'),
 		[animation, setAnimation] = useState<DrawerAnimation>('slide'),
@@ -90,9 +94,14 @@ export function DrawerExample() {
 				onClose={() => setOpen(false)}
 				afterClose={() => setClosedCount((n) => n + 1)}
 				headerActions={
-					<Button size="small" onClick={() => setHistory(true)}>
-						查看历史版本
-					</Button>
+					<Space spacing={8}>
+						<Button size="small" onClick={() => setHistory(true)}>
+							查看历史版本
+						</Button>
+						<Button size="small" onClick={() => setModalOpen(true)}>
+							打开 Modal
+						</Button>
+					</Space>
 				}
 				footer={
 					toolbar ? (
@@ -112,6 +121,22 @@ export function DrawerExample() {
 				}
 			>
 				<Input prefix="文档标题" value={draft} onChange={setDraft} />
+				<Space spacing={8}>
+					<Button size="small" onClick={() => setPreviewOpen(true)}>
+						打开 ImagePreview
+					</Button>
+					<Typography.Text type="tertiary" size="small">
+						按一次 Esc 只关闭最上层
+					</Typography.Text>
+				</Space>
+				<Dialog visible={modalOpen} title="Modal 叠层" onClose={() => setModalOpen(false)}>
+					这是 Drawer 上层的 UIKit Dialog。
+				</Dialog>
+				<ImagePreview
+					visible={previewOpen}
+					src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+					onClose={() => setPreviewOpen(false)}
+				/>
 				<Typography.Title heading={5}>修订记录</Typography.Title>
 				<ol>
 					{Array.from({ length: 36 }, (_, i) => (

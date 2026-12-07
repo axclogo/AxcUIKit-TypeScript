@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal } from '@douyinfe/semi-ui';
 import { text } from './core/locales/index.js';
 import { useAsyncAction } from './async-action.js';
+import { OverlayDepthProvider, useOverlayEscape } from '@axclogo/uikit/overlay';
 /** Dialog width presets in pixels: small 480, medium 640, large 800. */
 export type DialogWidth = 'small' | 'medium' | 'large';
 const widths: Record<DialogWidth, number> = { small: 480, medium: 640, large: 800 };
@@ -49,10 +50,12 @@ export type DialogProps = ConfirmDialogProps | CloseOnlyDialogProps;
 export function Dialog(props: DialogProps) {
 	const { visible, title, children, width = 'small', onClose } = props;
 	const { busy, run } = useAsyncAction();
+	useOverlayEscape(visible, true, onClose);
 	const shared = {
 		visible,
 		title,
 		width: widths[width],
+		closeOnEsc: false,
 		onCancel: onClose,
 		style: { maxWidth: 'calc(100vw - 32px)' },
 		okButtonProps: { size: 'small' as const },
@@ -61,9 +64,11 @@ export function Dialog(props: DialogProps) {
 	const body = <div className="axc-dialog-body">{children}</div>;
 	if (props.closeOnly)
 		return (
-			<Modal {...shared} hasCancel={false} okText={props.closeText ?? text.close} onOk={onClose}>
-				{body}
-			</Modal>
+			<OverlayDepthProvider>
+				<Modal {...shared} hasCancel={false} okText={props.closeText ?? text.close} onOk={onClose}>
+					{body}
+				</Modal>
+			</OverlayDepthProvider>
 		);
 	const { okDisabled, okType = 'primary', okText, cancelText, onOk } = props;
 	// A failure keeps the dialog open and is shown with notify.error; resolving false keeps it open silently.
@@ -72,15 +77,17 @@ export function Dialog(props: DialogProps) {
 			if ((await onOk?.()) !== false) onClose();
 		});
 	return (
-		<Modal
-			{...shared}
-			okText={okText ?? text.confirm}
-			cancelText={cancelText ?? text.cancel}
-			okType={okType}
-			okButtonProps={{ size: 'small', disabled: okDisabled, loading: busy }}
-			onOk={() => void confirm()}
-		>
-			{body}
-		</Modal>
+		<OverlayDepthProvider>
+			<Modal
+				{...shared}
+				okText={okText ?? text.confirm}
+				cancelText={cancelText ?? text.cancel}
+				okType={okType}
+				okButtonProps={{ size: 'small', disabled: okDisabled, loading: busy }}
+				onOk={() => void confirm()}
+			>
+				{body}
+			</Modal>
+		</OverlayDepthProvider>
 	);
 }

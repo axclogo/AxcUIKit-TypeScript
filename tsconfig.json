@@ -14,6 +14,7 @@
 		"types": ["node", "react", "react-dom"],
 		"paths": {
 			"@axclogo/uikit/condition": ["./packages/condition/src/index.ts"],
+			"@axclogo/uikit/overlay": ["./packages/overlay/src/index.ts"],
 			"@axclogo/uikit/feedback": ["./packages/feedback/src/index.ts"],
 			"@axclogo/uikit/list": ["./packages/list/src/index.ts"],
 			"@axclogo/uikit/diff": ["./packages/diff/src/index.ts"],

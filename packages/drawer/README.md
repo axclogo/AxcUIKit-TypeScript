@@ -21,7 +21,7 @@ export function Details() {
 ```
 
 Use `subtitle` for a secondary line under the title (tertiary small text, ellipsis with a tooltip), `headerActions` for actions beside the title and `footer` for bottom actions. Small and medium occupy half and two thirds of the viewport, with 360px and 480px minimums. Large leaves 12rem of the viewport with a 720px minimum. Full occupies the whole viewport. Pass `widths` (a CSS length or pixel number per size) to replace any step. An unknown `size` throws `TypeError`.
-The close button, Escape and a mask click request closure through `onClose`. Set `closeOnEsc={false}` or `maskClosable={false}` to ignore Escape or mask clicks. The body scrolls on its own while the header and footer stay fixed. Keep the drawer mounted and set `open` to false to run the exit animation; `afterClose` runs once it finishes. `animation` picks the motion: `'slide'` (default) moves the panel in from the right edge, `'fade'` fades the panel and mask. Both ease out (`cubic-bezier(0.16, 1, 0.3, 1)`), about 200 ms in and 160 ms out, and do not depend on `prefers-reduced-motion`. Nested drawers are separate `SideSheet` layers, and Escape closes only the top one.
+The close button, Escape and a mask click request closure through `onClose`. Set `closeOnEsc={false}` or `maskClosable={false}` to ignore Escape or mask clicks. The body scrolls on its own while the header and footer stay fixed. Keep the drawer mounted and set `open` to false to run the exit animation; `afterClose` runs once it finishes. `animation` picks the motion: `'slide'` (default) moves the panel in from the right edge, `'fade'` fades the panel and mask. Both ease out (`cubic-bezier(0.16, 1, 0.3, 1)`), about 200 ms in and 160 ms out, and do not depend on `prefers-reduced-motion`. Drawer, Dialog and ImagePreview share one Escape stack: logical React nesting depth takes precedence, overlays at the same depth close in reverse activation order, one key press closes only the top layer, and `closeOnEsc={false}` consumes Escape without reaching a lower layer. The shared stack is implemented by `@axclogo/uikit/overlay`; Drawer depends on that package directly and does not depend on Feedback.
 [Public interface](api/index.api.md)
 
 ## Content layout
@@ -46,5 +46,6 @@ its own scrolling for overflowing content.
 
 After the exit animation, Drawer restores the element focused when it opened if
 that element is still connected, focus has fallen to the document body, and no
-newer drawer has taken over. It does not replace focus the user or host moved
-elsewhere. `afterClose` runs after this restoration.
+deeper or newer same-depth overlay has taken over. An older ancestor does not
+block restoration. It does not replace focus the user or host moved elsewhere.
+`afterClose` runs after this restoration.

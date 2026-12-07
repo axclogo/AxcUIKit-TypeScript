@@ -38,7 +38,7 @@ With `hunks`, each hunk starts with its `@@ -a,b +c,d @@` header on both sides. 
 ## Core
 
 - `parseUnifiedDiff(text)` returns `DiffHunk[]` (`oldStart`, `oldLines`, `newStart`, `newLines`, `lines` of `{ type: 'context' | 'add' | 'remove', text, noNewline? }`). File headers (`diff`, `index`, `---`, `+++`, mode and rename lines) between hunks are skipped. Malformed headers, unknown prefixes and hunks that do not match their header counts throw `DiffParseError` with the 1-based `line`.
-- `diffLines(before, after, context = 3)` computes a minimal line diff (Myers) and groups changes into hunks with `context` lines around them. Texts that differ only in a final newline produce no hunks.
+- `diffLines(before, after, context = 3)` computes a minimal line diff (Myers) and groups changes into hunks with `context` lines around them. LF and CRLF are equivalent, but the final terminator is significant: texts that differ only in that terminator replace the last line and mark the unterminated side with `noNewline`. Empty text and one empty terminated line are also distinct.
 - `diffStats(hunks)` returns `{ added, removed }`.
 
 ## Interactive example

@@ -31,7 +31,7 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 - `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
 - `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph/relation` exports RelationGraph (needs `@antv/g6`), `@axclogo/uikit/graph/workbench` exports GraphWorkbench (React Flow with Dagre layout) and its editor components, and `@axclogo/uikit/graph` the engine-free workspace primitives; each entry references only its own engine. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
-Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
+Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth and focus restoration for Drawer, Dialog and custom overlays. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
 
 ## Chat, diff, logs and lists
 - `@axclogo/uikit/chat` exports ChatThread, ChatComposer and ChatQueue; `/chat/core` has the types, `parseChatMessages`, `applyChatEvent` and `safeHref`; `/chat/markdown` renders streamed Markdown (Mermaid via the optional `mermaid` peer). Import the chat, list and feedback stylesheets.

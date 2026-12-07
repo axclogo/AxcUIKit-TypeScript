@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Toast } from '@douyinfe/semi-ui';
 import { ChatQueue, type ChatQueueActions, type ChatQueueItem } from '../src/index.js';
 import { queueText } from '../src/core/locales/composer.js';
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	Toast.destroyAll();
+});
 const flush = async () => {
 	for (let i = 0; i < 5; i += 1) await act(async () => Promise.resolve());
 };
@@ -90,20 +94,24 @@ test('retry only shows on failed items and steer only on queued items', () => {
 	assert.ok(button('第三条', queueText.retry));
 	assert.ok(!button('第一条', queueText.retry));
 	assert.ok(!button('插话一', queueText.steer));
-	assert.ok(button('第二条', queueText.steer));
+	assert.ok(!button('第二条', queueText.steer));
 });
 test('move up, move down and set as next reorder through the callback', async () => {
 	const actions = all();
-	renderQueue(<ChatQueue items={items} actions={actions} />);
-	fireEvent.click(button('第二条', queueText.moveUp) as HTMLElement);
-	fireEvent.click(button('第二条', queueText.moveDown) as HTMLElement);
-	fireEvent.click(button('第三条', queueText.setNext) as HTMLElement);
+	renderQueue(<ChatQueue items={items.filter((item) => item.status !== 'running')} actions={actions} />);
+	fireEvent.click(button('第三条', queueText.moveUp) as HTMLElement);
+	fireEvent.click(button('第三条', queueText.moveDown) as HTMLElement);
+	fireEvent.click(button('带附件', queueText.setNext) as HTMLElement);
 	await flush();
-	assert.deepEqual(actions.calls, [
-		['reorder', ['b', 'a', 'c', 'e']],
-		['reorder', ['a', 'c', 'b', 'e']],
-		['reorder', ['c', 'a', 'b', 'e']],
-	]);
+	assert.deepEqual(
+		actions.calls,
+		[
+			['reorder', ['c', 'a', 'e']],
+			['reorder', ['a', 'e', 'c']],
+			['reorder', ['e', 'a', 'c']],
+		],
+		JSON.stringify(actions.calls),
+	);
 	assert.equal((button('第一条', queueText.moveUp) as HTMLButtonElement).disabled, true);
 	assert.equal((button('第一条', queueText.setNext) as HTMLButtonElement).disabled, true);
 	assert.equal((button('带附件', queueText.moveDown) as HTMLButtonElement).disabled, true);
@@ -112,10 +120,10 @@ test('move up, move down and set as next reorder through the callback', async ()
 });
 test('keyboard on the handle reorders within the group', async () => {
 	const actions = all();
-	renderQueue(<ChatQueue items={items} actions={actions} />);
+	renderQueue(<ChatQueue items={items.filter((item) => item.status !== 'running')} actions={actions} />);
 	fireEvent.keyDown(screen.getByRole('button', { name: queueText.move + ' 第一条' }), { key: 'ArrowDown' });
 	await flush();
-	assert.deepEqual(actions.calls, [['reorder', ['b', 'a', 'c', 'e']]]);
+	assert.deepEqual(actions.calls, [['reorder', ['c', 'a', 'e']]]);
 });
 test('a rejected reorder shows an error toast', async () => {
 	renderQueue(
@@ -128,7 +136,7 @@ test('a rejected reorder shows an error toast', async () => {
 			}}
 		/>,
 	);
-	fireEvent.click(button('第二条', queueText.moveUp) as HTMLElement);
+	fireEvent.click(button('第三条', queueText.moveUp) as HTMLElement);
 	await flush();
 	await waitFor(() => assert.ok(screen.getByText('排序失败了')));
 });
@@ -162,6 +170,89 @@ test('statuses and attachment counts show as tags', () => {
 	assert.ok(screen.getByText(queueText.status.accepted));
 	assert.ok(screen.getByText('1' + queueText.attachments));
 	assert.equal(screen.queryAllByText(queueText.status.pending).length, 0);
+});
+test('custom statuses use host labels and only explicitly declared capabilities', async () => {
+	const aborted: ChatQueueItem = {
+		id: 'aborted',
+		text: '被中止的任务',
+		mode: 'queue',
+		status: 'aborted',
+		statusLabel: '已中止',
+		capabilities: { retry: true, edit: false },
+	};
+	const actions = all();
+	renderQueue(<ChatQueue items={[aborted]} actions={actions} />);
+	assert.ok(screen.getByText('已中止'));
+	assert.ok(button(aborted.text, queueText.retry));
+	for (const name of [queueText.edit, queueText.remove, queueText.recall, queueText.steer, queueText.moveUp])
+		assert.equal(button(aborted.text, name), null, name);
+	assert.equal(screen.queryByRole('button', { name: queueText.move + ' ' + aborted.text }), null);
+	fireEvent.click(button(aborted.text, queueText.retry) as HTMLElement);
+	await flush();
+	assert.deepEqual(actions.calls, [['retry', aborted.id]]);
+});
+test('undeclared custom statuses stay read-only and show their raw status when no label is supplied', () => {
+	const custom: ChatQueueItem = { id: 'custom', text: '自定义状态', mode: 'queue', status: 'paused' };
+	renderQueue(<ChatQueue items={[custom]} actions={all()} />);
+	assert.ok(screen.getByText('paused'));
+	assert.equal(within(row(custom.text)).queryAllByRole('button').length, 0);
+	assert.equal(screen.queryByRole('button', { name: queueText.move + ' ' + custom.text }), null);
+});
+test('explicit false capabilities suppress legacy actions and a pending statusLabel remains visible', () => {
+	const locked: ChatQueueItem = {
+		id: 'locked',
+		text: '宿主锁定的消息',
+		mode: 'queue',
+		status: 'pending',
+		statusLabel: '等待宿主恢复',
+		capabilities: { reorder: false, edit: false, remove: false, retry: false, steer: false, recall: false },
+	};
+	renderQueue(<ChatQueue items={[locked]} actions={all()} />);
+	assert.ok(screen.getByText('等待宿主恢复'));
+	assert.equal(within(row(locked.text)).queryAllByRole('button').length, 0);
+	assert.equal(screen.queryByRole('button', { name: queueText.move + ' ' + locked.text }), null);
+});
+test('running items never expose item actions, even when every capability and callback is present', () => {
+	const running: ChatQueueItem = {
+		id: 'running',
+		text: '正在执行',
+		mode: 'queue',
+		status: 'running',
+		capabilities: { reorder: true, edit: true, remove: true, retry: true, steer: true, recall: true },
+	};
+	renderQueue(<ChatQueue items={[running]} actions={all()} />);
+	assert.equal(within(row(running.text)).queryAllByRole('button').length, 0);
+	assert.equal(screen.queryByRole('button', { name: queueText.move + ' ' + running.text }), null);
+	assert.deepEqual(
+		screen.getAllByRole('button').map((node) => node.getAttribute('aria-label')),
+		[queueText.collapse],
+	);
+});
+test('quick actions use the next item capabilities and a rejected custom retry reports the original error', async () => {
+	const aborted: ChatQueueItem = {
+		id: 'aborted',
+		text: '自定义重试',
+		mode: 'queue',
+		status: 'aborted',
+		statusLabel: '已中止',
+		capabilities: { retry: true },
+	};
+	let calls = 0;
+	render(
+		<ChatQueue
+			items={[aborted]}
+			actions={{
+				retry: () => {
+					calls++;
+					return Promise.reject(new Error('重试未获授权'));
+				},
+			}}
+		/>,
+	);
+	fireEvent.click(screen.getByRole('button', { name: new RegExp(queueText.retry) }));
+	await flush();
+	await waitFor(() => assert.ok(screen.getByText('重试未获授权')));
+	assert.equal(calls, 1);
 });
 test('steer is disabled with an explanation for items with attachments', async () => {
 	const actions = all();

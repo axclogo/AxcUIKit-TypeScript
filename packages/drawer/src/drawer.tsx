@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SideSheet, Typography } from '@douyinfe/semi-ui';
+import { OverlayDepthProvider, useOverlayEscape } from '@axclogo/uikit/overlay';
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
 export type DrawerAnimation = 'slide' | 'fade';
 export interface DrawerProps {
@@ -31,8 +32,6 @@ const widths: Record<DrawerSize, string> = {
 	large: 'min(100%, max(720px, calc(100% - 12rem)))',
 	full: '100%',
 };
-// Open drawers in opening order; Escape only reaches the last one.
-const stack: string[] = [];
 const timing = 'cubic-bezier(0.16, 1, 0.3, 1)';
 // The keyframes live in styles.css. Inline animation longhands on the SideSheet style and maskStyle props replace Semi's
 // own animation without touching its classes; Semi's animationend handler still drives the unmount.
@@ -66,68 +65,51 @@ export function Drawer({
 	afterClose,
 }: DrawerProps) {
 	if (!(size in widths)) throw new TypeError('Unknown Drawer size: ' + size);
-	const id = useId();
-	const returnFocus = useRef<HTMLElement | null>(null);
-	const previousDrawer = useRef<string>();
-	useEffect(() => {
-		if (!open) return;
-		returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-		previousDrawer.current = stack.at(-1);
-		stack.push(id);
-		return () => {
-			stack.splice(stack.indexOf(id), 1);
-		};
-	}, [open, id]);
+	const { restoreFocus } = useOverlayEscape(open, closeOnEsc, onClose);
 	return (
-		<SideSheet
-			visible={open}
-			placement="right"
-			width={custom?.[size] ?? widths[size]}
-			className={['axc-drawer', className].filter(Boolean).join(' ')}
-			motion
-			style={motionStyle(animation, open, false)}
-			maskStyle={motionStyle(animation, open, true)}
-			closeOnEsc={closeOnEsc}
-			maskClosable={maskClosable}
-			bodyStyle={
-				contentLayout === 'fill'
-					? { overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }
-					: { overflow: 'auto' }
-			}
-			headerStyle={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}
-			title={
-				<div className="axc-drawer-title">
-					<div className="axc-drawer-title-main">
-						<div className="axc-drawer-title-text">{title}</div>
-						{subtitle !== undefined && (
-							<Typography.Text type="tertiary" size="small" ellipsis={{ showTooltip: true }}>
-								{subtitle}
-							</Typography.Text>
-						)}
-					</div>
-					{headerActions}
-				</div>
-			}
-			footer={footer && <div className="axc-drawer-footer">{footer}</div>}
-			onCancel={(e) => {
-				if (e.type === 'keydown' && stack[stack.length - 1] !== id) return;
-				onClose();
-			}}
-			afterVisibleChange={(visible) => {
-				if (!visible) {
-					if (
-						document.activeElement === document.body &&
-						returnFocus.current?.isConnected &&
-						stack.at(-1) === previousDrawer.current
-					)
-						returnFocus.current.focus({ preventScroll: true });
-					afterClose?.();
+		<OverlayDepthProvider>
+			<SideSheet
+				visible={open}
+				placement="right"
+				width={custom?.[size] ?? widths[size]}
+				className={['axc-drawer', className].filter(Boolean).join(' ')}
+				motion
+				style={motionStyle(animation, open, false)}
+				maskStyle={motionStyle(animation, open, true)}
+				closeOnEsc={false}
+				maskClosable={maskClosable}
+				bodyStyle={
+					contentLayout === 'fill'
+						? { overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }
+						: { overflow: 'auto' }
 				}
-			}}
-		>
-			<div className={`axc-drawer-content${contentLayout === 'fill' ? ' axc-drawer-content-fill' : ''}`}>
-				{children}
-			</div>
-		</SideSheet>
+				headerStyle={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}
+				title={
+					<div className="axc-drawer-title">
+						<div className="axc-drawer-title-main">
+							<div className="axc-drawer-title-text">{title}</div>
+							{subtitle !== undefined && (
+								<Typography.Text type="tertiary" size="small" ellipsis={{ showTooltip: true }}>
+									{subtitle}
+								</Typography.Text>
+							)}
+						</div>
+						{headerActions}
+					</div>
+				}
+				footer={footer && <div className="axc-drawer-footer">{footer}</div>}
+				onCancel={onClose}
+				afterVisibleChange={(visible) => {
+					if (!visible) {
+						restoreFocus();
+						afterClose?.();
+					}
+				}}
+			>
+				<div className={`axc-drawer-content${contentLayout === 'fill' ? ' axc-drawer-content-fill' : ''}`}>
+					{children}
+				</div>
+			</SideSheet>
+		</OverlayDepthProvider>
 	);
 }

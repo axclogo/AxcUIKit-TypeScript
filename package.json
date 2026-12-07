@@ -84,6 +84,10 @@
 			"default": "./dist/graph/workbench.js"
 		},
 		"./graph/styles.css": "./dist/graph/styles.css",
+		"./overlay": {
+			"types": "./dist/types/overlay/src/index.d.ts",
+			"default": "./dist/overlay/index.js"
+		},
 		"./drawer": {
 			"types": "./dist/types/drawer/src/index.d.ts",
 			"default": "./dist/drawer/index.js"
@@ -143,7 +147,7 @@
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
 		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && eslint . --max-warnings 0 && knip",
-		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
+		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:overlay && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -158,6 +162,7 @@
 		"test:json-editor": "node scripts/test-package.mjs json-editor",
 		"test:table": "node scripts/test-package.mjs table",
 		"test:graph": "node scripts/test-package.mjs graph",
+		"test:overlay": "node scripts/test-package.mjs overlay",
 		"test:drawer": "node scripts/test-package.mjs drawer",
 		"test:code-editor": "node scripts/test-package.mjs code-editor",
 		"test:decision-plugins": "node scripts/test-package.mjs decision-plugins",

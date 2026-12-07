@@ -28,6 +28,8 @@ export type SortableListProps<T> = KeyProps<T> & {
 	onMove?: (from: number, to: number) => void;
 	/** Called with the item keys in their new order after a move. */
 	onReorder?: (keys: Key[]) => void;
+	/** Return false to hide an item's handle and reject it as a drag source or drop target. */
+	canReorder?: (item: T, index: number) => boolean;
 	className?: string;
 };
 /**
@@ -39,6 +41,7 @@ export function SortableList<T>(props: SortableListProps<T>) {
 	const { items, renderItem, label, handleLabel, onMove, onReorder } = props;
 	const id = useId();
 	const keyOf = (item: T): Key => (props.getKey ? props.getKey(item) : (item as { id: Key }).id);
+	const allowed = (item: T, index: number) => (props.canReorder ? props.canReorder(item, index) : true);
 	const [source, setSource] = useState<Key>();
 	const [drop, setDrop] = useState<Drop>();
 	const root = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function SortableList<T>(props: SortableListProps<T>) {
 		focus.current = undefined;
 	}, [items, id]);
 	function move(from: number, to: number, focusKey?: Key) {
-		if (to < 0 || to >= items.length || from === to) return;
+		if (to < 0 || to >= items.length || from === to || !allowed(items[from], from) || !allowed(items[to], to)) return;
 		focus.current = focusKey;
 		onMove?.(from, to);
 		if (onReorder) {
@@ -89,7 +92,7 @@ export function SortableList<T>(props: SortableListProps<T>) {
 								data-dragging={source === key || undefined}
 								data-drop={drop?.key === key && key !== source ? (drop.after ? 'after' : 'before') : undefined}
 								onDragOver={(event) => {
-									if (source === undefined) return;
+									if (source === undefined || !allowed(item, index)) return;
 									event.preventDefault();
 									event.dataTransfer.dropEffect = 'move';
 									setDrop({ key, after: after(event) });
@@ -104,29 +107,31 @@ export function SortableList<T>(props: SortableListProps<T>) {
 									end();
 								}}
 							>
-								<Button
-									size="small"
-									theme="borderless"
-									type="tertiary"
-									className="axc-sortable-handle"
-									data-handle={`${id}-${String(key)}`}
-									icon={<IconHandle />}
-									aria-label={handleLabel ? handleLabel(item, index) : text.moveItem + ' ' + String(key)}
-									disabled={items.length === 1}
-									draggable
-									onDragStart={(event: DragEvent<HTMLButtonElement>) => {
-										event.dataTransfer.effectAllowed = 'move';
-										event.dataTransfer.setData('application/x-axc-sortable', String(key));
-										event.dataTransfer.setDragImage(event.currentTarget.closest('li')!, 14, 14);
-										setSource(key);
-									}}
-									onDragEnd={end}
-									onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-										if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-										event.preventDefault();
-										move(index, index + (event.key === 'ArrowUp' ? -1 : 1), key);
-									}}
-								/>
+								{allowed(item, index) && (
+									<Button
+										size="small"
+										theme="borderless"
+										type="tertiary"
+										className="axc-sortable-handle"
+										data-handle={`${id}-${String(key)}`}
+										icon={<IconHandle />}
+										aria-label={handleLabel ? handleLabel(item, index) : text.moveItem + ' ' + String(key)}
+										disabled={items.length === 1}
+										draggable
+										onDragStart={(event: DragEvent<HTMLButtonElement>) => {
+											event.dataTransfer.effectAllowed = 'move';
+											event.dataTransfer.setData('application/x-axc-sortable', String(key));
+											event.dataTransfer.setDragImage(event.currentTarget.closest('li')!, 14, 14);
+											setSource(key);
+										}}
+										onDragEnd={end}
+										onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+											if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+											event.preventDefault();
+											move(index, index + (event.key === 'ArrowUp' ? -1 : 1), key);
+										}}
+									/>
+								)}
 								<div className="axc-sortable-content">{renderItem(item, index)}</div>
 							</div>
 						</List.Item>

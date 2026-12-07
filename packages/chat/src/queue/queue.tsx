@@ -15,7 +15,7 @@ import {
 } from '@douyinfe/semi-icons';
 import { SortableList } from '@axclogo/uikit/list';
 import { notify, useAsyncAction, useImeSafeEnter } from '@axclogo/uikit/feedback';
-import type { ChatQueueItem } from '../core/index.js';
+import type { ChatQueueActionName, ChatQueueItem } from '../core/index.js';
 import { queueText } from '../core/locales/composer.js';
 import { Hint } from '../internal/hint.js';
 /** Callbacks of {@link ChatQueue}. A control shows only when its callback is given. A rejection shows as an error toast. */
@@ -48,6 +48,25 @@ async function run(task: () => unknown): Promise<boolean> {
 		notify.error(error);
 		return false;
 	}
+}
+const builtInStatuses = new Set(['pending', 'accepted', 'running', 'failed']);
+/** Host declarations override legacy defaults, but never callbacks, structural steer limits or the running lock. */
+function canAct(item: ChatQueueItem, action: ChatQueueActionName): boolean {
+	if (item.status === 'running') return false;
+	const steerAllowed = item.mode === 'queue';
+	const declared = item.capabilities?.[action];
+	if (declared !== undefined) return declared && (action !== 'steer' || steerAllowed);
+	if (!builtInStatuses.has(item.status)) return false;
+	if (action === 'retry') return item.status === 'failed';
+	if (action === 'recall') return item.status === 'pending';
+	if (action === 'steer') return steerAllowed;
+	return true;
+}
+function statusText(item: ChatQueueItem): string {
+	if (item.statusLabel !== undefined) return item.statusLabel;
+	return Object.hasOwn(queueText.status, item.status)
+		? queueText.status[item.status as keyof typeof queueText.status]
+		: item.status;
 }
 function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<boolean>; onCancel: () => void }) {
 	const { item, onSave, onCancel } = props;
@@ -130,7 +149,9 @@ function RecallAction(props: { item: ChatQueueItem; recall: (item: ChatQueueItem
  * each group is a sortable list (drag handle or ArrowUp/ArrowDown on it, plus move up, move down and
  * set-next buttons). Items can be edited inline (Enter saves unless an input method is composing, Escape
  * cancels), removed after confirmation, retried when failed (the error shows in a tooltip) and steered
- * into an insert. Steering is disabled with an explanation for items that have attachments.
+ * into an insert. Steering is disabled with an explanation for items that have attachments. Hosts may supply a
+ * custom `status`/`statusLabel` and per-item `capabilities`; undeclared capabilities keep the built-in defaults,
+ * custom statuses expose no actions until declared, and running items never expose item actions.
  */
 export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 	const [editing, setEditing] = useState<string>();
@@ -142,14 +163,19 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 	function row(item: ChatQueueItem, group: readonly ChatQueueItem[]) {
 		const index = group.findIndex((candidate) => candidate.id === item.id);
 		const move = (to: number) => {
+			if (!canAct(item, 'reorder')) return;
 			const ids = group.map((candidate) => candidate.id);
 			ids.splice(to, 0, ...ids.splice(index, 1));
 			void run(() => actions.reorder?.(ids));
 		};
 		const count = item.attachments?.length ?? 0;
 		return (
-			<div className="axc-chat-queue-row">
-				{editing === item.id && actions.edit ? (
+			<div
+				className="axc-chat-queue-row"
+				data-status={item.status}
+				data-running={item.status === 'running' || undefined}
+			>
+				{editing === item.id && actions.edit && canAct(item, 'edit') ? (
 					<Editor
 						item={item}
 						onSave={(value) => run(() => actions.edit?.(item.id, value))}
@@ -169,14 +195,16 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 						{item.status === 'failed' ? (
 							<Hint content={item.error}>
 								<Tag size="small" color="red">
-									{queueText.status.failed}
+									{statusText(item)}
 								</Tag>
 							</Hint>
 						) : (
-							item.status !== 'pending' && <Tag size="small">{queueText.status[item.status]}</Tag>
+							(item.status !== 'pending' || item.statusLabel !== undefined) && (
+								<Tag size="small">{statusText(item)}</Tag>
+							)
 						)}
 						<Space wrap spacing={0} className="axc-chat-queue-actions">
-							{item.status === 'failed' && actions.retry && (
+							{actions.retry && canAct(item, 'retry') && (
 								<Button
 									size="small"
 									theme="borderless"
@@ -187,7 +215,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 									{queueText.retry}
 								</Button>
 							)}
-							{actions.steer && item.mode === 'queue' && (
+							{actions.steer && canAct(item, 'steer') && (
 								<Hint content={count > 0 ? queueText.steerBlocked : undefined}>
 									<Button
 										size="small"
@@ -199,7 +227,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 									</Button>
 								</Hint>
 							)}
-							{actions.reorder && (
+							{actions.reorder && canAct(item, 'reorder') && (
 								<>
 									<IconAction
 										label={queueText.setNext}
@@ -221,11 +249,11 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 									/>
 								</>
 							)}
-							{actions.recall && item.status === 'pending' && <RecallAction item={item} recall={actions.recall} />}
-							{actions.edit && (
+							{actions.recall && canAct(item, 'recall') && <RecallAction item={item} recall={actions.recall} />}
+							{actions.edit && canAct(item, 'edit') && (
 								<IconAction label={queueText.edit} icon={<IconEdit />} onClick={() => setEditing(item.id)} />
 							)}
-							{actions.remove && (
+							{actions.remove && canAct(item, 'remove') && (
 								<Popconfirm title={queueText.removeConfirm} onConfirm={() => void run(() => actions.remove?.(item.id))}>
 									<Button
 										size="small"
@@ -261,6 +289,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 							<SortableList
 								items={group}
 								label={label}
+								canReorder={(item) => canAct(item, 'reorder')}
 								handleLabel={(item) => queueText.move + ' ' + item.text}
 								onReorder={(keys) => void run(() => actions.reorder?.(keys.map(String)))}
 								renderItem={(item) => row(item, group)}
@@ -304,7 +333,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 							{nextCount + queueText.attachments}
 						</Tag>
 					)}
-					{next.status === 'failed' && actions.retry && (
+					{actions.retry && canAct(next, 'retry') && (
 						<Button
 							size="small"
 							theme="borderless"
@@ -314,7 +343,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 							{queueText.retry}
 						</Button>
 					)}
-					{actions.steer && next.mode === 'queue' && nextCount === 0 && (
+					{actions.steer && canAct(next, 'steer') && nextCount === 0 && (
 						<Button size="small" theme="borderless" onClick={() => void run(() => actions.steer?.(next.id))}>
 							{queueText.steer}
 						</Button>

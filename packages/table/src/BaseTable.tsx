@@ -24,6 +24,7 @@ import type {
 	TableDrop,
 } from './types.js';
 import { ActionButtons, BatchBar, actionsWidth, checkActions } from './actions.js';
+import { useVirtualRows } from './virtual-rows.js';
 type SemiColumn = NonNullable<ComponentProps<typeof Table>['columns']>[number];
 const dropPositions: DropPosition[] = ['before', 'inside', 'after'];
 /** Semi Table's own sizes: `small` is its tightest, `default` its loosest. */
@@ -131,6 +132,8 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		return { index, items, positions: new Map(items.map((i) => [keyId(i.rowKey), i])) };
 	}, [all, props.rowKey]);
 	const state = useSelection(selection, model.index);
+	const rowKeys = useMemo(() => model.items.map((item) => keyId(item.rowKey)), [model]);
+	const virtualRows = useVirtualRows(rowKeys, densityRow[density], !!props.virtualized);
 	const selectable = model.items
 		.filter((i) => !selection?.canSelect || selection.canSelect(i.row, i.rowIndex))
 		.map((i) => i.rowKey);
@@ -332,7 +335,9 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 					if (tree && expanded !== undefined && record) tree.onToggle(record as Row, expanded);
 				}}
 				resizable={columns.some((c) => c.resizable !== false) ? { onResize: resize, onResizeStop: done } : false}
-				virtualized={props.virtualized ? { itemSize: densityRow[density] } : undefined}
+				components={props.virtualized ? virtualRows.components : undefined}
+				getVirtualizedListRef={props.virtualized ? virtualRows.getVirtualizedListRef : undefined}
+				virtualized={props.virtualized ? { itemSize: virtualRows.itemSize } : undefined}
 				scroll={{ x: pinned ? totalWidth : undefined, y: props.height }}
 				rowSelection={
 					selection

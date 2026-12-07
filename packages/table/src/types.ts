@@ -28,7 +28,7 @@ export interface TableAction<T> {
 	/** Render only `icon`; a string `label` becomes the accessible name and tooltip. Requires `icon`. */
 	iconOnly?: boolean;
 	type?: 'primary' | 'danger' | 'tertiary' | 'warning';
-	/** Ask in a Semi Popconfirm before running the action. */
+	/** Ask in the UIKit feedback Dialog before running the action. */
 	confirm?: ActionContent<T>;
 	confirmTitle?: ActionContent<T>;
 	visible?: (item: T) => boolean;
@@ -90,7 +90,7 @@ export interface TablePresentation<Row> {
 	density?: TableDensity;
 	/** Body height in pixels or CSS length. The body scrolls and the header stays in view. */
 	height?: number | string;
-	/** Render only the visible rows. Requires a numeric `height`. */
+	/** Render only the visible rows and measure their real heights. Requires a numeric `height`. */
 	virtualized?: boolean;
 	loading?: boolean;
 	empty?: ReactNode;

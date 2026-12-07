@@ -2,11 +2,17 @@
 
 ## 0.10.0 (Unreleased)
 
-- Drawer restores a still-connected opening focus target after closing when focus has fallen to the document body and no newer drawer owns the interaction.
+- Add `@axclogo/uikit/overlay` as the shared depth-aware topmost-overlay Escape and focus-restoration base for Drawer, Dialog and the new ImagePreview wrapper; nested overlays sort above ancestors, same-depth overlays use activation order, one Escape closes only the top layer, and a layer with `closeOnEsc={false}` consumes the key without reaching lower layers.
+
+- ChatQueue accepts host-defined status strings and `statusLabel`, plus typed per-item `capabilities` for reorder, edit, remove, retry, steer and recall. Omitted capabilities retain built-in defaults; running items expose no item actions.
 
 - ChatMarkdown and ChatThread add explicit `protocolLinks` components for host-validated business actions, without relaxing default safe links or artifact URLs.
 
-- DiffViewer preserves terminal newlines in text comparisons and hunk no-newline markers; `wordWrap` enables long-line wrapping.
+- DiffViewer and `diffLines` preserve terminal newlines in text comparisons and hunk no-newline markers; a final-newline-only change now produces a hunk instead of disappearing. LF/CRLF remain equivalent. `wordWrap` enables long-line wrapping.
+
+- Virtualized tables measure real row heights through Semi's public row component and variable-size list API, preserving virtualization, wrapped content, fixed columns and header alignment.
+
+- Feedback adds a public `ImagePreview` wrapper and re-exports `OverlayDepthProvider`, `useOverlayEscape` and `OverlayEscape` from `@axclogo/uikit/overlay`; the shared implementation no longer belongs to Feedback, and Drawer depends on Overlay directly.
 
 - Table inline and batch confirmations use Dialog, await asynchronous actions and remain open after failures for explicit retry, matching overflow actions.
 

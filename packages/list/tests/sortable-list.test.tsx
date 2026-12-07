@@ -91,3 +91,31 @@ test('a list without a handle label names handles by key and getKey works for it
 	render(<SortableList items={['x', 'y']} getKey={(item) => item} label="列" renderItem={(item) => item} />);
 	assert.ok(screen.getByRole('button', { name: '移动 y' }));
 });
+test('canReorder hides a handle and rejects disabled sources and drop targets', () => {
+	const orders: unknown[][] = [];
+	render(
+		<SortableList
+			items={['a', 'b', 'c', 'd'].map((id) => ({ id }))}
+			label="列"
+			renderItem={(item) => item.id}
+			canReorder={(item) => item.id !== 'b'}
+			onReorder={(keys) => orders.push(keys)}
+		/>,
+	);
+	assert.equal(screen.queryByRole('button', { name: '移动 b' }), null);
+	fireEvent.keyDown(handle('a'), { key: 'ArrowDown' });
+	fireEvent.keyDown(handle('c'), { key: 'ArrowUp' });
+	assert.deepEqual(orders, []);
+	fireEvent.keyDown(handle('c'), { key: 'ArrowDown' });
+	assert.deepEqual(orders, [['a', 'b', 'd', 'c']]);
+	const transfer = new DataTransfer();
+	transfer.setDragImage = () => {};
+	const source = handle('a').closest('.axc-sortable-item') as HTMLElement;
+	const target = screen.getByText('b').closest('.axc-sortable-item') as HTMLElement;
+	fireEvent.dragStart(handle('a'), { dataTransfer: transfer });
+	fireEvent.dragOver(target, { dataTransfer: transfer });
+	fireEvent.drop(target, { dataTransfer: transfer });
+	assert.equal(orders.length, 1);
+	assert.equal(target.dataset.drop, undefined);
+	assert.notEqual(source, target);
+});

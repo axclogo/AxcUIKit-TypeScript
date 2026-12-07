@@ -105,12 +105,12 @@ test('hunks input builds both sides with a header line per hunk', () => {
 	const hunks = diffLines('1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12', '1\n2\nX\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13', 1);
 	assert.equal(hunks.length, 2);
 	const { before, after } = documentsFromHunks(hunks);
-	assert.equal(before, '@@ -2,3 +2,3 @@\n2\n3\n4\n@@ -12,1 +12,2 @@\n12\n');
-	assert.equal(after, '@@ -2,3 +2,3 @@\n2\nX\n4\n@@ -12,1 +12,2 @@\n12\n13\n');
+	assert.equal(before, '@@ -2,3 +2,3 @@\n2\n3\n4\n@@ -11,2 +11,3 @@\n11\n12');
+	assert.equal(after, '@@ -2,3 +2,3 @@\n2\nX\n4\n@@ -11,2 +11,3 @@\n11\n12\n13');
 	const view = render(<DiffViewer hunks={hunks} stats={diffStats(hunks)} />);
 	assert.equal(classes(view.container, '.cm-lineNumbers'), 0);
-	assert.equal(classes(view.container, '.cm-deletedLine'), 1);
-	assert.ok(lineTexts(view.container).includes('@@ -12,1 +12,2 @@'));
+	assert.equal(classes(view.container, '.cm-deletedLine'), 2);
+	assert.ok(lineTexts(view.container).includes('@@ -11,2 +11,3 @@'));
 	view.rerender(<DiffViewer hunks={hunks} view="split" />);
 	assert.equal(classes(view.container, '.cm-editor'), 2);
 });

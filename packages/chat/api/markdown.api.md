@@ -21,7 +21,19 @@ export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 export type ChatMarkdownLanguages = Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
 
 // @public
-export interface ChatMarkdownLinkProps {
+export type ChatMarkdownLinkProps = ChatProtocolLinkProps;
+
+// @public
+export interface ChatMarkdownProps {
+    languages?: ChatMarkdownLanguages;
+    Link?: ComponentType<ChatMarkdownLinkProps>;
+    protocolLinks?: ChatProtocolLinks;
+    streaming?: boolean;
+    text: string;
+}
+
+// @public
+export interface ChatProtocolLinkProps {
     // (undocumented)
     children: ReactNode;
     // (undocumented)
@@ -29,13 +41,7 @@ export interface ChatMarkdownLinkProps {
 }
 
 // @public
-export interface ChatMarkdownProps {
-    languages?: ChatMarkdownLanguages;
-    Link?: ComponentType<ChatMarkdownLinkProps>;
-    protocolLinks?: Readonly<Record<string, ComponentType<ChatMarkdownLinkProps>>>;
-    streaming?: boolean;
-    text: string;
-}
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
 
 // (No @packageDocumentation comment for this package)
 
