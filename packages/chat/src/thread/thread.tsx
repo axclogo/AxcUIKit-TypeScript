@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref
 import { Empty, Typography } from '@douyinfe/semi-ui';
 import { Dialog, notify } from '@axclogo/uikit/feedback';
 import { VirtualList } from '@axclogo/uikit/list';
-import type { ChatMarkdownLanguages } from '@axclogo/uikit/chat/markdown';
+import type { ChatMarkdownProps, ChatMarkdownLanguages } from '@axclogo/uikit/chat/markdown';
 import type {
 	ChatActor,
 	ChatArtifactRef,
@@ -62,6 +62,8 @@ export interface ChatThreadProps {
 	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
 	/** Language extensions for Markdown code fences, and `json` for arguments and output. Keep stable. */
 	languages?: ChatMarkdownLanguages;
+	/** Custom protocol components for Markdown only; see ChatMarkdownProps.protocolLinks. */
+	protocolLinks?: ChatMarkdownProps['protocolLinks'];
 	/**
 	 * Loads the text of an artifact. When given, artifact cards show a preview button that opens a drawer with the text:
 	 * Markdown for `kind: 'markdown'`, code for other kinds. Without it the card links to `viewUrl`.
@@ -160,6 +162,7 @@ export function ChatThread(props: ChatThreadProps) {
 		threadId,
 		actors,
 		Link: props.Link ?? DefaultLink,
+		protocolLinks: props.protocolLinks,
 		toolLabel: props.toolLabel,
 		showActorName: props.showActorName,
 		renderPart: props.renderPart,

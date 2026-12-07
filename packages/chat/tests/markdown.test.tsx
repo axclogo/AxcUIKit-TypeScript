@@ -333,3 +333,80 @@ test('link reference definitions resolve across blocks, but not into an open fen
 	view.rerender(<ChatMarkdown streaming text={'[docs]: https://example.com\n\n```js\nconst a = 1'} />);
 	assert.ok(!view.container.textContent?.includes('https://example.com'));
 });
+
+test('registered protocol components receive references and keep host-rejected entities as text', async () => {
+	const { Button } = await import('@douyinfe/semi-ui');
+	const seen: string[] = [];
+	const opened: string[] = [];
+	const Entity = ({ href, children }: { href: string; children: React.ReactNode }) => {
+		seen.push(href);
+		if (href !== 'entity-ref:record?id=2&scope=read') return <>{children}</>;
+		return (
+			<Button size="small" onClick={() => opened.push(href)}>
+				{children}
+			</Button>
+		);
+	};
+	const text =
+		'[认可](entity-ref:record?id=2&scope=read)\n\n[未知](entity-ref:unknown) [无权](entity-ref:private) [非法](entity-ref:record?id=bad)\n\n[引用][item]\n\n[item]: entity-ref:record?id=2&scope=read';
+	const view = render(<ChatMarkdown text={text} />);
+	assert.equal(view.queryAllByRole('button').length, 0);
+	view.rerender(<ChatMarkdown text={text} protocolLinks={{ 'entity-ref': Entity }} streaming />);
+	assert.equal(view.getAllByRole('button').length, 2);
+	assert.match(view.container.textContent ?? '', /未知/);
+	assert.match(view.container.textContent ?? '', /无权/);
+	assert.match(view.container.textContent ?? '', /非法/);
+	fireEvent.click(view.getByRole('button', { name: '认可' }));
+	assert.deepEqual(opened, ['entity-ref:record?id=2&scope=read']);
+	assert.ok(seen.includes('entity-ref:unknown'));
+	view.rerender(<ChatMarkdown text={text + '\n\n流式后续'} protocolLinks={{ 'entity-ref': Entity }} streaming />);
+	assert.equal(view.getAllByRole('button').length, 2);
+	assert.equal(view.container.querySelector('a'), null);
+});
+test('protocol registration cannot bypass dangerous schemes or malformed links', () => {
+	let called = 0;
+	const Unexpected = () => {
+		called++;
+		return <>unexpected</>;
+	};
+	const protocolLinks = Object.fromEntries(
+		['javascript', 'data', 'vbscript', 'file', 'blob', 'filesystem', 'about', 'https', 'mailto', 'entity-ref'].map(
+			(key) => [key, Unexpected],
+		),
+	);
+	const urls = [
+		'javascript:alert%281%29',
+		'data:text/html,test',
+		'vbscript:msgbox',
+		'file:///tmp/a',
+		'blob:https://a.example/id',
+		'filesystem:https://a.example/a',
+		'about:blank',
+		'https:invalid',
+		'mailto:',
+		'entity-ref:a%0ab',
+		'entity-ref:a%5cb',
+		'entity-ref:a\\b',
+		'unknown:record',
+	];
+	for (const url of urls) {
+		const view = render(<ChatMarkdown text={`[标签](${url})`} protocolLinks={protocolLinks} />);
+		assert.equal(view.container.querySelector('a'), null);
+		view.unmount();
+	}
+	assert.equal(called, 0);
+	const view = render(<ChatMarkdown text="[安全](https://example.com)" protocolLinks={protocolLinks} />);
+	assert.equal(view.getByRole('link').getAttribute('href'), 'https://example.com');
+	assert.equal(called, 0);
+});
+
+test('host protocol component exceptions propagate to the host error boundary', () => {
+	const error = Error('host protocol renderer failed');
+	const Broken = (): never => {
+		throw error;
+	};
+	assert.throws(
+		() => render(<ChatMarkdown text="[链接](entity-ref:record)" protocolLinks={{ 'entity-ref': Broken }} />),
+		error,
+	);
+});

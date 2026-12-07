@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 (Unreleased)
+
+- Drawer restores a still-connected opening focus target after closing when focus has fallen to the document body and no newer drawer owns the interaction.
+
+- ChatMarkdown and ChatThread add explicit `protocolLinks` components for host-validated business actions, without relaxing default safe links or artifact URLs.
+
+- DiffViewer preserves terminal newlines in text comparisons and hunk no-newline markers; `wordWrap` enables long-line wrapping.
+
+- Table inline and batch confirmations use Dialog, await asynchronous actions and remain open after failures for explicit retry, matching overflow actions.
+
+- Drawer adds `contentLayout="fill"` for bounded content with host-managed scrolling; document scrolling remains the default.
+
 ## 0.9.0 (2026-12-05)
 
 - Preserve a distinct composer focus outline in system forced-colors mode; ordinary light/dark focus styling stays unchanged.

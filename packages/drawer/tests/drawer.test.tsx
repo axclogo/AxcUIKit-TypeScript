@@ -115,3 +115,22 @@ test('a subtitle shows under the title', () => {
 	const main = screen.getByText('报告').closest('.axc-drawer-title-main')!;
 	assert.ok(main.textContent?.includes('编号 D-102 · 已发布'));
 });
+
+test('fill layout preserves content controls and close lifecycle when switched to document mode', () => {
+	let requests = 0;
+	const view = render(
+		<Drawer {...props} open contentLayout="fill" onClose={() => requests++}>
+			<span>编辑内容</span>
+		</Drawer>,
+	);
+	assert.ok(screen.getByText('编辑内容'));
+	assert.equal((document.querySelector('.semi-sidesheet-body') as HTMLElement).style.overflow, 'hidden');
+	view.rerender(
+		<Drawer {...props} open onClose={() => requests++}>
+			<span>编辑内容</span>
+		</Drawer>,
+	);
+	assert.equal((document.querySelector('.semi-sidesheet-body') as HTMLElement).style.overflow, 'auto');
+	fireEvent.click(document.querySelector('.semi-sidesheet-close')!);
+	assert.equal(requests, 1);
+});

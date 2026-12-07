@@ -33,7 +33,7 @@ Components are exported from `@axclogo/uikit/table`. Framework-free helpers (`in
 
 | Component           | What it does                                                                                                               | Semi pieces                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `BaseTable`         | Keyed rows, render columns, selection, row actions, fixed columns, column resize, row drag and drop.                       | `Table`, `Button`, `Dropdown`, `Popconfirm`, `Tooltip`                       |
+| `BaseTable`         | Keyed rows, render columns, selection, row actions, fixed columns, column resize, row drag and drop.                       | `Table`, `Button`, `Dropdown`, `Dialog`, `Tooltip`                           |
 | `DataTable`         | Adapts typed columns to `BaseTable`. A cell shows `render`, else `formatter`, else the registered or built-in type.        | `Table`, `Tag` (booleans)                                                    |
 | `DataTreeTable`     | Renders nested rows from a children accessor: expansion, indentation, child counts, batch actions and node moves.          | `Table`                                                                      |
 | `DataAnalysisTable` | Controlled analysis view: scoped keyword search, condition filter, sorters, column settings, density, color rules, paging. | `InputGroup`, `Input`, `Cascader`, `Select`, feedback `Dialog`, `Pagination` |
@@ -70,9 +70,9 @@ Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. D
 `actions` is a list of `TableAction`: `key`, `label`, `icon`, `iconOnly`, `type` (`primary`, `danger`, `tertiary`, `warning`), `visible(row)`, `disabled`, `confirm`, `confirmTitle` and `onClick(row)`.
 
 - `actionOverflow` shows that many actions inline. The rest open from a "more" dropdown.
-- An action with `confirm` asks in a Semi `Popconfirm` first. Cancelling skips `onClick`.
+- An action with `confirm` asks in the feedback `Dialog` first. Cancelling skips `onClick`.
 - `onClick` may return a promise. The button stays disabled until it settles.
-- A thrown or rejected action, and a failed refresh, reaches `onActionError(error)` with the original error (without it, a failed refresh shows `notify.error`). Overflow-menu actions with `confirm` ask in the feedback `Dialog`; a failure keeps it open. `onActionError` is required when actions are declared.
+- A thrown or rejected action, and a failed refresh, reaches `onActionError(error)` with the original error (without it, a failed refresh shows `notify.error`). All inline, overflow and batch actions with `confirm` wait in the feedback `Dialog`: pending work prevents duplicate confirmation, failures keep it open for retry, and success closes it. `onActionError` is required when actions are declared.
 - `iconOnly` renders only `icon`. A string `label` becomes the accessible name and tooltip.
 
 ### Batch actions

@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, type ComponentType } from 'react';
-import type { ChatMarkdownLanguages, ChatMarkdownLinkProps } from '@axclogo/uikit/chat/markdown';
+import type { ChatMarkdownProps, ChatMarkdownLanguages, ChatMarkdownLinkProps } from '@axclogo/uikit/chat/markdown';
 import type { ChatActor, ChatArtifactRef, ChatMessage, ChatPart, ChatPrompt } from '../core/index.js';
 /** Props of the link component of the thread. `href` has already passed `safeHref`. */
 export type ChatLinkProps = ChatMarkdownLinkProps;
@@ -13,6 +13,8 @@ export interface ThreadContext {
 	renderPart?: (part: Extract<ChatPart, { type: 'custom' }>, message: ChatMessage) => React.ReactNode;
 	renderPromptDetail?: (prompt: ChatPrompt) => React.ReactNode;
 	languages?: ChatMarkdownLanguages;
+	/** Custom protocol components for Markdown only; see ChatMarkdownProps.protocolLinks. */
+	protocolLinks?: ChatMarkdownProps['protocolLinks'];
 	/** Opens the preview drawer; set only when the host gives `loadArtifact`. */
 	previewArtifact?: (artifact: ChatArtifactRef) => void;
 	/** Panels the user opened. Every panel starts collapsed; the choice survives virtualization. */

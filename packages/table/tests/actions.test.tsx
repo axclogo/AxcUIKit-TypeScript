@@ -134,7 +134,7 @@ test('a cancelled inline confirmation does not run the action, and an approved o
 	await press(dialogButton('cancel'));
 	assert.equal(runs, 0);
 	await press(first());
-	await press(await screen.findByRole('button', { name: '确定' }));
+	await press(dialogButton('confirm'));
 	assert.equal(runs, 1);
 	assert.equal(first().hasAttribute('disabled'), true);
 	await act(async () => job.resolve());
@@ -270,10 +270,69 @@ test('confirmation wrappers do not add a tab stop around the real action button'
 			actions={[{ key: 'remove', label: '删除', confirm: '确认删除', onClick: noop }]}
 		/>,
 	);
-	const wrapper = document.querySelector<HTMLElement>('.axc-table-action')!;
-	assert.equal(wrapper.tabIndex, -1);
+	assert.equal(document.querySelector('.axc-table-action'), null);
 	await act(async () => user.tab());
 	assert.equal(document.activeElement, screen.getByRole('button', { name: '删除' }));
 	await act(async () => user.keyboard('{Enter}'));
 	assert.ok(screen.getByText('确认删除'));
 });
+
+for (const mode of ['inline', 'overflow', 'batch'] as const) {
+	for (const asyncFailure of [false, true]) {
+		test(`${mode} confirmation retains a ${asyncFailure ? 'rejected' : 'thrown'} action for retry without duplicate errors`, async () => {
+			const { ActionButtons, BatchBar } = await import('../src/actions.js');
+			const job = pending();
+			const failure = Error('rejected action');
+			const errors: unknown[] = [];
+			let runs = 0;
+			const action = {
+				key: 'remove',
+				label: '删除',
+				confirm: '不可恢复',
+				onClick: () => {
+					runs++;
+					if (runs > 1) return;
+					if (asyncFailure) return job.promise;
+					throw failure;
+				},
+			};
+			const onError = (error: unknown) => errors.push(error);
+			const view = render(
+				mode === 'batch' ? (
+					<BatchBar
+						actions={[action]}
+						context={{ selectedRowKeys: [1], selectedRows: [{ id: 1 }], selectedCount: 1, clearSelection: noop }}
+						onError={onError}
+					/>
+				) : (
+					<ActionButtons
+						actions={[action]}
+						item={{ id: 1 }}
+						overflow={mode === 'overflow' ? 0 : undefined}
+						onError={onError}
+					/>
+				),
+			);
+			const open = async () => {
+				if (mode === 'overflow') await openMore(view);
+				await press(await screen.findByText('删除'));
+			};
+			await open();
+			await press(dialogButton('cancel'));
+			assert.equal(runs, 0);
+			await open();
+			await press(dialogButton('confirm'));
+			if (asyncFailure) {
+				await press(dialogButton('confirm'));
+				assert.equal(runs, 1);
+				assert.ok(screen.getByText('不可恢复'));
+				await act(async () => job.reject(failure));
+			}
+			assert.deepEqual(errors, [failure]);
+			assert.ok(screen.getByText('不可恢复'));
+			await press(dialogButton('confirm'));
+			assert.equal(runs, 2);
+			assert.deepEqual(errors, [failure]);
+		});
+	}
+}

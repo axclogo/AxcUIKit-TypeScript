@@ -32,6 +32,7 @@ export interface ChatMarkdownLinkProps {
 export interface ChatMarkdownProps {
     languages?: ChatMarkdownLanguages;
     Link?: ComponentType<ChatMarkdownLinkProps>;
+    protocolLinks?: Readonly<Record<string, ComponentType<ChatMarkdownLinkProps>>>;
     streaming?: boolean;
     text: string;
 }

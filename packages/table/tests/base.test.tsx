@@ -63,7 +63,7 @@ test('a confirmed action runs once and its rejection reaches onActionError', asy
 	fireEvent.click(view.getAllByRole('button', { name: '运行' })[0]);
 	assert.ok(await screen.findByText('继续？'));
 	await act(async () => {
-		fireEvent.click(screen.getByRole('button', { name: '确定' }));
+		fireEvent.click(screen.getByRole('button', { name: /^(confirm|确定)$/ }));
 	});
 	assert.equal(caught, failure);
 });

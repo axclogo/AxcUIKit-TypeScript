@@ -1,4 +1,4 @@
-import { Button, Dropdown, Popconfirm, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { Button, Dropdown, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconMore } from '@douyinfe/semi-icons';
 import { useState, type ReactNode } from 'react';
 import { Dialog, useAsyncAction } from '@axclogo/uikit/feedback';
@@ -22,6 +22,7 @@ function ActionButton<T>({
 	onError?: (error: unknown) => void;
 }) {
 	const { busy, run } = useAsyncAction(onError);
+	const [confirming, setConfirming] = useState(false);
 	const label = content(action.label, item);
 	const execute = () => void run(() => action.onClick(item));
 	const disabled = busy || isDisabled(action, item);
@@ -34,7 +35,7 @@ function ActionButton<T>({
 			icon={content(action.icon, item)}
 			aria-label={name}
 			disabled={disabled}
-			onClick={action.confirm === undefined ? execute : undefined}
+			onClick={action.confirm === undefined ? execute : () => setConfirming(true)}
 		>
 			{!action.iconOnly && label}
 		</Button>
@@ -42,16 +43,18 @@ function ActionButton<T>({
 	if (action.iconOnly) button = <Tooltip content={name}>{button}</Tooltip>;
 	if (action.confirm === undefined) return button;
 	return (
-		<Popconfirm
-			title={content(action.confirmTitle, item) ?? text.confirm}
-			content={content(action.confirm, item)}
-			okType={action.type === 'danger' ? 'danger' : 'primary'}
-			onConfirm={execute}
-		>
-			<span className="axc-table-action" tabIndex={-1}>
-				{button}
-			</span>
-		</Popconfirm>
+		<>
+			{button}
+			<Dialog
+				visible={confirming}
+				title={content(action.confirmTitle, item) ?? text.confirm}
+				okType={action.type === 'danger' ? 'danger' : 'primary'}
+				onOk={() => run(() => action.onClick(item))}
+				onClose={() => setConfirming(false)}
+			>
+				{content(action.confirm, item)}
+			</Dialog>
+		</>
 	);
 }
 function OverflowMenu<T>({

@@ -139,7 +139,7 @@ test('a confirmed action runs only after the user approves', async () => {
 	fireEvent.click(v.getByRole('button', { name: 'Delete' }));
 	assert.equal(writes, 0);
 	await act(async () => {
-		fireEvent.click(await v.findByRole('button', { name: '确定' }));
+		fireEvent.click(await v.findByRole('button', { name: /^(confirm|确定)$/ }));
 	});
 	assert.equal(writes, 1);
 });

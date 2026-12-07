@@ -27,7 +27,13 @@ export function documentsFromHunks(hunks: readonly DiffHunk[]): DiffDocuments {
 			if (line.type !== 'remove') after.push(line.text);
 		}
 	}
-	return { before: before.join('\n'), after: after.join('\n') };
+	const last = hunks.at(-1);
+	const oldLast = last?.lines.filter((line) => line.type !== 'add').at(-1);
+	const newLast = last?.lines.filter((line) => line.type !== 'remove').at(-1);
+	return {
+		before: before.join('\n') + (before.length && !oldLast?.noNewline ? '\n' : ''),
+		after: after.join('\n') + (after.length && !newLast?.noNewline ? '\n' : ''),
+	};
 }
 
 const prefixes = { context: ' ', add: '+', remove: '-' } as const;

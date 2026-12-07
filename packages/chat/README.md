@@ -208,3 +208,20 @@ Rendering:
 ## Visuals
 
 `ChatThread` is one bordered frame (large radius, content clipped to it). `slots.header` becomes a header bar with a bottom border. Messages sit in a centered 1,120 px column with an 18 px gap. User messages are right-aligned primary-tinted bubbles, assistant messages are bordered cards with a soft shadow, system messages a centered note. Each message has a meta line (name, `HH:mm` from `createdAt`, a tag while streaming, failed or aborted) and actions that appear on hover or keyboard focus. A caret blinks after the streaming text. Reasoning, tool, group, artifact and error parts are cards with a tinted border; calls inside a group are compact steps with a colored left bar. The composer is one bordered box with attachment chips, the input and the attach, stop and send controls. The queue is a compact strip above the composer (counts, next item, quick actions); its expand button opens a Popover with the full sortable list. All styling uses Semi tokens and the package's own `axc-chat-*` classes.
+
+### Host-owned protocol links
+
+`ChatMarkdown` and `ChatThread` accept `protocolLinks`, a stable map from lowercase
+custom protocol names (without `:`) to React components receiving `{ href, children }`.
+For example, `protocolLinks={{ 'entity-ref': EntityLink }}` lets a host render a
+validated entity action. The component must validate the entity, parameters and
+current permissions, return the original children for rejected references, and
+invoke its own navigation/action instead of emitting an unchecked URL anchor.
+Renderer exceptions propagate to the host error boundary.
+
+Safe web/mail/site/anchor links continue through `Link`. Unregistered protocols
+remain plain text. JavaScript, VBScript, data, file, blob, filesystem and about URLs,
+malformed HTTP/mail links, controls, whitespace and backslashes cannot be enabled
+by registration. Protocol components apply to Markdown (including reference links
+and streamed blocks), not artifact download URLs. No business schema or permissions
+are defined by UIKit.

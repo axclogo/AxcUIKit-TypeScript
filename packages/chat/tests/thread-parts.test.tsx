@@ -394,3 +394,21 @@ test('renamed collapsed tools reveal the original name on hover and keyboard foc
 	assert.ok(screen.getByText('写入文件'));
 	assert.ok(screen.getAllByText('write_file').length > 0);
 });
+
+test('thread passes custom protocol components into streamed Markdown parts', async () => {
+	const { Button } = await import('@douyinfe/semi-ui');
+	let opened = 0;
+	await renderThread({
+		messages: [message('m1', [text('t', '[实体](entity-ref:record?id=2)')], { status: 'streaming' })],
+		protocolLinks: {
+			'entity-ref': ({ children }) => (
+				<Button size="small" onClick={() => opened++}>
+					{children}
+				</Button>
+			),
+		},
+	});
+	const button = await screen.findByRole('button', { name: '实体' });
+	fireEvent.click(button);
+	assert.equal(opened, 1);
+});

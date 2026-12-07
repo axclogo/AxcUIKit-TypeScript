@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Checkbox, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { Drawer, type DrawerAnimation, type DrawerSize } from '../src/index.js';
 import '../src/styles.css';
@@ -6,6 +6,7 @@ const sizes: DrawerSize[] = ['small', 'medium', 'large', 'full'];
 export function DrawerExample() {
 	const [open, setOpen] = useState(false),
 		[history, setHistory] = useState(false),
+		[canvasOpen, setCanvasOpen] = useState(false),
 		[toolbar, setToolbar] = useState(true),
 		[size, setSize] = useState<DrawerSize>('medium'),
 		[animation, setAnimation] = useState<DrawerAnimation>('slide'),
@@ -14,6 +15,9 @@ export function DrawerExample() {
 		[closedCount, setClosedCount] = useState(0);
 	const [saved, setSaved] = useState('界面设计指南'),
 		[draft, setDraft] = useState(saved);
+	const [canvasScroll, setCanvasScroll] = useState(0),
+		[canvasNotes, setCanvasNotes] = useState(24);
+	const canvasRef = useRef<HTMLDivElement>(null);
 	return (
 		<Space vertical align="start" spacing={16} style={{ width: '100%' }}>
 			<Space spacing={12} wrap>
@@ -52,6 +56,20 @@ export function DrawerExample() {
 					关闭动画结束后通知宿主：已通知 {closedCount} 次
 				</Typography.Text>
 			</div>
+			<Space spacing={12} wrap>
+				<Button
+					theme="solid"
+					onClick={() => {
+						setCanvasScroll(0);
+						setCanvasOpen(true);
+					}}
+				>
+					打开 fill 画布
+				</Button>
+				<Typography.Text type="tertiary" size="small">
+					contentLayout="fill"：内容填满剩余高度，滚动由画布自己管理
+				</Typography.Text>
+			</Space>
 			<Button
 				theme="solid"
 				onClick={() => {
@@ -105,6 +123,93 @@ export function DrawerExample() {
 				<Drawer open={history} size="small" title="历史版本" onClose={() => setHistory(false)}>
 					<p>上一版：{saved}</p>
 				</Drawer>
+			</Drawer>
+			<Drawer
+				open={canvasOpen}
+				size="large"
+				title="画布编辑器"
+				subtitle='contentLayout="fill" · 宿主自管滚动'
+				contentLayout="fill"
+				closeOnEsc={closeOnEsc}
+				maskClosable={maskClosable}
+				onClose={() => setCanvasOpen(false)}
+				footer={
+					<Space>
+						<Typography.Text type="tertiary" size="small">
+							画布滚动 {canvasScroll}px · 抽屉正文不滚动
+						</Typography.Text>
+						<Button onClick={() => setCanvasOpen(false)}>关闭</Button>
+					</Space>
+				}
+			>
+				<div
+					style={{
+						height: '100%',
+						minHeight: 0,
+						display: 'flex',
+						flexDirection: 'column',
+						gap: 12,
+					}}
+				>
+					<Space wrap style={{ flexShrink: 0 }}>
+						<Button size="small" onClick={() => setCanvasNotes((n) => n + 6)}>
+							添加便签
+						</Button>
+						<Button
+							size="small"
+							onClick={() => {
+								if (canvasRef.current) canvasRef.current.scrollTop = 0;
+							}}
+						>
+							回到顶部
+						</Button>
+						<Typography.Text type="tertiary" size="small">
+							在下方有界画布内滚动，工具栏与页脚保持可见
+						</Typography.Text>
+					</Space>
+					<div
+						ref={canvasRef}
+						onScroll={(event) => setCanvasScroll(Math.round(event.currentTarget.scrollTop))}
+						style={{
+							flex: 1,
+							minHeight: 0,
+							overflow: 'auto',
+							border: '1px solid var(--semi-color-border)',
+							borderRadius: 8,
+							background: 'var(--semi-color-fill-0)',
+						}}
+					>
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+								gap: 12,
+								minHeight: 1600,
+								padding: 16,
+								boxSizing: 'border-box',
+							}}
+						>
+							{Array.from({ length: canvasNotes }, (_, i) => (
+								<div
+									key={i}
+									style={{
+										padding: 12,
+										border: '1px solid var(--semi-color-border)',
+										borderRadius: 8,
+										background: 'var(--semi-color-bg-1)',
+									}}
+								>
+									<Typography.Title heading={5} style={{ margin: 0 }}>
+										便签 {String(i + 1).padStart(2, '0')}
+									</Typography.Title>
+									<Typography.Text type="tertiary" size="small">
+										宿主内容 {i + 1} · 仅在画布内滚动
+									</Typography.Text>
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
 			</Drawer>
 		</Space>
 	);

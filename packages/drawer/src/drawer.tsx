@@ -1,4 +1,4 @@
-import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { SideSheet, Typography } from '@douyinfe/semi-ui';
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
 export type DrawerAnimation = 'slide' | 'fade';
@@ -8,6 +8,8 @@ export interface DrawerProps {
 	title: ReactNode;
 	/** Secondary line under the title, such as a record id or status. */
 	subtitle?: ReactNode;
+	/** Scroll the body (default), or bound content to the remaining height for host-managed scrolling. */
+	contentLayout?: 'scroll' | 'fill';
 	children: ReactNode;
 	headerActions?: ReactNode;
 	footer?: ReactNode;
@@ -52,6 +54,7 @@ export function Drawer({
 	title,
 	subtitle,
 	children,
+	contentLayout = 'scroll',
 	headerActions,
 	footer,
 	widths: custom,
@@ -64,8 +67,12 @@ export function Drawer({
 }: DrawerProps) {
 	if (!(size in widths)) throw new TypeError('Unknown Drawer size: ' + size);
 	const id = useId();
+	const returnFocus = useRef<HTMLElement | null>(null);
+	const previousDrawer = useRef<string>();
 	useEffect(() => {
 		if (!open) return;
+		returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		previousDrawer.current = stack.at(-1);
 		stack.push(id);
 		return () => {
 			stack.splice(stack.indexOf(id), 1);
@@ -82,7 +89,11 @@ export function Drawer({
 			maskStyle={motionStyle(animation, open, true)}
 			closeOnEsc={closeOnEsc}
 			maskClosable={maskClosable}
-			bodyStyle={{ overflow: 'auto' }}
+			bodyStyle={
+				contentLayout === 'fill'
+					? { overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }
+					: { overflow: 'auto' }
+			}
 			headerStyle={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}
 			title={
 				<div className="axc-drawer-title">
@@ -103,10 +114,20 @@ export function Drawer({
 				onClose();
 			}}
 			afterVisibleChange={(visible) => {
-				if (!visible) afterClose?.();
+				if (!visible) {
+					if (
+						document.activeElement === document.body &&
+						returnFocus.current?.isConnected &&
+						stack.at(-1) === previousDrawer.current
+					)
+						returnFocus.current.focus({ preventScroll: true });
+					afterClose?.();
+				}
 			}}
 		>
-			<div className="axc-drawer-content">{children}</div>
+			<div className={`axc-drawer-content${contentLayout === 'fill' ? ' axc-drawer-content-fill' : ''}`}>
+				{children}
+			</div>
 		</SideSheet>
 	);
 }

@@ -14,14 +14,14 @@ const lineTexts = (root: HTMLElement) =>
 const classes = (root: HTMLElement, selector: string) => root.querySelectorAll(selector).length;
 
 test('a pure addition marks the new lines and shows no deleted chunk', () => {
-	const view = render(<DiffViewer before={'a\nb'} after={'a\nb\nc\nd'} />);
+	const view = render(<DiffViewer before={'a\nb\n'} after={'a\nb\nc\nd\n'} />);
 	assert.deepEqual(lineTexts(view.container), ['a', 'b', 'c', 'd', '']);
 	assert.equal(classes(view.container, '.cm-changedLine'), 2);
 	assert.equal(classes(view.container, '.cm-deletedLine'), 0);
 });
 
 test('a pure removal shows the deleted lines in a deleted chunk', () => {
-	const view = render(<DiffViewer before={'a\nb\nc'} after={'a'} />);
+	const view = render(<DiffViewer before={'a\nb\nc\n'} after={'a\n'} />);
 	assert.equal(classes(view.container, '.cm-deletedLine'), 2);
 	assert.deepEqual(lineTexts(view.container).filter(Boolean), ['a', 'b', 'c']);
 	assert.equal(classes(view.container, '.cm-changedLine'), 0);
@@ -105,8 +105,8 @@ test('hunks input builds both sides with a header line per hunk', () => {
 	const hunks = diffLines('1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12', '1\n2\nX\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13', 1);
 	assert.equal(hunks.length, 2);
 	const { before, after } = documentsFromHunks(hunks);
-	assert.equal(before, '@@ -2,3 +2,3 @@\n2\n3\n4\n@@ -12,1 +12,2 @@\n12');
-	assert.equal(after, '@@ -2,3 +2,3 @@\n2\nX\n4\n@@ -12,1 +12,2 @@\n12\n13');
+	assert.equal(before, '@@ -2,3 +2,3 @@\n2\n3\n4\n@@ -12,1 +12,2 @@\n12\n');
+	assert.equal(after, '@@ -2,3 +2,3 @@\n2\nX\n4\n@@ -12,1 +12,2 @@\n12\n13\n');
 	const view = render(<DiffViewer hunks={hunks} stats={diffStats(hunks)} />);
 	assert.equal(classes(view.container, '.cm-lineNumbers'), 0);
 	assert.equal(classes(view.container, '.cm-deletedLine'), 1);
@@ -183,4 +183,69 @@ test('maxHeight accepts numbers and CSS lengths', () => {
 	assert.ok(view.container.querySelector('.axc-diff.extra'));
 	view.rerender(<DiffViewer before="a" after="b" maxHeight="50vh" />);
 	assert.equal(body.style.maxHeight, '50vh');
+});
+
+for (const layout of ['unified', 'split'] as const) {
+	for (const [before, after] of [
+		['正文', '正文\n'],
+		['正文\n', '正文'],
+		['正文\n', '正文\n\n'],
+		['', '\n'],
+		['正文', '正文\n追加'],
+		['旧', '新'],
+	]) {
+		test(`${layout} preserves text boundaries ${JSON.stringify([before, after])}`, () => {
+			const view = render(<DiffViewer before={before} after={after} view={layout} wordWrap />);
+			const editors = [...view.container.querySelectorAll<HTMLElement>('.cm-editor')].map((node) =>
+				EditorView.findFromDOM(node)!,
+			);
+			assert.equal(editors.at(-1)!.state.doc.toString(), after);
+			if (layout === 'split') assert.equal(editors[0].state.doc.toString(), before);
+			assert.ok(classes(view.container, '.cm-changedLine, .cm-deletedLine') > 0);
+			assert.ok(editors.every((editor) => editor.lineWrapping));
+			view.rerender(<DiffViewer before={before} after={after} view={layout} wordWrap={false} />);
+			assert.equal(
+				EditorView.findFromDOM(view.container.querySelector<HTMLElement>('.cm-editor')!)!.lineWrapping,
+				false,
+			);
+		});
+	}
+}
+test('hunk documents preserve the no-newline flag independently on each side', () => {
+	for (const marked of ['remove', 'add'] as const) {
+		const documents = documentsFromHunks([
+			{
+				oldStart: 1,
+				oldLines: 1,
+				newStart: 1,
+				newLines: 1,
+				lines: [
+					{ type: 'remove', text: '正文', noNewline: marked === 'remove' ? true : undefined },
+					{ type: 'add', text: '正文', noNewline: marked === 'add' ? true : undefined },
+				],
+			},
+		]);
+		assert.equal(documents.before.endsWith('\n'), marked !== 'remove');
+		assert.equal(documents.after.endsWith('\n'), marked !== 'add');
+	}
+	assert.deepEqual(documentsFromHunks([]), { before: '', after: '' });
+});
+test('CodeMirror normalizes CRLF for display while copying the original after text', async () => {
+	let copied = '';
+	const view = render(
+		<DiffViewer
+			before={'a\nb\n'}
+			after={'a\r\nb\r\n'}
+			onCopy={(value) => {
+				copied = value;
+			}}
+		/>,
+	);
+	assert.equal(
+		EditorView.findFromDOM(view.container.querySelector<HTMLElement>('.cm-editor')!)!.state.doc.toString(),
+		'a\nb\n',
+	);
+	assert.equal(classes(view.container, '.cm-changedLine, .cm-deletedLine'), 0);
+	fireEvent.click(view.getByRole('button', { name: '复制' }));
+	await waitFor(() => assert.equal(copied, 'a\r\nb\r\n'));
 });

@@ -197,9 +197,6 @@
 .axc-table-swatch[data-color='grey'] {
 	background: var(--semi-color-tertiary);
 }
-.axc-table-action {
-	display: inline-flex;
-}
 .axc-table-column-tools {
 	margin-bottom: 12px;
 }

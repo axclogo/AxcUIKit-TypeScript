@@ -73,6 +73,7 @@ export interface DiffViewerProps {
     stats?: DiffStats;
     truncated?: boolean;
     view?: DiffView;
+    wordWrap?: boolean;
 }
 
 // @public

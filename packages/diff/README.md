@@ -44,3 +44,14 @@ With `hunks`, each hunk starts with its `@@ -a,b +c,d @@` header on both sides. 
 ## Interactive example
 
 Run `npm run dev` and open [Diff](http://127.0.0.1:5178/#diff).
+
+`DiffViewer` compares the supplied text without adding a terminal newline. A missing
+final newline can therefore mark the previous last line as changed when text is
+appended. CodeMirror normalizes CRLF/LF for display and comparison; this is not a
+byte-level comparison. Copy preserves the original `after`, including its line
+endings. Hunk rendering respects each side's final `noNewline` flag; synthetic
+hunk headers separate context blocks rather than representing original file text.
+
+Use `wordWrap` to wrap long lines to the available width in either layout. It is
+false by default, matching CodeEditor. Wrapped content remains selectable and
+scrolls vertically within `maxHeight`; unwrapped content scrolls horizontally.

@@ -18,7 +18,7 @@ export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 /** Language extensions by fence name (for example `json`), or a resolver called with the fence name. Keep results stable across renders. */
 export type ChatMarkdownLanguages =
 	Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
-/** Props of a link component given to {@link ChatMarkdownProps.Link}. `href` has already passed `safeHref`. */
+/** Props of a link component given to {@link ChatMarkdownProps.Link}. `href` passes `safeHref` for Link, or the registered protocol boundary for protocolLinks. */
 export interface ChatMarkdownLinkProps {
 	href: string;
 	children: ReactNode;
@@ -31,6 +31,8 @@ export interface ChatMarkdownProps {
 	streaming?: boolean;
 	/** Link component. The default is a Semi `Typography.Text` link that opens in a new tab with `rel="noopener noreferrer"`. */
 	Link?: ComponentType<ChatMarkdownLinkProps>;
+	/** Components keyed by lowercase custom protocol (without colon). Reject unknown entities or permissions by returning children. Never emit an unchecked href. Unsafe browser protocols and malformed URLs are never dispatched. Keep the map stable. */
+	protocolLinks?: Readonly<Record<string, ComponentType<ChatMarkdownLinkProps>>>;
 	/** Language extensions for code fences. Without a match the code is plain monospace. */
 	languages?: ChatMarkdownLanguages;
 }
@@ -59,11 +61,22 @@ function createComponents(
 	Link: ComponentType<ChatMarkdownLinkProps>,
 	languages: ChatMarkdownLanguages | undefined,
 	pending: boolean,
+	protocolLinks: ChatMarkdownProps['protocolLinks'],
 ): Components {
 	return {
 		a: ({ href, children }: { href?: string; children?: ReactNode }) => {
 			const safe = href === undefined ? undefined : safeHref(href);
-			return safe === undefined ? <>{children}</> : <Link href={safe}>{children}</Link>;
+			if (safe !== undefined) return <Link href={safe}>{children}</Link>;
+			const protocol = href?.match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase();
+			const Custom =
+				href !== undefined &&
+				protocol !== undefined &&
+				!/[\u0000-\u0020\u007f-\u009f\\]|%(?:0[0-9a-f]|1[0-9a-f]|20|7f|5c)|%c2%[89][0-9a-f]/i.test(href) &&
+				!/^(?:javascript|vbscript|data|file|blob|filesystem|about|https?|mailto)$/.test(protocol) &&
+				Object.hasOwn(protocolLinks ?? {}, protocol)
+					? protocolLinks?.[protocol]
+					: undefined;
+			return Custom && href !== undefined ? <Custom href={href}>{children}</Custom> : <>{children}</>;
 		},
 		img: ({ alt }: { alt?: string }) => <>{alt}</>,
 		input: ({ checked }: { checked?: boolean }) => (
@@ -105,12 +118,16 @@ interface BlockProps {
 	pending: boolean;
 	Link: ComponentType<ChatMarkdownLinkProps>;
 	languages: ChatMarkdownLanguages | undefined;
+	protocolLinks: ChatMarkdownProps['protocolLinks'];
 	repair: boolean;
 	/** Link reference definitions of the whole text, appended after the (repaired) block. */
 	definitions: string;
 }
-const Block = memo(function Block({ text, pending, Link, languages, repair, definitions }: BlockProps) {
-	const components = useMemo(() => createComponents(Link, languages, pending), [Link, languages, pending]);
+const Block = memo(function Block({ text, pending, Link, languages, protocolLinks, repair, definitions }: BlockProps) {
+	const components = useMemo(
+		() => createComponents(Link, languages, pending, protocolLinks),
+		[Link, languages, pending, protocolLinks],
+	);
 	return (
 		<MarkdownRender
 			className="axc-chat-md"
@@ -127,9 +144,15 @@ const Block = memo(function Block({ text, pending, Link, languages, repair, defi
  * memoized so they do not re-render while the last block grows, and while `streaming` the last block is
  * repaired with `remend`. GFM tables (Semi Table), task lists, strikethrough and autolinks are supported; raw HTML is
  * shown as text, images show their alt text, math is not supported. Links render only for `safeHref`-allowed
- * URLs. Code fences use `CodeBlock`; closed `mermaid` fences render as diagrams.
+ * URLs unless a custom protocol component is explicitly registered. Code fences use `CodeBlock`; closed `mermaid` fences render as diagrams.
  */
-export function ChatMarkdown({ text, streaming = false, Link = DefaultLink, languages }: ChatMarkdownProps) {
+export function ChatMarkdown({
+	text,
+	streaming = false,
+	Link = DefaultLink,
+	languages,
+	protocolLinks,
+}: ChatMarkdownProps) {
 	const blocks = useMemo(() => splitBlocks(text), [text]);
 	// Definitions render nothing, so every block can carry all of them and resolve references across blocks.
 	const definitions = useMemo(() => linkDefinitions(text).join('\n'), [text]);
@@ -149,6 +172,7 @@ export function ChatMarkdown({ text, streaming = false, Link = DefaultLink, lang
 						repair={last && streaming}
 						Link={Link}
 						languages={languages}
+						protocolLinks={protocolLinks}
 					/>
 				);
 			})}

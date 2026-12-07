@@ -36,6 +36,8 @@ export interface DiffViewerProps {
 	 * Semi tokens through the shared `semiHighlight` style.
 	 */
 	language?: Extension;
+	/** Wrap long lines to the available width. Default false. */
+	wordWrap?: boolean;
 	/** Accessible name of the diff. Default is the Chinese word for diff. */
 	label?: string;
 	/** Maximum height in pixels or CSS length; longer diffs scroll. */
@@ -63,11 +65,6 @@ function resolveContent({ before, after, hunks, binary }: DiffViewerProps) {
 	return { before, after, copy: after, lines: true };
 }
 
-/** Terminates the last line, so appending lines never marks the former last line as changed. */
-function terminated(value: string) {
-	return value === '' || value.endsWith('\n') ? value : `${value}\n`;
-}
-
 function dimension(value: number | string | undefined) {
 	return typeof value === 'number' ? `${value}px` : value;
 }
@@ -87,11 +84,20 @@ function dimension(value: number | string | undefined) {
  * nothing is given without `binary`, or when `binary` is combined with content.
  */
 export function DiffViewer(props: DiffViewerProps) {
-	const { binary, truncated, view = 'unified', onViewChange, stats, language, label = text.diff } = props;
+	const {
+		binary,
+		truncated,
+		view = 'unified',
+		onViewChange,
+		stats,
+		language,
+		wordWrap = false,
+		label = text.diff,
+	} = props;
 	const content = resolveContent(props);
 	const host = useRef<HTMLDivElement>(null);
-	const before = content && terminated(content.before);
-	const after = content && terminated(content.after);
+	const before = content?.before;
+	const after = content?.after;
 	const lines = content?.lines;
 	useEffect(() => {
 		if (!host.current || before === undefined || after === undefined) return;
@@ -102,6 +108,7 @@ export function DiffViewer(props: DiffViewerProps) {
 			diffTheme,
 			semiHighlight,
 			...(lines ? [lineNumbers()] : []),
+			...(wordWrap ? [EditorView.lineWrapping] : []),
 			...(language ? [language] : []),
 		];
 		if (view === 'split') {
@@ -122,7 +129,7 @@ export function DiffViewer(props: DiffViewerProps) {
 			}),
 		});
 		return () => editor.destroy();
-	}, [before, after, lines, language, view, label]);
+	}, [before, after, lines, language, wordWrap, view, label]);
 	const copy = content?.copy;
 	return (
 		<div className={['axc-diff', props.className].filter(Boolean).join(' ')}>

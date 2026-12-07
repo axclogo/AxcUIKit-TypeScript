@@ -399,6 +399,8 @@ export interface ChatThreadProps {
     onStop?: () => void;
     placeholder?: string;
     prompts?: readonly ChatPrompt[];
+    // Warning: (ae-forgotten-export) The symbol "ChatMarkdownProps" needs to be exported by the entry point index.d.ts
+    protocolLinks?: ChatMarkdownProps['protocolLinks'];
     queue?: readonly ChatQueueItem[];
     queueActions?: ChatQueueActions;
     // Warning: (ae-forgotten-export) The symbol "ThreadContext" needs to be exported by the entry point index.d.ts

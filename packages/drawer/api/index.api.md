@@ -23,6 +23,7 @@ export interface DrawerProps {
     // (undocumented)
     className?: string;
     closeOnEsc?: boolean;
+    contentLayout?: 'scroll' | 'fill';
     // (undocumented)
     footer?: ReactNode;
     // (undocumented)

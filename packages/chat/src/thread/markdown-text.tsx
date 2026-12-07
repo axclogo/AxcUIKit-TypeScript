@@ -8,11 +8,17 @@ const Markdown = lazy(() =>
  * While `streaming` a blinking caret follows the last paragraph.
  */
 export function MarkdownText(props: { text: string; streaming?: boolean }) {
-	const { Link, languages } = useThread();
+	const { Link, languages, protocolLinks } = useThread();
 	return (
 		<div className={'axc-chat-text' + (props.streaming ? ' is-streaming' : '')}>
 			<Suspense fallback={<div className="axc-chat-plain">{props.text}</div>}>
-				<Markdown text={props.text} streaming={props.streaming} Link={Link} languages={languages} />
+				<Markdown
+					text={props.text}
+					streaming={props.streaming}
+					Link={Link}
+					languages={languages}
+					protocolLinks={protocolLinks}
+				/>
 			</Suspense>
 		</div>
 	);
