@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 (Unreleased)
+## 0.11.1 (Unreleased)
 
 - Tables add grouped row sources, row class/style context, column wrapping/tooltips/classes, action themes, visible tree range selection, named tree expansion columns and asynchronous `defaultExpandAll`.
 - Table composition adds `fillHeight` measurement for virtualized bodies, custom action/empty labels, CRUD header/toolbar/notice slots, single-date and enabled filters, retained empty filter values and pagination total labels.
