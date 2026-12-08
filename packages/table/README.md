@@ -85,7 +85,7 @@ Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. D
 
 ### Row drag
 
-`BaseTable` and `DataTable` accept `rowDragDrop`: `onDrop({ drag, target, position })`, `canDrag`, `canDrop` and `allowedPositions` (`'before'`, `'inside'`, `'after'`). `DataCrudTable` uses `dragSort` with `onMove({ drag, target, position, nextIndex })`, where `position` is `'before'` or `'after'`. Callbacks only describe a move. The host reorders its rows, and a rejected drop leaves the rows unchanged.
+`BaseTable` and `DataTable` accept `rowDragDrop`: `enabled`, `onDrop({ drag, target, position })`, `canDrag`, `canDrop`, `resolveDropPosition` and `allowedPositions` (`'before'`, `'inside'`, `'after'`). Without a resolver, a rejected flat drop is not moved to an adjacent position. `DataCrudTable` uses `dragSort` with `onMove({ drag, target, position, nextIndex })`, where `position` is `'before'` or `'after'`. Callbacks only describe a move. The host reorders its rows, and a rejected drop leaves the rows unchanged.
 
 ### Tree
 
@@ -110,7 +110,7 @@ Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. D
   - `rowHeight`: a density, chosen in a single-choice `Select` (紧凑, 标准, 宽松)
   - `colorRules`
 - `colorRules` is a list of `{ id, name, condition, color }`. Built-in colors are `'red'`, `'orange'`, `'green'`, `'blue'` and `'grey'`; `colorPalette` adds named `{ value, label, color? }` CSS colors for both the editor and saved rules. `condition` is a condition value whose rules use `=`, `!=` and `contains`.
-- Each row takes the color of the first matching rule in list order. `matchesColorCondition(read, group)` from `@axclogo/uikit/table/core` evaluates one condition. Values compare as text. For multi-value cells, `=` and `contains` match any item, and `!=` matches when no item equals the value. A cell is read from the column's `dataIndex`, or else from the field name.
+- Each row takes the color of the first matching rule in list order. The built-in condition evaluator matches one rule. Values compare as text. For multi-value cells, `=` and `contains` match any item, and `!=` matches when no item equals the value. A cell is read from the column's `dataIndex`, or else from the field name. `matchColorRule(row, rule)` lets the host normalize business-specific values while rule storage remains unchanged.
 - Search: `searchMode` (`'change'` or `'submit'`), `searchPlaceholder`, `onSearch(keyword, searchField)`. When any field is `searchable`, a search scope `Cascader` with search sits before the keyword box: 全部字段, ungrouped fields, then each `group` with its fields. Choosing 全部字段 removes `searchField` from the config. The host applies the scope to its data.
 - Sorting: `sortControl="cascader"` keeps the combined field/direction picker; `"separate"` renders a field Select and a direction Select.
 - Toggles: `enableSearch`, `enableAdvancedFilter`, `enableSort`, `enableRowHeight`, `enableColumnSettings`, `enableColorRules`.

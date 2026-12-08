@@ -49,6 +49,29 @@ test('a rejected flat drop preserves input order and does not switch to an appro
 		['a', 'b'],
 	);
 });
+test('an explicit drop resolver can choose another approved preferred position', async () => {
+	const moves: string[] = [];
+	const view = render(
+		<BaseTable
+			rows={[{ id: 'a' }, { id: 'b' }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			rowDragDrop={{
+				allowedPositions: ['before', 'after'],
+				canDrop: (drop) => drop.position === 'after',
+				resolveDropPosition: (_drop, preferred) => preferred.find((position) => position === 'after'),
+				onDrop: (drop) => {
+					moves.push(drop.position);
+				},
+			}}
+		/>,
+	);
+	const target = view.getByRole('gridcell', { name: /b/ }).closest('tr')!;
+	drop(view.getByRole('button', { name: '移动行 a' }), target, 2);
+	await Promise.resolve();
+	assert.deepEqual(moves, ['after']);
+});
+
 test('tree before, inside and after describe sibling index, parent and depth without mutating the tree', async () => {
 	type Item = { id: string; children?: Item[] };
 	const nodes: Item[] = [{ id: 'A', children: [{ id: 'B' }] }, { id: 'C' }, { id: 'D' }];

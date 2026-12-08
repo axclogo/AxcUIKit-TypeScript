@@ -155,6 +155,30 @@ test('host palette colors tint rows and appear in the rule editor', async () => 
 	fireEvent.click(screen.getByRole('button', { name: /^(cancel|取消)$/ }));
 });
 
+test('a host color matcher can normalize business values without changing rule storage', () => {
+	const custom: AnalysisConfig = {
+		...initial,
+		colorRules: [
+			{ id: 'business', name: 'Business', condition: { combinator: 'and', not: false, rules: [] }, color: 'blue' },
+		],
+	};
+	const v = render(
+		<DataAnalysisTable
+			rows={rows}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={fields}
+			config={custom}
+			onConfigChange={() => {}}
+			matchColorRule={(row, rule) => row.id === 2 && rule.id === 'business'}
+		/>,
+	);
+	const marked = Array.from(v.container.querySelectorAll<HTMLElement>('[data-axc-cell]'))
+		.filter((cell) => cell.dataset.color)
+		.map((cell) => [cell.textContent, cell.dataset.color]);
+	assert.deepEqual(marked, [['2', 'blue']]);
+});
+
 test('color palettes reject duplicate names and rules reject unknown colors', () => {
 	const props = {
 		rows,

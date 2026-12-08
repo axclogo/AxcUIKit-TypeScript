@@ -236,6 +236,17 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 				const drop = { drag: source, target, position };
 				if (!(drag!.allowedPositions ?? ['before', 'after']).includes(position)) continue;
 				if (!drag!.canDrop || drag!.canDrop(drop)) return drop;
+				if (drag!.resolveDropPosition) {
+					const resolved = drag!.resolveDropPosition(drop, preferred);
+					if (resolved !== undefined && resolved !== position && preferred.includes(resolved)) {
+						const alternative = { ...drop, position: resolved };
+						if (
+							(drag!.allowedPositions ?? ['before', 'after']).includes(resolved) &&
+							(!drag!.canDrop || drag!.canDrop(alternative))
+						)
+							return alternative;
+					}
+				}
 				if (!props.resolveTreeDrop) return;
 			}
 		};

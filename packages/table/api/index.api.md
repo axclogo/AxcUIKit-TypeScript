@@ -179,6 +179,7 @@ export type DataAnalysisTableProps<Row> = CellFormatting & Pick<TablePresentatio
     enableColumnSettings?: boolean;
     enableColorRules?: boolean;
     colorPalette?: readonly AnalysisColorOption[];
+    matchColorRule?: (row: Row, rule: AnalysisConfig['colorRules'][number]) => boolean;
     onSearch?: (keyword: string, field?: string) => void;
     onRefresh?: () => void | Promise<void>;
     refreshLoading?: boolean;
@@ -475,6 +476,7 @@ export interface TableRowDrag<Row> {
     enabled?: boolean;
     // (undocumented)
     onDrop: (drop: TableDrop<Row>) => void | Promise<void>;
+    resolveDropPosition?: (drop: TableDrop<Row>, preferred: readonly DropPosition[]) => DropPosition | undefined;
 }
 
 // @public (undocumented)
@@ -562,7 +564,7 @@ export type TreeTableCell<Row> = TableCell<Row, DataColumn<Row, never>> & TreeLo
 
 // Warnings were encountered during analysis:
 //
-// dist/types/table/src/types.d.ts:244:9 - (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point index.d.ts
+// dist/types/table/src/types.d.ts:246:9 - (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

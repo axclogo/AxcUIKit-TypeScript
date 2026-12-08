@@ -130,7 +130,9 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 	);
 	const rowColor = (row: Row) =>
 		config.colorRules.find((rule) =>
-			matchesColorCondition((field) => cellValue(row, map.get(field)?.dataIndex ?? field), rule.condition),
+			p.matchColorRule
+				? p.matchColorRule(row, rule)
+				: matchesColorCondition((field) => cellValue(row, map.get(field)?.dataIndex ?? field), rule.condition),
 		)?.color;
 	const filtered = config.condition !== null;
 	return (

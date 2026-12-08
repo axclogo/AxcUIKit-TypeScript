@@ -92,6 +92,8 @@ export interface TableRowDrag<Row> {
 	allowedPositions?: readonly DropPosition[];
 	canDrag?: (item: DragLocation<Row>) => boolean;
 	canDrop?: (drop: TableDrop<Row>) => boolean;
+	/** Resolve an alternative preferred position after `canDrop` rejects one. */
+	resolveDropPosition?: (drop: TableDrop<Row>, preferred: readonly DropPosition[]) => DropPosition | undefined;
 	onDrop: (drop: TableDrop<Row>) => void | Promise<void>;
 }
 export interface TablePresentation<Row> {
@@ -310,6 +312,8 @@ export type DataAnalysisTableProps<Row> = CellFormatting &
 		enableColorRules?: boolean;
 		/** Additional named CSS colors offered by the color-rule editor and accepted in saved rules. */
 		colorPalette?: readonly AnalysisColorOption[];
+		/** Override condition evaluation for host-specific value normalization. */
+		matchColorRule?: (row: Row, rule: AnalysisConfig['colorRules'][number]) => boolean;
 		/** Receives the trimmed keyword and the selected search scope (absent for all fields). */
 		onSearch?: (keyword: string, field?: string) => void;
 		onRefresh?: () => void | Promise<void>;
