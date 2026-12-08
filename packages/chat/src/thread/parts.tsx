@@ -3,6 +3,7 @@ import { IconAlertCircle, IconBranch, IconFile, IconTerminal } from '@douyinfe/s
 import { safeHref, formatDuration, type ChatArtifactRef, type ChatMessage, type ChatPart } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
 import { formatSize } from '../internal/attachments.js';
+import { Hint } from '../internal/hint.js';
 import { usePanelState, useThread } from './context.js';
 import { JsonBlock } from './json.js';
 import { MarkdownText } from './markdown-text.js';
@@ -202,13 +203,14 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			status={groupTag[status]}
 			statusLabel={threadText.groupStatus[status]}
 			icon={<IconTerminal />}
-			surfaced={surfaced.map((part) => (
-				<StatusTag
-					key={part.id}
-					status={part.status === 'error' ? 'error' : 'running'}
-					label={part.title ?? toolLabel?.(part.toolName) ?? part.toolName}
-				/>
-			))}
+			surfaced={surfaced.map((part) => {
+				const label = part.title ?? toolLabel?.(part.toolName) ?? part.toolName;
+				return (
+					<Hint key={part.id} content={label !== part.toolName ? part.toolName : undefined}>
+						<StatusTag status={part.status === 'error' ? 'error' : 'running'} label={label} />
+					</Hint>
+				);
+			})}
 			open={open}
 			onOpenChange={setOpen}
 		>

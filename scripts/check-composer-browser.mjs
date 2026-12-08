@@ -29,7 +29,7 @@ try {
 	const errors = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto(pathToFileURL(join(folder, 'index.html')).href);
-	const input = page.getByRole('textbox', { name: '消息输入' });
+	const input = page.getByRole('textbox', { name: '消息' });
 	await input.fill('把排队消息拉回编辑，继续对话');
 	const toolsBox = await page.getByRole('button', { name: '审批模式', exact: true }).boundingBox();
 	const attachBox = await page.getByRole('button', { name: '添加附件', exact: true }).boundingBox();

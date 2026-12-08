@@ -90,8 +90,13 @@ function Editor() {
 				}}
 				onKeyDown={(event) => {
 					// Escape ends an input method composition first; only a later Escape cancels the edit.
-					if (event.key === 'Escape' && !composing.current && !event.nativeEvent.isComposing
-						&& event.keyCode !== 229 && !edit.busy) {
+					if (
+						event.key === 'Escape' &&
+						!composing.current &&
+						!event.nativeEvent.isComposing &&
+						event.keyCode !== 229 &&
+						!edit.busy
+					) {
 						event.preventDefault();
 						cancelEdit();
 					}

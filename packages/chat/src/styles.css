@@ -528,7 +528,6 @@
 	min-width: 0;
 }
 .axc-chat-composer-actions {
-	margin-inline-start: auto;
 	display: flex;
 	align-items: center;
 	gap: 8px;
