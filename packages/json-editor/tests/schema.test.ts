@@ -226,6 +226,7 @@ test('schema conversion resolves local anchors used by Engine task candidate sch
 		() => jsonSchemaToField({ $defs: { first: { $anchor: 'same' }, second: { $anchor: 'same' } } }),
 		JsonConfigurationError,
 	);
+	assert.throws(() => jsonSchemaToField({ $defs: { bad: { $anchor: 'bad anchor' } } }), JsonConfigurationError);
 });
 
 test('schema conversion keeps recursive references finite and visible', () => {
@@ -280,7 +281,7 @@ test('schema conversion merges nullable and tagged object unions conservatively'
 		}),
 		{
 			type: 'object',
-			description: '鉴别器：{"propertyName":"kind"}',
+			description: '鉴别器：{"propertyName":"kind"}；oneOf 仅合并展示，不校验恰好匹配一个分支',
 			additionalProperties: false,
 			fields: [
 				{ name: 'kind', type: 'string', options: [{ value: 'text' }, { value: 'count' }], required: true },
@@ -298,7 +299,7 @@ test('schema conversion applies allOf intersections and preserves const and not 
 	assert.deepEqual(
 		jsonSchemaToField({
 			$defs: {
-				Base: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+				Base: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
 				Enabled: { type: 'object', properties: { enabled: { type: 'boolean' } }, required: ['enabled'] },
 			},
 			allOf: [
@@ -309,7 +310,6 @@ test('schema conversion applies allOf intersections and preserves const and not 
 		}),
 		{
 			type: 'object',
-			additionalProperties: false,
 			fields: [
 				{ name: 'id', type: 'string', required: true },
 				{ name: 'enabled', type: 'boolean', required: true },
@@ -341,6 +341,87 @@ test('schema conversion applies allOf intersections and preserves const and not 
 	assert.deepEqual(jsonSchemaToField({ not: {} }), { description: '不得匹配任意值' });
 	assert.deepEqual(jsonSchemaToField({ not: true }), { description: '不得匹配任意值' });
 	assert.deepEqual(jsonSchemaToField({ not: false }), { description: '不得匹配 schema：false' });
+});
+
+test('schema conversion intersects closed allOf object properties and rejects impossible requirements', () => {
+	const field = jsonSchemaToField({
+		allOf: [
+			{ type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+			{ type: 'object', properties: { id: { type: 'string', minLength: 1 }, enabled: { type: 'boolean' } } },
+		],
+	});
+	assert.deepEqual(field, {
+		type: 'object',
+		additionalProperties: false,
+		fields: [{ name: 'id', type: 'string', description: '至少 1 个字符', required: true }],
+	});
+	assert.throws(
+		() =>
+			jsonSchemaToField({
+				allOf: [
+					{ type: 'object', properties: { id: { type: 'string' } }, additionalProperties: false },
+					{ type: 'object', properties: { enabled: { type: 'boolean' } }, required: ['enabled'] },
+				],
+			}),
+		JsonConfigurationError,
+	);
+});
+
+test('schema conversion keeps nested type sets through composition and ignores inert branch keywords', () => {
+	const conflict = jsonSchemaToField({
+		allOf: [
+			{ type: 'object', properties: { value: { type: ['string', 'number'] } } },
+			{ type: 'object', properties: { value: { type: 'boolean' } } },
+		],
+	});
+	assert.equal(conflict.fields?.[0]?.type, undefined);
+	assert.match(conflict.fields?.[0]?.description ?? '', /组合类型冲突/);
+	const nullable = jsonSchemaToField({
+		allOf: [
+			{ type: 'object', properties: { value: { type: ['string', 'null'] } } },
+			{ type: 'object', properties: { value: { type: ['number', 'null'] } } },
+		],
+	});
+	assert.equal(nullable.fields?.[0]?.type, 'null');
+	const mixed = jsonSchemaToField({
+		anyOf: [{ type: 'object', additionalProperties: false }, { type: 'string' }],
+	});
+	assert.equal(mixed.type, undefined);
+	assert.equal(mixed.additionalProperties, false);
+	const enumNumber = jsonSchemaToField({
+		anyOf: [
+			{ enum: ['x'], minimum: 100 },
+			{ type: 'number', minimum: 1 },
+		],
+	});
+	assert.equal(enumNumber.minimum, 1);
+	assert.doesNotMatch(enumNumber.description ?? '', /类型冲突/);
+	assert.deepEqual(jsonSchemaToField({ allOf: [{ enum: ['x', 1] }, { type: 'integer' }] }), {
+		type: 'number',
+		options: [{ value: 1 }],
+	});
+	const impossible = jsonSchemaToField({ allOf: [{ const: 'x' }, { type: 'integer' }] });
+	assert.deepEqual(impossible.options, []);
+	assert.match(impossible.description ?? '', /组合类型冲突/);
+	const enumArray = jsonSchemaToField({
+		anyOf: [
+			{ enum: ['x'], items: { type: 'number' }, minItems: 5 },
+			{ type: 'array', items: { type: 'string' }, minItems: 1 },
+		],
+	});
+	assert.equal(enumArray.minItems, 1);
+	assert.equal(enumArray.items?.type, 'string');
+});
+
+test('schema conversion exposes oneOf overlap and validates pointers and patterns', () => {
+	const overlap = jsonSchemaToField({ oneOf: [{ enum: ['a'] }, { enum: ['a'] }] });
+	assert.deepEqual(overlap.options, []);
+	assert.match(overlap.description ?? '', /oneOf 仅合并展示/);
+	assert.match(overlap.description ?? '', /重叠选项已省略/);
+	assert.deepEqual(jsonSchemaToField({ $defs: { Item: { type: 'string' } }, $ref: '#%2F$defs%2FItem' }), {
+		type: 'string',
+	});
+	assert.throws(() => jsonSchemaToField({ type: 'string', pattern: '[' }), JsonConfigurationError);
 });
 
 test('schema conversion covers single-side enums and conflicting union annotations', () => {
@@ -388,15 +469,12 @@ test('schema conversion preserves conflicting composition constraints instead of
 		],
 	});
 	assert.equal(intersection.type, undefined);
-	assert.equal(intersection.default, 'first');
+	assert.equal(intersection.default, undefined);
 	assert.equal(intersection.format, undefined);
-	assert.deepEqual(intersection.options, [{ value: { a: 1 } }, { value: [2] }]);
+	assert.deepEqual(intersection.options, []);
 	assert.match(intersection.description ?? '', /组合类型冲突/);
 	assert.match(intersection.description ?? '', /allOf 分支约束/);
-	const additional = intersection.additionalProperties;
-	assert.ok(additional !== undefined && typeof additional === 'object');
-	assert.equal(additional.type, 'string');
-	assert.match(additional.description ?? '', /至少 1 个字符/);
+	assert.equal(intersection.additionalProperties, undefined);
 
 	const union = jsonSchemaToField({
 		anyOf: [
@@ -452,8 +530,7 @@ test('schema conversion preserves conflicting composition constraints instead of
 		],
 	});
 	assert.equal(nested.fields?.[0]?.type, 'string');
-	assert.notEqual(nested.fields?.[0]?.description, '允许 null');
-	assert.match(nested.fields?.[0]?.description ?? '', /allOf 分支约束/);
+	assert.equal(nested.fields?.[0]?.description, undefined);
 });
 
 test('schema conversion preserves validation-only keywords as description notes', () => {
@@ -549,9 +626,24 @@ test('committed Engine tool schema corpus converts without unsupported keywords'
 		schema: unknown;
 	}[];
 	assert.equal(rows.length, 151);
+	const converted = new Map<string, ReturnType<typeof jsonSchemaToField>>();
 	for (const row of rows) {
-		assert.doesNotThrow(() => jsonSchemaToField(row.schema), `${row.plugin}.${row.tool}`);
+		const field = jsonSchemaToField(row.schema);
+		converted.set(`${row.plugin}.${row.tool}`, field);
 	}
+	const fileRead = converted.get('builtin_tools.file_read');
+	assert.equal(fileRead?.fields?.[0]?.name, 'path');
+	assert.equal(fileRead?.fields?.[0]?.required, true);
+	const ranges = fileRead?.fields?.find((field) => field.name === 'ranges');
+	assert.equal(ranges?.type, 'array');
+	assert.equal(ranges?.items?.minItems, 2);
+	assert.equal(ranges?.items?.maxItems, 2);
+	const delegate = converted.get('collaboration.delegate_task');
+	assert.equal(delegate?.fields?.find((field) => field.name === 'objective')?.required, true);
+	assert.equal(delegate?.fields?.find((field) => field.name === 'output_schema')?.type, 'object');
+	const patch = converted.get('video_editing.video_editing_apply')?.fields?.find((field) => field.name === 'patch');
+	assert.equal(patch?.items?.type, 'object');
+	assert.match(patch?.items?.description ?? '', /oneOf 仅合并展示/);
 });
 
 test('committed Engine dynamic task schemas retain their candidate and approval shapes', () => {
@@ -559,9 +651,15 @@ test('committed Engine dynamic task schemas retain their candidate and approval 
 		readFileSync(new URL('./fixtures/engine-task-schemas.json', import.meta.url), 'utf8'),
 	) as Record<string, unknown>;
 	assert.deepEqual(Object.keys(rows), ['candidate_anchor', 'candidate_artifact', 'replacement', 'reconciliation']);
-	for (const [name, schema] of Object.entries(rows)) {
-		assert.doesNotThrow(() => jsonSchemaToField(schema), name);
-	}
+	const converted = new Map<string, ReturnType<typeof jsonSchemaToField>>();
+	for (const [name, schema] of Object.entries(rows)) converted.set(name, jsonSchemaToField(schema));
+	const candidate = converted.get('candidate_anchor');
+	assert.equal(candidate?.fields?.find((field) => field.name === 'output')?.type, 'number');
+	assert.equal(candidate?.fields?.find((field) => field.name === 'output')?.minimum, 1);
+	assert.equal(candidate?.fields?.find((field) => field.name === 'completed_requirements')?.type, 'array');
+	assert.equal(converted.get('candidate_artifact')?.fields?.find((field) => field.name === 'output')?.type, 'object');
+	assert.equal(converted.get('replacement')?.type, 'object');
+	assert.equal(converted.get('reconciliation')?.type, 'object');
 });
 
 test('every unsupported keyword is rejected at its exact schema path, including nested schemas', () => {

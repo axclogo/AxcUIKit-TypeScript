@@ -54,6 +54,8 @@ export const words = {
 		discriminator: (value: string) => `鉴别器：${value}`,
 		recursiveRef: (value: string) => `递归引用 ${value} 在此展开，后续层级需由宿主校验`,
 		compositionConstraints: (keyword: string, value: string) => `${keyword} 分支约束：${value}`,
+		oneOfLimit: 'oneOf 仅合并展示，不校验恰好匹配一个分支',
+		oneOfOverlap: (value: string) => `oneOf 重叠选项已省略：${value}`,
 	},
 	missingKey: '请输入参数名',
 	duplicateKey: '参数名重复',

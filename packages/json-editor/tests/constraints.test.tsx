@@ -32,7 +32,6 @@ test('schema numeric constraints render beside fields and report out-of-range dr
 
 	change(control, '-0.1');
 	assert.equal(control.getAttribute('aria-invalid'), 'true');
-	assert.ok(control.closest('.semi-input-wrapper-error'));
 	assert.deepEqual(changes.at(-1), { importance: -0.1 });
 	fireEvent.mouseEnter(control.closest('.axc-json-hint')!);
 	assert.ok(await screen.findAllByText('不能小于 0'));

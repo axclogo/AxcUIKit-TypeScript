@@ -3,7 +3,7 @@
 ## Unreleased
 
 - JSON Editor accepts `minimum`, `maximum`, `minItems` and `maxItems` in converted schemas and field metadata, displays them beside fields, and reports invalid numeric and array-length drafts without changing complete-JSON callback behavior.
-- JSON Schema conversion now resolves local `$defs`/`$ref` and `$anchor` references, merges nullable and object `anyOf`/`oneOf`/`allOf` forms conservatively, supports const options and type arrays, and preserves validation-only constraints, `not` and `discriminator` as visible description notes while retaining exact-path rejection for unsupported keywords.
+- JSON Schema conversion now resolves local `$defs`/`$ref` and `$anchor` references, merges nullable and object `anyOf`/`oneOf`/`allOf` forms conservatively, supports const options and type arrays, and preserves validation-only constraints, `not` and `discriminator` as visible description notes while retaining exact-path rejection for unsupported keywords. Enum/const-implied types now participate in branch applicability and intersection, so inert branch keywords are ignored and impossible options are omitted.
 - Tables add grouped row sources, row class/style context, column wrapping/tooltips/classes, action themes, visible tree range selection, named tree expansion columns and asynchronous `defaultExpandAll`.
 - Table composition adds `fillHeight` measurement for virtualized bodies, custom action/empty labels, CRUD header/toolbar/notice slots, single-date and enabled filters, retained empty filter values and pagination total labels.
 - Analysis tables add independent feature switches, separate sort controls, refresh loading, presentation props and host-defined color palettes while preserving the existing condition-based color-rule contract.

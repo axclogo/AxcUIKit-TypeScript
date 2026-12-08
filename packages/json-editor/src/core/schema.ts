@@ -2,7 +2,6 @@ import { JsonConfigurationError, JsonValidationError } from './errors.js';
 import { words } from './locales/index.js';
 import { parseJsonValue } from './parse.js';
 import type {
-	JsonField,
 	JsonFieldDefinition,
 	JsonFieldOption,
 	JsonIssueCode,
@@ -17,6 +16,10 @@ interface Conversion {
 	required: string[];
 	types?: ReadonlySet<JsonValueType>;
 	notes: string[];
+	path: JsonPath;
+	fields?: Map<string, Conversion>;
+	item?: Conversion;
+	additionalProperties?: boolean | Conversion;
 }
 
 interface Context {
@@ -71,30 +74,24 @@ function uniqueOptions(options: readonly JsonFieldOption[]): JsonFieldOption[] {
 }
 
 function cloneField(field: JsonFieldDefinition): JsonFieldDefinition {
-	const result = { ...field };
-	if (field.fields) result.fields = field.fields.map((child) => ({ ...child }));
-	if (field.items) result.items = { ...field.items };
-	if (typeof field.additionalProperties === 'object') result.additionalProperties = { ...field.additionalProperties };
-	return result;
+	return { ...field };
 }
 
 function cloneConversion(conversion: Conversion): Conversion {
-	return {
+	const result: Conversion = {
 		field: cloneField(conversion.field),
 		required: [...conversion.required],
 		types: conversion.types ? new Set(conversion.types) : undefined,
 		notes: [...conversion.notes],
+		path: [...conversion.path],
 	};
-}
-
-function conversionFromField(field: JsonFieldDefinition): Conversion {
-	const type = field.type;
-	return {
-		field: cloneField(field),
-		required: (field.fields ?? []).filter((child) => child.required).map((child) => child.name),
-		types: type === undefined ? undefined : new Set<JsonValueType>([type === 'file' ? 'string' : type]),
-		notes: [],
-	};
+	if (conversion.fields)
+		result.fields = new Map([...conversion.fields].map(([name, child]) => [name, cloneConversion(child)]));
+	if (conversion.item) result.item = cloneConversion(conversion.item);
+	if (typeof conversion.additionalProperties === 'object')
+		result.additionalProperties = cloneConversion(conversion.additionalProperties);
+	else if (conversion.additionalProperties !== undefined) result.additionalProperties = conversion.additionalProperties;
+	return result;
 }
 
 function setDescription(
@@ -131,6 +128,22 @@ function applyRequired(field: JsonFieldDefinition, required: readonly string[]) 
 	field.fields = fields;
 }
 
+function conversionTypes(conversion: Conversion): ReadonlySet<JsonValueType> | undefined {
+	const options = optionTypes(conversion.field.options);
+	if (!conversion.types) return options;
+	if (!options) return conversion.types;
+	return new Set([...conversion.types].filter((type) => options.has(type)));
+}
+
+function allowsType(conversion: Conversion, type: JsonValueType): boolean {
+	const types = conversionTypes(conversion);
+	return types === undefined || types.has(type);
+}
+
+function allowsOptionType(types: ReadonlySet<JsonValueType> | undefined, type: JsonValueType): boolean {
+	return types === undefined || types.has(type);
+}
+
 function finalize(conversion: Conversion): JsonFieldDefinition {
 	const field = cloneField(conversion.field);
 	delete field.type;
@@ -141,12 +154,30 @@ function finalize(conversion: Conversion): JsonFieldDefinition {
 		const nonNull = [...conversion.types].filter((type) => type !== 'null');
 		if (nonNull.length === 1) field.type = nonNull[0];
 	}
+	if (conversion.fields && allowsType(conversion, 'object')) {
+		field.fields = [...conversion.fields].map(([name, child]) => ({ ...finalize(child), name }));
+	}
+	if (conversion.item && allowsType(conversion, 'array')) field.items = finalize(conversion.item);
+	if (conversion.additionalProperties !== undefined && allowsType(conversion, 'object')) {
+		field.additionalProperties =
+			typeof conversion.additionalProperties === 'object'
+				? finalize(conversion.additionalProperties)
+				: conversion.additionalProperties;
+	}
+	if (!allowsType(conversion, 'number')) {
+		delete field.minimum;
+		delete field.maximum;
+	}
+	if (!allowsType(conversion, 'array')) {
+		delete field.minItems;
+		delete field.maxItems;
+	}
 	setDescription(
 		field,
 		[field.description],
 		[typeNote(conversion.types), ...conversion.notes].filter((note): note is string => Boolean(note)),
 	);
-	applyRequired(field, conversion.required);
+	if (allowsType(conversion, 'object')) applyRequired(field, conversion.required);
 	return field;
 }
 
@@ -160,13 +191,13 @@ function jsonValueType(value: JsonValue): JsonValueType {
 }
 
 function optionTypes(options: readonly JsonFieldOption[] | undefined): Set<JsonValueType> | undefined {
-	return options?.length ? new Set(options.map((option) => jsonValueType(option.value))) : undefined;
+	return options === undefined ? undefined : new Set(options.map((option) => jsonValueType(option.value)));
 }
 
 function unionTypes(conversions: readonly Conversion[]): Set<JsonValueType> | undefined {
 	const result = new Set<JsonValueType>();
 	for (const conversion of conversions) {
-		const types = conversion.types ?? optionTypes(conversion.field.options);
+		const types = conversionTypes(conversion);
 		if (!types) return undefined;
 		for (const type of types) result.add(type);
 	}
@@ -174,57 +205,66 @@ function unionTypes(conversions: readonly Conversion[]): Set<JsonValueType> | un
 }
 
 function intersectTypes(conversions: readonly Conversion[]): Set<JsonValueType> | undefined {
-	const defined = conversions.filter((conversion) => conversion.types !== undefined);
+	const defined = conversions
+		.map((conversion) => conversionTypes(conversion))
+		.filter((types): types is ReadonlySet<JsonValueType> => types !== undefined);
 	if (!defined.length) return undefined;
-	const result = new Set(defined[0].types ?? []);
-	for (const conversion of defined.slice(1)) {
-		for (const type of result) if (!conversion.types?.has(type)) result.delete(type);
+	const result = new Set(defined[0]);
+	for (const types of defined.slice(1)) {
+		for (const type of result) if (!types.has(type)) result.delete(type);
 	}
 	return result;
 }
 
-function mergeAdditionalAll(
-	values: readonly (boolean | JsonFieldDefinition | undefined)[],
-): boolean | JsonFieldDefinition | undefined {
+function mergeAdditionalAll(values: readonly (boolean | Conversion | undefined)[]): boolean | Conversion | undefined {
 	if (!values.some((value) => value !== undefined)) return undefined;
 	if (values.includes(false)) return false;
-	const schemas = values.filter((value): value is JsonFieldDefinition => typeof value === 'object');
-	return schemas.length ? finalize(mergeAll(schemas.map(conversionFromField))) : true;
+	const schemas = values.filter((value): value is Conversion => typeof value === 'object');
+	return schemas.length ? mergeAll(schemas) : true;
 }
 
 function mergeAdditionalUnion(
-	values: readonly (boolean | JsonFieldDefinition | undefined)[],
+	values: readonly (boolean | Conversion | undefined)[],
 	keyword: 'anyOf' | 'oneOf',
-): boolean | JsonFieldDefinition | undefined {
+): boolean | Conversion | undefined {
 	if (!values.some((value) => value !== undefined)) return undefined;
 	if (values.some((value) => value === true || value === undefined)) return true;
-	const schemas = values.filter((value): value is JsonFieldDefinition => typeof value === 'object');
+	const schemas = values.filter((value): value is Conversion => typeof value === 'object');
 	if (!schemas.length) return false;
-	return finalize(mergeUnion(schemas.map(conversionFromField), keyword));
+	return mergeUnion(schemas, keyword);
 }
 
 function mergeAll(conversions: readonly Conversion[]): Conversion {
 	const result = cloneConversion(conversions[0]);
 	const field = result.field;
 	delete field.type;
+	delete field.fields;
+	delete field.items;
+	delete field.additionalProperties;
+	delete result.fields;
+	delete result.item;
 	const notes = [...result.notes];
 	const required = new Set(result.required);
 	const types = intersectTypes(conversions);
 	if (types?.size === 0) notes.push(words.schema.typeConflict);
 
 	const descriptions = conversions.map((conversion) => conversion.field.description);
+	const labels = conversions.map((conversion) => conversion.field.label).filter((label) => label !== undefined);
+	if (labels.length && labels.every((label) => label === labels[0])) field.label = labels[0];
+	else if (labels.length > 1) {
+		delete field.label;
+		notes.push(words.schema.compositionConstraints('allOf', jsonText(labels)));
+	}
 	for (const conversion of conversions.slice(1)) {
 		notes.push(...conversion.notes);
 		for (const name of conversion.required) required.add(name);
-		if (field.label === undefined && conversion.field.label !== undefined) field.label = conversion.field.label;
 	}
 
 	const defaults = conversions.map((conversion) => conversion.field.default).filter((value) => value !== undefined);
-	const firstDefault = defaults[0];
-	if (firstDefault !== undefined) {
-		field.default = firstDefault;
-		if (defaults.some((value) => !jsonEqual(value, firstDefault)))
-			notes.push(words.schema.compositionConstraints('allOf', jsonText(defaults)));
+	if (defaults.length && defaults.every((value) => jsonEqual(value, defaults[0]))) field.default = defaults[0];
+	else if (defaults.length > 1) {
+		delete field.default;
+		notes.push(words.schema.compositionConstraints('allOf', jsonText(defaults)));
 	}
 
 	const formats = conversions.map((conversion) => conversion.field.format).filter((format) => format !== undefined);
@@ -236,10 +276,12 @@ function mergeAll(conversions: readonly Conversion[]): Conversion {
 		}
 	}
 
-	const minima = conversions.map((conversion) => conversion.field.minimum).filter((value) => value !== undefined);
-	const maxima = conversions.map((conversion) => conversion.field.maximum).filter((value) => value !== undefined);
-	const minItems = conversions.map((conversion) => conversion.field.minItems).filter((value) => value !== undefined);
-	const maxItems = conversions.map((conversion) => conversion.field.maxItems).filter((value) => value !== undefined);
+	const numeric = conversions.filter((conversion) => allowsType(conversion, 'number'));
+	const arrays = conversions.filter((conversion) => allowsType(conversion, 'array'));
+	const minima = numeric.map((conversion) => conversion.field.minimum).filter((value) => value !== undefined);
+	const maxima = numeric.map((conversion) => conversion.field.maximum).filter((value) => value !== undefined);
+	const minItems = arrays.map((conversion) => conversion.field.minItems).filter((value) => value !== undefined);
+	const maxItems = arrays.map((conversion) => conversion.field.maxItems).filter((value) => value !== undefined);
 	if (minima.length) field.minimum = Math.max(...minima);
 	if (maxima.length) field.maximum = Math.min(...maxima);
 	if (minItems.length) field.minItems = Math.max(...minItems);
@@ -254,36 +296,37 @@ function mergeAll(conversions: readonly Conversion[]): Conversion {
 				? [...current]
 				: options.filter((option) => current.some((other) => jsonEqual(option.value, other.value)));
 	}
-	if (options !== undefined) field.options = uniqueOptions(options);
+	if (options !== undefined) {
+		field.options = uniqueOptions(options.filter((option) => allowsOptionType(types, jsonValueType(option.value))));
+	}
 
-	const fields = new Map<string, JsonField>();
-	for (const conversion of conversions) {
-		for (const child of conversion.field.fields ?? []) {
-			const existing = fields.get(child.name);
-			fields.set(
-				child.name,
-				existing
-					? { ...finalize(mergeAll([conversionFromField(existing), conversionFromField(child)])), name: child.name }
-					: { ...child },
-			);
+	const objects = conversions.filter((conversion) => allowsType(conversion, 'object'));
+	const closed = objects.filter((conversion) => conversion.additionalProperties === false);
+	const firstFields = closed[0]?.fields ? [...closed[0].fields.keys()] : [];
+	const allowedNames = closed.length
+		? new Set(firstFields.filter((name) => closed.every((conversion) => conversion.fields?.has(name))))
+		: undefined;
+	if (allowedNames && [...required].some((name) => !allowedNames.has(name))) {
+		fail('unsupported_schema_value', result.path, { value: 'allOf' });
+	}
+	const fields = new Map<string, Conversion>();
+	for (const conversion of objects) {
+		for (const [name, child] of conversion.fields ?? []) {
+			if (allowedNames && !allowedNames.has(name)) continue;
+			const existing = fields.get(name);
+			fields.set(name, existing ? mergeAll([existing, child]) : cloneConversion(child));
 		}
 	}
-	if (fields.size) field.fields = [...fields.values()];
-	else delete field.fields;
+	if (fields.size) result.fields = fields;
 
-	const items = conversions.map((conversion) => conversion.field.items).filter((item) => item !== undefined);
-	if (items.length) field.items = finalize(mergeAll(items.map(conversionFromField)));
-	else delete field.items;
-
-	field.additionalProperties = mergeAdditionalAll(
-		conversions.map((conversion) => conversion.field.additionalProperties),
-	);
-	if (field.additionalProperties === undefined) delete field.additionalProperties;
+	const items = arrays.map((conversion) => conversion.item).filter((item): item is Conversion => item !== undefined);
+	if (items.length) result.item = mergeAll(items);
+	result.additionalProperties = mergeAdditionalAll(objects.map((conversion) => conversion.additionalProperties));
 	if (conversions.some((conversion) => conversion.field.required)) field.required = true;
 	else delete field.required;
 
 	result.required = [...required];
-	result.types = types;
+	result.types = conversions.some((conversion) => conversion.types !== undefined) ? types : undefined;
 	if (
 		descriptions.some((description) => description !== descriptions[0]) &&
 		descriptions.some((description) => description?.split(words.descriptionSeparator).some(words.schema.isTypeNote))
@@ -296,14 +339,8 @@ function mergeAll(conversions: readonly Conversion[]): Conversion {
 }
 
 function nullOnly(conversion: Conversion): boolean {
-	if (conversion.types) {
-		return (
-			conversion.types.size === 1 &&
-			conversion.types.has('null') &&
-			conversion.field.fields === undefined &&
-			conversion.field.items === undefined
-		);
-	}
+	const types = conversionTypes(conversion);
+	if (types) return types.size === 1 && types.has('null');
 	const options = conversion.field.options;
 	return options?.length === 1 && options[0]?.value === null;
 }
@@ -313,42 +350,29 @@ function mergeUnion(conversions: readonly Conversion[], keyword: 'anyOf' | 'oneO
 	const base = conversions.filter((conversion) => !nullOnly(conversion));
 	const working = base.length ? base : conversions;
 	const field: JsonFieldDefinition = {};
-	const notes =
-		working.length > 1
-			? working.some((conversion) => conversion.notes.length)
-				? [words.schema.compositionConstraints(keyword, jsonText(working.map((conversion) => conversion.notes)))]
-				: []
-			: unique(conversions.flatMap((conversion) => conversion.notes));
+	const notes = unique(conversions.flatMap((conversion) => conversion.notes));
 	const descriptions = conversions.map((conversion) => conversion.field.description);
-	for (const conversion of working) {
-		if (field.label === undefined && conversion.field.label !== undefined) field.label = conversion.field.label;
-	}
+	const labels = working.map((conversion) => conversion.field.label).filter((label) => label !== undefined);
+	if (labels.length && labels.every((label) => label === labels[0])) field.label = labels[0];
+	else if (labels.length > 1) notes.push(words.schema.compositionConstraints(keyword, jsonText(labels)));
 
 	const required = new Set(working[0]?.required ?? []);
 	for (const conversion of working.slice(1)) {
 		for (const name of [...required]) if (!conversion.required.includes(name)) required.delete(name);
 	}
 
-	const fields = new Map<string, JsonField>();
-	for (const conversion of working) {
-		for (const child of conversion.field.fields ?? []) {
-			const existing = fields.get(child.name);
-			fields.set(
-				child.name,
-				existing
-					? {
-							...finalize(mergeUnion([conversionFromField(existing), conversionFromField(child)], keyword)),
-							name: child.name,
-						}
-					: { ...child },
-			);
+	const objects = working.filter((conversion) => allowsType(conversion, 'object'));
+	const fields = new Map<string, Conversion>();
+	for (const conversion of objects) {
+		for (const [name, child] of conversion.fields ?? []) {
+			const existing = fields.get(name);
+			fields.set(name, existing ? mergeUnion([existing, child], keyword) : cloneConversion(child));
 		}
 	}
-	for (const child of fields.values()) {
-		if (required.has(child.name)) child.required = true;
-		else delete child.required;
+	for (const [name, child] of fields) {
+		if (required.has(name)) child.field.required = true;
+		else delete child.field.required;
 	}
-	if (fields.size) field.fields = [...fields.values()];
 
 	const defaults = working.map((conversion) => conversion.field.default);
 	const firstDefault = defaults[0];
@@ -363,54 +387,89 @@ function mergeUnion(conversions: readonly Conversion[], keyword: 'anyOf' | 'oneO
 	else if (formats.some((format) => format !== undefined))
 		notes.push(words.schema.compositionConstraints(keyword, jsonText(formats)));
 
-	for (const key of ['minimum', 'maximum', 'minItems', 'maxItems'] as const) {
-		const values = working.map((conversion) => conversion.field[key]);
+	const numeric = working.filter((conversion) => allowsType(conversion, 'number'));
+	const arrays = working.filter((conversion) => allowsType(conversion, 'array'));
+	for (const key of ['minimum', 'maximum'] as const) {
+		const values = numeric.map((conversion) => conversion.field[key]);
 		const first = values[0];
-		if (values.every((value) => value === first)) {
+		if (values.length && values.every((value) => value === first)) {
+			if (first !== undefined) field[key] = first;
+		} else if (values.some((value) => value !== undefined))
+			notes.push(words.schema.compositionConstraints(keyword, jsonText(values.map((value) => ({ [key]: value })))));
+	}
+	for (const key of ['minItems', 'maxItems'] as const) {
+		const values = arrays.map((conversion) => conversion.field[key]);
+		const first = values[0];
+		if (values.length && values.every((value) => value === first)) {
 			if (first !== undefined) field[key] = first;
 		} else if (values.some((value) => value !== undefined))
 			notes.push(words.schema.compositionConstraints(keyword, jsonText(values.map((value) => ({ [key]: value })))));
 	}
 
 	if (working.length && working.every((conversion) => conversion.field.options !== undefined)) {
-		field.options = uniqueOptions(working.flatMap((conversion) => conversion.field.options ?? []));
+		const options = uniqueOptions(
+			working.flatMap((conversion) =>
+				(conversion.field.options ?? []).filter((option) =>
+					allowsOptionType(conversionTypes(conversion), jsonValueType(option.value)),
+				),
+			),
+		);
+		const overlapping =
+			keyword === 'oneOf'
+				? options.filter(
+						(option) =>
+							working.filter((conversion) =>
+								conversion.field.options?.some((candidate) => jsonEqual(candidate.value, option.value)),
+							).length > 1,
+					)
+				: [];
+		field.options = options.filter(
+			(option) => !overlapping.some((candidate) => jsonEqual(candidate.value, option.value)),
+		);
+		if (overlapping.length) notes.push(words.schema.oneOfOverlap(jsonText(overlapping.map((option) => option.value))));
 	} else if (working.some((conversion) => conversion.field.options !== undefined))
 		notes.push(
 			words.schema.compositionConstraints(keyword, jsonText(working.map((conversion) => conversion.field.options))),
 		);
 
-	if (working.length && working.every((conversion) => conversion.field.items !== undefined)) {
-		const items = working
-			.map((conversion) => conversion.field.items)
-			.filter((item): item is JsonFieldDefinition => item !== undefined);
-		field.items = finalize(mergeUnion(items.map(conversionFromField), keyword));
-	} else if (working.some((conversion) => conversion.field.items !== undefined))
+	const items = arrays.map((conversion) => conversion.item).filter((item): item is Conversion => item !== undefined);
+	const mergedItems = arrays.length && items.length === arrays.length ? mergeUnion(items, keyword) : undefined;
+	if (!mergedItems && items.length)
 		notes.push(
-			words.schema.compositionConstraints(
-				keyword,
-				jsonText(working.map((conversion) => conversion.field.items ?? null)),
-			),
+			words.schema.compositionConstraints(keyword, jsonText(arrays.map((conversion) => conversion.item ?? null))),
 		);
 
-	field.additionalProperties = mergeAdditionalUnion(
-		working.map((conversion) => conversion.field.additionalProperties),
+	const additionalProperties = mergeAdditionalUnion(
+		objects.map((conversion) => conversion.additionalProperties),
 		keyword,
 	);
-	if (field.additionalProperties === undefined) delete field.additionalProperties;
 	if (working.length && working.every((conversion) => conversion.field.required)) field.required = true;
 
 	if (working.length > 1 && descriptions.some((description) => description !== descriptions[0])) {
 		notes.push(words.schema.compositionConstraints(keyword, jsonText(descriptions)));
 		setDescription(field, [], []);
 	} else setDescription(field, descriptions, []);
-	return { field, required: [...required], types, notes };
+	return {
+		field,
+		required: [...required],
+		types,
+		notes,
+		path: [...(working[0]?.path ?? conversions[0]?.path ?? [])],
+		fields: fields.size ? fields : undefined,
+		item: mergedItems,
+		additionalProperties,
+	};
+}
+
+function validateAnchor(value: JsonValue | undefined, path: JsonPath): string {
+	if (typeof value !== 'string' || !/^[A-Za-z_][-A-Za-z0-9._]*$/.test(value)) fail('invalid_schema', path);
+	return value;
 }
 
 function indexAnchors(value: JsonValue, path: JsonPath, anchors: Map<string, { value: JsonValue; path: JsonPath }>) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
 	if (Object.hasOwn(value, '$anchor')) {
-		const anchor = value.$anchor;
-		if (typeof anchor !== 'string' || !anchor) fail('invalid_schema', [...path, '$anchor']);
+		const anchor = validateAnchor(value.$anchor, [...path, '$anchor']);
 		if (anchors.has(anchor)) fail('invalid_schema', [...path, '$anchor']);
 		anchors.set(anchor, { value, path });
 	}
@@ -434,17 +493,6 @@ function indexAnchors(value: JsonValue, path: JsonPath, anchors: Map<string, { v
 
 function resolveRef(context: Context, ref: string, path: JsonPath): { value: JsonValue; path: JsonPath } {
 	if (ref !== '' && !ref.startsWith('#')) fail('unsupported_schema_value', path, { keyword: '$ref' });
-	if (ref.startsWith('#') && ref !== '#' && !ref.startsWith('#/')) {
-		let anchor: string;
-		try {
-			anchor = decodeURIComponent(ref.slice(1));
-		} catch {
-			fail('invalid_schema', path);
-		}
-		const target = context.anchors.get(anchor);
-		if (!target) fail('invalid_schema', path);
-		return target;
-	}
 	let pointer: string;
 	try {
 		pointer = decodeURIComponent(ref.slice(1));
@@ -452,8 +500,12 @@ function resolveRef(context: Context, ref: string, path: JsonPath): { value: Jso
 		fail('invalid_schema', path);
 	}
 	if (pointer === '') return { value: context.root, path: [] };
-	if (!pointer.startsWith('/') || /~(?:[^01]|$)/.test(pointer))
-		fail('unsupported_schema_value', path, { keyword: '$ref' });
+	if (!pointer.startsWith('/')) {
+		const target = context.anchors.get(pointer);
+		if (!target) fail('invalid_schema', path);
+		return target;
+	}
+	if (/~(?:[^01]|$)/.test(pointer)) fail('unsupported_schema_value', path, { keyword: '$ref' });
 	const tokens = pointer
 		.slice(1)
 		.split('/')
@@ -505,7 +557,7 @@ function nonNegativeInteger(value: JsonValue, path: JsonPath): number {
 }
 
 function convertRaw(value: JsonValue, path: JsonPath, context: Context): Conversion {
-	if (value === true) return { field: {}, required: [], notes: [] };
+	if (value === true) return { field: {}, required: [], notes: [], path };
 	if (value === false) fail('unsupported_schema_value', path, { value: 'false' });
 	const schema = object(value, path);
 	const field: JsonFieldDefinition = {};
@@ -515,6 +567,9 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 	let types: Set<JsonValueType> | undefined;
 	let enumValues: JsonValue[] | undefined;
 	let constOption: JsonFieldOption | undefined;
+	let fields: Map<string, Conversion> | undefined;
+	let itemSchema: Conversion | undefined;
+	let additionalProperties: boolean | Conversion | undefined;
 
 	for (const [keyword, item] of Object.entries(schema)) {
 		const location = [...path, keyword];
@@ -541,7 +596,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				break;
 			}
 			case '$anchor':
-				if (typeof item !== 'string' || !item) fail('invalid_schema', location);
+				validateAnchor(item, location);
 				break;
 			case 'type':
 				types = convertType(item, location);
@@ -580,6 +635,11 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				break;
 			case 'pattern':
 				if (typeof item !== 'string') fail('invalid_schema', location);
+				try {
+					new RegExp(item);
+				} catch {
+					fail('invalid_schema', location);
+				}
 				notes.push(words.schema.pattern(item));
 				break;
 			case 'minItems':
@@ -615,10 +675,12 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				constOption = { value: item };
 				break;
 			case 'properties':
-				field.fields = Object.entries(object(item, location)).map(([name, child]) => ({
-					...finalize(convertRaw(child, [...location, name], context)),
-					name,
-				}));
+				fields = new Map(
+					Object.entries(object(item, location)).map(([name, child]) => [
+						name,
+						convertRaw(child, [...location, name], context),
+					]),
+				);
 				break;
 			case 'required':
 				if (
@@ -630,10 +692,10 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				required = item;
 				break;
 			case 'items':
-				field.items = finalize(convertRaw(item, location, context));
+				itemSchema = convertRaw(item, location, context);
 				break;
 			case 'additionalProperties':
-				field.additionalProperties = typeof item === 'boolean' ? item : finalize(convertRaw(item, location, context));
+				additionalProperties = typeof item === 'boolean' ? item : convertRaw(item, location, context);
 				break;
 			case 'allOf':
 			case 'anyOf':
@@ -680,12 +742,17 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 	} else if (enumValues !== undefined) field.options = enumValues.map((value) => ({ value }));
 	else if (option !== undefined) field.options = [option];
 
-	let result: Conversion = { field, required, types, notes };
+	let result: Conversion = { field, required, types, notes, path, fields, item: itemSchema, additionalProperties };
 	for (const operation of operations) {
 		if (operation.kind === 'ref') {
 			let referenced: Conversion;
 			if (context.activeRefs.has(operation.key)) {
-				referenced = { field: {}, required: [], notes: [words.schema.recursiveRef(operation.key)] };
+				referenced = {
+					field: {},
+					required: [],
+					notes: [words.schema.recursiveRef(operation.key)],
+					path: operation.path,
+				};
 			} else {
 				context.activeRefs.add(operation.key);
 				try {
@@ -696,14 +763,18 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 			}
 			result = mergeAll([referenced, result]);
 		} else if (operation.kind === 'allOf') result = mergeAll([result, ...operation.values]);
-		else result = mergeAll([result, mergeUnion(operation.values, operation.kind)]);
+		else {
+			result = mergeAll([result, mergeUnion(operation.values, operation.kind)]);
+			if (operation.kind === 'oneOf') result.notes = unique([...result.notes, words.schema.oneOfLimit]);
+		}
 	}
 	return result;
 }
 
-/** Converts a draft 2020-12 schema to root rendering metadata without validating instance data.
- * Resolves local JSON Pointer references and preserves validation-only constraints as description notes.
- * Throws JsonConfigurationError with schema paths for malformed data, unsupported keywords or unsupported keyword forms.
+/** Converts a draft 2020-12 subset to root rendering metadata without validating instance data.
+ * Local JSON Pointer and anchor references are resolved; recursive references degrade to visible notes.
+ * Composition is merged conservatively, but oneOf exclusivity and mixed-type applicability still require host validation.
+ * Validation-only constraints remain description notes. Malformed or unsupported forms throw JsonConfigurationError with schema paths.
  */
 export function jsonSchemaToField(schema: unknown): JsonFieldDefinition {
 	let value: JsonValue;

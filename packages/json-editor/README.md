@@ -93,8 +93,8 @@ Supported keywords/forms:
 - `$schema`: optional exact `https://json-schema.org/draft/2020-12/schema` dialect declaration; no version field is emitted.
 - `$defs`, `$ref`: local JSON Pointer and `$anchor` references, including nested references and `$ref` siblings. Definitions are converted on demand; repeated recursive references become visible description notes.
 - `type`: one JSON type or a nonempty unique type array. `integer` uses a number control. Nullable single-type unions retain the non-null control and note null; broader unions omit a misleading single type.
-- `anyOf`, `oneOf`: nullable and object variants are merged conservatively. Object fields are unioned, options are unioned when every branch has them, and only properties required by every non-null branch remain required.
-- `allOf`: object fields and required names are unioned; numeric/array bounds use the strictest intersection; enum options are intersected.
+- `anyOf`, `oneOf`: nullable and object variants are merged conservatively. Object fields are unioned, options are unioned when every branch has them, and only properties required by every non-null branch remain required. `oneOf` always adds a visible limitation note; overlapping enum options are omitted because the editor does not enforce exactly-one-branch matching.
+- `allOf`: numeric/array bounds use the strictest intersection and enum options are intersected. Open object fields are unioned; closed object branches intersect their allowed property names, and impossible required combinations throw `unsupported_schema_value`.
 - `properties`, `required`: recursively converted `fields` and required markers. Names absent from properties receive definitions, using additionalProperties metadata when supplied.
 - `items`: one recursively converted schema for all elements.
 - `additionalProperties`: boolean or recursively converted schema, controlling extra-property presentation only.
@@ -107,7 +107,7 @@ Supported keywords/forms:
 - `minimum`, `maximum`: finite JSON numbers, preserved as inclusive numeric bounds.
 - `minItems`, `maxItems`: non-negative integers, preserved as inclusive array element-count bounds.
 
-Validation-only keywords without dedicated field metadata are also preserved as human-readable description notes: `minLength`, `maxLength`, `pattern`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `uniqueItems`, `minProperties`, `maxProperties`, and `dependentRequired`. The host still owns validation; notes never claim that the editor enforced these constraints.
+Validation-only keywords without dedicated field metadata are also preserved as human-readable description notes: `minLength`, `maxLength`, `pattern`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `uniqueItems`, `minProperties`, `maxProperties`, and `dependentRequired`. `pattern` is compiled during conversion and malformed expressions throw. The host still owns validation; notes never claim that the editor enforced these constraints. Object, array and numeric applicators from union branches are ignored when that branch cannot admit the corresponding type.
 
 An empty schema or boolean `true` produces unconstrained metadata. Boolean `false` schemas are unsupported when rendered, because the editor does not represent an always-rejecting validator; `additionalProperties: false` and `not: false` retain their specific meanings.
 
