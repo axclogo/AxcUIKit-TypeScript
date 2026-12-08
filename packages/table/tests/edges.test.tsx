@@ -163,7 +163,7 @@ test('tree expansion: uncontrolled defaults, explicit keys, and controlled keys 
 			onExpandedRowKeysChange={(keys, rows) => seen.push([keys, rows.map((r) => r.id)])}
 		/>,
 	);
-	fireEvent.click(host.container.querySelector('.semi-table-expand-icon')!);
+	fireEvent.click(host.container.querySelector('[data-axc-tree-toggle]')!);
 	assert.deepEqual(seen, [[[1], [1]]]);
 	assert.deepEqual(cells(host).filter(Boolean), ['1', '4'], 'a controlled table waits for the host');
 	host.rerender(<DataTreeTable {...props} expandedRowKeys={[1, 2]} />);

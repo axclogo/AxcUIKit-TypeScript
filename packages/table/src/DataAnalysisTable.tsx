@@ -8,7 +8,7 @@ import { cellFormatter } from './DataTable.js';
 import { ColumnSettings } from './column-settings.js';
 import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { ConditionDialog, conditionCatalog } from './analysis-dialogs.js';
-import { ColorsDialog } from './color-rules-dialog.js';
+import { ColorsDialog, defaultColorOptions } from './color-rules-dialog.js';
 import { columnWidths, cellValue, matchesColorCondition } from './core/columns.js';
 import { text } from './core/locales/index.js';
 import type { AnalysisConfig, DataAnalysisTableProps, TableDensity } from './types.js';
@@ -62,6 +62,17 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		});
 	const sortables = fields.filter((f) => f.sortable),
 		colors = fields.filter((f) => f.colorable || f.conditionable);
+	const palette = p.colorPalette ?? [];
+	const colorNames = new Set(defaultColorOptions.map((color) => color.value));
+	for (const color of palette) {
+		if (!color.value || colorNames.has(color.value))
+			throw new TypeError('Invalid or duplicate analysis color: ' + color.value);
+		colorNames.add(color.value);
+	}
+	for (const rule of config.colorRules) {
+		if (!colorNames.has(rule.color)) throw new TypeError('Unknown analysis color: ' + rule.color);
+	}
+	const rowColors = Object.fromEntries(palette.map((color) => [color.value, color.color ?? color.value]));
 	const primary = config.sorters[0],
 		sort = (field: string | undefined, direction: 'asc' | 'desc') =>
 			emit({ ...config, sorters: field === undefined ? [] : [{ field, direction }] });
@@ -123,7 +134,10 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		)?.color;
 	const filtered = config.condition !== null;
 	return (
-		<section className={['axc-table-analysis', p.className].filter(Boolean).join(' ')}>
+		<section
+			className={['axc-table-analysis', p.fillHeight && 'axc-table-fill', p.className].filter(Boolean).join(' ')}
+			style={p.fillHeight ? { height: '100%', minHeight: 0, ...p.style } : p.style}
+		>
 			{(p.title || p.summary) && (
 				<div className="axc-table-header">
 					{p.title && <Typography.Title heading={5}>{p.title}</Typography.Title>}
@@ -139,28 +153,32 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				<Space wrap spacing={8} className="axc-table-tools-group">
 					{p.toolbarStart}
 					{p.searchBefore}
-					{searchables.length > 0 ? (
-						<InputGroup size="small" style={{ width: 320, maxWidth: '100%', flexWrap: 'nowrap' }}>
-							<Cascader
-								size="small"
-								filterTreeNode
-								aria-label={text.searchScope}
-								style={{ width: 120, flexShrink: 0 }}
-								treeData={scopeTree}
-								value={scope}
-								// A single-choice Cascader passes the label path; only the field label is shown.
-								displayRender={(labels) => (Array.isArray(labels) ? labels.at(-1) : null)}
-								onChange={(path) => setScope(path as readonly unknown[] | undefined)}
-							/>
-							{search}
-						</InputGroup>
-					) : (
-						search
-					)}
-					{(p.searchMode === 'submit' || p.onSearch) && (
-						<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={submit}>
-							{text.search}
-						</Button>
+					{p.enableSearch !== false && (
+						<>
+							{searchables.length > 0 ? (
+								<InputGroup size="small" style={{ width: 320, maxWidth: '100%', flexWrap: 'nowrap' }}>
+									<Cascader
+										size="small"
+										filterTreeNode
+										aria-label={text.searchScope}
+										style={{ width: 120, flexShrink: 0 }}
+										treeData={scopeTree}
+										value={scope}
+										// A single-choice Cascader passes the label path; only the field label is shown.
+										displayRender={(labels) => (Array.isArray(labels) ? labels.at(-1) : null)}
+										onChange={(path) => setScope(path as readonly unknown[] | undefined)}
+									/>
+									{search}
+								</InputGroup>
+							) : (
+								search
+							)}
+							{(p.searchMode === 'submit' || p.onSearch) && (
+								<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={submit}>
+									{text.search}
+								</Button>
+							)}
+						</>
 					)}
 					{p.enableAdvancedFilter !== false && options.length > 0 && (
 						<Button
@@ -173,49 +191,83 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							{text.filters}
 						</Button>
 					)}
-					{sortables.length > 0 && (
-						<Cascader
-							size="small"
-							showClear
-							filterTreeNode
-							placeholder={text.sort}
-							aria-label={text.sort}
-							style={{ width: 132 }}
-							value={primary ? [primary.field, primary.direction] : undefined}
-							treeData={sortables.map((f) => ({
-								value: f.name,
-								label: f.label,
-								children: [
-									{ value: 'asc', label: text.asc },
-									{ value: 'desc', label: text.desc },
-								],
-							}))}
-							onChange={(v) => {
-								const [field, direction] = (v ?? []) as string[];
-								sort(field, direction === 'asc' ? 'asc' : 'desc');
-							}}
-						/>
-					)}
+					{p.enableSort !== false &&
+						sortables.length > 0 &&
+						(p.sortControl === 'separate' ? (
+							<Space wrap spacing={4}>
+								<Select
+									size="small"
+									showClear
+									filter
+									placeholder={text.sort}
+									aria-label={text.sort}
+									style={{ width: 132 }}
+									optionList={sortables.map((field) => ({ value: field.name, label: field.label }))}
+									value={primary?.field}
+									onChange={(field) =>
+										sort(field === undefined ? undefined : String(field), primary?.direction ?? 'asc')
+									}
+								/>
+								<Select
+									size="small"
+									aria-label={text.sort}
+									style={{ width: 96 }}
+									optionList={[
+										{ value: 'asc', label: text.asc },
+										{ value: 'desc', label: text.desc },
+									]}
+									value={primary?.direction ?? 'asc'}
+									disabled={!primary}
+									onChange={(direction) => primary && sort(primary.field, direction === 'asc' ? 'asc' : 'desc')}
+								/>
+							</Space>
+						) : (
+							<Cascader
+								size="small"
+								showClear
+								filterTreeNode
+								placeholder={text.sort}
+								aria-label={text.sort}
+								style={{ width: 132 }}
+								value={primary ? [primary.field, primary.direction] : undefined}
+								treeData={sortables.map((f) => ({
+									value: f.name,
+									label: f.label,
+									children: [
+										{ value: 'asc', label: text.asc },
+										{ value: 'desc', label: text.desc },
+									],
+								}))}
+								onChange={(v) => {
+									const [field, direction] = (v ?? []) as string[];
+									sort(field, direction === 'asc' ? 'asc' : 'desc');
+								}}
+							/>
+						))}
 				</Space>
 				<Space wrap spacing={8} className="axc-table-tools-group">
-					<Select
-						size="small"
-						insetLabel={text.density}
-						style={{ width: 120, flexShrink: 0 }}
-						value={config.rowHeight}
-						optionList={densities.map((d) => ({ value: d, label: text[d] }))}
-						onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
-					/>
-					<Tooltip content={text.columns}>
-						<Button
+					{p.enableRowHeight !== false && (
+						<Select
 							size="small"
-							type="tertiary"
-							theme="light"
-							aria-label={text.columns}
-							icon={<IconSetting />}
-							onClick={commands.openColumnSettings}
+							insetLabel={text.density}
+							style={{ width: 120, flexShrink: 0 }}
+							value={config.rowHeight}
+							optionList={densities.map((d) => ({ value: d, label: text[d] }))}
+							onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
 						/>
-					</Tooltip>
+					)}
+					{p.enableColumnSettings !== false && (
+						<Tooltip content={text.columns}>
+							<Button
+								size="small"
+								type="tertiary"
+								theme="light"
+								aria-label={text.columns}
+								icon={<IconSetting />}
+								onClick={commands.openColumnSettings}
+							/>
+						</Tooltip>
+					)}
 					{p.enableColorRules !== false && colors.length > 0 && (
 						<Tooltip content={text.colors}>
 							<Button
@@ -229,7 +281,9 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 						</Tooltip>
 					)}
 					{p.toolbarLeft}
-					{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} onError={p.onActionError} />}
+					{p.onRefresh && (
+						<RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />
+					)}
 					{p.toolbarRight}
 				</Space>
 			</div>
@@ -241,19 +295,27 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				density={config.rowHeight}
 				actions={p.actions}
 				actionOverflow={p.actionOverflow}
+				actionColumnTitle={p.actionColumnTitle}
+				actionColumnFixed={p.actionColumnFixed}
 				onActionError={p.onActionError}
 				selection={p.selection}
 				selectionActions={p.batchActions}
 				loading={p.loading}
+				emptyDescription={p.emptyDescription}
+				fillHeight={p.fillHeight}
+				rowHeight={p.rowHeight}
 				virtualized={p.virtualized}
 				height={p.height}
 				onRowClick={p.onRowClick}
+				rowClassName={p.rowClassName}
+				rowStyle={p.rowStyle}
 				className={p.tableClassName}
 				columnSizing={{
 					widths: config.columns.widths,
 					onResizeEnd: (_k, _w, widths) => setColumns({ widths: { ...config.columns.widths, ...widths } }),
 				}}
 				rowColor={rowColor}
+				rowColors={rowColors}
 			/>
 			{p.pagination && <TablePager {...p.pagination} />}
 			{dialog === 'filters' && (
@@ -267,6 +329,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 			{dialog === 'colors' && (
 				<ColorsDialog
 					fields={colors}
+					colors={palette}
 					rules={config.colorRules}
 					onChange={(colorRules) => emit({ ...config, colorRules })}
 					onClose={() => open(undefined)}

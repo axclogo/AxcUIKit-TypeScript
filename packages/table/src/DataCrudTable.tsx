@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { Button, DatePicker, Input, InputNumber, Select, Space } from '@douyinfe/semi-ui';
+import { useId, type ReactNode } from 'react';
+import { Button, DatePicker, Input, InputNumber, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { IconSearch } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './refresh-button.js';
@@ -28,10 +28,12 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 		const value = Object.hasOwn(values, key) ? values[key] : undefined;
 		const change = (v: unknown) => {
 			const next = { ...values, [key]: v };
-			if (v === undefined || (Array.isArray(v) && !v.length)) Reflect.deleteProperty(next, key);
+			if (!p.keepEmptyFilterValues && (v === undefined || (Array.isArray(v) && !v.length)))
+				Reflect.deleteProperty(next, key);
 			p.onFilterValuesChange?.(next);
 		};
 		const label = id + '-' + index;
+		let control: ReactNode;
 		switch (f.type) {
 			case 'select':
 			case 'multiSelect': {
@@ -40,15 +42,15 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 				const optionList = f.options.map((o, position) => ({ label: o.label, disabled: o.disabled, value: position }));
 				const position = (v: unknown) => f.options.findIndex((o) => o.value === v);
 				const decode = (v: unknown) => f.options[Number(v)].value;
-				return (
+				control = (
 					<Select
-						key={key}
 						size="small"
 						filter
-						insetLabel={f.label}
 						insetLabelId={label}
 						aria-labelledby={label}
-						style={{ width: f.width ?? '100%' }}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
+						style={{ width: '100%' }}
 						showClear
 						multiple={f.type === 'multiSelect'}
 						maxTagCount={1}
@@ -63,16 +65,37 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						onChange={(v) => change(Array.isArray(v) ? v.map(decode) : v === undefined ? undefined : decode(v))}
 					/>
 				);
+				break;
+			}
+			case 'enabled': {
+				const trueValue = f.trueValue ?? 1,
+					falseValue = f.falseValue ?? 0;
+				control = (
+					<Select
+						size="small"
+						aria-labelledby={label}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
+						style={{ width: '100%' }}
+						optionList={[
+							{ value: 'all', label: text.all },
+							{ value: 'yes', label: text.yes },
+							{ value: 'no', label: text.no },
+						]}
+						value={value === undefined ? 'all' : value === falseValue ? 'no' : 'yes'}
+						onChange={(v) => change(v === 'all' ? undefined : v === 'yes' ? trueValue : falseValue)}
+					/>
+				);
+				break;
 			}
 			case 'boolean':
-				return (
+				control = (
 					<Select
-						key={key}
 						size="small"
-						insetLabel={f.label}
-						insetLabelId={label}
 						aria-labelledby={label}
-						style={{ width: f.width ?? '100%' }}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
+						style={{ width: '100%' }}
 						optionList={[
 							{ value: 'all', label: text.all },
 							{ value: 'yes', label: text.yes },
@@ -82,92 +105,125 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 						onChange={(v) => change(v === 'all' ? undefined : v === 'yes')}
 					/>
 				);
+				break;
 			case 'number':
-				return (
+				control = (
 					<InputNumber
-						key={key}
 						size="small"
-						prefix={f.label}
-						aria-label={f.label}
-						style={{ width: f.width ?? '100%' }}
+						aria-labelledby={label}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
+						style={{ width: '100%' }}
 						hideButtons
 						value={value as number | undefined}
 						onChange={(v) => change(v === '' ? undefined : v)}
 					/>
 				);
+				break;
 			case 'numberRange': {
 				const [min, max] = (value ?? []) as (number | undefined)[];
 				const set = (next: [number | undefined, number | undefined]) =>
 					change(next[0] === undefined && next[1] === undefined ? undefined : next);
-				return (
-					<Space key={key} spacing={4} style={{ width: '100%' }}>
+				control = (
+					<Space spacing={4} style={{ width: '100%' }}>
 						<InputNumber
 							size="small"
-							prefix={f.label}
-							aria-label={f.label + ' ' + text.minimum}
+							aria-labelledby={label}
 							placeholder={text.minimum}
+							disabled={f.disabled}
 							hideButtons
-							style={{ width: f.width ?? '100%' }}
+							style={{ width: '100%' }}
 							value={min}
 							onChange={(v) => set([v === '' ? undefined : (v as number), max])}
 						/>
 						<span>{text.range}</span>
 						<InputNumber
 							size="small"
-							aria-label={f.label + ' ' + text.maximum}
+							aria-labelledby={label}
 							placeholder={text.maximum}
+							disabled={f.disabled}
 							hideButtons
-							style={{ width: f.width ?? '100%' }}
+							style={{ width: '100%' }}
 							value={max}
 							onChange={(v) => set([min, v === '' ? undefined : (v as number)])}
 						/>
 					</Space>
 				);
+				break;
 			}
 			case 'text':
-				return (
+				control = (
 					<Input
-						key={key}
 						size="small"
-						prefix={f.label}
-						aria-label={f.label}
+						aria-labelledby={label}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
 						showClear
-						style={{ width: f.width ?? '100%' }}
+						style={{ width: '100%' }}
 						value={(value as string | undefined) ?? ''}
 						onChange={(v) => change(v === '' ? undefined : v)}
 					/>
 				);
-			case 'dateRange':
-				return (
+				break;
+			case 'date':
+				control = (
 					<DatePicker
-						key={key}
 						size="small"
-						type="dateRange"
-						aria-label={f.label}
+						type="date"
+						aria-labelledby={label}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
 						density="compact"
-						style={{ width: f.width ?? '100%' }}
-						value={value as string[] | undefined}
-						onChange={(_d, dates) => change(Array.isArray(dates) && dates.length ? dates : undefined)}
+						style={{ width: '100%' }}
+						value={value as string | undefined}
+						onChange={(_date, next) => change(typeof next === 'string' ? next : undefined)}
 					/>
 				);
+				break;
+			case 'dateRange':
+				control = (
+					<DatePicker
+						size="small"
+						type="dateRange"
+						aria-labelledby={label}
+						placeholder={f.placeholder}
+						disabled={f.disabled}
+						density="compact"
+						style={{ width: '100%' }}
+						value={value as string[] | undefined}
+						onChange={(_dates, next) => change(Array.isArray(next) && next.length ? next : undefined)}
+					/>
+				);
+				break;
 			case 'custom':
 				if (typeof f.render !== 'function') throw new TypeError('Custom filter ' + f.key + ' requires render');
-				return (
-					<span key={key} className="axc-table-filter" style={{ width: f.width ?? '100%' }}>
-						{f.label}
-						{f.render(value, change)}
-					</span>
-				);
+				control = f.render(value, change);
+				break;
 			default:
 				throw new TypeError('Unknown filter type for ' + key + ': ' + String(type));
 		}
+		return (
+			<div key={key} className="axc-table-filter" style={{ width: f.width ?? '100%' }}>
+				<span id={label}>{f.label}</span>
+				{control}
+			</div>
+		);
 	});
 	const search = () => p.onSearch?.(keyword.trim(), values);
 	const searchKeys = useImeSafeEnter<HTMLInputElement>(search);
-	const drag = p.dragSort;
+	const drag = p.dragSort?.enabled === false ? undefined : p.dragSort;
 	const hasKeyword = p.keyword !== undefined || !!p.onKeywordChange;
 	return (
-		<section className={['axc-table-crud', p.className].filter(Boolean).join(' ')} style={p.style}>
+		<section
+			className={['axc-table-crud', p.fillHeight && 'axc-table-fill', p.className].filter(Boolean).join(' ')}
+			style={p.fillHeight ? { height: '100%', minHeight: 0, ...p.style } : p.style}
+		>
+			{(p.title || p.summary) && (
+				<div className="axc-table-header">
+					{p.title && <Typography.Title heading={5}>{p.title}</Typography.Title>}
+					{p.summary && <Typography.Text type="tertiary">{p.summary}</Typography.Text>}
+				</div>
+			)}
 			<div className="axc-table-tools">
 				<Space wrap spacing={8} className="axc-table-tools-group">
 					{p.primaryActions}
@@ -176,6 +232,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 					{p.onRefresh && (
 						<RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />
 					)}
+					{p.toolbarLeft}
 					{p.toolbarRight}
 				</Space>
 			</div>
@@ -213,13 +270,14 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 							)}
 							{p.onSearch && (
 								<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={search}>
-									{text.search}
+									{p.searchText ?? text.search}
 								</Button>
 							)}
 						</Space>
 					)}
 				</div>
 			)}
+			{p.notice}
 			<TableBody<Row>
 				{...p}
 				style={undefined}

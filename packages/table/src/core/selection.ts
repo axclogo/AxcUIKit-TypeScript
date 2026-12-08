@@ -27,3 +27,17 @@ export function togglePageSelection(
 	}
 	return [...next];
 }
+
+/** Select a contiguous range in display order, preserving selection outside the range. */
+export function toggleRangeSelection(
+	selected: readonly TableKey[],
+	order: readonly TableKey[],
+	anchor: TableKey,
+	target: TableKey,
+	checked: boolean,
+): TableKey[] {
+	const from = order.indexOf(anchor),
+		to = order.indexOf(target);
+	if (from < 0 || to < 0) return togglePageSelection(selected, [target], checked);
+	return togglePageSelection(selected, order.slice(Math.min(from, to), Math.max(from, to) + 1), checked);
+}

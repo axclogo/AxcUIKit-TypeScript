@@ -11,10 +11,12 @@ function Host({
 	filters,
 	initial = {},
 	seen,
+	keepEmpty = false,
 }: {
 	filters: readonly CrudFilter[];
 	initial?: Record<string, unknown>;
 	seen: Record<string, unknown>[];
+	keepEmpty?: boolean;
 }) {
 	const [values, setValues] = useState(initial);
 	return (
@@ -22,6 +24,7 @@ function Host({
 			{...base}
 			filters={filters}
 			filterValues={values}
+			keepEmptyFilterValues={keepEmpty}
 			onFilterValuesChange={(next) => {
 				seen.push(next);
 				setValues(next);
@@ -131,6 +134,53 @@ test('a date range filter reports start and end strings and clears to no value',
 	});
 	assert.deepEqual(seen.at(-1), {});
 });
+test('enabled filters default to numeric values and can keep an explicit undefined', async () => {
+	const seen: Record<string, unknown>[] = [];
+	const v = render(
+		<Host
+			seen={seen}
+			keepEmpty
+			filters={[{ type: 'enabled', key: 'enabled', label: '启用' }]}
+			initial={{ enabled: 1 }}
+		/>,
+	);
+	const select = v.container.querySelector<HTMLElement>('[role="combobox"]')!;
+	assert.equal(select.textContent, '是');
+	await choose(select, /否/);
+	assert.deepEqual(seen.at(-1), { enabled: 0 });
+	await choose(select, /全部/);
+	assert.deepEqual(seen.at(-1), { enabled: undefined });
+	v.unmount();
+	const custom: Record<string, unknown>[] = [];
+	const c = render(
+		<Host
+			seen={custom}
+			filters={[{ type: 'enabled', key: 'enabled', label: '启用', trueValue: 'yes', falseValue: 'no' }]}
+			initial={{ enabled: 'no' }}
+		/>,
+	);
+	await choose(c.container.querySelector<HTMLElement>('[role="combobox"]')!, /是/);
+	assert.deepEqual(custom.at(-1), { enabled: 'yes' });
+});
+
+test('a single date filter reports its date string', async () => {
+	const seen: Record<string, unknown>[] = [];
+	const v = render(<Host seen={seen} filters={[{ type: 'date', key: 'when', label: '日期' }]} />);
+	await act(async () => {
+		fireEvent.change(v.container.querySelector('input')!, { target: { value: '2024-02-01' } });
+	});
+	assert.deepEqual(seen.at(-1), { when: '2024-02-01' });
+});
+
+test('keepEmptyFilterValues retains cleared keys for host-owned request models', () => {
+	const seen: Record<string, unknown>[] = [];
+	const v = render(
+		<Host seen={seen} keepEmpty filters={[{ type: 'text', key: 'name', label: '名称' }]} initial={{ name: 'x' }} />,
+	);
+	fireEvent.change(v.getByRole('textbox', { name: '名称' }), { target: { value: '' } });
+	assert.deepEqual(seen.at(-1), { name: undefined });
+});
+
 test('a custom filter writes through its change callback, and undefined removes the value', () => {
 	const seen: Record<string, unknown>[] = [];
 	const v = render(
@@ -204,6 +254,28 @@ test('toolbar slots, refresh and primary actions render, and refresh without a p
 	v.rerender(<DataCrudTable {...base} onRefresh={() => {}} refreshLoading />);
 	assert.equal(v.getByRole('button', { name: /刷新/ }).hasAttribute('disabled'), true);
 });
+test('header, notice, toolbar and pagination labels compose without changing table behavior', () => {
+	const v = render(
+		<DataCrudTable
+			{...base}
+			title="任务"
+			summary="三个"
+			toolbarLeft={<span>左侧</span>}
+			notice={<span>提示</span>}
+			keyword=""
+			onSearch={() => {}}
+			searchText="查询"
+			pagination={{ currentPage: 1, pageSize: 10, total: 3, totalLabel: <b>当前共 3 条</b> }}
+		/>,
+	);
+	assert.ok(v.getByText('任务'));
+	assert.ok(v.getByText('三个'));
+	assert.ok(v.getByText('左侧'));
+	assert.ok(v.getByText('提示'));
+	assert.ok(v.getByRole('button', { name: /查询/ }));
+	assert.ok(v.getByText('当前共 3 条'));
+});
+
 test('pagination renders the total as zero when it is absent', () => {
 	const v = render(<DataCrudTable {...base} pagination={{ currentPage: 1, pageSize: 10 }} />);
 	assert.ok(v.getByText('共 0 条'));

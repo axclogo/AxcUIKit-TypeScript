@@ -1,6 +1,7 @@
-import { Button, Table, Typography } from '@douyinfe/semi-ui';
-import { IconHandle } from '@douyinfe/semi-icons';
+import { Button, Table, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { IconHandle, IconTreeTriangleDown, IconTreeTriangleRight } from '@douyinfe/semi-icons';
 import {
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -9,7 +10,7 @@ import {
 	type PointerEvent,
 	type ReactNode,
 } from 'react';
-import { indexRows, togglePageSelection } from './core/selection.js';
+import { indexRows, togglePageSelection, toggleRangeSelection } from './core/selection.js';
 import { cellValue, clampWidth, columnWidths, positive } from './core/columns.js';
 import { text } from './core/locales/index.js';
 import type { RowKey, TableKey } from './core/index.js';
@@ -37,7 +38,7 @@ const tints = {
 	blue: 'primary',
 	grey: 'tertiary',
 } as const;
-type RowTint = keyof typeof tints;
+type RowTint = keyof typeof tints | (string & {});
 const defaultSelectionWidth = 40;
 /** Semi needs string row keys. The key type is part of the id so `1` and `'1'` stay different rows. */
 function keyId(key: TableKey) {
@@ -98,13 +99,19 @@ function capture(
 /** Options only the composed tables pass to the shared engine. */
 export interface TableBodyExtras<Row> {
 	rowColor?: (row: Row) => RowTint | undefined;
+	/** CSS colors for host-defined row color names. Built-in colors use Semi tokens. */
+	rowColors?: Readonly<Record<string, string>>;
 	resolveTreeDrop?: boolean;
 	selectionActions?: readonly TableAction<TableBatchContext<Row>>[];
+	/** Visible rows in display order for range selection; defaults to every model row. */
+	selectionOrder?: readonly Row[];
 	/** Tree rows nest under `childrenName`; `flat` lists every node in preorder. */
 	tree?: {
 		flat: readonly Row[];
 		childrenName: string;
 		expanded: readonly TableKey[];
+		expandColumnKey: string;
+		depth: (row: Row) => number;
 		indentSize?: number;
 		expandOnRowClick?: boolean;
 		onToggle: (row: Row, expanded: boolean) => void;
@@ -115,32 +122,95 @@ export function BaseTable<Row extends object>(props: BaseTableProps<Row>) {
 	return <TableBody {...props} />;
 }
 export function TableBody<Row extends object>(props: BaseTableProps<Row> & TableBodyExtras<Row>) {
-	const { columns, selection, rowDragDrop: drag, columnSizing, actions, onActionError, tree } = props;
+	const {
+		columns,
+		selection: declaredSelection,
+		rowDragDrop: declaredDrag,
+		columnSizing,
+		actions,
+		onActionError,
+		tree,
+	} = props;
+	const selection = declaredSelection?.enabled === false ? undefined : declaredSelection;
+	const drag = declaredDrag?.enabled === false ? undefined : declaredDrag;
 	const density: TableDensity = props.density ?? 'compact';
 	if (!Object.hasOwn(densitySize, density)) throw new TypeError('Unknown density: ' + density);
 	positive('selection.columnWidth', selection?.columnWidth);
+	positive('rowHeight', props.rowHeight);
 	if (drag?.allowedPositions?.some((p) => !dropPositions.includes(p)))
 		throw new TypeError('Invalid rowDragDrop.allowedPositions');
 	if (actions?.length && !onActionError) throw new TypeError('actions require onActionError');
-	if (props.virtualized && typeof props.height !== 'number')
-		throw new TypeError('virtualized requires a numeric height');
+	if (props.selectionActions?.length && !onActionError) throw new TypeError('batchActions require onActionError');
+	if (props.virtualized && !props.fillHeight && typeof props.height !== 'number')
+		throw new TypeError('virtualized requires a numeric height or fillHeight');
 	checkActions(actions);
-	const all = tree?.flat ?? props.rows;
+	checkActions(props.selectionActions);
+	if ((props.rows === undefined) === (props.groups === undefined))
+		throw new TypeError('Table requires exactly one of rows or groups');
+	if (props.groups && props.virtualized) throw new TypeError('groups cannot be combined with virtualized');
+	const grouped = props.groups !== undefined;
+	const all = tree?.flat ?? (grouped ? props.groups!.flatMap((group) => group.rows) : props.rows!);
 	const model = useMemo(() => {
 		const index = indexRows(all, props.rowKey);
 		const items = Array.from(index, ([rowKey, row], rowIndex) => ({ row, rowKey, rowIndex }));
 		return { index, items, positions: new Map(items.map((i) => [keyId(i.rowKey), i])) };
 	}, [all, props.rowKey]);
+	const groups = useMemo(() => {
+		const byKey = new Map<string, NonNullable<BaseTableProps<Row>['groups']>[number]>();
+		const byRow = new Map<Row, NonNullable<BaseTableProps<Row>['groups']>[number]>();
+		for (const group of props.groups ?? []) {
+			if (typeof group.key !== 'string' && typeof group.key !== 'number')
+				throw new TypeError('Table group key must be a string or number');
+			const id = keyId(group.key);
+			if (byKey.has(id)) throw new TypeError('Duplicate table group key: ' + group.key);
+			byKey.set(id, group);
+			for (const row of group.rows) byRow.set(row, group);
+		}
+		return { byKey, byRow };
+	}, [props.groups]);
 	const state = useSelection(selection, model.index);
+	const selectionAnchor = useRef<TableKey>();
+	const selectionShift = useRef(false);
+	const selectionOrder = props.selectionOrder ?? model.items.map((item) => item.row);
+	const root = useRef<HTMLDivElement>(null);
+	const [filledHeight, setFilledHeight] = useState(1);
+	useLayoutEffect(() => {
+		if (!props.fillHeight || !root.current) return;
+		const element = root.current;
+		const measure = () => {
+			const header = element.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+			setFilledHeight(Math.max(1, element.getBoundingClientRect().height - header));
+		};
+		measure();
+		if (typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		const header = element.querySelector('thead');
+		if (header) observer.observe(header);
+		return () => observer.disconnect();
+	}, [props.fillHeight, density, props.showHeader]);
 	const rowKeys = useMemo(() => model.items.map((item) => keyId(item.rowKey)), [model]);
-	const virtualRows = useVirtualRows(rowKeys, densityRow[density], !!props.virtualized);
-	const selectable = model.items
-		.filter((i) => !selection?.canSelect || selection.canSelect(i.row, i.rowIndex))
-		.map((i) => i.rowKey);
+	const virtualRows = useVirtualRows(rowKeys, props.rowHeight ?? densityRow[density], !!props.virtualized);
+	const canSelectKey = (key: TableKey) => {
+		const item = model.positions.get(keyId(key));
+		return !!item && (!selection?.canSelect || selection.canSelect(item.row, item.rowIndex));
+	};
+	const selectable = selectionOrder.map((row) => readKey(row, props.rowKey)).filter(canSelectKey);
+	const select = (record: Row, checked: boolean) => {
+		const item = locate(record);
+		const shift = !!selection?.rangeSelection && selectionShift.current && selectionAnchor.current !== undefined;
+		selectionShift.current = false;
+		const range = selectionOrder.map((row) => readKey(row, props.rowKey)).filter(canSelectKey);
+		const next =
+			shift && selectionAnchor.current !== undefined
+				? toggleRangeSelection(state.keys, range, selectionAnchor.current, item.rowKey, checked)
+				: togglePageSelection(state.keys, [item.rowKey], checked);
+		if (!shift) selectionAnchor.current = item.rowKey;
+		state.change(next);
+	};
 	const [localWidths, setWidths] = useState<Record<string, number>>({});
 	const selectionWidth = selection?.columnWidth ?? defaultSelectionWidth;
 	const widths = columnWidths(columns, columnSizing?.widths ?? localWidths);
-	const root = useRef<HTMLDivElement>(null);
 	// Semi Table briefly renders the previous dataSource after `rows` change, so a row may be missing from the new model.
 	const locate = (row: Row) => {
 		const key = readKey(row, props.rowKey);
@@ -213,7 +283,10 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		const style: CSSProperties = {};
 		// The tint is translucent, so it is layered over the table background to keep fixed cells opaque.
 		if (color) {
-			const tint = 'var(--semi-color-' + tints[color] + '-light-default)';
+			const tint = Object.hasOwn(tints, color)
+				? 'var(--semi-color-' + tints[color as keyof typeof tints] + '-light-default)'
+				: props.rowColors?.[color];
+			if (!tint) throw new TypeError('Unknown row color: ' + color);
 			style.background = 'linear-gradient(' + tint + ', ' + tint + '), var(--semi-color-bg-1)';
 		}
 		if (drop) {
@@ -238,32 +311,78 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 			render: (_value: unknown, record: Row) => {
 				const item = locate(record);
 				const value = cellValue(record, c.dataIndex ?? c.key);
-				const shown = c.render
-					? c.render({ value, row: record, rowIndex: item.rowIndex })
-					: value == null
-						? ''
-						: String(value);
-				const cell = c.ellipsis ? (
+				const context = { value, row: record, rowIndex: item.rowIndex, column: c };
+				const shown = c.render ? c.render(context) : value == null ? '' : String(value);
+				const formatted = c.wrap ? (
+					<span className="axc-table-wrap">{shown}</span>
+				) : c.ellipsis ? (
 					<Typography.Text ellipsis={{ showTooltip: true }} className="axc-table-ellipsis">
 						{shown}
 					</Typography.Text>
 				) : (
 					shown
 				);
+				const tooltip = c.tooltip === true ? shown : typeof c.tooltip === 'function' ? c.tooltip(context) : undefined;
+				const cell =
+					tooltip === undefined || tooltip === null ? (
+						formatted
+					) : (
+						<Tooltip content={tooltip}>
+							<span className="axc-table-tooltip">{formatted}</span>
+						</Tooltip>
+					);
+				const children =
+					tree && c.key === tree.expandColumnKey ? (record as Record<string, unknown>)[tree.childrenName] : undefined;
+				const expanded = tree?.expanded.includes(item.rowKey) ?? false;
+				const content =
+					tree && c.key === tree.expandColumnKey ? (
+						<span
+							className="axc-table-tree-cell"
+							style={{ paddingInlineStart: tree.depth(record) * (tree.indentSize ?? 16) }}
+						>
+							{Array.isArray(children) && children.length > 0 ? (
+								<Button
+									size="small"
+									theme="borderless"
+									type="tertiary"
+									className="axc-table-tree-toggle"
+									icon={expanded ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+									aria-label={(expanded ? text.collapseRow : text.expandRow) + ' ' + item.rowKey}
+									data-axc-tree-toggle=""
+									onClick={(event) => {
+										event.stopPropagation();
+										tree.onToggle(record, !expanded);
+									}}
+								/>
+							) : (
+								<span className="axc-table-tree-spacer" />
+							)}
+							{cell}
+						</span>
+					) : (
+						cell
+					);
 				return (
 					<div className="axc-table-cell">
 						{drag && position === 0 ? (
 							<span className="axc-table-lead">
 								{handle(item)}
-								{cell}
+								{content}
 							</span>
 						) : (
-							cell
+							content
 						)}
 					</div>
 				);
 			},
-			onCell: cellProps,
+			onHeaderCell: () => ({ className: c.headerClassName }),
+			onCell: (record) => {
+				const item = locate(record!);
+				return {
+					...cellProps(record),
+					className: typeof c.className === 'function' ? c.className(record!, item.rowIndex) : c.className,
+				};
+			},
 		};
 	});
 	const actionWidth = actions?.length
@@ -277,7 +396,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		? [
 				{
 					key: '__actions',
-					title: text.actions,
+					title: props.actionColumnTitle ?? text.actions,
 					width: actionWidth,
 					fixed: fixedAction || undefined,
 					resize: false,
@@ -310,42 +429,80 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		}
 		return next;
 	};
-	const records = useMemo(() => [...props.rows], [props.rows]);
+	const records = useMemo(() => [...(grouped ? all : props.rows!)], [all, grouped, props.rows]);
 	const table = (
 		<div
 			ref={root}
-			className={['axc-table', props.className].filter(Boolean).join(' ')}
+			className={['axc-table', props.fillHeight && 'axc-table-fill', props.className].filter(Boolean).join(' ')}
 			data-density={density}
-			style={props.style}
+			style={
+				props.fillHeight
+					? { height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', ...props.style }
+					: props.style
+			}
 		>
 			<Table
+				style={props.fillHeight ? { flex: '1 1 0', minHeight: 0 } : undefined}
 				size={densitySize[density]}
 				columns={semiColumns}
 				dataSource={records}
+				groupBy={grouped ? (row?: Row) => (row === undefined ? '' : (groups.byRow.get(row)?.key ?? '')) : undefined}
+				defaultExpandAllGroupRows={grouped || undefined}
+				renderGroupSection={
+					grouped
+						? (key) => <span className="axc-table-group-title">{groups.byKey.get(keyId(key as TableKey))?.title}</span>
+						: undefined
+				}
+				onGroupedRow={
+					grouped
+						? (record) => {
+								const key = (record as Row & { groupKey?: TableKey }).groupKey;
+								return { className: key === undefined ? undefined : groups.byKey.get(keyId(key))?.className };
+							}
+						: undefined
+				}
 				rowKey={(row) => keyId(readKey(row as Row, props.rowKey))}
 				loading={props.loading}
-				empty={props.empty}
+				empty={props.empty ?? props.emptyDescription}
 				showHeader={props.showHeader}
 				pagination={false}
 				childrenRecordName={tree?.childrenName}
 				expandedRowKeys={tree?.expanded.map(keyId)}
-				indentSize={tree?.indentSize ?? 16}
-				expandRowByClick={tree ? tree.expandOnRowClick !== false : undefined}
+				hideExpandedColumn={tree ? true : undefined}
+				expandIcon={tree ? false : undefined}
+				indentSize={tree ? 0 : undefined}
+				expandRowByClick={tree ? false : undefined}
 				onExpand={(expanded, record) => {
 					if (tree && expanded !== undefined && record) tree.onToggle(record as Row, expanded);
 				}}
-				resizable={columns.some((c) => c.resizable !== false) ? { onResize: resize, onResizeStop: done } : false}
+				resizable={
+					(columns.some((c) => c.resizable !== false)
+						? { onResize: resize, onResizeStop: done }
+						: false) as ComponentProps<typeof Table>['resizable']
+				}
 				components={props.virtualized ? virtualRows.components : undefined}
 				getVirtualizedListRef={props.virtualized ? virtualRows.getVirtualizedListRef : undefined}
 				virtualized={props.virtualized ? { itemSize: virtualRows.itemSize } : undefined}
-				scroll={{ x: pinned ? totalWidth : undefined, y: props.height }}
+				scroll={{
+					x: pinned ? totalWidth : undefined,
+					y: props.height ?? (props.fillHeight ? filledHeight : undefined),
+				}}
 				rowSelection={
 					selection
 						? {
 								width: selectionWidth,
 								fixed: fixedAction === 'left' || left.length > 0,
 								onCell: cellProps,
-								renderCell: ({ originNode }) => <div className="axc-table-cell">{originNode}</div>,
+								renderCell: ({ originNode }) => (
+									<div
+										className="axc-table-cell"
+										onClickCapture={(event) => {
+											selectionShift.current = event.shiftKey;
+										}}
+									>
+										{originNode}
+									</div>
+								),
 								selectedRowKeys: state.keys.map(keyId),
 								getCheckboxProps: (record) => {
 									const item = locate(record as Row);
@@ -354,24 +511,35 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 										disabled: !!selection.canSelect && !selection.canSelect(item.row, item.rowIndex),
 									};
 								},
-								onSelect: (record, checked) =>
-									state.change(togglePageSelection(state.keys, [locate(record as Row).rowKey], !!checked)),
-								onSelectAll: (checked) => state.change(togglePageSelection(state.keys, selectable, !!checked)),
+								onSelect: (record, checked) => select(record as Row, !!checked),
+								onSelectAll: (checked) => {
+									selectionAnchor.current = undefined;
+									state.change(togglePageSelection(state.keys, selectable, !!checked));
+								},
 							}
 						: undefined
 				}
 				onRow={(record) => {
 					const row = record as Row;
 					const item = locate(row);
+					const context = { row, rowIndex: item.rowIndex, selected: state.keys.includes(item.rowKey) };
 					return {
 						'data-axc-row': item.rowIndex,
+						className: props.rowClassName?.(context),
+						style: props.rowStyle?.(context),
 						onClick: (e: React.MouseEvent) => {
 							if (
 								(e.target as Element).closest('[data-axc-cell]') &&
 								!(e.target as Element).closest('button,a,input,select,textarea,[role="button"]') &&
 								!window.getSelection()?.toString()
-							)
+							) {
+								if (tree && tree.expandOnRowClick !== false) {
+									const children = (row as Record<string, unknown>)[tree.childrenName];
+									if (Array.isArray(children) && children.length > 0)
+										tree.onToggle(row, !tree.expanded.includes(item.rowKey));
+								}
 								props.onRowClick?.(row, item.rowIndex, e);
+							}
 						},
 					};
 				}}
@@ -380,7 +548,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 	);
 	return (
 		<>
-			{props.selectionActions && (
+			{selection && props.selectionActions && (
 				<BatchBar actions={props.selectionActions} context={state.context} onError={onActionError} />
 			)}
 			{table}

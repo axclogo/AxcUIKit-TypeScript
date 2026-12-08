@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.10.0 (Unreleased)
+## 0.11.0 (Unreleased)
+
+- Tables add grouped row sources, row class/style context, column wrapping/tooltips/classes, action themes, visible tree range selection, named tree expansion columns and asynchronous `defaultExpandAll`.
+- Table composition adds `fillHeight` measurement for virtualized bodies, custom action/empty labels, CRUD header/toolbar/notice slots, single-date and enabled filters, retained empty filter values and pagination total labels.
+- Analysis tables add independent feature switches, separate sort controls, refresh loading, presentation props and host-defined color palettes while preserving the existing condition-based color-rule contract.
+
+## 0.10.0 (2026-12-08)
 
 - Add `@axclogo/uikit/overlay` as the shared depth-aware topmost-overlay Escape and focus-restoration base for Drawer, Dialog and the new ImagePreview wrapper; nested overlays sort above ancestors, same-depth overlays use activation order, one Escape closes only the top layer, and a layer with `closeOnEsc={false}` consumes the key without reaching lower layers.
 

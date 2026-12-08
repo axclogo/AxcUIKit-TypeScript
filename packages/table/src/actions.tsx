@@ -30,7 +30,7 @@ function ActionButton<T>({
 	let button: ReactNode = (
 		<Button
 			size="small"
-			theme="borderless"
+			theme={action.theme ?? 'borderless'}
 			type={action.type ?? (action.iconOnly ? 'tertiary' : 'primary')}
 			icon={content(action.icon, item)}
 			aria-label={name}

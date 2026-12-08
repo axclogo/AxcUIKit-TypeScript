@@ -111,6 +111,123 @@ test('change-mode search, sort, density, pagination and column settings follow c
 	assert.deepEqual(updates.at(-1)?.columns.fixed, { title: undefined });
 	await act(async () => press('确定'));
 });
+test('analysis feature switches hide their controls without changing the configured view', () => {
+	const v = render(
+		<DataAnalysisTable
+			rows={[{ id: 1, hidden: 'ok' }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={[
+				{
+					name: 'hidden',
+					label: '隐藏字段',
+					dataType: 'string',
+					conditionable: true,
+					sortable: true,
+					colorable: true,
+					searchable: true,
+				},
+			]}
+			config={config}
+			onConfigChange={() => {}}
+			onSearch={() => {}}
+			enableSearch={false}
+			enableAdvancedFilter={false}
+			enableSort={false}
+			enableRowHeight={false}
+			enableColumnSettings={false}
+			enableColorRules={false}
+		/>,
+	);
+	assert.equal(v.queryByRole('textbox'), null);
+	assert.equal(v.queryByRole('button', { name: '筛选' }), null);
+	assert.equal(v.queryByRole('button', { name: '列设置' }), null);
+	assert.equal(v.queryByRole('button', { name: '填色规则' }), null);
+	assert.equal(v.queryByText('排序字段'), null);
+	assert.equal(v.queryByText('行高'), null);
+	assert.equal(tint(v, '1'), 'green');
+});
+
+test('separate sort controls choose a field and direction through the controlled config', async () => {
+	const updates: AnalysisConfig[] = [];
+	const v = render(
+		<DataAnalysisTable
+			rows={[{ id: 1, hidden: 'ok' }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={[{ name: 'hidden', label: 'Hidden', dataType: 'string', sortable: true }]}
+			config={config}
+			onConfigChange={(next) => updates.push(next)}
+			sortControl="separate"
+		/>,
+	);
+	const field = v.getAllByRole('combobox').find((box) => box.textContent?.includes('排序字段'))!;
+	fireEvent.click(field);
+	await act(async () => {
+		fireEvent.click((await screen.findAllByRole('option')).find((option) => option.textContent === 'Hidden')!);
+	});
+	assert.deepEqual(updates.at(-1)?.sorters, [{ field: 'hidden', direction: 'asc' }]);
+	v.rerender(
+		<DataAnalysisTable
+			rows={[{ id: 1, hidden: 'ok' }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={[{ name: 'hidden', label: 'Hidden', dataType: 'string', sortable: true }]}
+			config={updates.at(-1)!}
+			onConfigChange={(next) => updates.push(next)}
+			sortControl="separate"
+		/>,
+	);
+	const direction = v.getAllByRole('combobox').find((box) => box.style.width === '96px')!;
+	fireEvent.click(direction);
+	await act(async () => {
+		fireEvent.click((await screen.findAllByRole('option')).find((option) => option.textContent === '降序')!);
+	});
+	assert.deepEqual(updates.at(-1)?.sorters, [{ field: 'hidden', direction: 'desc' }]);
+});
+
+test('analysis forwards presentation, empty, refresh and row context props', () => {
+	const contexts: unknown[] = [];
+	const v = render(
+		<DataAnalysisTable<{ id: number }>
+			rows={[{ id: 1 }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={[]}
+			config={config}
+			onConfigChange={() => {}}
+			onActionError={() => {}}
+			actions={[{ key: 'open', label: 'Open', onClick: () => {} }]}
+			actionColumnTitle="Commands"
+			emptyDescription="None"
+			onRefresh={() => {}}
+			refreshLoading
+			rowClassName={({ row, rowIndex, selected }) => {
+				contexts.push([row.id, rowIndex, selected]);
+				return 'analysis-row';
+			}}
+			rowStyle={() => ({ opacity: 0.5 })}
+		/>,
+	);
+	assert.ok(v.getByRole('columnheader', { name: 'Commands' }));
+	assert.ok(v.container.querySelector('.analysis-row'));
+	assert.equal((v.container.querySelector('tr[data-axc-row]') as HTMLElement).style.opacity, '0.5');
+	assert.deepEqual(contexts[0], [1, 0, false]);
+	assert.equal(v.getByRole('button', { name: '刷新' }).hasAttribute('disabled'), true);
+	v.rerender(
+		<DataAnalysisTable<{ id: number }>
+			rows={[]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			fields={[]}
+			config={config}
+			onConfigChange={() => {}}
+			emptyDescription="None"
+		/>,
+	);
+	assert.ok(v.getByText('None'));
+});
+
 test('the filter dialog applies the edited condition and an empty root as null', async () => {
 	const changes: AnalysisConfig[] = [];
 	const query = {

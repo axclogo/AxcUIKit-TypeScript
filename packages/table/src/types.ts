@@ -10,8 +10,11 @@ export type TableSelection<Row, Item = Row> = (
 	  }
 	| { selectedRowKeys?: never; defaultSelectedRowKeys?: readonly TableKey[] }
 ) & {
+	enabled?: boolean;
 	canSelect?: (row: Item, index: number) => boolean;
 	onChange?: (keys: TableKey[], rows: Row[]) => void;
+	/** Shift-click selects the range between the previous and current row. */
+	rangeSelection?: boolean;
 	columnWidth?: number;
 };
 export interface TableBatchContext<Row> {
@@ -28,6 +31,7 @@ export interface TableAction<T> {
 	/** Render only `icon`; a string `label` becomes the accessible name and tooltip. Requires `icon`. */
 	iconOnly?: boolean;
 	type?: 'primary' | 'danger' | 'tertiary' | 'warning';
+	theme?: 'solid' | 'light' | 'borderless' | 'outline';
 	/** Ask in the UIKit feedback Dialog before running the action. */
 	confirm?: ActionContent<T>;
 	confirmTitle?: ActionContent<T>;
@@ -35,12 +39,18 @@ export interface TableAction<T> {
 	disabled?: boolean | ((item: T) => boolean);
 	onClick: (item: T) => void | Promise<void>;
 }
-export interface TableCell<Row> {
+export interface TableRowContext<Row> {
+	row: Row;
+	rowIndex: number;
+	selected: boolean;
+}
+export interface TableCell<Row, Column = TableColumn<Row, never>> {
 	value: unknown;
 	row: Row;
 	rowIndex: number;
+	column: Column;
 }
-export interface TableColumn<Row, Cell = TableCell<Row>> {
+export interface TableColumn<Row, Cell = TableCell<Row, TableColumn<Row, never>>> {
 	key: string;
 	title?: ReactNode;
 	dataIndex?: string | number | readonly (string | number)[];
@@ -51,9 +61,13 @@ export interface TableColumn<Row, Cell = TableCell<Row>> {
 	resizable?: boolean;
 	align?: 'left' | 'center' | 'right';
 	ellipsis?: boolean;
+	wrap?: boolean;
+	tooltip?: boolean | ((cell: Cell) => ReactNode);
+	className?: string | ((row: Row, rowIndex: number) => string | undefined);
+	headerClassName?: string;
 	render?: (cell: Cell) => ReactNode;
 }
-export interface DataColumn<Row, Cell = TableCell<Row>> extends TableColumn<Row, Cell> {
+export interface DataColumn<Row, Cell = TableCell<Row, DataColumn<Row, never>>> extends TableColumn<Row, Cell> {
 	type?: string;
 	formatter?: (value: unknown, row: Row, index: number) => ReactNode;
 }
@@ -74,6 +88,7 @@ export interface TableDrop<Row> {
 	position: DropPosition;
 }
 export interface TableRowDrag<Row> {
+	enabled?: boolean;
 	allowedPositions?: readonly DropPosition[];
 	canDrag?: (item: DragLocation<Row>) => boolean;
 	canDrop?: (drop: TableDrop<Row>) => boolean;
@@ -94,29 +109,47 @@ export interface TablePresentation<Row> {
 	virtualized?: boolean;
 	loading?: boolean;
 	empty?: ReactNode;
+	emptyDescription?: ReactNode;
+	actionColumnTitle?: ReactNode;
 	showHeader?: boolean;
+	fillHeight?: boolean;
+	/** Estimated row height used by the virtualizer. */
+	rowHeight?: number;
 	/** Receives errors thrown or rejected by row and batch actions. Required when actions are declared. */
 	onActionError?: (error: unknown) => void;
 	className?: string;
 	style?: CSSProperties;
+	rowClassName?: (context: TableRowContext<Row>) => string | undefined;
+	rowStyle?: (context: TableRowContext<Row>) => CSSProperties | undefined;
 	onRowClick?: (row: Row, index: number, event: React.MouseEvent<Element>) => void;
 	columnSizing?: {
 		widths?: Record<string, number>;
 		onResizeEnd?: (key: string, width: number, widths: Record<string, number>) => void;
 	};
 }
-export type BaseTableProps<Row> = TablePresentation<Row> & {
+export interface TableGroup<Row> {
+	key: TableKey;
+	title: ReactNode;
 	rows: readonly Row[];
-	columns: readonly TableColumn<Row>[];
-	rowDragDrop?: TableRowDrag<Row>;
-};
+	className?: string;
+}
+export type TableRows<Row> =
+	{ rows: readonly Row[]; groups?: never } | { rows?: never; groups: readonly TableGroup<Row>[] };
+export type BaseTableProps<Row> = TablePresentation<Row> &
+	TableRows<Row> & {
+		columns: readonly TableColumn<Row>[];
+		rowDragDrop?: TableRowDrag<Row>;
+	};
 export type DataTableProps<Row> = TablePresentation<Row> &
-	CellFormatting & {
-		rows: readonly Row[];
+	CellFormatting &
+	TableRows<Row> & {
 		columns: readonly DataColumn<Row>[];
 		rowDragDrop?: TableRowDrag<Row>;
 	};
 export interface TreeLocation<Row> extends DragLocation<Row> {
+	key: TableKey;
+	node: Row;
+	nodeIndex: number;
 	depth: number;
 	parentKey?: TableKey;
 	index: number;
@@ -124,6 +157,8 @@ export interface TreeLocation<Row> extends DragLocation<Row> {
 	expanded: boolean;
 	hasChildren: boolean;
 }
+export type TreeRowContext<Row> = TableRowContext<Row> & TreeLocation<Row>;
+export type TreeTableCell<Row> = TableCell<Row, DataColumn<Row, never>> & TreeLocation<Row>;
 export interface TreeMove<Row> {
 	drag: TreeLocation<Row>;
 	target: TreeLocation<Row>;
@@ -136,19 +171,23 @@ export type TreeExpansion =
 	| { expandedRowKeys: readonly TableKey[]; defaultExpandAll?: never; defaultExpandedRowKeys?: never }
 	| { expandedRowKeys?: never; defaultExpandAll: true; defaultExpandedRowKeys?: never }
 	| { expandedRowKeys?: never; defaultExpandAll?: false; defaultExpandedRowKeys?: readonly TableKey[] };
-export type DataTreeTableProps<Row> = Omit<TablePresentation<Row>, 'selection'> &
+export type DataTreeTableProps<Row> = Omit<TablePresentation<Row>, 'selection' | 'rowClassName' | 'rowStyle'> &
 	CellFormatting &
 	TreeExpansion & {
 		nodes: readonly Row[];
 		childrenKey: keyof Row | ((row: Row) => readonly Row[] | undefined);
-		columns: readonly DataColumn<Row, TableCell<Row> & TreeLocation<Row>>[];
+		columns: readonly DataColumn<Row, TreeTableCell<Row>>[];
 		selection?: TableSelection<Row, TreeLocation<Row>>;
+		rowClassName?: (context: TreeRowContext<Row>) => string | undefined;
+		rowStyle?: (context: TreeRowContext<Row>) => CSSProperties | undefined;
 		onExpandedRowKeysChange?: (keys: TableKey[], nodes: Row[]) => void;
+		expandColumnKey?: string;
 		indentSize?: number;
 		expandOnRowClick?: boolean;
 		childCount?: boolean | ((row: Row, children: readonly Row[]) => ReactNode);
 		batchActions?: readonly TableAction<TableBatchContext<Row>>[];
 		dragDrop?: {
+			enabled?: boolean;
 			allowedPositions?: readonly DropPosition[];
 			maxDepth?: number;
 			canDrag?: (item: TreeLocation<Row>) => boolean;
@@ -172,7 +211,7 @@ export type TablePagination = Pick<
 	| 'showTotal'
 	| 'onPageChange'
 	| 'onPageSizeChange'
->;
+> & { totalLabel?: ReactNode };
 export interface DataAnalysisField {
 	name: string;
 	label: string;
@@ -187,6 +226,14 @@ export interface DataAnalysisField {
 	/** Places the field under this group in the search scope picker. */
 	group?: string;
 	width?: number;
+}
+export type BuiltInAnalysisColor = 'red' | 'orange' | 'green' | 'blue' | 'grey';
+export interface AnalysisColorOption {
+	/** Stable value stored in a color rule. Built-in values cannot be redefined. */
+	value: string;
+	label: string;
+	/** CSS color used for the swatch and row tint; defaults to `value`. */
+	color?: string;
 }
 export interface AnalysisConfig {
 	keyword: string;
@@ -206,7 +253,7 @@ export interface AnalysisConfig {
 		name: string;
 		/** Single-level condition using `=`, `!=` and `contains`. Matching rows take the color. */
 		condition: AxcConditionValue;
-		color: 'red' | 'orange' | 'green' | 'blue' | 'grey';
+		color: BuiltInAnalysisColor | (string & {});
 	}[];
 }
 export interface AnalysisCommands {
@@ -220,11 +267,19 @@ export type DataAnalysisTableProps<Row> = CellFormatting &
 		| 'rowKey'
 		| 'actions'
 		| 'actionOverflow'
+		| 'actionColumnTitle'
+		| 'actionColumnFixed'
 		| 'selection'
 		| 'loading'
+		| 'emptyDescription'
 		| 'onRowClick'
+		| 'rowClassName'
+		| 'rowStyle'
 		| 'onActionError'
 		| 'className'
+		| 'style'
+		| 'fillHeight'
+		| 'rowHeight'
 		| 'virtualized'
 		| 'height'
 	> & {
@@ -246,20 +301,34 @@ export type DataAnalysisTableProps<Row> = CellFormatting &
 		searchBefore?: ReactNode;
 		searchPlaceholder?: string;
 		searchMode?: 'change' | 'submit';
+		enableSearch?: boolean;
 		enableAdvancedFilter?: boolean;
+		enableSort?: boolean;
+		sortControl?: 'separate' | 'cascader';
+		enableRowHeight?: boolean;
+		enableColumnSettings?: boolean;
 		enableColorRules?: boolean;
+		/** Additional named CSS colors offered by the color-rule editor and accepted in saved rules. */
+		colorPalette?: readonly AnalysisColorOption[];
 		/** Receives the trimmed keyword and the selected search scope (absent for all fields). */
 		onSearch?: (keyword: string, field?: string) => void;
 		onRefresh?: () => void | Promise<void>;
+		refreshLoading?: boolean;
 		pagination?: TablePagination;
 	};
 /**
  * A filter control above the table. Values are `boolean` (`boolean`), `number` (`number`),
  * `[min?, max?]` (`numberRange`), `string` (`text`) and `[start, end]` date strings (`dateRange`).
  */
-export type CrudFilter = { key: string; label: string; width?: number } & (
-	| { type: 'select' | 'multiSelect'; options: readonly TableOption[] }
-	| { type: 'boolean' | 'number' | 'numberRange' | 'text' | 'dateRange' }
+export interface CrudFilterOption {
+	label: ReactNode;
+	value: string | number | boolean;
+	disabled?: boolean;
+}
+export type CrudFilter = { key: string; label: ReactNode; width?: number; placeholder?: string; disabled?: boolean } & (
+	| { type: 'select' | 'multiSelect'; options: readonly CrudFilterOption[] }
+	| { type: 'boolean' | 'number' | 'numberRange' | 'text' | 'date' | 'dateRange' }
+	| { type: 'enabled'; trueValue?: string | number | boolean; falseValue?: string | number | boolean }
 	| { type: 'custom'; render: (value: unknown, onChange: (value: unknown) => void) => ReactNode }
 );
 export type CrudMove<Row> = Omit<TableDrop<Row>, 'position'> & { position: 'before' | 'after'; nextIndex: number };
@@ -269,22 +338,30 @@ export type DataCrudTableProps<Row> = TablePresentation<Row> &
 		columns: readonly DataColumn<Row>[];
 		batchActions?: readonly TableAction<TableBatchContext<Row>>[];
 		dragSort?: {
+			enabled?: boolean;
 			canDrag?: (item: DragLocation<Row>) => boolean;
 			canDrop?: (move: CrudMove<Row>) => boolean;
 			onMove: (move: CrudMove<Row>) => void | Promise<void>;
 		};
+		title?: ReactNode;
+		summary?: ReactNode;
 		keyword?: string;
 		searchPlaceholder?: string;
+		searchText?: ReactNode;
 		onKeywordChange?: (value: string) => void;
 		filters?: readonly CrudFilter[];
 		filterValues?: Record<string, unknown>;
 		onFilterValuesChange?: (values: Record<string, unknown>) => void;
 		onSearch?: (keyword: string, values: Record<string, unknown>) => void;
 		onResetFilters?: () => void;
+		/** Keep empty strings, undefined and partial ranges in filterValues instead of deleting their keys. */
+		keepEmptyFilterValues?: boolean;
 		onRefresh?: () => void | Promise<void>;
 		refreshLoading?: boolean;
 		primaryActions?: ReactNode;
+		toolbarLeft?: ReactNode;
 		toolbarRight?: ReactNode;
+		notice?: ReactNode;
 		pagination?: TablePagination;
 		tableClassName?: string;
 	};

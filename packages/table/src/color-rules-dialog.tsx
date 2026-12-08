@@ -4,13 +4,16 @@ import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 import { COLOR_OPERATORS } from './core/columns.js';
 import { text } from './core/locales/index.js';
-import type { AnalysisConfig, DataAnalysisField } from './types.js';
+import type { AnalysisColorOption, AnalysisConfig, DataAnalysisField } from './types.js';
 type Rule = AnalysisConfig['colorRules'][number];
 type Color = Rule['color'];
-const palette: readonly Color[] = ['red', 'orange', 'green', 'blue', 'grey'];
+const palette = ['red', 'orange', 'green', 'blue', 'grey'] as const;
 const operatorLabels = { '=': text.equal, '!=': text.notEqual, contains: text.contains } as const;
 type Operator = (typeof COLOR_OPERATORS)[number];
-const colorOptions = palette.map((color) => ({ value: color, label: text[color] }));
+export const defaultColorOptions: readonly AnalysisColorOption[] = palette.map((color) => ({
+	value: color,
+	label: text[color],
+}));
 const encode = (v: string | number | boolean) => typeof v + ':' + v;
 interface Draft {
 	field?: string;
@@ -25,14 +28,17 @@ interface Draft {
 export function ColorsDialog({
 	fields,
 	rules,
+	colors,
 	onChange,
 	onClose,
 }: {
 	fields: readonly DataAnalysisField[];
 	rules: readonly Rule[];
+	colors?: readonly AnalysisColorOption[];
 	onChange: (rules: Rule[]) => void;
 	onClose: () => void;
 }) {
+	const colorOptions = [...defaultColorOptions, ...(colors ?? [])];
 	const [list, setList] = useState<readonly Rule[]>(rules);
 	const [draft, setDraft] = useState<Draft>({ operator: '=', value: '', color: 'red' });
 	const field = fields.find((f) => f.name === draft.field);
@@ -63,7 +69,12 @@ export function ColorsDialog({
 			...list,
 			{
 				id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
-				name: [field.label, operatorLabels[draft.operator], shown, text[draft.color]].join(' '),
+				name: [
+					field.label,
+					operatorLabels[draft.operator],
+					shown,
+					colorOptions.find((c) => c.value === draft.color)?.label ?? draft.color,
+				].join(' '),
 				condition: {
 					combinator: 'and',
 					not: false,
@@ -133,19 +144,29 @@ export function ColorsDialog({
 					<Empty description={text.noRules} />
 				) : (
 					<ul className="axc-table-color-rules" aria-label={text.rules}>
-						{list.map((rule) => (
-							<li key={rule.id}>
-								<span className="axc-table-swatch" data-color={rule.color} />
-								<Typography.Text className="axc-table-color-name">{rule.name}</Typography.Text>
-								<Button
-									size="small"
-									type="tertiary"
-									icon={<IconDelete />}
-									aria-label={text.remove + ' ' + rule.name}
-									onClick={() => setList(list.filter((r) => r.id !== rule.id))}
-								/>
-							</li>
-						))}
+						{list.map((rule) => {
+							const option = colorOptions.find((color) => color.value === rule.color);
+							const custom =
+								option?.color ??
+								(!defaultColorOptions.some((color) => color.value === rule.color) ? rule.color : undefined);
+							return (
+								<li key={rule.id}>
+									<span
+										className="axc-table-swatch"
+										data-color={rule.color}
+										style={custom ? { background: custom } : undefined}
+									/>
+									<Typography.Text className="axc-table-color-name">{rule.name}</Typography.Text>
+									<Button
+										size="small"
+										type="tertiary"
+										icon={<IconDelete />}
+										aria-label={text.remove + ' ' + rule.name}
+										onClick={() => setList(list.filter((r) => r.id !== rule.id))}
+									/>
+								</li>
+							);
+						})}
 					</ul>
 				)}
 			</div>

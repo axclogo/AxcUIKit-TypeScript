@@ -101,6 +101,85 @@ test('configuration errors identify conflicting or invalid options', () => {
 		/iconOnly action requires icon: x/,
 	);
 });
+test('row presentation callbacks receive the original row and display index', () => {
+	const classes: unknown[] = [],
+		styles: unknown[] = [];
+	const v = render(
+		<BaseTable
+			rows={[{ id: 5 }, { id: 8 }]}
+			rowKey="id"
+			columns={props.columns}
+			rowClassName={({ row, rowIndex, selected }) => {
+				classes.push([row.id, rowIndex, selected]);
+				return row.id === 8 ? 'featured' : undefined;
+			}}
+			rowStyle={({ row, rowIndex, selected }) => {
+				styles.push([row.id, rowIndex, selected]);
+				return { opacity: row.id === 5 ? 0.5 : 1 };
+			}}
+		/>,
+	);
+	const rows = v.container.querySelectorAll('tr[data-axc-row]');
+	assert.deepEqual(classes.slice(0, 2), [
+		[5, 0, false],
+		[8, 1, false],
+	]);
+	assert.deepEqual(styles.slice(0, 2), [
+		[5, 0, false],
+		[8, 1, false],
+	]);
+	assert.equal(rows[0].classList.contains('featured'), false);
+	assert.equal(rows[1].classList.contains('featured'), true);
+	assert.equal((rows[0] as HTMLElement).style.opacity, '0.5');
+	assert.equal((rows[1] as HTMLElement).style.opacity, '1');
+});
+
+test('shift-click selects a range and skips rows disabled by canSelect', () => {
+	const seen: (readonly (string | number)[])[] = [];
+	const v = render(
+		<BaseTable
+			rows={[{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]}
+			rowKey="id"
+			columns={props.columns}
+			selection={{
+				rangeSelection: true,
+				canSelect: (row) => row.id !== 3,
+				onChange: (keys) => seen.push(keys),
+			}}
+		/>,
+	);
+	const checkbox = (id: number) => v.getByLabelText('选择行 ' + id);
+	fireEvent.click(checkbox(1));
+	fireEvent.click(checkbox(4), { shiftKey: true });
+	assert.deepEqual(seen, [[1], [1, 2, 4]]);
+});
+
+test('column wrapping, tooltips, classes and action themes use the shared Semi presentation', async () => {
+	const v = render(
+		<BaseTable
+			rows={[{ id: 1 }]}
+			rowKey="id"
+			columns={[
+				{
+					key: 'id',
+					wrap: true,
+					tooltip: ({ value }) => 'tip ' + String(value),
+					className: (row) => 'row-' + row.id,
+					headerClassName: 'custom-head',
+				},
+			]}
+			onActionError={() => {}}
+			actions={[{ key: 'open', label: 'Open', theme: 'outline', onClick: () => {} }]}
+		/>,
+	);
+	assert.ok(v.getByRole('columnheader', { name: 'id' }).classList.contains('custom-head'));
+	assert.ok(v.getByRole('gridcell', { name: '1' }).classList.contains('row-1'));
+	assert.ok(v.container.querySelector('.axc-table-wrap'));
+	assert.ok(v.getByRole('button', { name: 'Open' }).classList.contains('semi-button-outline'));
+	fireEvent.mouseEnter(v.getByText('1'));
+	assert.ok(await screen.findByText('tip 1'));
+});
+
 test('row clicks come only from non-interactive cells', () => {
 	const seen: number[] = [];
 	const v = render(
@@ -115,12 +194,76 @@ test('row clicks come only from non-interactive cells', () => {
 	fireEvent.click(v.getAllByRole('link')[0]);
 	assert.deepEqual(seen, [1]);
 });
+test('groups render non-data headers and keep contiguous data-row indexes', () => {
+	const indexes: number[] = [];
+	const v = render(
+		<BaseTable
+			groups={[
+				{ key: 'a', title: 'Group A', className: 'first-group', rows: [{ id: 1 }, { id: 2 }] },
+				{ key: 'b', title: 'Group B', rows: [{ id: 3 }] },
+			]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			selection={{}}
+			rowClassName={({ rowIndex }) => {
+				indexes.push(rowIndex);
+				return undefined;
+			}}
+		/>,
+	);
+	assert.ok(v.getByText('Group A'));
+	assert.ok(v.getByText('Group B'));
+	assert.deepEqual(v.container.querySelectorAll('tr[data-axc-row]').length, 3);
+	assert.deepEqual(indexes.slice(0, 3), [0, 1, 2]);
+	assert.ok(v.container.querySelector('.first-group'));
+	assert.equal(v.getAllByLabelText(/选择行/).length, 3);
+});
+
+test('group configuration rejects missing or duplicate sources and virtualization', () => {
+	const columns = [{ key: 'id' }];
+	// @ts-expect-error A table needs one row source.
+	assert.throws(() => render(<BaseTable<{ id: number }> rowKey="id" columns={columns} />), /exactly one/);
+	assert.throws(
+		() =>
+			render(
+				// @ts-expect-error Row sources are exclusive.
+				<BaseTable<{ id: number }> rowKey="id" columns={columns} rows={[]} groups={[]} />,
+			),
+		/exactly one/,
+	);
+	assert.throws(
+		() =>
+			render(
+				<BaseTable<{ id: number }>
+					rowKey="id"
+					columns={columns}
+					groups={[
+						{ key: 'x', title: 'X', rows: [] },
+						{ key: 'x', title: 'Y', rows: [] },
+					]}
+				/>,
+			),
+		/Duplicate table group key/,
+	);
+	assert.throws(
+		() => render(<BaseTable<{ id: number }> rowKey="id" columns={columns} groups={[]} virtualized height={100} />),
+		/groups cannot/,
+	);
+});
+
 test('empty and loading states use Semi', () => {
 	const v = render(<BaseTable rows={[] as { id: number }[]} rowKey="id" columns={[{ key: 'id' }]} empty="没有记录" />);
 	assert.ok(v.getByText('没有记录'));
 	v.rerender(<BaseTable rows={[] as { id: number }[]} rowKey="id" columns={[{ key: 'id' }]} loading />);
 	assert.ok(v.container.querySelector('.semi-spin'));
 });
+test('fillHeight supplies the scroll viewport for virtualized tables without a numeric height', () => {
+	const v = render(<BaseTable {...props} fillHeight virtualized />);
+	const root = v.container.querySelector<HTMLElement>('.axc-table-fill')!;
+	assert.ok(root);
+	assert.equal(root.style.display, 'flex');
+});
+
 test('pinned and virtualized tables render through Semi', () => {
 	const rows = Array.from({ length: 500 }, (_, id) => ({ id }));
 	const v = render(
@@ -196,13 +339,99 @@ test('tree expansion, row selection and child counts', () => {
 	);
 	assert.equal(v.queryByText('leaf'), null);
 	assert.ok(v.getByText('root (1)'));
-	fireEvent.click(v.container.querySelector('.semi-table-expand-icon')!);
+	fireEvent.click(v.container.querySelector('[data-axc-tree-toggle]')!);
 	assert.ok(v.getByText('leaf'));
 	assert.equal((v.getByLabelText('选择行 leaf') as HTMLInputElement).checked, true);
-	fireEvent.click(v.container.querySelector('.semi-table-expand-icon')!);
+	fireEvent.click(v.container.querySelector('[data-axc-tree-toggle]')!);
 	assert.equal(v.queryByText('leaf'), null);
 	assert.deepEqual(expanded, [['root'], []]);
 });
+test('tree range selection follows visible preorder and never selects collapsed descendants', () => {
+	type Node = { id: number; children?: Node[] };
+	const seen: (readonly (string | number)[])[] = [];
+	const v = render(
+		<DataTreeTable<Node>
+			nodes={[{ id: 1, children: [{ id: 2 }, { id: 3 }] }, { id: 4 }]}
+			rowKey="id"
+			childrenKey="children"
+			columns={[{ key: 'id' }]}
+			defaultExpandAll
+			selection={{ rangeSelection: true, onChange: (keys) => seen.push(keys) }}
+		/>,
+	);
+	const checkbox = (id: number) => v.getByLabelText('选择行 ' + id);
+	fireEvent.click(checkbox(1));
+	fireEvent.click(checkbox(3), { shiftKey: true });
+	assert.deepEqual(seen, [[1], [1, 2, 3]]);
+});
+
+test('tree expansion can live in a named column and cell contexts expose the original node', () => {
+	type Node = { id: string; name: string; children?: Node[] };
+	const contexts: unknown[] = [];
+	const v = render(
+		<DataTreeTable<Node>
+			nodes={[{ id: 'root', name: 'Root', children: [{ id: 'leaf', name: 'Leaf' }] }]}
+			rowKey="id"
+			childrenKey="children"
+			columns={[
+				{ key: 'id' },
+				{
+					key: 'name',
+					render: (cell) => {
+						contexts.push([cell.node, cell.column.key, cell.rowIndex, cell.depth]);
+						return String(cell.value ?? '');
+					},
+				},
+			]}
+			expandColumnKey="name"
+			childCount
+		/>,
+	);
+	assert.equal(v.getAllByRole('gridcell')[0].querySelector('[data-axc-tree-toggle]'), null);
+	assert.equal(v.getAllByRole('button', { name: '展开行 root' }).length, 1);
+	assert.ok(v.getByText('Root (1)'));
+	fireEvent.click(v.getByRole('button', { name: '展开行 root' }));
+	assert.ok(v.getByText('Leaf'));
+	assert.deepEqual(contexts[0], [{ id: 'root', name: 'Root', children: [{ id: 'leaf', name: 'Leaf' }] }, 'name', 0, 0]);
+});
+
+test('defaultExpandAll follows asynchronously replaced tree data', () => {
+	type Node = { id: number; children?: Node[] };
+	const props = {
+		rowKey: 'id' as const,
+		childrenKey: 'children' as const,
+		columns: [{ key: 'id' }],
+		defaultExpandAll: true as const,
+	};
+	const v = render(<DataTreeTable<Node> {...props} nodes={[]} />);
+	v.rerender(<DataTreeTable<Node> {...props} nodes={[{ id: 1, children: [{ id: 2 }] }]} />);
+	assert.ok(v.getByText('2'));
+});
+
+test('tree header selection keeps hidden keys and selects only visible rows', () => {
+	type Node = { id: number; children?: Node[] };
+	const seen: (readonly (string | number)[])[] = [];
+	const v = render(
+		<DataTreeTable<Node>
+			nodes={[{ id: 1, children: [{ id: 2 }, { id: 3 }] }]}
+			rowKey="id"
+			childrenKey="children"
+			columns={[{ key: 'id' }]}
+			selection={{ defaultSelectedRowKeys: [2], onChange: (keys) => seen.push(keys) }}
+		/>,
+	);
+	fireEvent.click(v.container.querySelector('.semi-table-thead .semi-checkbox')!);
+	assert.deepEqual(seen, [[2, 1]]);
+});
+
+test('selection and drag enabled flags remove their controls', () => {
+	const v = render(
+		<BaseTable {...props} selection={{ enabled: false }} rowDragDrop={{ enabled: false, onDrop: () => {} }} />,
+	);
+	assert.equal(v.queryByLabelText('选择行 1'), null);
+	assert.equal(v.queryByRole('button', { name: /移动行/ }), null);
+});
+
 test('tree rejects malformed children, duplicate descendant keys and conflicting expansion modes', () => {
 	const props = {
 		nodes: [{ id: 1, children: [] }],

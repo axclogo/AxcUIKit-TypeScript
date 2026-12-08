@@ -122,6 +122,69 @@ test('cancel discards edits; typed values and operators follow the field, first 
 	assert.equal(updates.length, 1);
 	assert.deepEqual(marked(), [['1', 'orange']]);
 });
+test('host palette colors tint rows and appear in the rule editor', async () => {
+	const custom: AnalysisConfig = {
+		...initial,
+		colorRules: [
+			{
+				id: 'custom',
+				name: 'Custom',
+				condition: { combinator: 'and', not: false, rules: [{ field: 'title', operator: '=', value: 'First' }] },
+				color: 'violet',
+			},
+		],
+	};
+	const v = render(
+		<DataAnalysisTable
+			rows={rows}
+			rowKey="id"
+			columns={[{ key: 'id' }, { key: 'title', dataIndex: ['meta', 'title'] }]}
+			fields={fields}
+			config={custom}
+			onConfigChange={() => {}}
+			colorPalette={[{ value: 'violet', label: '紫色', color: 'var(--semi-color-primary)' }]}
+		/>,
+	);
+	const cell = Array.from(v.container.querySelectorAll<HTMLElement>('[data-axc-cell]')).find(
+		(item) => item.dataset.color === 'violet',
+	)!;
+	assert.ok(cell);
+	fireEvent.click(v.getByRole('button', { name: '填色规则' }));
+	const swatch = screen.getByRole('dialog').querySelector<HTMLElement>('.axc-table-swatch')!;
+	assert.equal(swatch.style.background, 'var(--semi-color-primary)');
+	fireEvent.click(screen.getByRole('button', { name: /^(cancel|取消)$/ }));
+});
+
+test('color palettes reject duplicate names and rules reject unknown colors', () => {
+	const props = {
+		rows,
+		rowKey: 'id' as const,
+		columns: [{ key: 'id' }],
+		fields,
+		config: initial,
+		onConfigChange: () => {},
+	};
+	assert.throws(
+		() => render(<DataAnalysisTable {...props} colorPalette={[{ value: 'red', label: 'Red' }]} />),
+		/duplicate analysis color/,
+	);
+	assert.throws(
+		() =>
+			render(
+				<DataAnalysisTable
+					{...props}
+					config={{
+						...initial,
+						colorRules: [
+							{ id: 'x', name: 'X', condition: { combinator: 'and', not: false, rules: [] }, color: 'unknown' },
+						],
+					}}
+				/>,
+			),
+		/Unknown analysis color/,
+	);
+});
+
 test('a number rule needs a numeric value before it can be added', async () => {
 	const { click, dialog, pick } = setup();
 	await pick(0, 'Count');

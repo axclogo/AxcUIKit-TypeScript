@@ -2,6 +2,16 @@
 .axc-table {
 	min-width: 0;
 }
+.axc-table-fill {
+	height: 100%;
+	min-height: 0;
+}
+.axc-table-fill.axc-table-tree > .axc-table,
+.axc-table-fill.axc-table-analysis > .axc-table,
+.axc-table-fill.axc-table-crud > .axc-table {
+	flex: 1 1 0;
+	min-height: 0;
+}
 /* Compact cells give back part of the vertical padding of Semi's smallest table size. */
 .axc-table[data-density='compact'] .axc-table-cell {
 	margin-block: -6px;
@@ -13,6 +23,14 @@
 	display: block;
 	max-width: 100%;
 }
+.axc-table-wrap {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.axc-table-tooltip {
+	display: inline-block;
+	max-width: 100%;
+}
 .axc-table-lead {
 	display: inline-flex;
 	align-items: center;
@@ -21,6 +39,17 @@
 .axc-table-handle {
 	cursor: grab;
 	touch-action: none;
+}
+.axc-table-tree-cell {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+.axc-table-tree-toggle,
+.axc-table-tree-spacer {
+	flex: none;
+	width: 24px;
 }
 .axc-table-tree,
 .axc-table-analysis,
@@ -33,6 +62,9 @@
 	border: 1px solid var(--semi-color-border);
 	border-radius: var(--semi-border-radius-large);
 	background: var(--semi-color-bg-1);
+}
+.axc-table-group-title {
+	font-weight: 600;
 }
 .axc-table-header {
 	display: flex;
@@ -115,9 +147,11 @@
 	border-top: 1px solid var(--semi-color-border);
 }
 .axc-table-filter {
-	display: inline-flex;
-	align-items: center;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
 	gap: 4px;
+	min-width: 0;
 }
 .axc-table-column-item {
 	display: grid;

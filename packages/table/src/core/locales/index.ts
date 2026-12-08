@@ -3,6 +3,8 @@ export const text = {
 	actions: '操作',
 	moveRow: '移动行',
 	selectRow: '选择行',
+	expandRow: '展开行',
+	collapseRow: '收起行',
 	selected: '已选',
 	items: '项',
 	clear: '清除',
