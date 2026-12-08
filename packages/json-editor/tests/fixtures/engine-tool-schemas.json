@@ -1,0 +1,4112 @@
+[
+	{
+		"plugin": "game_studio",
+		"tool": "source_list",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"after": { "default": "", "title": "After", "type": "string" },
+				"limit": { "default": 100, "title": "Limit", "type": "integer" }
+			},
+			"title": "Page",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_list",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"after": { "default": "", "title": "After", "type": "string" },
+				"limit": { "default": 100, "title": "Limit", "type": "integer" }
+			},
+			"title": "Page",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_list",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"after": { "default": "", "title": "After", "type": "string" },
+				"limit": { "default": 100, "title": "Limit", "type": "integer" }
+			},
+			"title": "Page",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_active",
+		"schema": { "additionalProperties": false, "properties": {}, "title": "Empty", "type": "object" }
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_commit",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "pattern": "^[a-zA-Z0-9_-]{1,80}$", "title": "Project Id", "type": "string" },
+				"directory": { "title": "Directory", "type": "string" },
+				"files": { "items": { "type": "string" }, "minItems": 1, "title": "Files", "type": "array" },
+				"expected_revision": { "minimum": 0, "title": "Expected Revision", "type": "integer" },
+				"design": { "default": "", "title": "Design", "type": "string" },
+				"asset_ids": { "default": [], "items": { "type": "string" }, "title": "Asset Ids", "type": "array" },
+				"engine": { "minLength": 1, "title": "Engine", "type": "string" }
+			},
+			"required": ["project_id", "directory", "files", "expected_revision", "engine"],
+			"title": "CommitRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"revision": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "default": null, "title": "Revision" }
+			},
+			"required": ["project_id"],
+			"title": "SourceIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_checkout",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"revision": { "title": "Revision", "type": "integer" },
+				"directory": { "title": "Directory", "type": "string" }
+			},
+			"required": ["project_id", "revision", "directory"],
+			"title": "SourceTarget",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_history",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "project_id": { "title": "Project Id", "type": "string" } },
+			"required": ["project_id"],
+			"title": "History",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_diff",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"before": { "title": "Before", "type": "integer" },
+				"after": { "title": "After", "type": "integer" }
+			},
+			"required": ["project_id", "before", "after"],
+			"title": "Diff",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_archive",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"revision": { "title": "Revision", "type": "integer" },
+				"output": { "title": "Output", "type": "string" }
+			},
+			"required": ["project_id", "revision", "output"],
+			"title": "Archive",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "source_unpack",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"archive": { "title": "Archive", "type": "string" },
+				"directory": { "title": "Directory", "type": "string" }
+			},
+			"required": ["archive", "directory"],
+			"title": "Unpack",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_start",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"argv": { "items": { "type": "string" }, "minItems": 1, "title": "Argv", "type": "array" },
+				"cwd": { "title": "Cwd", "type": "string" },
+				"env": { "additionalProperties": { "type": "string" }, "default": {}, "title": "Env", "type": "object" },
+				"ready_text": { "default": "", "title": "Ready Text", "type": "string" },
+				"ready_port": {
+					"anyOf": [{ "maximum": 65535, "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Ready Port"
+				},
+				"startup_timeout": {
+					"default": 15,
+					"exclusiveMinimum": 0,
+					"maximum": 300,
+					"title": "Startup Timeout",
+					"type": "number"
+				},
+				"lifetime": { "default": 300, "exclusiveMinimum": 0, "maximum": 3600, "title": "Lifetime", "type": "number" },
+				"max_log_bytes": { "default": 8000000, "exclusiveMinimum": 0, "title": "Max Log Bytes", "type": "integer" },
+				"label": { "default": "application", "title": "Label", "type": "string" }
+			},
+			"required": ["argv", "cwd"],
+			"title": "LaunchSpec",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_command",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"argv": { "items": { "type": "string" }, "minItems": 1, "title": "Argv", "type": "array" },
+				"cwd": { "title": "Cwd", "type": "string" },
+				"env": { "additionalProperties": { "type": "string" }, "default": {}, "title": "Env", "type": "object" },
+				"timeout": { "default": 60, "exclusiveMinimum": 0, "maximum": 600, "title": "Timeout", "type": "number" },
+				"outputs": { "default": [], "items": { "type": "string" }, "title": "Outputs", "type": "array" }
+			},
+			"required": ["argv", "cwd"],
+			"title": "CommandRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "process_id": { "title": "Process Id", "type": "string" } },
+			"required": ["process_id"],
+			"title": "ProcessIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_logs",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"process_id": { "title": "Process Id", "type": "string" },
+				"offset": { "default": 0, "title": "Offset", "type": "integer" },
+				"limit": { "default": 65536, "title": "Limit", "type": "integer" }
+			},
+			"required": ["process_id"],
+			"title": "Logs",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_stop",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "process_id": { "title": "Process Id", "type": "string" } },
+			"required": ["process_id"],
+			"title": "ProcessIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "app_restart",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "process_id": { "title": "Process Id", "type": "string" } },
+			"required": ["process_id"],
+			"title": "ProcessIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_open",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"url": { "title": "Url", "type": "string" },
+				"width": { "default": 640, "maximum": 1920, "minimum": 128, "title": "Width", "type": "integer" },
+				"height": { "default": 360, "maximum": 1080, "minimum": 128, "title": "Height", "type": "integer" },
+				"record_video": { "default": false, "title": "Record Video", "type": "boolean" },
+				"lifetime": { "default": 60, "exclusiveMinimum": 0, "maximum": 300, "title": "Lifetime", "type": "number" }
+			},
+			"required": ["url"],
+			"title": "SessionSpec",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_inspect",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"session_id": { "title": "Session Id", "type": "string" },
+				"state": { "default": false, "title": "State", "type": "boolean" }
+			},
+			"required": ["session_id"],
+			"title": "Inspect",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_act",
+		"schema": {
+			"$defs": {
+				"Interaction": {
+					"additionalProperties": false,
+					"properties": {
+						"kind": {
+							"enum": ["click", "tap", "fill", "key", "wait", "resize", "bridge", "move", "scroll"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"selector": { "default": "", "title": "Selector", "type": "string" },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"role": { "default": "", "title": "Role", "type": "string" },
+						"name": { "default": "", "title": "Name", "type": "string" },
+						"test_id": { "default": "", "title": "Test Id", "type": "string" },
+						"x": { "default": 0, "title": "X", "type": "number" },
+						"y": { "default": 0, "title": "Y", "type": "number" },
+						"duration_ms": { "default": 0, "maximum": 5000, "minimum": 0, "title": "Duration Ms", "type": "integer" },
+						"width": { "default": 640, "maximum": 1920, "minimum": 128, "title": "Width", "type": "integer" },
+						"height": { "default": 360, "maximum": 1080, "minimum": 128, "title": "Height", "type": "integer" },
+						"method": {
+							"default": "snapshot",
+							"enum": ["snapshot", "reset", "step", "setSeed"],
+							"title": "Method",
+							"type": "string"
+						},
+						"value": { "$ref": "#/$defs/JsonValue", "default": null }
+					},
+					"required": ["kind"],
+					"title": "Interaction",
+					"type": "object"
+				},
+				"JsonValue": {}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"session_id": { "title": "Session Id", "type": "string" },
+				"action": { "$ref": "#/$defs/Interaction" }
+			},
+			"required": ["session_id", "action"],
+			"title": "Act",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_together",
+		"schema": {
+			"$defs": {
+				"Interaction": {
+					"additionalProperties": false,
+					"properties": {
+						"kind": {
+							"enum": ["click", "tap", "fill", "key", "wait", "resize", "bridge", "move", "scroll"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"selector": { "default": "", "title": "Selector", "type": "string" },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"role": { "default": "", "title": "Role", "type": "string" },
+						"name": { "default": "", "title": "Name", "type": "string" },
+						"test_id": { "default": "", "title": "Test Id", "type": "string" },
+						"x": { "default": 0, "title": "X", "type": "number" },
+						"y": { "default": 0, "title": "Y", "type": "number" },
+						"duration_ms": { "default": 0, "maximum": 5000, "minimum": 0, "title": "Duration Ms", "type": "integer" },
+						"width": { "default": 640, "maximum": 1920, "minimum": 128, "title": "Width", "type": "integer" },
+						"height": { "default": 360, "maximum": 1080, "minimum": 128, "title": "Height", "type": "integer" },
+						"method": {
+							"default": "snapshot",
+							"enum": ["snapshot", "reset", "step", "setSeed"],
+							"title": "Method",
+							"type": "string"
+						},
+						"value": { "$ref": "#/$defs/JsonValue", "default": null }
+					},
+					"required": ["kind"],
+					"title": "Interaction",
+					"type": "object"
+				},
+				"JsonValue": {}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"actions": { "additionalProperties": { "$ref": "#/$defs/Interaction" }, "title": "Actions", "type": "object" }
+			},
+			"required": ["actions"],
+			"title": "Together",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_capture",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "session_id": { "title": "Session Id", "type": "string" } },
+			"required": ["session_id"],
+			"title": "SessionIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_close",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "session_id": { "title": "Session Id", "type": "string" } },
+			"required": ["session_id"],
+			"title": "SessionIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_test",
+		"schema": {
+			"$defs": {
+				"Assertion": {
+					"additionalProperties": false,
+					"properties": {
+						"kind": {
+							"enum": ["text_contains", "title_equals", "state_equals", "no_errors"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"path": { "default": [], "items": { "type": "string" }, "title": "Path", "type": "array" },
+						"expected": { "$ref": "#/$defs/JsonValue", "default": null }
+					},
+					"required": ["kind"],
+					"title": "Assertion",
+					"type": "object"
+				},
+				"Interaction": {
+					"additionalProperties": false,
+					"properties": {
+						"kind": {
+							"enum": ["click", "tap", "fill", "key", "wait", "resize", "bridge", "move", "scroll"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"selector": { "default": "", "title": "Selector", "type": "string" },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"role": { "default": "", "title": "Role", "type": "string" },
+						"name": { "default": "", "title": "Name", "type": "string" },
+						"test_id": { "default": "", "title": "Test Id", "type": "string" },
+						"x": { "default": 0, "title": "X", "type": "number" },
+						"y": { "default": 0, "title": "Y", "type": "number" },
+						"duration_ms": { "default": 0, "maximum": 5000, "minimum": 0, "title": "Duration Ms", "type": "integer" },
+						"width": { "default": 640, "maximum": 1920, "minimum": 128, "title": "Width", "type": "integer" },
+						"height": { "default": 360, "maximum": 1080, "minimum": 128, "title": "Height", "type": "integer" },
+						"method": {
+							"default": "snapshot",
+							"enum": ["snapshot", "reset", "step", "setSeed"],
+							"title": "Method",
+							"type": "string"
+						},
+						"value": { "$ref": "#/$defs/JsonValue", "default": null }
+					},
+					"required": ["kind"],
+					"title": "Interaction",
+					"type": "object"
+				},
+				"JsonValue": {},
+				"SessionSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"url": { "title": "Url", "type": "string" },
+						"width": { "default": 640, "maximum": 1920, "minimum": 128, "title": "Width", "type": "integer" },
+						"height": { "default": 360, "maximum": 1080, "minimum": 128, "title": "Height", "type": "integer" },
+						"record_video": { "default": false, "title": "Record Video", "type": "boolean" },
+						"lifetime": { "default": 60, "exclusiveMinimum": 0, "maximum": 300, "title": "Lifetime", "type": "number" }
+					},
+					"required": ["url"],
+					"title": "SessionSpec",
+					"type": "object"
+				},
+				"TestStep": {
+					"additionalProperties": false,
+					"properties": {
+						"action": { "anyOf": [{ "$ref": "#/$defs/Interaction" }, { "type": "null" }], "default": null },
+						"checks": { "default": [], "items": { "$ref": "#/$defs/Assertion" }, "title": "Checks", "type": "array" },
+						"capture": { "default": true, "title": "Capture", "type": "boolean" }
+					},
+					"title": "TestStep",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"session": { "$ref": "#/$defs/SessionSpec" },
+				"source_digest": { "minLength": 1, "title": "Source Digest", "type": "string" },
+				"steps": {
+					"items": { "$ref": "#/$defs/TestStep" },
+					"maxItems": 100,
+					"minItems": 1,
+					"title": "Steps",
+					"type": "array"
+				},
+				"label": { "default": "interaction-test", "title": "Label", "type": "string" }
+			},
+			"required": ["session", "source_digest", "steps"],
+			"title": "TestPlan",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "play_evidence",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "test_id": { "title": "Test Id", "type": "string" } },
+			"required": ["test_id"],
+			"title": "TestIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_inspect",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "directory": { "title": "Directory", "type": "string" } },
+			"required": ["directory"],
+			"title": "Directory",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_import",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "directory": { "title": "Directory", "type": "string" } },
+			"required": ["directory"],
+			"title": "Directory",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_run",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"directory": { "title": "Directory", "type": "string" },
+				"scene": { "default": "", "title": "Scene", "type": "string" },
+				"headless": { "default": true, "title": "Headless", "type": "boolean" },
+				"lifetime": { "default": 60, "exclusiveMinimum": 0, "maximum": 3600, "title": "Lifetime", "type": "number" }
+			},
+			"required": ["directory"],
+			"title": "GodotRun",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_export",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"directory": { "title": "Directory", "type": "string" },
+				"preset": { "minLength": 1, "title": "Preset", "type": "string" },
+				"output": { "title": "Output", "type": "string" },
+				"mode": { "default": "debug", "enum": ["debug", "release", "pack"], "title": "Mode", "type": "string" },
+				"timeout": { "default": 120, "exclusiveMinimum": 0, "maximum": 600, "title": "Timeout", "type": "number" }
+			},
+			"required": ["directory", "preset", "output"],
+			"title": "GodotExport",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_test",
+		"schema": {
+			"$defs": {
+				"GodotStep": {
+					"additionalProperties": false,
+					"properties": {
+						"kind": {
+							"enum": ["wait", "action", "click", "key", "assert", "snapshot", "seed", "call"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"frames": { "default": 1, "maximum": 300, "minimum": 1, "title": "Frames", "type": "integer" },
+						"target": { "default": ".", "title": "Target", "type": "string" },
+						"property": { "default": "", "title": "Property", "type": "string" },
+						"value": { "$ref": "#/$defs/JsonValue", "default": null },
+						"name": { "default": "", "title": "Name", "type": "string" },
+						"x": { "default": 0, "title": "X", "type": "number" },
+						"y": { "default": 0, "title": "Y", "type": "number" }
+					},
+					"required": ["kind"],
+					"title": "GodotStep",
+					"type": "object"
+				},
+				"JsonValue": {}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"directory": { "title": "Directory", "type": "string" },
+				"scene": { "default": "", "title": "Scene", "type": "string" },
+				"steps": {
+					"items": { "$ref": "#/$defs/GodotStep" },
+					"maxItems": 100,
+					"minItems": 1,
+					"title": "Steps",
+					"type": "array"
+				},
+				"headless": { "default": true, "title": "Headless", "type": "boolean" },
+				"timeout": { "default": 30, "exclusiveMinimum": 0, "maximum": 120, "title": "Timeout", "type": "number" },
+				"label": { "default": "playtest", "title": "Label", "type": "string" }
+			},
+			"required": ["directory", "steps"],
+			"title": "GodotTest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "godot_evidence",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "test_id": { "title": "Test Id", "type": "string" } },
+			"required": ["test_id"],
+			"title": "TestIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_prepare",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"directory": { "title": "Directory", "type": "string" },
+				"files": { "items": { "type": "string" }, "minItems": 1, "title": "Files", "type": "array" },
+				"source_digest": { "minLength": 1, "title": "Source Digest", "type": "string" },
+				"entrypoint": { "title": "Entrypoint", "type": "string" }
+			},
+			"required": ["directory", "files", "source_digest", "entrypoint"],
+			"title": "ReleaseRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "release_id": { "title": "Release Id", "type": "string" } },
+			"required": ["release_id"],
+			"title": "ReleaseIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_publish",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "release_id": { "title": "Release Id", "type": "string" } },
+			"required": ["release_id"],
+			"title": "ReleaseIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_reconcile",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "release_id": { "title": "Release Id", "type": "string" } },
+			"required": ["release_id"],
+			"title": "ReleaseIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "game_studio",
+		"tool": "release_cancel",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "release_id": { "title": "Release Id", "type": "string" } },
+			"required": ["release_id"],
+			"title": "ReleaseIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_search",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"query": { "type": "string", "description": "Search query" },
+				"depth": { "type": "integer", "description": "Relation depth", "default": 1 },
+				"limit": { "type": "integer", "description": "Maximum entities", "default": 20 }
+			},
+			"required": ["query"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_upsert_entity",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"name": { "type": "string", "description": "Entity name" },
+				"entity_type": { "type": "string", "description": "Entity type", "default": "concept" },
+				"description": { "type": "string", "description": "Entity description", "default": "" },
+				"aliases": { "type": "array", "items": { "type": "string" }, "description": "Aliases" },
+				"metadata": { "type": "object", "description": "Optional metadata", "default": {} }
+			},
+			"required": ["name"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_upsert_relation",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"source": { "type": "string", "description": "Source entity name" },
+				"target": { "type": "string", "description": "Target entity name" },
+				"relation_type": { "type": "string", "description": "Relation type", "default": "RELATED_TO" },
+				"description": { "type": "string", "description": "Relation description", "default": "" },
+				"metadata": { "type": "object", "description": "Optional metadata", "default": {} }
+			},
+			"required": ["source", "target"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_get_entity",
+		"schema": {
+			"type": "object",
+			"properties": { "entity_id": { "type": "string", "description": "Entity ID" } },
+			"required": ["entity_id"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_get_relation",
+		"schema": {
+			"type": "object",
+			"properties": { "relation_id": { "type": "string", "description": "Relation ID" } },
+			"required": ["relation_id"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_list_entities",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"limit": { "type": "integer", "description": "Maximum results", "default": 20 },
+				"offset": { "type": "integer", "description": "Result offset", "default": 0 }
+			}
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_delete_entity",
+		"schema": {
+			"type": "object",
+			"properties": { "entity_id": { "type": "string", "description": "Entity ID" } },
+			"required": ["entity_id"]
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_list_relations",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"entity_id": { "type": "string", "description": "Optional entity ID" },
+				"limit": { "type": "integer", "description": "Maximum results", "default": 20 },
+				"offset": { "type": "integer", "description": "Result offset", "default": 0 }
+			}
+		}
+	},
+	{
+		"plugin": "graph",
+		"tool": "graph_delete_relation",
+		"schema": {
+			"type": "object",
+			"properties": { "relation_id": { "type": "string", "description": "Relation ID" } },
+			"required": ["relation_id"]
+		}
+	},
+	{ "plugin": "graph", "tool": "graph_status", "schema": { "type": "object", "properties": {} } },
+	{
+		"plugin": "graph",
+		"tool": "graph_reload_sources",
+		"schema": { "type": "object", "properties": { "clear_existing": { "type": "boolean", "default": false } } }
+	},
+	{ "plugin": "graph", "tool": "graph_export", "schema": { "type": "object", "properties": {} } },
+	{
+		"plugin": "knowledge",
+		"tool": "knowledge_search",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"query": { "type": "string", "description": "Search query" },
+				"top_k": { "type": "integer", "description": "Maximum results", "default": 5, "minimum": 1 },
+				"candidate_k": { "type": "integer", "description": "Candidate count", "default": 30, "minimum": 1 },
+				"namespace": { "type": "string", "description": "Knowledge namespace" },
+				"filters": { "type": "object", "description": "Metadata filters" },
+				"allowed_acl_tags": { "type": "array", "items": { "type": "string" }, "description": "Authorized ACL tags" },
+				"min_score": { "type": "number", "description": "Explicit minimum score" },
+				"include_trace": { "type": "boolean", "description": "Include retrieval trace", "default": false }
+			},
+			"required": ["query"]
+		}
+	},
+	{
+		"plugin": "knowledge",
+		"tool": "knowledge_read",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"document_id": { "type": "string", "minLength": 1, "description": "Document ID from a search citation" },
+				"expected_sha256": { "type": "string", "minLength": 1, "description": "Citation version hash" },
+				"section": { "type": "string", "minLength": 1, "description": "Heading path joined with ' > '" },
+				"offset": { "type": "integer", "minimum": 0, "default": 0, "description": "Character offset" },
+				"max_chars": { "type": "integer", "minimum": 1, "maximum": 20000, "default": 20000 }
+			},
+			"required": ["document_id", "expected_sha256"],
+			"additionalProperties": false
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_add",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"content": { "type": "string", "description": "Content to remember" },
+				"importance": {
+					"type": "number",
+					"description": "Importance from 0.0 to 1.0",
+					"minimum": 0,
+					"maximum": 1,
+					"default": 0.7
+				},
+				"layer": { "type": "string", "enum": ["identity", "semantic", "episodic", "lesson"], "default": "semantic" },
+				"fact_type": { "type": "string", "description": "Fact type", "default": "fact" }
+			},
+			"required": ["content"]
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_add_fact",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"content": { "type": "string", "description": "Fact content" },
+				"importance": {
+					"type": "number",
+					"description": "Importance from 0.0 to 1.0",
+					"minimum": 0,
+					"maximum": 1,
+					"default": 0.7
+				},
+				"fact_type": { "type": "string", "description": "Fact type", "default": "fact" }
+			},
+			"required": ["content"]
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_add_lesson",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"content": { "type": "string", "description": "Lesson content" },
+				"importance": {
+					"type": "number",
+					"description": "Importance from 0.0 to 1.0",
+					"minimum": 0,
+					"maximum": 1,
+					"default": 0.9
+				}
+			},
+			"required": ["content"]
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_search",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"query": { "type": "string", "description": "Search topic" },
+				"layer": { "type": "string", "enum": ["identity", "semantic", "episodic", "lesson"] },
+				"top_k": { "type": "integer", "default": 5 }
+			}
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_list",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"layer": { "type": "string", "enum": ["identity", "semantic", "episodic", "lesson"] },
+				"limit": { "type": "integer", "default": 20 }
+			}
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_delete",
+		"schema": {
+			"type": "object",
+			"properties": { "id": { "type": "string", "description": "Memory ID" } },
+			"required": ["id"]
+		}
+	},
+	{
+		"plugin": "memory",
+		"tool": "memory_export",
+		"schema": {
+			"type": "object",
+			"properties": { "layer": { "type": "string", "enum": ["identity", "semantic", "episodic", "lesson"] } }
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "reconcile_task",
+		"schema": {
+			"$defs": {
+				"EffectObservation": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"effect_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Effect Id",
+							"type": "string"
+						},
+						"observed": { "enum": ["applied", "not_applied", "partial"], "title": "Observed", "type": "string" }
+					},
+					"required": ["effect_id", "observed"],
+					"title": "EffectObservation",
+					"type": "object"
+				},
+				"ReconciliationEvidence": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"tool_call_id": { "minLength": 1, "pattern": "\\S", "title": "Tool Call Id", "type": "string" },
+						"finding": { "minLength": 1, "pattern": "\\S", "title": "Finding", "type": "string" }
+					},
+					"required": ["tool_call_id", "finding"],
+					"title": "ReconciliationEvidence",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"task_id": {
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Task Id",
+					"type": "string"
+				},
+				"expected_version": { "minimum": 1, "title": "Expected Version", "type": "integer" },
+				"resolution": { "enum": ["safe_to_retry", "stop_with_known_effects"], "title": "Resolution", "type": "string" },
+				"evidence": {
+					"items": { "$ref": "#/$defs/ReconciliationEvidence" },
+					"minItems": 1,
+					"title": "Evidence",
+					"type": "array"
+				},
+				"effects": { "items": { "$ref": "#/$defs/EffectObservation" }, "title": "Effects", "type": "array" }
+			},
+			"required": ["task_id", "expected_version", "resolution", "evidence", "effects"],
+			"title": "ReconciliationProposal",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "agent_list",
+		"schema": { "type": "object", "properties": {}, "additionalProperties": false }
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "delegate_task",
+		"schema": {
+			"$defs": {
+				"AcceptanceCheck": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"check_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Check Id",
+							"type": "string"
+						},
+						"verifier_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Verifier Id",
+							"type": "string"
+						},
+						"requirement_ids": {
+							"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+							"minItems": 1,
+							"title": "Requirement Ids",
+							"type": "array"
+						},
+						"rule": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Rule", "type": "object" }
+					},
+					"required": ["check_id", "verifier_id", "requirement_ids"],
+					"title": "AcceptanceCheck",
+					"type": "object"
+				},
+				"ArtifactRef": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "title": "Protocol Version", "type": "integer" },
+						"scope_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Scope Id",
+							"type": "string"
+						},
+						"artifact_id": { "pattern": "^[a-f0-9]{64}$", "title": "Artifact Id", "type": "string" },
+						"content_hash": { "pattern": "^[a-f0-9]{64}$", "title": "Content Hash", "type": "string" },
+						"size": { "minimum": 0, "title": "Size", "type": "integer" },
+						"media_type": { "minLength": 1, "pattern": "\\S", "title": "Media Type", "type": "string" },
+						"producer_task_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Producer Task Id",
+							"type": "string"
+						},
+						"producer_attempt_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Producer Attempt Id",
+							"type": "string"
+						}
+					},
+					"required": [
+						"protocol_version",
+						"scope_id",
+						"artifact_id",
+						"content_hash",
+						"size",
+						"media_type",
+						"producer_task_id",
+						"producer_attempt_id"
+					],
+					"title": "ArtifactRef",
+					"type": "object"
+				},
+				"Constraint": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"constraint_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Constraint Id",
+							"type": "string"
+						},
+						"text": { "minLength": 1, "pattern": "\\S", "title": "Text", "type": "string" },
+						"kind": {
+							"default": "semantic",
+							"enum": ["semantic", "allowed_paths", "forbidden_capabilities"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"values": { "default": [], "items": { "type": "string" }, "title": "Values", "type": "array" }
+					},
+					"required": ["constraint_id", "text"],
+					"title": "Constraint",
+					"type": "object"
+				},
+				"ExecutionPolicy": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"max_result_submissions": {
+							"default": 3,
+							"maximum": 100,
+							"minimum": 1,
+							"title": "Max Result Submissions",
+							"type": "integer"
+						},
+						"max_attempts": { "default": 1, "maximum": 100, "minimum": 1, "title": "Max Attempts", "type": "integer" },
+						"max_depth": { "default": 5, "maximum": 100, "minimum": 1, "title": "Max Depth", "type": "integer" },
+						"max_children": {
+							"default": 20,
+							"maximum": 1000,
+							"minimum": 0,
+							"title": "Max Children",
+							"type": "integer"
+						},
+						"max_total_tasks": {
+							"default": 1000,
+							"maximum": 100000,
+							"minimum": 1,
+							"title": "Max Total Tasks",
+							"type": "integer"
+						},
+						"execution_timeout_seconds": {
+							"default": 600,
+							"maximum": 86400,
+							"minimum": 1,
+							"title": "Execution Timeout Seconds",
+							"type": "integer"
+						},
+						"lease_seconds": {
+							"default": 60,
+							"maximum": 3600,
+							"minimum": 1,
+							"title": "Lease Seconds",
+							"type": "integer"
+						},
+						"required_input_bytes": {
+							"default": 64000,
+							"minimum": 1,
+							"title": "Required Input Bytes",
+							"type": "integer"
+						}
+					},
+					"title": "ExecutionPolicy",
+					"type": "object"
+				},
+				"JsonValue": {},
+				"WorkspaceSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"base_revision": {
+							"pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$",
+							"title": "Base Revision",
+							"type": "string"
+						},
+						"allowed_paths": {
+							"items": { "minLength": 1, "pattern": "\\S", "type": "string" },
+							"minItems": 1,
+							"title": "Allowed Paths",
+							"type": "array"
+						},
+						"apply_dependency_patches": { "default": false, "title": "Apply Dependency Patches", "type": "boolean" }
+					},
+					"required": ["base_revision", "allowed_paths"],
+					"title": "WorkspaceSpec",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"description": "Propose local work; authority and inherited constraints belong to the kernel.",
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"task_id": {
+					"description": "Proposed new task ID; it exists only after successful submission.",
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Task Id",
+					"type": "string"
+				},
+				"idempotency_key": {
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Idempotency Key",
+					"type": "string"
+				},
+				"agent_name": {
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Agent Name",
+					"type": "string"
+				},
+				"objective": {
+					"description": "Local goal subordinate to original requirements and inherited constraints.",
+					"minLength": 1,
+					"pattern": "\\S",
+					"title": "Objective",
+					"type": "string"
+				},
+				"requirement_ids": {
+					"description": "Select parent requirement IDs; versions are inherited.",
+					"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+					"minItems": 1,
+					"title": "Requirement Ids",
+					"type": "array"
+				},
+				"additional_constraints": {
+					"default": [],
+					"description": "Additional constraints only; inherited IDs must not be repeated or overridden.",
+					"items": { "$ref": "#/$defs/Constraint" },
+					"title": "Additional Constraints",
+					"type": "array"
+				},
+				"dependencies": {
+					"default": [],
+					"description": "Persisted task IDs, or IDs in the same atomic batch.",
+					"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+					"title": "Dependencies",
+					"type": "array"
+				},
+				"inputs": {
+					"default": [],
+					"description": "Complete stored references including producer and hashes; never ID strings.",
+					"items": { "$ref": "#/$defs/ArtifactRef" },
+					"title": "Inputs",
+					"type": "array"
+				},
+				"output_schema": {
+					"additionalProperties": { "$ref": "#/$defs/JsonValue" },
+					"description": "JSON Schema for candidate.output. For an artifact reference use {\"$ref\":\"#/$defs/ArtifactRef\"}, at the root or within a property/items schema. The engine binds its exact reserved definition into the contract before hashing; do not handwrite or override ArtifactRef fields. Candidate artifacts remain full references.",
+					"title": "Output Schema",
+					"type": "object"
+				},
+				"checks": { "items": { "$ref": "#/$defs/AcceptanceCheck" }, "minItems": 1, "title": "Checks", "type": "array" },
+				"policy": {
+					"anyOf": [{ "$ref": "#/$defs/ExecutionPolicy" }, { "type": "null" }],
+					"default": null,
+					"description": "Omit to inherit contract.policy unchanged. If supplied, no limit may increase."
+				},
+				"workspace": { "anyOf": [{ "$ref": "#/$defs/WorkspaceSpec" }, { "type": "null" }], "default": null }
+			},
+			"required": [
+				"task_id",
+				"idempotency_key",
+				"agent_name",
+				"objective",
+				"requirement_ids",
+				"output_schema",
+				"checks"
+			],
+			"title": "Delegation",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "inspect_task",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"task_id": {
+					"description": "Exact persisted ID of the current task or a descendant; no ancestors, siblings or unsubmitted tasks.",
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Task Id",
+					"type": "string"
+				}
+			},
+			"required": ["task_id"],
+			"title": "TaskSelector",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "wait_task",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"task_id": {
+					"description": "Exact persisted descendant task ID; cannot wait on self or ancestors.",
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Task Id",
+					"type": "string"
+				},
+				"timeout_seconds": {
+					"default": 60,
+					"exclusiveMinimum": 0,
+					"maximum": 86400,
+					"title": "Timeout Seconds",
+					"type": "number"
+				}
+			},
+			"required": ["task_id"],
+			"title": "TaskWait",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "cancel_task",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"task_id": {
+					"description": "Exact persisted ID of the current task or a descendant; no ancestors, siblings or unsubmitted tasks.",
+					"maxLength": 200,
+					"minLength": 1,
+					"pattern": "^[A-Za-z0-9_.:-]+$",
+					"title": "Task Id",
+					"type": "string"
+				},
+				"expected_version": { "minimum": 1, "title": "Expected Version", "type": "integer" },
+				"reason": { "minLength": 1, "pattern": "\\S", "title": "Reason", "type": "string" }
+			},
+			"required": ["task_id", "expected_version", "reason"],
+			"title": "TaskCancellation",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "collaboration",
+		"tool": "publish_task_artifact",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"content": { "maxLength": 1000000, "title": "Content", "type": "string" },
+				"media_type": { "minLength": 1, "pattern": "\\S", "title": "Media Type", "type": "string" }
+			},
+			"required": ["content", "media_type"],
+			"title": "ArtifactPublication",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_list",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"agent_name": { "type": "string", "description": "Agent name filter" },
+				"status": { "type": "string", "description": "Status filter" },
+				"title": { "type": "string", "description": "Title keyword" },
+				"updated_after": { "type": "string", "description": "ISO 8601 lower bound" },
+				"limit": { "type": "integer", "description": "Maximum results", "default": 20, "minimum": 1, "maximum": 50 }
+			}
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_read",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"session_id": { "type": "string", "description": "Target session ID" },
+				"since": { "type": "string", "description": "Return messages after this ID" },
+				"limit": { "type": "integer", "description": "Maximum messages", "default": 20, "minimum": 1, "maximum": 50 }
+			},
+			"required": ["session_id"]
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_send",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"session_id": { "type": "string", "description": "Target session ID" },
+				"text": { "type": "string", "description": "Message text" }
+			},
+			"required": ["session_id", "text"]
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_stop",
+		"schema": {
+			"type": "object",
+			"properties": { "session_id": { "type": "string", "description": "Target session ID" } },
+			"required": ["session_id"]
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_create",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"agent_name": { "type": "string", "description": "Agent name" },
+				"text": { "type": "string", "description": "Initial task text" },
+				"title": { "type": "string", "description": "Optional session title" }
+			},
+			"required": ["agent_name", "text"]
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_watch",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"session_id": { "type": "string", "description": "Target session ID" },
+				"enabled": { "type": "boolean", "description": "Subscribe or unsubscribe", "default": true }
+			},
+			"required": ["session_id"]
+		}
+	},
+	{
+		"plugin": "sessions",
+		"tool": "session_wait",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"timeout_ms": {
+					"type": "integer",
+					"description": "Maximum wait in milliseconds",
+					"default": 30000,
+					"minimum": 1000,
+					"maximum": 30000
+				}
+			}
+		}
+	},
+	{
+		"plugin": "swarm",
+		"tool": "delegate_tasks",
+		"schema": {
+			"$defs": {
+				"AcceptanceCheck": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"check_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Check Id",
+							"type": "string"
+						},
+						"verifier_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Verifier Id",
+							"type": "string"
+						},
+						"requirement_ids": {
+							"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+							"minItems": 1,
+							"title": "Requirement Ids",
+							"type": "array"
+						},
+						"rule": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Rule", "type": "object" }
+					},
+					"required": ["check_id", "verifier_id", "requirement_ids"],
+					"title": "AcceptanceCheck",
+					"type": "object"
+				},
+				"ArtifactRef": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "title": "Protocol Version", "type": "integer" },
+						"scope_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Scope Id",
+							"type": "string"
+						},
+						"artifact_id": { "pattern": "^[a-f0-9]{64}$", "title": "Artifact Id", "type": "string" },
+						"content_hash": { "pattern": "^[a-f0-9]{64}$", "title": "Content Hash", "type": "string" },
+						"size": { "minimum": 0, "title": "Size", "type": "integer" },
+						"media_type": { "minLength": 1, "pattern": "\\S", "title": "Media Type", "type": "string" },
+						"producer_task_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Producer Task Id",
+							"type": "string"
+						},
+						"producer_attempt_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Producer Attempt Id",
+							"type": "string"
+						}
+					},
+					"required": [
+						"protocol_version",
+						"scope_id",
+						"artifact_id",
+						"content_hash",
+						"size",
+						"media_type",
+						"producer_task_id",
+						"producer_attempt_id"
+					],
+					"title": "ArtifactRef",
+					"type": "object"
+				},
+				"Constraint": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"constraint_id": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Constraint Id",
+							"type": "string"
+						},
+						"text": { "minLength": 1, "pattern": "\\S", "title": "Text", "type": "string" },
+						"kind": {
+							"default": "semantic",
+							"enum": ["semantic", "allowed_paths", "forbidden_capabilities"],
+							"title": "Kind",
+							"type": "string"
+						},
+						"values": { "default": [], "items": { "type": "string" }, "title": "Values", "type": "array" }
+					},
+					"required": ["constraint_id", "text"],
+					"title": "Constraint",
+					"type": "object"
+				},
+				"Delegation": {
+					"additionalProperties": false,
+					"description": "Propose local work; authority and inherited constraints belong to the kernel.",
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"task_id": {
+							"description": "Proposed new task ID; it exists only after successful submission.",
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Task Id",
+							"type": "string"
+						},
+						"idempotency_key": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Idempotency Key",
+							"type": "string"
+						},
+						"agent_name": {
+							"maxLength": 200,
+							"minLength": 1,
+							"pattern": "^[A-Za-z0-9_.:-]+$",
+							"title": "Agent Name",
+							"type": "string"
+						},
+						"objective": {
+							"description": "Local goal subordinate to original requirements and inherited constraints.",
+							"minLength": 1,
+							"pattern": "\\S",
+							"title": "Objective",
+							"type": "string"
+						},
+						"requirement_ids": {
+							"description": "Select parent requirement IDs; versions are inherited.",
+							"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+							"minItems": 1,
+							"title": "Requirement Ids",
+							"type": "array"
+						},
+						"additional_constraints": {
+							"default": [],
+							"description": "Additional constraints only; inherited IDs must not be repeated or overridden.",
+							"items": { "$ref": "#/$defs/Constraint" },
+							"title": "Additional Constraints",
+							"type": "array"
+						},
+						"dependencies": {
+							"default": [],
+							"description": "Persisted task IDs, or IDs in the same atomic batch.",
+							"items": { "maxLength": 200, "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$", "type": "string" },
+							"title": "Dependencies",
+							"type": "array"
+						},
+						"inputs": {
+							"default": [],
+							"description": "Complete stored references including producer and hashes; never ID strings.",
+							"items": { "$ref": "#/$defs/ArtifactRef" },
+							"title": "Inputs",
+							"type": "array"
+						},
+						"output_schema": {
+							"additionalProperties": { "$ref": "#/$defs/JsonValue" },
+							"description": "JSON Schema for candidate.output. For an artifact reference use {\"$ref\":\"#/$defs/ArtifactRef\"}, at the root or within a property/items schema. The engine binds its exact reserved definition into the contract before hashing; do not handwrite or override ArtifactRef fields. Candidate artifacts remain full references.",
+							"title": "Output Schema",
+							"type": "object"
+						},
+						"checks": {
+							"items": { "$ref": "#/$defs/AcceptanceCheck" },
+							"minItems": 1,
+							"title": "Checks",
+							"type": "array"
+						},
+						"policy": {
+							"anyOf": [{ "$ref": "#/$defs/ExecutionPolicy" }, { "type": "null" }],
+							"default": null,
+							"description": "Omit to inherit contract.policy unchanged. If supplied, no limit may increase."
+						},
+						"workspace": { "anyOf": [{ "$ref": "#/$defs/WorkspaceSpec" }, { "type": "null" }], "default": null }
+					},
+					"required": [
+						"task_id",
+						"idempotency_key",
+						"agent_name",
+						"objective",
+						"requirement_ids",
+						"output_schema",
+						"checks"
+					],
+					"title": "Delegation",
+					"type": "object"
+				},
+				"ExecutionPolicy": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"max_result_submissions": {
+							"default": 3,
+							"maximum": 100,
+							"minimum": 1,
+							"title": "Max Result Submissions",
+							"type": "integer"
+						},
+						"max_attempts": { "default": 1, "maximum": 100, "minimum": 1, "title": "Max Attempts", "type": "integer" },
+						"max_depth": { "default": 5, "maximum": 100, "minimum": 1, "title": "Max Depth", "type": "integer" },
+						"max_children": {
+							"default": 20,
+							"maximum": 1000,
+							"minimum": 0,
+							"title": "Max Children",
+							"type": "integer"
+						},
+						"max_total_tasks": {
+							"default": 1000,
+							"maximum": 100000,
+							"minimum": 1,
+							"title": "Max Total Tasks",
+							"type": "integer"
+						},
+						"execution_timeout_seconds": {
+							"default": 600,
+							"maximum": 86400,
+							"minimum": 1,
+							"title": "Execution Timeout Seconds",
+							"type": "integer"
+						},
+						"lease_seconds": {
+							"default": 60,
+							"maximum": 3600,
+							"minimum": 1,
+							"title": "Lease Seconds",
+							"type": "integer"
+						},
+						"required_input_bytes": {
+							"default": 64000,
+							"minimum": 1,
+							"title": "Required Input Bytes",
+							"type": "integer"
+						}
+					},
+					"title": "ExecutionPolicy",
+					"type": "object"
+				},
+				"JsonValue": {},
+				"WorkspaceSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+						"base_revision": {
+							"pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$",
+							"title": "Base Revision",
+							"type": "string"
+						},
+						"allowed_paths": {
+							"items": { "minLength": 1, "pattern": "\\S", "type": "string" },
+							"minItems": 1,
+							"title": "Allowed Paths",
+							"type": "array"
+						},
+						"apply_dependency_patches": { "default": false, "title": "Apply Dependency Patches", "type": "boolean" }
+					},
+					"required": ["base_revision", "allowed_paths"],
+					"title": "WorkspaceSpec",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"protocol_version": { "const": 1, "default": 1, "title": "Protocol Version", "type": "integer" },
+				"tasks": {
+					"items": { "$ref": "#/$defs/Delegation" },
+					"maxItems": 1000,
+					"minItems": 1,
+					"title": "Tasks",
+					"type": "array"
+				}
+			},
+			"required": ["tasks"],
+			"title": "DelegationBatch",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "human_in_the_loop",
+		"tool": "ask_human",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"question": { "type": "string", "description": "Question to ask" },
+				"options": { "type": "array", "items": { "type": "string" }, "description": "Optional choices" },
+				"self_check_token": {
+					"type": "string",
+					"description": "One-time token returned by the preceding self-check request in this run"
+				}
+			},
+			"required": ["question"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "tool_search",
+		"schema": {
+			"type": "object",
+			"properties": { "query": { "type": "string", "description": "Search query" } },
+			"required": ["query"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "get_time",
+		"schema": {
+			"type": "object",
+			"properties": { "timezone": { "type": "string", "description": "Timezone name", "default": "UTC" } }
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_read",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "File path" },
+				"start_line": { "type": "integer", "description": "First line (1-based)", "default": 1 },
+				"end_line": { "type": "integer", "description": "Last line (0 means end of file)", "default": 0 },
+				"ranges": {
+					"type": "array",
+					"description": "Line ranges such as [[1, 50], [800, 850]]; overrides start/end lines",
+					"items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }
+				}
+			},
+			"required": ["path"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_list",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "Directory path", "default": "." },
+				"recursive": { "type": "boolean", "description": "List recursively", "default": false }
+			},
+			"required": []
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_grep",
+		"schema": {
+			"type": "object",
+			"properties": { "pattern": { "type": "string", "description": "Regular expression" } },
+			"required": ["pattern"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_glob",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"pattern": { "type": "string", "description": "Glob pattern, for example **/*.py" },
+				"include_dirs": { "type": "boolean", "description": "Include directories", "default": false }
+			},
+			"required": ["pattern"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_tree",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "Directory path", "default": "." },
+				"max_depth": { "type": "integer", "description": "Maximum depth", "default": 3 },
+				"ignore": { "type": "array", "items": { "type": "string" }, "description": "Ignored names" }
+			},
+			"required": []
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_info",
+		"schema": {
+			"type": "object",
+			"properties": { "path": { "type": "string", "description": "File or directory path" } },
+			"required": ["path"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_write",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "File path" },
+				"expected_sha256": { "type": "string", "description": "Version returned by file_read" },
+				"content": { "type": "string", "description": "File content" }
+			},
+			"required": ["path", "content"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_append",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "File path" },
+				"expected_sha256": { "type": "string", "description": "Version returned by file_read" },
+				"content": { "type": "string", "description": "Content to append" },
+				"create": { "type": "boolean", "description": "Create a missing file", "default": true }
+			},
+			"required": ["path", "content"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "file_edit",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"path": { "type": "string", "description": "File path" },
+				"expected_sha256": { "type": "string", "description": "Version returned by file_read" },
+				"old_string": { "type": "string", "description": "Exact text to replace" },
+				"new_string": { "type": "string", "description": "Replacement text" },
+				"replace_all": { "type": "boolean", "description": "Replace every match", "default": false }
+			},
+			"required": ["path", "old_string", "new_string"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "http_request",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"url": { "type": "string", "description": "Request URL" },
+				"method": { "type": "string", "description": "HTTP method", "default": "GET" },
+				"headers": { "type": "object", "description": "Request headers" },
+				"body": { "description": "Request body" },
+				"timeout": { "type": "integer", "description": "Timeout in seconds", "default": 30 }
+			},
+			"required": ["url"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "python_exec",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"code": { "type": "string", "description": "Python code" },
+				"timeout": { "type": "integer", "description": "Timeout in seconds", "default": 30 }
+			},
+			"required": ["code"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "shell",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"command": { "type": "string", "description": "Shell command" },
+				"shell_type": { "type": "string", "description": "auto, bash or powershell", "default": "auto" },
+				"timeout": { "type": "integer", "description": "Timeout in seconds", "default": 60 }
+			},
+			"required": ["command"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "pip_install",
+		"schema": {
+			"type": "object",
+			"properties": { "package": { "type": "string", "description": "Package name" } },
+			"required": ["package"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "artifact_read",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"artifact_id": { "type": "string", "description": "Artifact ID from a prior tool result" },
+				"offset": { "type": "integer", "description": "Character offset", "default": 0 },
+				"limit": { "type": "integer", "description": "Maximum characters", "default": 4000 }
+			},
+			"required": ["artifact_id"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "artifact_search",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"artifact_id": { "type": "string", "description": "Artifact ID" },
+				"query": { "type": "string", "description": "Search query" }
+			},
+			"required": ["artifact_id", "query"]
+		}
+	},
+	{
+		"plugin": "builtin_tools",
+		"tool": "artifact_page",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"artifact_id": { "type": "string", "description": "Artifact ID" },
+				"page": { "type": "integer", "description": "Page number (1-based)", "default": 1 },
+				"page_size": { "type": "integer", "description": "Characters per page", "default": 4000 }
+			},
+			"required": ["artifact_id"]
+		}
+	},
+	{
+		"plugin": "skill",
+		"tool": "list_skills",
+		"schema": {
+			"type": "object",
+			"properties": { "query": { "type": "string", "description": "Optional keyword", "default": "" } }
+		}
+	},
+	{
+		"plugin": "skill",
+		"tool": "load_skill",
+		"schema": {
+			"type": "object",
+			"properties": { "skill_name": { "type": "string", "description": "Skill name" } },
+			"required": ["skill_name"]
+		}
+	},
+	{ "plugin": "skill", "tool": "skill_status", "schema": { "type": "object", "properties": {} } },
+	{ "plugin": "skill", "tool": "reload_skills", "schema": { "type": "object", "properties": {} } },
+	{
+		"plugin": "skill",
+		"tool": "run_skill_script",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"skill_name": { "type": "string", "description": "Skill name" },
+				"script_name": { "type": "string", "description": "Script file name" },
+				"args": { "type": "string", "description": "Script arguments", "default": "" }
+			},
+			"required": ["skill_name", "script_name"]
+		}
+	},
+	{
+		"plugin": "webfetch",
+		"tool": "webfetch",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"url": { "type": "string", "description": "HTTP or HTTPS URL to fetch" },
+				"format": { "type": "string", "enum": ["text", "markdown", "html"], "default": "markdown" },
+				"timeout": { "type": "integer", "minimum": 1, "maximum": 120, "description": "Optional timeout" }
+			},
+			"required": ["url"]
+		}
+	},
+	{ "plugin": "cost_statistics", "tool": "cost_statistics", "schema": { "type": "object", "properties": {} } },
+	{ "plugin": "tracing", "tool": "trace_status", "schema": { "type": "object", "properties": {} } },
+	{
+		"plugin": "tracing",
+		"tool": "get_trace",
+		"schema": {
+			"type": "object",
+			"properties": { "trace_id": { "type": "string", "description": "Trace ID" } },
+			"required": ["trace_id"]
+		}
+	},
+	{
+		"plugin": "tracing",
+		"tool": "list_traces",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"session_id": { "type": "string", "description": "Optional session ID", "default": "" },
+				"limit": { "type": "integer", "description": "Maximum results", "default": 20 }
+			}
+		}
+	},
+	{
+		"plugin": "output_format",
+		"tool": "output_format_validate",
+		"schema": {
+			"type": "object",
+			"properties": {
+				"content": { "type": "string", "description": "Draft content to validate" },
+				"repair": { "type": "boolean", "description": "Attempt repair", "default": false }
+			},
+			"required": ["content"]
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_import",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"name": { "minLength": 1, "title": "Name", "type": "string" },
+				"kind": {
+					"enum": ["image", "video", "audio", "subtitle", "text", "font", "depth", "mesh"],
+					"title": "Kind",
+					"type": "string"
+				},
+				"tags": { "default": [], "items": { "type": "string" }, "title": "Tags", "type": "array" },
+				"provenance": { "minLength": 1, "title": "Provenance", "type": "string" },
+				"license": { "default": "", "title": "License", "type": "string" }
+			},
+			"required": ["path", "name", "kind", "provenance"],
+			"title": "AssetImport",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "asset_id": { "title": "Asset Id", "type": "string" } },
+			"required": ["asset_id"],
+			"title": "Identity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_search",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"query": { "default": "", "title": "Query", "type": "string" },
+				"kind": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Kind" },
+				"tag": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Tag" }
+			},
+			"title": "Query",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_update",
+		"schema": {
+			"$defs": { "JsonValue": {} },
+			"additionalProperties": false,
+			"properties": {
+				"asset_id": { "title": "Asset Id", "type": "string" },
+				"expected_revision": { "minimum": 1, "title": "Expected Revision", "type": "integer" },
+				"changes": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Changes", "type": "object" }
+			},
+			"required": ["asset_id", "expected_revision", "changes"],
+			"title": "Update",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_pin",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"owner": { "title": "Owner", "type": "string" },
+				"asset_ids": { "items": { "type": "string" }, "title": "Asset Ids", "type": "array" }
+			},
+			"required": ["owner", "asset_ids"],
+			"title": "Retain",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_assets",
+		"tool": "media_assets_usage",
+		"schema": { "additionalProperties": false, "properties": {}, "title": "Empty", "type": "object" }
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "job_id": { "title": "Job Id", "type": "string" } },
+			"required": ["job_id"],
+			"title": "JobRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_submit",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "job_id": { "title": "Job Id", "type": "string" } },
+			"required": ["job_id"],
+			"title": "JobRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_refresh",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "job_id": { "title": "Job Id", "type": "string" } },
+			"required": ["job_id"],
+			"title": "JobRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_cancel",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "job_id": { "title": "Job Id", "type": "string" } },
+			"required": ["job_id"],
+			"title": "JobRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_inspect",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "job_id": { "title": "Job Id", "type": "string" } },
+			"required": ["job_id"],
+			"title": "JobRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_propose",
+		"schema": {
+			"$defs": { "JsonValue": {} },
+			"additionalProperties": false,
+			"properties": {
+				"provider": { "minLength": 1, "title": "Provider", "type": "string" },
+				"model": { "minLength": 1, "title": "Model", "type": "string" },
+				"kind": {
+					"enum": ["text", "image", "video", "audio", "transcript", "depth", "mesh"],
+					"title": "Kind",
+					"type": "string"
+				},
+				"prompt": { "minLength": 1, "title": "Prompt", "type": "string" },
+				"references": { "default": [], "items": { "type": "string" }, "title": "References", "type": "array" },
+				"parameters": {
+					"additionalProperties": { "$ref": "#/$defs/JsonValue" },
+					"title": "Parameters",
+					"type": "object"
+				},
+				"operation": {
+					"default": "generate",
+					"enum": [
+						"generate",
+						"inpaint",
+						"outpaint",
+						"upscale",
+						"erase_subtitles",
+						"erase_watermark",
+						"anonymize",
+						"transcribe",
+						"translate",
+						"speech",
+						"depth",
+						"multiview",
+						"prompt_optimize"
+					],
+					"title": "Operation",
+					"type": "string"
+				},
+				"reference_roles": {
+					"additionalProperties": { "items": { "type": "integer" }, "type": "array" },
+					"title": "Reference Roles",
+					"type": "object"
+				}
+			},
+			"required": ["provider", "model", "kind", "prompt"],
+			"title": "GenerationRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_batch_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "batch_id": { "title": "Batch Id", "type": "string" } },
+			"required": ["batch_id"],
+			"title": "BatchRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_batch_advance",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "batch_id": { "title": "Batch Id", "type": "string" } },
+			"required": ["batch_id"],
+			"title": "BatchRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_generation",
+		"tool": "media_generation_batch_cancel",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "batch_id": { "title": "Batch Id", "type": "string" } },
+			"required": ["batch_id"],
+			"title": "BatchRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_processing_probe",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "path": { "title": "Path", "type": "string" } },
+			"required": ["path"],
+			"title": "ProbeRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_processing_render",
+		"schema": {
+			"$defs": {
+				"Caption": {
+					"additionalProperties": false,
+					"properties": {
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"end": { "exclusiveMinimum": 0, "title": "End", "type": "number" },
+						"text": { "minLength": 1, "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["start", "end", "text"],
+					"title": "Caption",
+					"type": "object"
+				},
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"CropRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "minimum": 2, "multipleOf": 2, "title": "Width", "type": "integer" },
+						"height": { "minimum": 2, "multipleOf": 2, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "CropRegion",
+					"type": "object"
+				},
+				"MediaTrack": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"order": { "default": 0, "title": "Order", "type": "integer" },
+						"visible": { "default": true, "title": "Visible", "type": "boolean" },
+						"muted": { "default": false, "title": "Muted", "type": "boolean" },
+						"locked": { "default": false, "title": "Locked", "type": "boolean" }
+					},
+					"required": ["id", "kind"],
+					"title": "MediaTrack",
+					"type": "object"
+				},
+				"Placement": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "default": 0, "title": "X", "type": "integer" },
+						"y": { "default": 0, "title": "Y", "type": "integer" },
+						"width": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"opacity": { "default": 1, "maximum": 1, "minimum": 0, "title": "Opacity", "type": "number" }
+					},
+					"title": "Placement",
+					"type": "object"
+				},
+				"RenderClip": {
+					"additionalProperties": false,
+					"properties": {
+						"path": { "minLength": 1, "title": "Path", "type": "string" },
+						"start": { "default": 0, "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"image": { "default": false, "title": "Image", "type": "boolean" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"audio_fade_in": { "default": 0, "minimum": 0, "title": "Audio Fade In", "type": "number" },
+						"audio_fade_out": { "default": 0, "minimum": 0, "title": "Audio Fade Out", "type": "number" }
+					},
+					"required": ["path", "duration"],
+					"title": "RenderClip",
+					"type": "object"
+				},
+				"RenderSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"clips": { "default": [], "items": { "$ref": "#/$defs/RenderClip" }, "title": "Clips", "type": "array" },
+						"output": { "minLength": 1, "title": "Output", "type": "string" },
+						"width": {
+							"default": 1280,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Width",
+							"type": "integer"
+						},
+						"height": {
+							"default": 720,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Height",
+							"type": "integer"
+						},
+						"fps": { "default": 24, "maximum": 60, "minimum": 1, "title": "Fps", "type": "integer" },
+						"music": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Music" },
+						"music_volume": { "default": 0.2, "maximum": 2, "minimum": 0, "title": "Music Volume", "type": "number" },
+						"subtitles": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subtitles" },
+						"timeline": { "anyOf": [{ "$ref": "#/$defs/Timeline" }, { "type": "null" }], "default": null },
+						"captions": { "default": [], "items": { "$ref": "#/$defs/Caption" }, "title": "Captions", "type": "array" },
+						"subtitle_mode": {
+							"default": "soft",
+							"enum": ["soft", "burn"],
+							"title": "Subtitle Mode",
+							"type": "string"
+						},
+						"caption_style": { "$ref": "#/$defs/CaptionStyle" }
+					},
+					"required": ["output"],
+					"title": "RenderSpec",
+					"type": "object"
+				},
+				"Timeline": {
+					"additionalProperties": false,
+					"properties": {
+						"tracks": { "items": { "$ref": "#/$defs/MediaTrack" }, "minItems": 1, "title": "Tracks", "type": "array" },
+						"clips": { "items": { "$ref": "#/$defs/TimelineClip" }, "minItems": 1, "title": "Clips", "type": "array" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" }
+					},
+					"required": ["tracks", "clips", "duration"],
+					"title": "Timeline",
+					"type": "object"
+				},
+				"TimelineClip": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"track_id": { "minLength": 1, "title": "Track Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"source": {
+							"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Source"
+						},
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"source_start": { "default": 0, "minimum": 0, "title": "Source Start", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Volume", "type": "number" },
+						"fade_in": { "default": 0, "minimum": 0, "title": "Fade In", "type": "number" },
+						"fade_out": { "default": 0, "minimum": 0, "title": "Fade Out", "type": "number" },
+						"audio_fade_in": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade In"
+						},
+						"audio_fade_out": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade Out"
+						},
+						"placement": { "$ref": "#/$defs/Placement" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["id", "track_id", "kind", "start", "duration"],
+					"title": "TimelineClip",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": { "spec": { "$ref": "#/$defs/RenderSpec" } },
+			"required": ["spec"],
+			"title": "RenderRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_processing_thumbnail",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" },
+				"at": { "default": 0, "title": "At", "type": "number" }
+			},
+			"required": ["path", "output"],
+			"title": "ThumbnailRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_processing_extract_audio",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" }
+			},
+			"required": ["path", "output"],
+			"title": "ExtractAudioRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_timeline_edit",
+		"schema": {
+			"$defs": {
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"CropRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "minimum": 2, "multipleOf": 2, "title": "Width", "type": "integer" },
+						"height": { "minimum": 2, "multipleOf": 2, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "CropRegion",
+					"type": "object"
+				},
+				"JsonValue": {},
+				"MediaTrack": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"order": { "default": 0, "title": "Order", "type": "integer" },
+						"visible": { "default": true, "title": "Visible", "type": "boolean" },
+						"muted": { "default": false, "title": "Muted", "type": "boolean" },
+						"locked": { "default": false, "title": "Locked", "type": "boolean" }
+					},
+					"required": ["id", "kind"],
+					"title": "MediaTrack",
+					"type": "object"
+				},
+				"Placement": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "default": 0, "title": "X", "type": "integer" },
+						"y": { "default": 0, "title": "Y", "type": "integer" },
+						"width": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"opacity": { "default": 1, "maximum": 1, "minimum": 0, "title": "Opacity", "type": "number" }
+					},
+					"title": "Placement",
+					"type": "object"
+				},
+				"Timeline": {
+					"additionalProperties": false,
+					"properties": {
+						"tracks": { "items": { "$ref": "#/$defs/MediaTrack" }, "minItems": 1, "title": "Tracks", "type": "array" },
+						"clips": { "items": { "$ref": "#/$defs/TimelineClip" }, "minItems": 1, "title": "Clips", "type": "array" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" }
+					},
+					"required": ["tracks", "clips", "duration"],
+					"title": "Timeline",
+					"type": "object"
+				},
+				"TimelineClip": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"track_id": { "minLength": 1, "title": "Track Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"source": {
+							"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Source"
+						},
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"source_start": { "default": 0, "minimum": 0, "title": "Source Start", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Volume", "type": "number" },
+						"fade_in": { "default": 0, "minimum": 0, "title": "Fade In", "type": "number" },
+						"fade_out": { "default": 0, "minimum": 0, "title": "Fade Out", "type": "number" },
+						"audio_fade_in": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade In"
+						},
+						"audio_fade_out": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade Out"
+						},
+						"placement": { "$ref": "#/$defs/Placement" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["id", "track_id", "kind", "start", "duration"],
+					"title": "TimelineClip",
+					"type": "object"
+				},
+				"TimelineEdit": {
+					"additionalProperties": false,
+					"properties": {
+						"action": { "enum": ["add", "update", "remove", "split", "track"], "title": "Action", "type": "string" },
+						"target": { "title": "Target", "type": "string" },
+						"clip": { "anyOf": [{ "$ref": "#/$defs/TimelineClip" }, { "type": "null" }], "default": null },
+						"changes": {
+							"additionalProperties": { "$ref": "#/$defs/JsonValue" },
+							"title": "Changes",
+							"type": "object"
+						},
+						"at": { "anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }], "default": null, "title": "At" },
+						"new_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "New Id" },
+						"ripple": { "default": false, "title": "Ripple", "type": "boolean" }
+					},
+					"required": ["action", "target"],
+					"title": "TimelineEdit",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"timeline": { "$ref": "#/$defs/Timeline" },
+				"edits": { "items": { "$ref": "#/$defs/TimelineEdit" }, "minItems": 1, "title": "Edits", "type": "array" }
+			},
+			"required": ["timeline", "edits"],
+			"title": "EditRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_captions_convert",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"content": { "title": "Content", "type": "string" },
+				"input_format": { "default": "srt", "enum": ["srt", "vtt", "json"], "title": "Input Format", "type": "string" },
+				"output_format": {
+					"default": "srt",
+					"enum": ["srt", "vtt", "json"],
+					"title": "Output Format",
+					"type": "string"
+				},
+				"max_chars": {
+					"anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Max Chars"
+				}
+			},
+			"required": ["content"],
+			"title": "CaptionRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_processing",
+		"tool": "media_timeline_export",
+		"schema": {
+			"$defs": {
+				"Caption": {
+					"additionalProperties": false,
+					"properties": {
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"end": { "exclusiveMinimum": 0, "title": "End", "type": "number" },
+						"text": { "minLength": 1, "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["start", "end", "text"],
+					"title": "Caption",
+					"type": "object"
+				},
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"CropRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "minimum": 2, "multipleOf": 2, "title": "Width", "type": "integer" },
+						"height": { "minimum": 2, "multipleOf": 2, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "CropRegion",
+					"type": "object"
+				},
+				"MediaTrack": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"order": { "default": 0, "title": "Order", "type": "integer" },
+						"visible": { "default": true, "title": "Visible", "type": "boolean" },
+						"muted": { "default": false, "title": "Muted", "type": "boolean" },
+						"locked": { "default": false, "title": "Locked", "type": "boolean" }
+					},
+					"required": ["id", "kind"],
+					"title": "MediaTrack",
+					"type": "object"
+				},
+				"Placement": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "default": 0, "title": "X", "type": "integer" },
+						"y": { "default": 0, "title": "Y", "type": "integer" },
+						"width": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"opacity": { "default": 1, "maximum": 1, "minimum": 0, "title": "Opacity", "type": "number" }
+					},
+					"title": "Placement",
+					"type": "object"
+				},
+				"RenderClip": {
+					"additionalProperties": false,
+					"properties": {
+						"path": { "minLength": 1, "title": "Path", "type": "string" },
+						"start": { "default": 0, "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"image": { "default": false, "title": "Image", "type": "boolean" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"audio_fade_in": { "default": 0, "minimum": 0, "title": "Audio Fade In", "type": "number" },
+						"audio_fade_out": { "default": 0, "minimum": 0, "title": "Audio Fade Out", "type": "number" }
+					},
+					"required": ["path", "duration"],
+					"title": "RenderClip",
+					"type": "object"
+				},
+				"RenderSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"clips": { "default": [], "items": { "$ref": "#/$defs/RenderClip" }, "title": "Clips", "type": "array" },
+						"output": { "minLength": 1, "title": "Output", "type": "string" },
+						"width": {
+							"default": 1280,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Width",
+							"type": "integer"
+						},
+						"height": {
+							"default": 720,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Height",
+							"type": "integer"
+						},
+						"fps": { "default": 24, "maximum": 60, "minimum": 1, "title": "Fps", "type": "integer" },
+						"music": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Music" },
+						"music_volume": { "default": 0.2, "maximum": 2, "minimum": 0, "title": "Music Volume", "type": "number" },
+						"subtitles": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subtitles" },
+						"timeline": { "anyOf": [{ "$ref": "#/$defs/Timeline" }, { "type": "null" }], "default": null },
+						"captions": { "default": [], "items": { "$ref": "#/$defs/Caption" }, "title": "Captions", "type": "array" },
+						"subtitle_mode": {
+							"default": "soft",
+							"enum": ["soft", "burn"],
+							"title": "Subtitle Mode",
+							"type": "string"
+						},
+						"caption_style": { "$ref": "#/$defs/CaptionStyle" }
+					},
+					"required": ["output"],
+					"title": "RenderSpec",
+					"type": "object"
+				},
+				"Timeline": {
+					"additionalProperties": false,
+					"properties": {
+						"tracks": { "items": { "$ref": "#/$defs/MediaTrack" }, "minItems": 1, "title": "Tracks", "type": "array" },
+						"clips": { "items": { "$ref": "#/$defs/TimelineClip" }, "minItems": 1, "title": "Clips", "type": "array" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" }
+					},
+					"required": ["tracks", "clips", "duration"],
+					"title": "Timeline",
+					"type": "object"
+				},
+				"TimelineClip": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"track_id": { "minLength": 1, "title": "Track Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"source": {
+							"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Source"
+						},
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"source_start": { "default": 0, "minimum": 0, "title": "Source Start", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Volume", "type": "number" },
+						"fade_in": { "default": 0, "minimum": 0, "title": "Fade In", "type": "number" },
+						"fade_out": { "default": 0, "minimum": 0, "title": "Fade Out", "type": "number" },
+						"audio_fade_in": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade In"
+						},
+						"audio_fade_out": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade Out"
+						},
+						"placement": { "$ref": "#/$defs/Placement" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["id", "track_id", "kind", "start", "duration"],
+					"title": "TimelineClip",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"spec": { "$ref": "#/$defs/RenderSpec" },
+				"title": { "default": "Video project", "title": "Title", "type": "string" }
+			},
+			"required": ["spec"],
+			"title": "ExportRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_review",
+		"tool": "media_review_review",
+		"schema": {
+			"$defs": {
+				"ReviewRules": {
+					"additionalProperties": false,
+					"properties": {
+						"duration": {
+							"anyOf": [{ "exclusiveMinimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Duration"
+						},
+						"tolerance": { "default": 0.15, "minimum": 0, "title": "Tolerance", "type": "number" },
+						"width": {
+							"anyOf": [{ "exclusiveMinimum": 0, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "exclusiveMinimum": 0, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"require_video": { "default": true, "title": "Require Video", "type": "boolean" },
+						"require_audio": { "default": true, "title": "Require Audio", "type": "boolean" },
+						"semantic": { "default": false, "title": "Semantic", "type": "boolean" }
+					},
+					"title": "ReviewRules",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"rules": { "$ref": "#/$defs/ReviewRules" },
+				"brief": { "default": "", "title": "Brief", "type": "string" }
+			},
+			"required": ["path", "rules"],
+			"title": "ReviewRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_transforms",
+		"tool": "media_image_process",
+		"schema": {
+			"$defs": {
+				"ImageMark": {
+					"additionalProperties": false,
+					"properties": {
+						"region": { "$ref": "#/$defs/ImageRegion" },
+						"kind": { "enum": ["rectangle", "ellipse", "blur", "mask"], "title": "Kind", "type": "string" },
+						"color": { "default": "#ff0000", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"width": { "default": 3, "maximum": 64, "minimum": 1, "title": "Width", "type": "integer" }
+					},
+					"required": ["region", "kind"],
+					"title": "ImageMark",
+					"type": "object"
+				},
+				"ImageRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "exclusiveMinimum": 0, "title": "Width", "type": "integer" },
+						"height": { "exclusiveMinimum": 0, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "ImageRegion",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" },
+				"crop": { "anyOf": [{ "$ref": "#/$defs/ImageRegion" }, { "type": "null" }], "default": null },
+				"width": {
+					"anyOf": [{ "maximum": 8192, "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Width"
+				},
+				"height": {
+					"anyOf": [{ "maximum": 8192, "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Height"
+				},
+				"rotation": { "default": 0, "enum": [0, 90, 180, 270], "title": "Rotation", "type": "integer" },
+				"flip_horizontal": { "default": false, "title": "Flip Horizontal", "type": "boolean" },
+				"flip_vertical": { "default": false, "title": "Flip Vertical", "type": "boolean" },
+				"rows": { "default": 1, "maximum": 16, "minimum": 1, "title": "Rows", "type": "integer" },
+				"columns": { "default": 1, "maximum": 16, "minimum": 1, "title": "Columns", "type": "integer" },
+				"marks": { "default": [], "items": { "$ref": "#/$defs/ImageMark" }, "title": "Marks", "type": "array" }
+			},
+			"required": ["path", "output"],
+			"title": "ImageRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_transforms",
+		"tool": "media_video_preview",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" }
+			},
+			"required": ["path", "output"],
+			"title": "PreviewRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_transforms",
+		"tool": "media_contact_sheet",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" },
+				"times": { "items": { "type": "number" }, "maxItems": 100, "minItems": 1, "title": "Times", "type": "array" },
+				"columns": { "default": 4, "maximum": 10, "minimum": 1, "title": "Columns", "type": "integer" },
+				"cell_width": { "default": 320, "maximum": 1024, "minimum": 32, "title": "Cell Width", "type": "integer" }
+			},
+			"required": ["path", "output", "times"],
+			"title": "ContactSheetRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_transforms",
+		"tool": "media_export_bundle",
+		"schema": {
+			"$defs": {
+				"Caption": {
+					"additionalProperties": false,
+					"properties": {
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"end": { "exclusiveMinimum": 0, "title": "End", "type": "number" },
+						"text": { "minLength": 1, "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["start", "end", "text"],
+					"title": "Caption",
+					"type": "object"
+				},
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"CropRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "minimum": 2, "multipleOf": 2, "title": "Width", "type": "integer" },
+						"height": { "minimum": 2, "multipleOf": 2, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "CropRegion",
+					"type": "object"
+				},
+				"MediaTrack": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"order": { "default": 0, "title": "Order", "type": "integer" },
+						"visible": { "default": true, "title": "Visible", "type": "boolean" },
+						"muted": { "default": false, "title": "Muted", "type": "boolean" },
+						"locked": { "default": false, "title": "Locked", "type": "boolean" }
+					},
+					"required": ["id", "kind"],
+					"title": "MediaTrack",
+					"type": "object"
+				},
+				"Placement": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "default": 0, "title": "X", "type": "integer" },
+						"y": { "default": 0, "title": "Y", "type": "integer" },
+						"width": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"opacity": { "default": 1, "maximum": 1, "minimum": 0, "title": "Opacity", "type": "number" }
+					},
+					"title": "Placement",
+					"type": "object"
+				},
+				"RenderClip": {
+					"additionalProperties": false,
+					"properties": {
+						"path": { "minLength": 1, "title": "Path", "type": "string" },
+						"start": { "default": 0, "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"image": { "default": false, "title": "Image", "type": "boolean" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"audio_fade_in": { "default": 0, "minimum": 0, "title": "Audio Fade In", "type": "number" },
+						"audio_fade_out": { "default": 0, "minimum": 0, "title": "Audio Fade Out", "type": "number" }
+					},
+					"required": ["path", "duration"],
+					"title": "RenderClip",
+					"type": "object"
+				},
+				"RenderSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"clips": { "default": [], "items": { "$ref": "#/$defs/RenderClip" }, "title": "Clips", "type": "array" },
+						"output": { "minLength": 1, "title": "Output", "type": "string" },
+						"width": {
+							"default": 1280,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Width",
+							"type": "integer"
+						},
+						"height": {
+							"default": 720,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Height",
+							"type": "integer"
+						},
+						"fps": { "default": 24, "maximum": 60, "minimum": 1, "title": "Fps", "type": "integer" },
+						"music": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Music" },
+						"music_volume": { "default": 0.2, "maximum": 2, "minimum": 0, "title": "Music Volume", "type": "number" },
+						"subtitles": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subtitles" },
+						"timeline": { "anyOf": [{ "$ref": "#/$defs/Timeline" }, { "type": "null" }], "default": null },
+						"captions": { "default": [], "items": { "$ref": "#/$defs/Caption" }, "title": "Captions", "type": "array" },
+						"subtitle_mode": {
+							"default": "soft",
+							"enum": ["soft", "burn"],
+							"title": "Subtitle Mode",
+							"type": "string"
+						},
+						"caption_style": { "$ref": "#/$defs/CaptionStyle" }
+					},
+					"required": ["output"],
+					"title": "RenderSpec",
+					"type": "object"
+				},
+				"Timeline": {
+					"additionalProperties": false,
+					"properties": {
+						"tracks": { "items": { "$ref": "#/$defs/MediaTrack" }, "minItems": 1, "title": "Tracks", "type": "array" },
+						"clips": { "items": { "$ref": "#/$defs/TimelineClip" }, "minItems": 1, "title": "Clips", "type": "array" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" }
+					},
+					"required": ["tracks", "clips", "duration"],
+					"title": "Timeline",
+					"type": "object"
+				},
+				"TimelineClip": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"track_id": { "minLength": 1, "title": "Track Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"source": {
+							"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Source"
+						},
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"source_start": { "default": 0, "minimum": 0, "title": "Source Start", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Volume", "type": "number" },
+						"fade_in": { "default": 0, "minimum": 0, "title": "Fade In", "type": "number" },
+						"fade_out": { "default": 0, "minimum": 0, "title": "Fade Out", "type": "number" },
+						"audio_fade_in": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade In"
+						},
+						"audio_fade_out": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade Out"
+						},
+						"placement": { "$ref": "#/$defs/Placement" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["id", "track_id", "kind", "start", "duration"],
+					"title": "TimelineClip",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"spec": { "$ref": "#/$defs/RenderSpec" },
+				"output": { "title": "Output", "type": "string" },
+				"title": { "default": "Video project", "minLength": 1, "title": "Title", "type": "string" }
+			},
+			"required": ["spec", "output"],
+			"title": "ExportBundleRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_transforms",
+		"tool": "media_caption_file",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"path": { "title": "Path", "type": "string" },
+				"output": { "title": "Output", "type": "string" },
+				"input_format": { "enum": ["srt", "vtt", "json"], "title": "Input Format", "type": "string" },
+				"output_format": { "enum": ["srt", "vtt", "json"], "title": "Output Format", "type": "string" },
+				"max_chars": {
+					"anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Max Chars"
+				},
+				"offset": { "default": 0, "title": "Offset", "type": "number" },
+				"scale": { "default": 1, "exclusiveMinimum": 0, "title": "Scale", "type": "number" }
+			},
+			"required": ["path", "output", "input_format", "output_format"],
+			"title": "CaptionFileRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_save",
+		"schema": {
+			"$defs": {
+				"JsonValue": {},
+				"MediaRecipe": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"title": { "minLength": 1, "title": "Title", "type": "string" },
+						"inputs": { "default": [], "items": { "type": "string" }, "title": "Inputs", "type": "array" },
+						"steps": { "items": { "$ref": "#/$defs/RecipeStep" }, "minItems": 1, "title": "Steps", "type": "array" }
+					},
+					"required": ["id", "title", "steps"],
+					"title": "MediaRecipe",
+					"type": "object"
+				},
+				"RecipeStep": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"operation": {
+							"enum": [
+								"generate",
+								"render",
+								"thumbnail",
+								"extract_audio",
+								"image",
+								"preview",
+								"contact_sheet",
+								"captions"
+							],
+							"title": "Operation",
+							"type": "string"
+						},
+						"arguments": {
+							"additionalProperties": { "$ref": "#/$defs/JsonValue" },
+							"title": "Arguments",
+							"type": "object"
+						},
+						"depends_on": { "default": [], "items": { "type": "string" }, "title": "Depends On", "type": "array" }
+					},
+					"required": ["id", "operation", "arguments"],
+					"title": "RecipeStep",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"recipe": { "$ref": "#/$defs/MediaRecipe" },
+				"expected_revision": { "minimum": 0, "title": "Expected Revision", "type": "integer" }
+			},
+			"required": ["recipe", "expected_revision"],
+			"title": "SaveRecipe",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_recipe",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"recipe_id": { "title": "Recipe Id", "type": "string" },
+				"revision": {
+					"anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }],
+					"default": null,
+					"title": "Revision"
+				}
+			},
+			"required": ["recipe_id"],
+			"title": "RecipeIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_start",
+		"schema": {
+			"$defs": { "JsonValue": {} },
+			"additionalProperties": false,
+			"properties": {
+				"recipe_id": { "title": "Recipe Id", "type": "string" },
+				"revision": { "minimum": 1, "title": "Revision", "type": "integer" },
+				"inputs": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Inputs", "type": "object" }
+			},
+			"required": ["recipe_id", "revision", "inputs"],
+			"title": "StartRecipe",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "run_id": { "title": "Run Id", "type": "string" } },
+			"required": ["run_id"],
+			"title": "RunIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_pending_request",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "run_id": { "title": "Run Id", "type": "string" } },
+			"required": ["run_id"],
+			"title": "RunIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_advance",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "run_id": { "title": "Run Id", "type": "string" } },
+			"required": ["run_id"],
+			"title": "RunIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "media_workflow",
+		"tool": "media_workflow_cancel",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "run_id": { "title": "Run Id", "type": "string" } },
+			"required": ["run_id"],
+			"title": "RunIdentity",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_creative",
+		"tool": "video_creative_draft",
+		"schema": {
+			"$defs": {
+				"Caption": {
+					"additionalProperties": false,
+					"properties": {
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"end": { "exclusiveMinimum": 0, "title": "End", "type": "number" },
+						"text": { "minLength": 1, "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["start", "end", "text"],
+					"title": "Caption",
+					"type": "object"
+				},
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"operation": {
+					"enum": ["refine_prompt", "storyboard", "extract_assets", "translate_captions"],
+					"title": "Operation",
+					"type": "string"
+				},
+				"instruction": { "minLength": 1, "title": "Instruction", "type": "string" },
+				"content": { "default": "", "title": "Content", "type": "string" },
+				"constraints": { "default": [], "items": { "type": "string" }, "title": "Constraints", "type": "array" },
+				"style": { "default": "", "title": "Style", "type": "string" },
+				"captions": { "default": [], "items": { "$ref": "#/$defs/Caption" }, "title": "Captions", "type": "array" }
+			},
+			"required": ["operation", "instruction"],
+			"title": "CreativeRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_editing",
+		"tool": "video_editing_protocol",
+		"schema": { "additionalProperties": false, "properties": {}, "title": "Document", "type": "object" }
+	},
+	{
+		"plugin": "video_editing",
+		"tool": "video_editing_state",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "project_id": { "minLength": 1, "title": "Project Id", "type": "string" } },
+			"required": ["project_id"],
+			"title": "StateRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_editing",
+		"tool": "video_editing_history",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "minLength": 1, "title": "Project Id", "type": "string" },
+				"after_revision": { "default": 0, "minimum": 0, "title": "After Revision", "type": "integer" },
+				"limit": { "default": 100, "maximum": 1000, "minimum": 1, "title": "Limit", "type": "integer" }
+			},
+			"required": ["project_id"],
+			"title": "HistoryRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_editing",
+		"tool": "video_editing_apply",
+		"schema": {
+			"$defs": {
+				"JsonValue": {},
+				"PatchRemove": {
+					"properties": {
+						"path": { "pattern": "^(?:/(?:[^~]|~[01])*)*$", "title": "Path", "type": "string" },
+						"op": { "const": "remove", "title": "Op", "type": "string" }
+					},
+					"required": ["path", "op"],
+					"title": "PatchRemove",
+					"type": "object"
+				},
+				"PatchTransfer": {
+					"properties": {
+						"path": { "pattern": "^(?:/(?:[^~]|~[01])*)*$", "title": "Path", "type": "string" },
+						"op": { "enum": ["move", "copy"], "title": "Op", "type": "string" },
+						"from": { "pattern": "^(?:/(?:[^~]|~[01])*)*$", "title": "From", "type": "string" }
+					},
+					"required": ["path", "op", "from"],
+					"title": "PatchTransfer",
+					"type": "object"
+				},
+				"PatchValue": {
+					"properties": {
+						"path": { "pattern": "^(?:/(?:[^~]|~[01])*)*$", "title": "Path", "type": "string" },
+						"op": { "enum": ["add", "replace", "test"], "title": "Op", "type": "string" },
+						"value": { "$ref": "#/$defs/JsonValue" }
+					},
+					"required": ["path", "op", "value"],
+					"title": "PatchValue",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"protocol": {
+					"const": "axc.video.edit/1",
+					"default": "axc.video.edit/1",
+					"title": "Protocol",
+					"type": "string"
+				},
+				"command_id": { "minLength": 1, "title": "Command Id", "type": "string" },
+				"project_id": { "minLength": 1, "title": "Project Id", "type": "string" },
+				"expected_revision": { "minimum": 1, "title": "Expected Revision", "type": "integer" },
+				"actor": { "minLength": 1, "title": "Actor", "type": "string" },
+				"action": { "enum": ["apply", "undo", "redo"], "title": "Action", "type": "string" },
+				"patch": {
+					"default": [],
+					"items": {
+						"discriminator": {
+							"mapping": {
+								"add": "#/$defs/PatchValue",
+								"copy": "#/$defs/PatchTransfer",
+								"move": "#/$defs/PatchTransfer",
+								"remove": "#/$defs/PatchRemove",
+								"replace": "#/$defs/PatchValue",
+								"test": "#/$defs/PatchValue"
+							},
+							"propertyName": "op"
+						},
+						"oneOf": [
+							{ "$ref": "#/$defs/PatchValue" },
+							{ "$ref": "#/$defs/PatchRemove" },
+							{ "$ref": "#/$defs/PatchTransfer" }
+						]
+					},
+					"title": "Patch",
+					"type": "array"
+				},
+				"target_command_id": {
+					"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+					"default": null,
+					"title": "Target Command Id"
+				}
+			},
+			"required": ["command_id", "project_id", "expected_revision", "actor", "action"],
+			"title": "EditCommand",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_production",
+		"tool": "video_production_prepare",
+		"schema": {
+			"$defs": {
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"ProductionSpec": {
+					"additionalProperties": false,
+					"properties": {
+						"project_id": { "minLength": 1, "title": "Project Id", "type": "string" },
+						"project_revision": { "minimum": 1, "title": "Project Revision", "type": "integer" },
+						"jobs": { "additionalProperties": { "type": "string" }, "title": "Jobs", "type": "object" },
+						"output": { "minLength": 1, "title": "Output", "type": "string" },
+						"width": {
+							"default": 1280,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Width",
+							"type": "integer"
+						},
+						"height": {
+							"default": 720,
+							"maximum": 4096,
+							"minimum": 16,
+							"multipleOf": 2,
+							"title": "Height",
+							"type": "integer"
+						},
+						"fps": { "default": 24, "maximum": 60, "minimum": 1, "title": "Fps", "type": "integer" },
+						"music_asset": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Music Asset"
+						},
+						"music_volume": { "default": 0.2, "maximum": 2, "minimum": 0, "title": "Music Volume", "type": "number" },
+						"subtitle_asset": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Subtitle Asset"
+						},
+						"subtitle_mode": {
+							"default": "soft",
+							"enum": ["soft", "burn"],
+							"title": "Subtitle Mode",
+							"type": "string"
+						},
+						"caption_style": { "$ref": "#/$defs/CaptionStyle" },
+						"semantic_review": { "default": false, "title": "Semantic Review", "type": "boolean" }
+					},
+					"required": ["project_id", "project_revision", "output"],
+					"title": "ProductionSpec",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": { "spec": { "$ref": "#/$defs/ProductionSpec" } },
+			"required": ["spec"],
+			"title": "PrepareRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_production",
+		"tool": "video_production_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "production_id": { "title": "Production Id", "type": "string" } },
+			"required": ["production_id"],
+			"title": "ReadRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_production",
+		"tool": "video_production_advance",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "production_id": { "title": "Production Id", "type": "string" } },
+			"required": ["production_id"],
+			"title": "AdvanceRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_production",
+		"tool": "video_production_cancel",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "production_id": { "title": "Production Id", "type": "string" } },
+			"required": ["production_id"],
+			"title": "CancelRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_project",
+		"tool": "video_project_read",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"revision": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "default": null, "title": "Revision" }
+			},
+			"required": ["project_id"],
+			"title": "ReadRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_project",
+		"tool": "video_project_save",
+		"schema": {
+			"$defs": {
+				"Annotation": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"asset_id": { "title": "Asset Id", "type": "string" },
+						"text": { "minLength": 1, "title": "Text", "type": "string" },
+						"start": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Start"
+						},
+						"end": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "End"
+						},
+						"region": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"resolved": { "default": false, "title": "Resolved", "type": "boolean" }
+					},
+					"required": ["id", "asset_id", "text"],
+					"title": "Annotation",
+					"type": "object"
+				},
+				"Asset": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["image", "video", "audio", "subtitle"], "title": "Kind", "type": "string" },
+						"path": { "minLength": 1, "title": "Path", "type": "string" },
+						"sha256": { "pattern": "^[a-f0-9]{64}$", "title": "Sha256", "type": "string" },
+						"source": { "minLength": 1, "title": "Source", "type": "string" },
+						"license": { "default": "", "title": "License", "type": "string" },
+						"generation_job_id": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Generation Job Id"
+						}
+					},
+					"required": ["id", "kind", "path", "sha256", "source"],
+					"title": "Asset",
+					"type": "object"
+				},
+				"CaptionStyle": {
+					"additionalProperties": false,
+					"properties": {
+						"font_path": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Font Path" },
+						"font_size": { "default": 32, "maximum": 256, "minimum": 8, "title": "Font Size", "type": "integer" },
+						"color": { "default": "#ffffff", "pattern": "^#[0-9a-fA-F]{6}$", "title": "Color", "type": "string" },
+						"background": {
+							"default": "#000000",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Background",
+							"type": "string"
+						},
+						"background_opacity": {
+							"default": 0.6,
+							"maximum": 1,
+							"minimum": 0,
+							"title": "Background Opacity",
+							"type": "number"
+						},
+						"position": {
+							"default": "bottom",
+							"enum": ["top", "center", "bottom"],
+							"title": "Position",
+							"type": "string"
+						},
+						"margin": { "default": 16, "minimum": 0, "title": "Margin", "type": "integer" },
+						"max_chars": { "default": 35, "maximum": 200, "minimum": 1, "title": "Max Chars", "type": "integer" },
+						"highlight_color": {
+							"default": "#ffd54a",
+							"pattern": "^#[0-9a-fA-F]{6}$",
+							"title": "Highlight Color",
+							"type": "string"
+						},
+						"highlight": { "default": "", "title": "Highlight", "type": "string" },
+						"animation": { "default": "none", "enum": ["none", "fade"], "title": "Animation", "type": "string" }
+					},
+					"title": "CaptionStyle",
+					"type": "object"
+				},
+				"Character": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"name": { "minLength": 1, "title": "Name", "type": "string" },
+						"description": { "default": "", "title": "Description", "type": "string" },
+						"references": { "default": [], "items": { "type": "string" }, "title": "References", "type": "array" }
+					},
+					"required": ["id", "name"],
+					"title": "Character",
+					"type": "object"
+				},
+				"Clip": {
+					"additionalProperties": false,
+					"properties": {
+						"asset_id": { "title": "Asset Id", "type": "string" },
+						"start": { "default": 0, "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" }
+					},
+					"required": ["asset_id", "duration"],
+					"title": "Clip",
+					"type": "object"
+				},
+				"CropRegion": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "minimum": 0, "title": "X", "type": "integer" },
+						"y": { "minimum": 0, "title": "Y", "type": "integer" },
+						"width": { "minimum": 2, "multipleOf": 2, "title": "Width", "type": "integer" },
+						"height": { "minimum": 2, "multipleOf": 2, "title": "Height", "type": "integer" }
+					},
+					"required": ["x", "y", "width", "height"],
+					"title": "CropRegion",
+					"type": "object"
+				},
+				"MediaTrack": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"order": { "default": 0, "title": "Order", "type": "integer" },
+						"visible": { "default": true, "title": "Visible", "type": "boolean" },
+						"muted": { "default": false, "title": "Muted", "type": "boolean" },
+						"locked": { "default": false, "title": "Locked", "type": "boolean" }
+					},
+					"required": ["id", "kind"],
+					"title": "MediaTrack",
+					"type": "object"
+				},
+				"Placement": {
+					"additionalProperties": false,
+					"properties": {
+						"x": { "default": 0, "title": "X", "type": "integer" },
+						"y": { "default": 0, "title": "Y", "type": "integer" },
+						"width": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Width"
+						},
+						"height": {
+							"anyOf": [{ "maximum": 4096, "minimum": 16, "multipleOf": 2, "type": "integer" }, { "type": "null" }],
+							"default": null,
+							"title": "Height"
+						},
+						"opacity": { "default": 1, "maximum": 1, "minimum": 0, "title": "Opacity", "type": "number" }
+					},
+					"title": "Placement",
+					"type": "object"
+				},
+				"Project": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"title": { "minLength": 1, "title": "Title", "type": "string" },
+						"script": { "default": "", "title": "Script", "type": "string" },
+						"characters": {
+							"default": [],
+							"items": { "$ref": "#/$defs/Character" },
+							"title": "Characters",
+							"type": "array"
+						},
+						"scenes": { "default": [], "items": { "$ref": "#/$defs/Scene" }, "title": "Scenes", "type": "array" },
+						"shots": { "default": [], "items": { "$ref": "#/$defs/Shot" }, "title": "Shots", "type": "array" },
+						"assets": { "default": [], "items": { "$ref": "#/$defs/Asset" }, "title": "Assets", "type": "array" },
+						"timeline": { "default": [], "items": { "$ref": "#/$defs/Clip" }, "title": "Timeline", "type": "array" },
+						"edit_timeline": { "anyOf": [{ "$ref": "#/$defs/Timeline" }, { "type": "null" }], "default": null },
+						"style": { "default": "", "title": "Style", "type": "string" },
+						"annotations": {
+							"default": [],
+							"items": { "$ref": "#/$defs/Annotation" },
+							"title": "Annotations",
+							"type": "array"
+						}
+					},
+					"required": ["id", "title"],
+					"title": "Project",
+					"type": "object"
+				},
+				"Scene": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"description": { "minLength": 1, "title": "Description", "type": "string" },
+						"references": { "default": [], "items": { "type": "string" }, "title": "References", "type": "array" }
+					},
+					"required": ["id", "description"],
+					"title": "Scene",
+					"type": "object"
+				},
+				"Shot": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"scene_id": { "title": "Scene Id", "type": "string" },
+						"prompt": { "minLength": 1, "title": "Prompt", "type": "string" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"characters": { "default": [], "items": { "type": "string" }, "title": "Characters", "type": "array" },
+						"asset_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Asset Id" },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" },
+						"image_prompt": { "default": "", "title": "Image Prompt", "type": "string" },
+						"narration": { "default": "", "title": "Narration", "type": "string" },
+						"dialogue": { "default": "", "title": "Dialogue", "type": "string" },
+						"framing": { "default": "", "title": "Framing", "type": "string" },
+						"camera": { "default": "", "title": "Camera", "type": "string" },
+						"movement": { "default": "", "title": "Movement", "type": "string" },
+						"references": { "default": [], "items": { "type": "string" }, "title": "References", "type": "array" },
+						"first_frame": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "First Frame"
+						},
+						"last_frame": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Last Frame"
+						}
+					},
+					"required": ["id", "scene_id", "prompt", "duration"],
+					"title": "Shot",
+					"type": "object"
+				},
+				"Timeline": {
+					"additionalProperties": false,
+					"properties": {
+						"tracks": { "items": { "$ref": "#/$defs/MediaTrack" }, "minItems": 1, "title": "Tracks", "type": "array" },
+						"clips": { "items": { "$ref": "#/$defs/TimelineClip" }, "minItems": 1, "title": "Clips", "type": "array" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" }
+					},
+					"required": ["tracks", "clips", "duration"],
+					"title": "Timeline",
+					"type": "object"
+				},
+				"TimelineClip": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"track_id": { "minLength": 1, "title": "Track Id", "type": "string" },
+						"kind": { "enum": ["video", "image", "audio", "subtitle", "text"], "title": "Kind", "type": "string" },
+						"source": {
+							"anyOf": [{ "minLength": 1, "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Source"
+						},
+						"start": { "minimum": 0, "title": "Start", "type": "number" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"source_start": { "default": 0, "minimum": 0, "title": "Source Start", "type": "number" },
+						"speed": { "default": 1, "maximum": 4, "minimum": 0.25, "title": "Speed", "type": "number" },
+						"volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Volume", "type": "number" },
+						"fade_in": { "default": 0, "minimum": 0, "title": "Fade In", "type": "number" },
+						"fade_out": { "default": 0, "minimum": 0, "title": "Fade Out", "type": "number" },
+						"audio_fade_in": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade In"
+						},
+						"audio_fade_out": {
+							"anyOf": [{ "minimum": 0, "type": "number" }, { "type": "null" }],
+							"default": null,
+							"title": "Audio Fade Out"
+						},
+						"placement": { "$ref": "#/$defs/Placement" },
+						"crop": { "anyOf": [{ "$ref": "#/$defs/CropRegion" }, { "type": "null" }], "default": null },
+						"text": { "default": "", "title": "Text", "type": "string" },
+						"style": { "anyOf": [{ "$ref": "#/$defs/CaptionStyle" }, { "type": "null" }], "default": null }
+					},
+					"required": ["id", "track_id", "kind", "start", "duration"],
+					"title": "TimelineClip",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"project": { "$ref": "#/$defs/Project" },
+				"expected_revision": { "title": "Expected Revision", "type": "integer" }
+			},
+			"required": ["project", "expected_revision"],
+			"title": "SaveRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_project",
+		"tool": "video_project_history",
+		"schema": {
+			"additionalProperties": false,
+			"properties": { "project_id": { "title": "Project Id", "type": "string" } },
+			"required": ["project_id"],
+			"title": "HistoryRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_project",
+		"tool": "video_project_restore",
+		"schema": {
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"revision": { "title": "Revision", "type": "integer" },
+				"expected_revision": { "title": "Expected Revision", "type": "integer" }
+			},
+			"required": ["project_id", "revision", "expected_revision"],
+			"title": "RestoreRequest",
+			"type": "object"
+		}
+	},
+	{
+		"plugin": "video_project",
+		"tool": "video_storyboard_edit",
+		"schema": {
+			"$defs": {
+				"JsonValue": {},
+				"Shot": {
+					"additionalProperties": false,
+					"properties": {
+						"id": { "minLength": 1, "title": "Id", "type": "string" },
+						"scene_id": { "title": "Scene Id", "type": "string" },
+						"prompt": { "minLength": 1, "title": "Prompt", "type": "string" },
+						"duration": { "exclusiveMinimum": 0, "title": "Duration", "type": "number" },
+						"characters": { "default": [], "items": { "type": "string" }, "title": "Characters", "type": "array" },
+						"asset_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Asset Id" },
+						"audio_volume": { "default": 1, "maximum": 2, "minimum": 0, "title": "Audio Volume", "type": "number" },
+						"image_prompt": { "default": "", "title": "Image Prompt", "type": "string" },
+						"narration": { "default": "", "title": "Narration", "type": "string" },
+						"dialogue": { "default": "", "title": "Dialogue", "type": "string" },
+						"framing": { "default": "", "title": "Framing", "type": "string" },
+						"camera": { "default": "", "title": "Camera", "type": "string" },
+						"movement": { "default": "", "title": "Movement", "type": "string" },
+						"references": { "default": [], "items": { "type": "string" }, "title": "References", "type": "array" },
+						"first_frame": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "First Frame"
+						},
+						"last_frame": {
+							"anyOf": [{ "type": "string" }, { "type": "null" }],
+							"default": null,
+							"title": "Last Frame"
+						}
+					},
+					"required": ["id", "scene_id", "prompt", "duration"],
+					"title": "Shot",
+					"type": "object"
+				}
+			},
+			"additionalProperties": false,
+			"properties": {
+				"project_id": { "title": "Project Id", "type": "string" },
+				"expected_revision": { "minimum": 1, "title": "Expected Revision", "type": "integer" },
+				"append": { "default": [], "items": { "$ref": "#/$defs/Shot" }, "title": "Append", "type": "array" },
+				"update": {
+					"additionalProperties": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "type": "object" },
+					"title": "Update",
+					"type": "object"
+				},
+				"remove": { "default": [], "items": { "type": "string" }, "title": "Remove", "type": "array" }
+			},
+			"required": ["project_id", "expected_revision"],
+			"title": "StoryboardEdit",
+			"type": "object"
+		}
+	}
+]

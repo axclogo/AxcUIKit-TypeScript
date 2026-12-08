@@ -42,6 +42,10 @@ export interface JsonFieldDefinition {
     items?: JsonFieldDefinition;
     // (undocumented)
     label?: string;
+    maximum?: number;
+    maxItems?: number;
+    minimum?: number;
+    minItems?: number;
     // (undocumented)
     multiline?: boolean;
     // (undocumented)

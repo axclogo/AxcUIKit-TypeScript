@@ -27,7 +27,7 @@ export function Settings() {
 
 ## Tree editing
 
-`ParamObjectEditor` takes `value: JsonValue` and `onChange(value: JsonValue)`. Every root type supports tree editing and changing its type. The root cannot be removed. A blank new object row is local until named. An unfinished rename, duplicate key or invalid number stays in the tree and delays emission until fixed. Existing empty-string keys are preserved; use source mode to create new empty-string keys. Empty containers, empty strings, zero, false and null are preserved.
+`ParamObjectEditor` takes `value: JsonValue` and `onChange(value: JsonValue)`. Every root type supports tree editing and changing its type. The root cannot be removed. A blank new object row is local until named. An unfinished rename, duplicate key or invalid number stays in the tree and delays emission until fixed. Existing empty-string keys are preserved; use source mode to create new empty-string keys. Empty containers, empty strings, zero, false and null are preserved. Numeric and array-length constraint violations are reported as invalid drafts in the field UI; the complete JSON value remains editable and is still emitted.
 
 `JsonFieldDefinition` is rendering metadata for any value. `JsonField` adds `name` for an object property. `fields` describes root object properties. `rootField` describes any root, including arrays and primitives; explicit `fields` overrides `rootField.fields`. For example, `rootField={{ type: 'array', items: { type: 'number', default: 0 } }}` edits an array of numbers. No metadata is required for schema-free editing.
 
@@ -36,9 +36,10 @@ Definitions recursively support:
 - `fields`: named properties of an object. Missing declared fields appear without being persisted.
 - `items`: one definition for every array element, including object or array elements.
 - `label`, `description`, `type`, `required`, `options`, `default`, `multiline`, `multiple`, and `format` at each level.
+- `minimum`, `maximum`, `minItems`, and `maxItems` for inclusive numeric bounds and array element counts.
 - `additionalProperties`: `true` or omitted permits schema-free extra properties; `false` hides their tree controls while preserving data; a definition applies metadata to every extra property.
 
-`required` only displays a red `*` immediately left of the name, with a `必填` tooltip. Type mismatches remain editable with their actual JSON type. Hosts own required/type/enum/format/business validation. `options` accepts any JSON value (including null and structured values); labels are optional. Existing out-of-list values remain selectable. `multiple` selects an array of option values. Defaults appear as primitive placeholders and are applied only through explicit Add actions, including adding array elements. Refreshing values or metadata never writes defaults.
+`required` only displays a red `*` immediately left of the name, with a `必填` tooltip. Type mismatches remain editable with their actual JSON type. Numeric and array-length constraints appear beside the field name; violations turn the constraint red, mark the value control invalid where one exists, and show a tooltip. Hosts own required/type/enum/format/business validation and decide whether a reported draft may be accepted. `options` accepts any JSON value (including null and structured values); labels are optional. Existing out-of-list values remain selectable. `multiple` selects an array of option values. Defaults appear as primitive placeholders and are applied only through explicit Add actions, including adding array elements. Refreshing values or metadata never writes defaults.
 
 `format: 'date' | 'date-time'` shows a Semi `DatePicker`. Values outside the format (invalid strings, offsets) stay as supplied until the user picks a date.
 
@@ -85,36 +86,42 @@ const rootField = jsonSchemaToField({
 // For property definitions alone: rootField.fields.
 ```
 
-`jsonSchemaToField(schema: unknown): JsonFieldDefinition` is a React-free, synchronous structural conversion for an expanded [JSON Schema draft 2020-12](https://json-schema.org/draft/2020-12/json-schema-core). It checks supported schema shapes, not instance data or business constraints. It never resolves references, fetches resources, applies defaults to data or validates defaults against type/enum. The returned definition covers the root so that root arrays, scalar annotations and additionalProperties are retained.
+`jsonSchemaToField(schema: unknown): JsonFieldDefinition` is a React-free, synchronous structural conversion for a [JSON Schema draft 2020-12](https://json-schema.org/draft/2020-12/json-schema-core) subset. It checks supported schema shapes, not instance data or business constraints. It resolves local JSON Pointer references without fetching resources, never applies defaults to data and never validates defaults against type/enum. The returned definition covers the root so that root arrays, scalar annotations and additionalProperties are retained.
 
 Supported keywords/forms:
 
-| Keyword                | Conversion                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$schema`              | Optional exact `https://json-schema.org/draft/2020-12/schema` dialect declaration; no version field is emitted.                                           |
-| `type`                 | Single `object`, `array`, `string`, `number`, `integer`, `boolean`, or `null`. `integer` uses a number control; integer validation remains with the host. |
-| `properties`           | Object mapping names to recursively converted schemas, returned as `fields`. Literal names are preserved.                                                 |
-| `required`             | Unique string array, mapped to property markers. Names absent from properties receive definitions (using additionalProperties metadata when supplied).    |
-| `items`                | One recursively converted schema for all elements.                                                                                                        |
-| `enum`                 | Nonempty array of any finite JSON values, mapped to options without coercion.                                                                             |
-| `title`, `description` | String label/description annotations.                                                                                                                     |
-| `default`              | Any finite JSON value, preserved as metadata.                                                                                                             |
-| `format`               | `date` or `date-time`; the value renders as a Semi DatePicker.                                                                                            |
-| `additionalProperties` | Boolean or recursively converted schema, controlling extra-property presentation only.                                                                    |
+- `$schema`: optional exact `https://json-schema.org/draft/2020-12/schema` dialect declaration; no version field is emitted.
+- `$defs`, `$ref`: local JSON Pointer and `$anchor` references, including nested references and `$ref` siblings. Definitions are converted on demand; repeated recursive references become visible description notes.
+- `type`: one JSON type or a nonempty unique type array. `integer` uses a number control. Nullable single-type unions retain the non-null control and note null; broader unions omit a misleading single type.
+- `anyOf`, `oneOf`: nullable and object variants are merged conservatively. Object fields are unioned, options are unioned when every branch has them, and only properties required by every non-null branch remain required.
+- `allOf`: object fields and required names are unioned; numeric/array bounds use the strictest intersection; enum options are intersected.
+- `properties`, `required`: recursively converted `fields` and required markers. Names absent from properties receive definitions, using additionalProperties metadata when supplied.
+- `items`: one recursively converted schema for all elements.
+- `additionalProperties`: boolean or recursively converted schema, controlling extra-property presentation only.
+- `enum`, `const`: nonempty enums and single const values become JSON-valued options without coercion; using both intersects their values.
+- `not`: validated and preserved as a visible description note, including `not: {}`.
+- `discriminator`: validated annotation, preserved as a visible description note.
+- `title`, `description`: string label/description annotations.
+- `default`: any finite JSON value, preserved as metadata.
+- `format`: `date` or `date-time` renders a Semi DatePicker; other format names are preserved as description notes.
+- `minimum`, `maximum`: finite JSON numbers, preserved as inclusive numeric bounds.
+- `minItems`, `maxItems`: non-negative integers, preserved as inclusive array element-count bounds.
 
-An empty schema or boolean `true` produces unconstrained metadata. Boolean `false` schemas are unsupported (except `additionalProperties: false`), because the editor does not represent an always-rejecting validator.
+Validation-only keywords without dedicated field metadata are also preserved as human-readable description notes: `minLength`, `maxLength`, `pattern`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `uniqueItems`, `minProperties`, `maxProperties`, and `dependentRequired`. The host still owns validation; notes never claim that the editor enforced these constraints.
 
-**Every keyword outside the table throws; none are silently ignored.** Unsupported keywords include:
+An empty schema or boolean `true` produces unconstrained metadata. Boolean `false` schemas are unsupported when rendered, because the editor does not represent an always-rejecting validator; `additionalProperties: false` and `not: false` retain their specific meanings.
 
-- References and resource/vocabulary metadata: `$ref`, `$dynamicRef`, `$defs`, `$id`, `$anchor`, `$dynamicAnchor`, `$vocabulary`, `$comment`. Expand references and remove unused definition/resource scaffolding before conversion.
-- Composition/conditionals: `oneOf`, `anyOf`, `allOf`, `not`, `if`, `then`, `else`.
-- Other applicators: `prefixItems`, `contains`, `minContains`, `maxContains`, `unevaluatedItems`, `unevaluatedProperties`, `patternProperties`, `propertyNames`, `dependentSchemas`, `dependentRequired`.
-- Other assertions: `const`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties`.
-- Other annotations/content: `examples`, `readOnly`, `writeOnly`, `deprecated`, `contentEncoding`, `contentMediaType`, `contentSchema`, and custom keywords.
+**Every encountered keyword outside the supported list throws; none are silently ignored.** Unsupported keywords include:
 
-Unsupported forms include type arrays/unions, other format names/dialects, tuple `items` arrays, and false schemas. Malformed supported structures also throw. Unsupported names inside default/enum **data** are ordinary literal keys, not schema keywords.
+- External/dynamic references and resource metadata: `$dynamicRef`, `$id`, `$dynamicAnchor`, `$vocabulary`.
+- Conditionals: `if`, `then`, `else`.
+- Other applicators: `prefixItems`, `contains`, `minContains`, `maxContains`, `unevaluatedItems`, `unevaluatedProperties`, `patternProperties`, `propertyNames`, `dependentSchemas`.
+- Other annotations: `examples`, `readOnly`, `writeOnly`, `deprecated`, `$comment`.
+- Content keywords: `contentEncoding`, `contentMediaType`, `contentSchema`, and custom keywords.
 
-Failures throw `JsonConfigurationError extends TypeError` with `issues: readonly JsonIssue[]`. Each issue has `{ code, path, params }`; paths identify schema locations (for example `['properties', 'rows', 'items', 'oneOf']`). `unsupported_schema_keyword` includes `params.keyword`; `unsupported_schema_value` identifies unsupported forms; `invalid_schema` identifies malformed/non-JSON schema data. The converter stops at the first conversion failure; non-JSON input can contain multiple parser issues.
+Unsupported forms include external `$ref` values, other dialects, tuple `items` arrays, and rendered false schemas. Malformed supported structures also throw. Unsupported names inside default/enum **data** are ordinary literal keys, not schema keywords.
+
+Failures throw `JsonConfigurationError extends TypeError` with `issues: readonly JsonIssue[]`. Each issue has `{ code, path, params }`; paths identify schema locations (for example `['properties', 'rows', 'items', 'contains']`). `unsupported_schema_keyword` includes `params.keyword`; `unsupported_schema_value` identifies unsupported forms; `invalid_schema` identifies malformed/non-JSON schema data. The converter stops at the first conversion failure; non-JSON input can contain multiple parser issues.
 
 ## File fields
 
@@ -176,7 +183,7 @@ export function AttachmentEditor() {
 
 ## Appearance
 
-The tree is one aligned grid with a header: an expand/collapse triangle, then the parameter name, its type and its value. Declared field names are fixed text; only the names of extra parameters are editable. A new parameter shows only its key `Input` (placeholder 参数名). Key errors (duplicate or missing) and invalid numbers mark the `Input` with `validateStatus="error"` and show the message in a tooltip on hover or focus; they never add a row. A `description` sits behind an info icon with a tooltip and is linked to the value control through `aria-describedby`. Declared types appear as text; a type `Select` appears only for free-form values or to repair a value outside its declared type. Add, delete and expand actions are borderless `Button`s with icons and tooltips; adding to a collapsed container expands it. Booleans use `Switch`, option lists use a searchable `Select`, multi-line text uses `TextArea`, and the 参数/JSON switch is a `RadioGroup type="button"`.
+The tree is one aligned grid with a header: an expand/collapse triangle, then the parameter name, its type and its value. Declared field names are fixed text; only the names of extra parameters are editable. A new parameter shows only its key `Input` (placeholder 参数名). Key errors (duplicate or missing), invalid numbers and constraint violations mark the relevant control or constraint with an error and show the message in a tooltip on hover or focus; they never add a row. Constraints use compact text such as `≥ 0、≤ 1` or `≥ 2 项、≤ 2 项` beside the field name, with the full text in its tooltip. A `description` sits behind an info icon with a tooltip and is linked to the value control through `aria-describedby`. Declared types appear as text; a type `Select` appears only for free-form values or to repair a value outside its declared type. Add, delete and expand actions are borderless `Button`s with icons and tooltips; adding to a collapsed container expands it. Booleans use `Switch`, option lists use a searchable `Select`, multi-line text uses `TextArea`, and the 参数/JSON switch is a `RadioGroup type="button"`.
 The stylesheet only lays components out; colors and borders come from Semi tokens, so dark mode follows `body[theme-mode="dark"]`. The CodeMirror source view follows the same attribute. `readOnly` shows option values as text and file names with `Typography.Text`.
 
 ## Parsing outside React

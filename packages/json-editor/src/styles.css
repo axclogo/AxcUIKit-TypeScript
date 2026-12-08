@@ -84,6 +84,14 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.axc-json-constraints {
+	flex: none;
+	max-width: 55%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: help;
+}
 .axc-json-info {
 	display: inline-flex;
 	flex: none;

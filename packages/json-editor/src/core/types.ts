@@ -23,6 +23,14 @@ export interface JsonFieldDefinition {
 	/** Groups this object property into the collapsed advanced section. Presentation only; valid only on entries of `fields`. */
 	advanced?: boolean;
 	format?: 'date' | 'date-time';
+	/** Inclusive lower bound for number drafts. */
+	minimum?: number;
+	/** Inclusive upper bound for number drafts. */
+	maximum?: number;
+	/** Minimum number of elements in an array draft. */
+	minItems?: number;
+	/** Maximum number of elements in an array draft. */
+	maxItems?: number;
 	fields?: readonly JsonField[];
 	items?: JsonFieldDefinition;
 	/** Controls extra-property editing, without deleting or validating existing values. */

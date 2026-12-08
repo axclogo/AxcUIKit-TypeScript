@@ -19,12 +19,49 @@ import {
 	newNode,
 	toDraft,
 	validDraft,
+	constraintIssue,
+	type DraftConstraintIssue,
 	type Node,
 } from './tree.js';
 const types: readonly JsonValueType[] = ['string', 'number', 'boolean', 'null', 'object', 'array'];
 interface ObjectSettings {
 	allowExtraParams?: boolean;
 	scope: string;
+}
+function constraintText(field: JsonFieldDefinition | undefined) {
+	const parts: string[] = [];
+	if (field?.minimum !== undefined) parts.push(words.minimum(field.minimum));
+	if (field?.maximum !== undefined) parts.push(words.maximum(field.maximum));
+	if (field?.minItems !== undefined) parts.push(words.minItems(field.minItems));
+	if (field?.maxItems !== undefined) parts.push(words.maxItems(field.maxItems));
+	return parts.length ? parts.join(words.separator) : undefined;
+}
+function FieldConstraints({
+	field,
+	issue,
+	id,
+}: {
+	field: JsonFieldDefinition | undefined;
+	issue: DraftConstraintIssue | undefined;
+	id: string;
+}) {
+	const text = constraintText(field);
+	if (!text) return null;
+	const message = issue ? words.constraintIssues[issue.code](issue.limit) : undefined;
+	return (
+		<Hint message={message}>
+			<Typography.Text
+				id={id}
+				className="axc-json-constraints"
+				type={issue ? 'danger' : 'tertiary'}
+				size="small"
+				aria-invalid={issue ? true : undefined}
+				title={words.constraints + text}
+			>
+				{text}
+			</Typography.Text>
+		</Hint>
+	);
 }
 interface RowProps {
 	node: Node;
@@ -58,8 +95,10 @@ export function TreeRow({
 	path,
 }: RowProps) {
 	const descriptionId = useId();
+	const constraintsId = useId();
 	const typeLabelId = useId();
 	const editableKey = fieldName === undefined && !root && index === undefined;
+	const hasName = !editableKey;
 	// A parameter row names itself by its key, never by the label of the field that declared the parent.
 	const label = editableKey
 		? node.key || words.value
@@ -68,6 +107,12 @@ export function TreeRow({
 	const keyIssue = duplicate ? words.duplicateKey : missingKey ? words.missingKey : undefined;
 	const present = fieldPresent ?? true;
 	const { draft } = node;
+	const constraint = present ? constraintIssue(draft, field) : undefined;
+	const constraints = constraintText(field);
+	const describedBy =
+		[field?.description && hasName ? descriptionId : undefined, constraints ? constraintsId : undefined]
+			.filter((id): id is string => id !== undefined)
+			.join(' ') || undefined;
 	const container = draft.type === 'array' || draft.type === 'object' ? draft : undefined;
 	const options = hasOptions(field, draft, present);
 	const expandable = present && container !== undefined && !options;
@@ -95,10 +140,9 @@ export function TreeRow({
 				: undefined;
 	const shownType = field?.type === 'file' || options ? undefined : present ? draft.type : field && declaredType(field);
 	const name = root && field?.label === undefined ? words.root : label;
-	const hasName = !editableKey;
 	return (
 		<div className="axc-json-row">
-			<div className="axc-json-line" data-absent={!present || undefined}>
+			<div className="axc-json-line" data-absent={!present || undefined} data-invalid={constraint ? '' : undefined}>
 				<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
 					{expandable ? (
 						<Tooltip content={node.expanded ? words.collapse : words.expand}>
@@ -128,6 +172,7 @@ export function TreeRow({
 							<Input
 								size="small"
 								aria-label={words.key}
+								aria-describedby={constraints ? constraintsId : undefined}
 								aria-invalid={keyIssue ? true : undefined}
 								value={node.key ?? ''}
 								placeholder={words.key}
@@ -156,6 +201,7 @@ export function TreeRow({
 							</span>
 						</>
 					)}
+					<FieldConstraints field={field} issue={constraint} id={constraintsId} />
 				</div>
 				<div className="axc-json-type">
 					{canChooseType && !access.readOnly ? (
@@ -188,7 +234,7 @@ export function TreeRow({
 						present={present}
 						label={label}
 						path={path}
-						describedBy={field?.description && hasName ? descriptionId : undefined}
+						describedBy={describedBy}
 						access={access}
 						onDraft={(next) => replace({ draft: next })}
 						onRemove={onRemove}
@@ -292,7 +338,7 @@ function ObjectRows({
 	const advanced = fields.filter((field) => field.advanced);
 	const invalidAdvanced = advanced.filter((field) => {
 		const current = fieldsByName.get(field.name);
-		return current !== undefined && !validDraft(current.draft);
+		return current !== undefined && !validDraft(current.draft, field);
 	}).length;
 	const renderField = (field: JsonField) => {
 		const current = fieldsByName.get(field.name);

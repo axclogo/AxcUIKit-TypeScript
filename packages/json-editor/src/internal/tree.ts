@@ -157,15 +157,48 @@ export function duplicates(nodes: Node[]) {
 	return repeated;
 }
 
-export function validDraft(draft: Node['draft']): boolean {
-	if (draft.type === 'object') return validObject(draft.children);
-	if (draft.type === 'array') return draft.children.every((child) => validDraft(child.draft));
+export interface DraftConstraintIssue {
+	code: 'minimum' | 'maximum' | 'minItems' | 'maxItems';
+	limit: number;
+}
+
+export function constraintIssue(
+	draft: Node['draft'],
+	field: JsonFieldDefinition | undefined,
+): DraftConstraintIssue | undefined {
+	if (!field) return undefined;
+	if (draft.type === 'number' && isValidNumber(draft.text)) {
+		const value = Number(draft.text);
+		if (field.minimum !== undefined && value < field.minimum) return { code: 'minimum', limit: field.minimum };
+		if (field.maximum !== undefined && value > field.maximum) return { code: 'maximum', limit: field.maximum };
+	}
+	if (draft.type === 'array') {
+		if (field.minItems !== undefined && draft.children.length < field.minItems)
+			return { code: 'minItems', limit: field.minItems };
+		if (field.maxItems !== undefined && draft.children.length > field.maxItems)
+			return { code: 'maxItems', limit: field.maxItems };
+	}
+	return undefined;
+}
+
+export function validDraft(draft: Node['draft'], field?: JsonFieldDefinition): boolean {
+	if (constraintIssue(draft, field)) return false;
+	if (draft.type === 'object') return validObject(draft.children, field);
+	if (draft.type === 'array') return draft.children.every((child) => validDraft(child.draft, field?.items));
 	return draft.type !== 'number' || isValidNumber(draft.text);
 }
 
-function validObject(nodes: Node[]) {
+function validObject(nodes: Node[], field?: JsonFieldDefinition) {
 	return (
-		!duplicates(nodes).size && nodes.every((node) => (node.key === undefined ? !node.origin : validDraft(node.draft)))
+		!duplicates(nodes).size &&
+		nodes.every((node) => {
+			if (node.key === undefined) return !node.origin;
+			const name = node.origin?.key ?? node.fieldName ?? node.key;
+			const childField =
+				field?.fields?.find((child) => child.name === name) ??
+				(typeof field?.additionalProperties === 'object' ? field.additionalProperties : undefined);
+			return validDraft(node.draft, childField);
+		})
 	);
 }
 

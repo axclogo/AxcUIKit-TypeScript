@@ -16,7 +16,7 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 
 - `@axclogo/uikit/json-editor` exports `ParamObjectEditor` and `JsonObjectEditor`. They render with Semi UI and Chinese text; file fields use the `renderFileInput` prop.
 - `JsonObjectEditor` uses explicit value and text variants. Invalid JSON stays as text. `ParamObjectEditor` edits any JSON value with recursive field metadata, host file controls.
-- Use `@axclogo/uikit/json-editor/core` for `parseJsonValue`, `parseJsonContent`, and `jsonSchemaToField` (expanded draft 2020-12 subset). Import `@axclogo/uikit/json-editor/styles.css` for styles.
+- Use `@axclogo/uikit/json-editor/core` for `parseJsonValue`, `parseJsonContent`, and `jsonSchemaToField` (draft 2020-12 subset with local pointer/anchor references, composition and numeric/array constraints). Import `@axclogo/uikit/json-editor/styles.css` for styles.
 - `@axclogo/uikit/json-editor/codemirror` exports `CodeMirrorSourceEditor`; JSON mode loads it lazily.
 
 ## Documentation

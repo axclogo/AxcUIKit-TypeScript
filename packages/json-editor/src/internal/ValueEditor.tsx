@@ -4,7 +4,7 @@ import type { JsonFieldDefinition, JsonFieldOption, JsonPath, JsonValue } from '
 import { words } from '../core/locales/index.js';
 import { Hint } from './Hint.js';
 import { FileInputContext } from './context.js';
-import { equal, isValidNumber, readDraft, toDraft, validDraft, type Node } from './tree.js';
+import { constraintIssue, equal, isValidNumber, readDraft, toDraft, validDraft, type Node } from './tree.js';
 export interface Editability {
 	readOnly?: boolean;
 	disabled?: boolean;
@@ -51,6 +51,8 @@ function OptionsEditor({
 		value: String(index),
 	}));
 	const values = selected.map((value) => String(options.findIndex((option) => equal(option.value, value))));
+	const issue = present ? constraintIssue(draft, field) : undefined;
+	const message = issue ? words.constraintIssues[issue.code](issue.limit) : undefined;
 	const shared = {
 		'aria-labelledby': labelId,
 		'aria-describedby': describedBy,
@@ -60,10 +62,11 @@ function OptionsEditor({
 		disabled: access.disabled || access.readOnly,
 		optionList: choices,
 		placeholder: fieldPlaceholder(field) ?? words.choose,
+		validateStatus: issue ? 'error' : 'default',
 	} as const;
 	if (access.readOnly) {
 		const names = values.map((id) => choices[Number(id)].label);
-		return <Typography.Text>{names.join(words.separator)}</Typography.Text>;
+		return <Typography.Text type={issue ? 'danger' : undefined}>{names.join(words.separator)}</Typography.Text>;
 	}
 	const name = (
 		<span className="axc-json-hidden" id={labelId}>
@@ -72,7 +75,7 @@ function OptionsEditor({
 	);
 	if (field.multiple) {
 		return (
-			<>
+			<Hint message={message}>
 				{name}
 				<Select
 					{...shared}
@@ -82,11 +85,11 @@ function OptionsEditor({
 					value={values}
 					onChange={(next) => onChange((next as string[]).map((id) => options[Number(id)].value))}
 				/>
-			</>
+			</Hint>
 		);
 	}
 	return (
-		<>
+		<Hint message={message}>
 			{name}
 			<Select
 				{...shared}
@@ -95,7 +98,7 @@ function OptionsEditor({
 				onChange={(id) => onChange(id === undefined || id === '' ? undefined : options[Number(id as string)].value)}
 				onClear={() => onChange(undefined)}
 			/>
-		</>
+		</Hint>
 	);
 }
 export function hasOptions(
@@ -214,9 +217,16 @@ export function ValueEditor({
 		);
 	}
 	if (draft.type === 'number') {
-		const invalid = present && !isValidNumber(draft.text);
+		const invalidNumber = present && !isValidNumber(draft.text);
+		const issue = present ? constraintIssue(draft, field) : undefined;
+		const invalid = invalidNumber || issue !== undefined;
+		const message = invalidNumber
+			? words.invalidNumber
+			: issue
+				? words.constraintIssues[issue.code](issue.limit)
+				: undefined;
 		return (
-			<Hint message={invalid ? words.invalidNumber : undefined}>
+			<Hint message={message}>
 				<Input
 					{...shared}
 					inputMode="decimal"
