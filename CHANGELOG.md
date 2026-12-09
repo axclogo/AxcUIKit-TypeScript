@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.3 (2026-12-09)
+
+- Drawer slide and fade animations no longer follow the operating system's reduced-motion setting.
+
 ## 0.11.2 (2026-12-09)
 
 - JSON Editor accepts `minimum`, `maximum`, `minItems` and `maxItems` in converted schemas and field metadata, displays them beside fields, and reports invalid numeric and array-length drafts without changing complete-JSON callback behavior.

@@ -63,33 +63,6 @@
 	gap: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	@keyframes axc-drawer-slide-in {
-		from,
-		to {
-			transform: none;
-		}
-	}
-	@keyframes axc-drawer-slide-out {
-		from,
-		to {
-			transform: none;
-		}
-	}
-	@keyframes axc-drawer-fade-in {
-		from,
-		to {
-			opacity: 1;
-		}
-	}
-	@keyframes axc-drawer-fade-out {
-		from,
-		to {
-			opacity: 1;
-		}
-	}
-}
-
 .axc-drawer .axc-drawer-content-fill {
 	flex: 1;
 	min-height: 0;

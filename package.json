@@ -1,6 +1,6 @@
 {
 	"name": "@axclogo/uikit",
-	"version": "0.11.2",
+	"version": "0.11.3",
 	"type": "module",
 	"description": "Focused React and TypeScript components for condition building, JSON editing, data tables and graph workspaces, built on Semi UI.",
 	"keywords": [
