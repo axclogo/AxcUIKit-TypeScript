@@ -277,6 +277,13 @@ test('no upload means no attachment entry and paste is plain text', () => {
 	fireEvent.paste(box(), { clipboardData: { files: [file('a.txt')] } });
 	assert.ok(!screen.queryByText('a.txt (1 B)'));
 });
+test('composer starts with one row and a labelled attachment button', () => {
+	const { box } = setup({ upload: async (f) => attachment(f.name) });
+	assert.equal(box().getAttribute('rows'), '1');
+	const attach = screen.getByRole('button', { name: composerText.attach });
+	assert.equal(attach.textContent, composerText.attach);
+});
+
 test('attachments upload sequentially on send and are passed to onSend', async () => {
 	const calls: string[] = [];
 	const { view, sent, type } = setup({
@@ -302,7 +309,7 @@ test('attachments upload sequentially on send and are passed to onSend', async (
 });
 test('attachments alone can be sent, dropped files and pasted files are added and removable', async () => {
 	const { view, sent, box } = setup({ upload: async (f) => attachment(f.name) });
-	fireEvent.drop(view.container.querySelector('.semi-upload-drag-area') as HTMLElement, {
+	fireEvent.drop(view.container.querySelector('.axc-chat-composer') as HTMLElement, {
 		dataTransfer: { files: [file('d.txt')] },
 	});
 	await flush();
@@ -555,6 +562,10 @@ test('tools render at the start of the bar and clicking them never opens the fil
 	fireEvent.click(screen.getByText('模型'));
 	assert.equal(clicked, 1);
 	assert.equal(opened, 0);
+	fireEvent.mouseDown(document.querySelector('.axc-chat-composer-body') as HTMLElement);
+	assert.equal(opened, 0);
+	fireEvent.click(screen.getByRole('button', { name: composerText.attach }));
+	assert.equal(opened, 1);
 	assert.ok(screen.getByText('模型').closest('.axc-chat-composer-tools'));
 });
 test('the input has an accessible name and a placeholder, both replaceable; its wrapper has no own frame', () => {

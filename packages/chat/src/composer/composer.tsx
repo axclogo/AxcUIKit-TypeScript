@@ -175,6 +175,7 @@ function Body(
 	const uploaded = props.uploaded;
 	const refocus = useRef(false);
 	const input = useRef<HTMLTextAreaElement>(null);
+	const uploadRef = useRef<Upload>(null);
 	const urls = useObjectUrls(files);
 	useEffect(() => {
 		alive.current = true;
@@ -333,7 +334,12 @@ function Body(
 		</Button>
 	);
 	const editor = (
-		<div className="axc-chat-composer-body">
+		<div
+			className="axc-chat-composer-body"
+			onMouseDown={(event) => {
+				if (event.target === event.currentTarget) input.current?.focus();
+			}}
+		>
 			{items.length > 0 && (
 				<div onClick={stop}>
 					<AttachmentList items={items} onRemove={busy ? undefined : removeFile} className="axc-chat-composer-files" />
@@ -346,6 +352,7 @@ function Body(
 					// Semi still paints a hover background and a focus border on borderless text areas; the composer
 					// frame shows focus instead, so the wrapper's own look is cleared through its style prop.
 					style={bare}
+					rows={1}
 					autosize={{ minRows: 1, maxRows: 8 }}
 					value={text}
 					placeholder={props.placeholder ?? composerText.placeholder}
@@ -382,7 +389,10 @@ function Body(
 								icon={<IconPaperclip />}
 								aria-label={composerText.attach}
 								disabled={Boolean(disabledReason) || busy}
-							/>
+								onClick={() => uploadRef.current?.openFileDialog()}
+							>
+								{composerText.attach}
+							</Button>
 						</Hint>
 					) : null}
 					<div onClick={stop}>
@@ -437,12 +447,24 @@ function Body(
 		</div>
 	);
 	return (
-		<div className={'axc-chat-composer' + (props.className ? ' ' + props.className : '')} data-thread={threadId}>
-			{upload ? (
+		<div
+			className={'axc-chat-composer' + (props.className ? ' ' + props.className : '')}
+			data-thread={threadId}
+			onDragOver={(event) => {
+				if (upload && !disabledReason && phase === 'idle') event.preventDefault();
+			}}
+			onDrop={(event) => {
+				if (!upload || disabledReason || phase !== 'idle') return;
+				const added = [...event.dataTransfer.files].filter((file) => accepts(file, accept));
+				if (added.length === 0) return;
+				event.preventDefault();
+				addFiles(added);
+			}}
+		>
+			{upload && (
 				<Upload
+					ref={uploadRef}
 					action=""
-					draggable
-					className="axc-chat-composer-upload"
 					multiple
 					accept={accept}
 					showUploadList={false}
@@ -451,12 +473,10 @@ function Body(
 						addFiles([file.fileInstance as File]);
 						return { shouldUpload: false, autoRemove: true };
 					}}
-				>
-					{editor}
-				</Upload>
-			) : (
-				editor
+					style={{ display: 'none' }}
+				/>
 			)}
+			{editor}
 		</div>
 	);
 }

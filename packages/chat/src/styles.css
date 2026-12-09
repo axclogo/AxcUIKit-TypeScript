@@ -492,10 +492,6 @@
 .axc-chat-composer {
 	min-width: 0;
 }
-.axc-chat-composer-upload {
-	display: block;
-	width: 100%;
-}
 .axc-chat-composer-body {
 	box-sizing: border-box;
 	display: flex;

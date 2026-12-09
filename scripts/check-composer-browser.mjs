@@ -30,9 +30,24 @@ try {
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto(pathToFileURL(join(folder, 'index.html')).href);
 	const input = page.getByRole('textbox', { name: '消息' });
+	const initialHeight = await input.evaluate((element) => element.getBoundingClientRect().height);
+	await input.focus();
+	await page.waitForTimeout(50);
+	const focusedHeight = await input.evaluate((element) => element.getBoundingClientRect().height);
+	assert.equal(focusedHeight, initialHeight, 'composer height must stay stable on focus');
+	assert.ok(initialHeight < 60, 'composer must start with one compact row');
 	await input.fill('把排队消息拉回编辑，继续对话');
 	const toolsBox = await page.getByRole('button', { name: '审批模式', exact: true }).boundingBox();
-	const attachBox = await page.getByRole('button', { name: '添加附件', exact: true }).boundingBox();
+	const attach = page.getByRole('button', { name: '添加附件', exact: true });
+	const attachBox = await attach.boundingBox();
+	assert.equal(await attach.textContent(), '添加附件');
+	let chooserCount = 0;
+	page.on('filechooser', () => (chooserCount += 1));
+	await page.locator('.axc-chat-composer-body').click({ position: { x: 6, y: 6 } });
+	assert.equal(chooserCount, 0, 'blank composer area must not open the file picker');
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), attach.click()]);
+	await chooser.setFiles([]);
+	assert.equal(chooserCount, 1, 'only the attachment button opens the file picker');
 	assert.ok(
 		toolsBox && attachBox && Math.abs(attachBox.x - toolsBox.x - toolsBox.width - 8) < 1,
 		'composer tools must sit beside the attachment button',
