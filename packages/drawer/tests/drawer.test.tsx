@@ -47,7 +47,9 @@ test('host widths replace the default size steps', () => {
 			详情
 		</Drawer>,
 	);
-	assert.equal((document.querySelector('.semi-sidesheet-inner') as HTMLElement).style.width, '555px');
+	const inner = document.querySelector('.semi-sidesheet-inner') as HTMLElement;
+	assert.equal(inner.style.width, '555px');
+	assert.equal(inner.style.overflow, 'hidden');
 });
 test('header actions render beside the title and a false footer renders none', () => {
 	render(

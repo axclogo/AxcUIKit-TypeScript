@@ -74,7 +74,7 @@ export function Drawer({
 				width={custom?.[size] ?? widths[size]}
 				className={['axc-drawer', className].filter(Boolean).join(' ')}
 				motion
-				style={motionStyle(animation, open, false)}
+				style={{ ...motionStyle(animation, open, false), overflow: 'hidden' }}
 				maskStyle={motionStyle(animation, open, true)}
 				closeOnEsc={false}
 				maskClosable={maskClosable}
