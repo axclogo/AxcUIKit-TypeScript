@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 (2026-12-09)
 
 - JSON Editor accepts `minimum`, `maximum`, `minItems` and `maxItems` in converted schemas and field metadata, displays them beside fields, and reports invalid numeric and array-length drafts without changing complete-JSON callback behavior.
 - JSON Schema conversion now resolves local `$defs`/`$ref` and `$anchor` references, merges nullable and object `anyOf`/`oneOf`/`allOf` forms conservatively, supports const options and type arrays, and preserves validation-only constraints, `not` and `discriminator` as visible description notes while retaining exact-path rejection for unsupported keywords. Enum/const-implied types now participate in branch applicability and intersection, so inert branch keywords are ignored and impossible options are omitted.
