@@ -1,6 +1,6 @@
 /** Chinese copy of the chat composer and queue, matching Semi's zh_CN wording. */
 export const composerText = {
-	modes: { send: '发送', enqueue: '排队到下一轮', priority: '排到队首', insert: '立即插话' },
+	modes: { send: '发送', enqueue: '排队到下一轮', priority: '排到队首', insert: '直接发送' },
 	moreModes: '更多发送方式',
 	stop: '停止',
 	cancelUpload: '取消上传',
