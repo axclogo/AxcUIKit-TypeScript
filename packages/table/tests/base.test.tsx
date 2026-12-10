@@ -14,6 +14,30 @@ test('compact density is the default and maps to the small Semi table', () => {
 	assert.equal(root.querySelector('.semi-table-small'), null);
 	assert.ok(cell(view, '2'));
 });
+test('table defaults keep header and selection presentation on Semi public cells', () => {
+	const view = render(
+		<BaseTable
+			{...props}
+			columns={[{ key: 'id', title: 'latest observation time' }]}
+			selection={{ selectedRowKeys: [] }}
+		/>,
+	);
+	const root = view.container.querySelector<HTMLElement>('.axc-table')!;
+	assert.ok(root.querySelector('.semi-table-bordered'));
+	assert.ok(root.querySelector('.axc-table-header-row'));
+	assert.ok(
+		view.getByRole('columnheader', { name: 'latest observation time' }).classList.contains('axc-table-header-cell'),
+	);
+	const selectionHeader = view.container.querySelector('.semi-table-thead .semi-table-column-selection')!;
+	assert.ok(selectionHeader.querySelector('.axc-table-selection-control'));
+	assert.equal(selectionHeader.querySelector('.axc-table-selection-cell'), null);
+	assert.equal(
+		view.getByRole('columnheader', { name: 'latest observation time' }).querySelector('.axc-table-header-title')
+			?.textContent,
+		'latest observation time',
+	);
+	assert.ok(view.container.querySelector('.axc-table-selection-cell'));
+});
 test('header selection preserves other pages and skips disabled rows', () => {
 	let keys: readonly (string | number)[] = [];
 	const view = render(

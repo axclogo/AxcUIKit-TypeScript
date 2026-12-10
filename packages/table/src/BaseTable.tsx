@@ -311,10 +311,21 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		}
 		return { 'data-axc-cell': '', 'data-color': color, style };
 	};
+	const headerCell = (className?: string) => ({
+		className: ['axc-table-header-cell', className].filter(Boolean).join(' '),
+	});
+	const headerTitle = (title: ReactNode) => (
+		<span
+			className="axc-table-header-title"
+			title={typeof title === 'string' || typeof title === 'number' ? String(title) : undefined}
+		>
+			{title}
+		</span>
+	);
 	const dataColumns = ordered.map((c: TableColumn<Row>, position): SemiColumn => {
 		return {
 			key: c.key,
-			title: c.title ?? c.key,
+			title: headerTitle(c.title ?? c.key),
 			width: widths[c.key],
 			fixed: c.fixed,
 			align: c.align,
@@ -386,7 +397,7 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 					</div>
 				);
 			},
-			onHeaderCell: () => ({ className: c.headerClassName }),
+			onHeaderCell: () => headerCell(c.headerClassName),
 			onCell: (record) => {
 				const item = locate(record!);
 				return {
@@ -407,10 +418,11 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 		? [
 				{
 					key: '__actions',
-					title: props.actionColumnTitle ?? text.actions,
+					title: headerTitle(props.actionColumnTitle ?? text.actions),
 					width: actionWidth,
 					fixed: fixedAction || undefined,
 					resize: false,
+					onHeaderCell: () => headerCell(),
 					render: (_value: unknown, record: Row) => (
 						// Clicks, including those bubbling from confirmation popups, must not toggle the row's tree expansion.
 						<div className="axc-table-cell" onClick={(e) => e.stopPropagation()}>
@@ -455,6 +467,8 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 			<Table
 				style={props.fillHeight ? { flex: '1 1 0', minHeight: 0 } : undefined}
 				size={densitySize[density]}
+				bordered
+				onHeaderRow={() => ({ className: 'axc-table-header-row' })}
 				columns={semiColumns}
 				dataSource={records}
 				groupBy={grouped ? (row?: Row) => (row === undefined ? '' : (groups.byRow.get(row)?.key ?? '')) : undefined}
@@ -504,16 +518,19 @@ export function TableBody<Row extends object>(props: BaseTableProps<Row> & Table
 								width: selectionWidth,
 								fixed: fixedAction === 'left' || left.length > 0,
 								onCell: cellProps,
-								renderCell: ({ originNode }) => (
-									<div
-										className="axc-table-cell"
-										onClickCapture={(event) => {
-											selectionShift.current = event.shiftKey;
-										}}
-									>
-										{originNode}
-									</div>
-								),
+								renderCell: ({ originNode, inHeader }) =>
+									inHeader ? (
+										<span className="axc-table-selection-control">{originNode}</span>
+									) : (
+										<div
+											className="axc-table-cell axc-table-selection-cell"
+											onClickCapture={(event) => {
+												selectionShift.current = event.shiftKey;
+											}}
+										>
+											{originNode}
+										</div>
+									),
 								selectedRowKeys: state.keys.map(keyId),
 								getCheckboxProps: (record) => {
 									const item = locate(record as Row);

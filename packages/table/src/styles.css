@@ -1,6 +1,27 @@
-/* Layout only. Every control and the table itself take their look from Semi. */
+/* Package layout and table defaults. Controls and colors use Semi public tokens. */
 .axc-table {
+	--semi-color-border: var(--semi-color-fill-1);
 	min-width: 0;
+}
+.axc-table .axc-table-header-row > th[role='columnheader'] {
+	box-sizing: border-box;
+	height: 36px;
+	min-height: 36px;
+	padding: 0 16px;
+	line-height: 20px;
+	white-space: nowrap;
+	background-color: var(--semi-color-fill-0);
+}
+.axc-table-header-title {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.axc-table-selection-control,
+.axc-table-selection-cell {
+	--semi-color-text-3: var(--semi-color-text-2);
 }
 .axc-table-fill {
 	height: 100%;

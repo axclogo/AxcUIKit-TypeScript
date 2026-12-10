@@ -192,7 +192,7 @@ Empty data, off-page selection keys and a rejected drop are valid.
 
 ## Styling
 
-`@axclogo/uikit/table/styles.css` contains layout only. Its classes are scoped under `.axc-table`, with the modifiers `.axc-table-tree`, `.axc-table-analysis` and `.axc-table-crud`. Colors, borders and fonts come from Semi design tokens, and the stylesheet does not override Semi classes. Use `className`, `style` and `tableClassName` to adjust placement.
+`@axclogo/uikit/table/styles.css` contains package layout and table defaults. Its classes are scoped under `.axc-table`, with the modifiers `.axc-table-tree`, `.axc-table-analysis` and `.axc-table-crud`. Tables use bordered cells, a compact single-line 36px header and a raised Semi surface. Selection controls use a stronger Semi text token for their visible boundary. Colors, borders and fonts come from Semi design tokens, and the stylesheet does not override Semi classes. Use `className`, `style` and `tableClassName` to adjust placement.
 
 ## Interactive demo
 

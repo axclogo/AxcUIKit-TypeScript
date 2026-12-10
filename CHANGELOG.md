@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.4 (2026-12-10)
+
+- Tables default to visible grid lines, a compact single-line 36px header, a raised header surface and a visible selection-control boundary.
+
 ## 0.11.3 (2026-12-09)
 
 - Drawer slide and fade animations no longer follow the operating system's reduced-motion setting.
