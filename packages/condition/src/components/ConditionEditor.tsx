@@ -1,23 +1,26 @@
+import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { Button, Select, Tooltip } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
-import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } from '../core/types.js';
+import type { ConditionCatalog, ConditionValue, ConditionRule, ConditionField } from '../core/types.js';
 import { emptyCondition, fieldRefOnly, validateCondition } from '../core/condition.js';
 import { operatorsFor } from '../core/operators.js';
 import { DEFAULT_MAX_LEVELS, sameType } from '../core/catalog.js';
 import { GROUP_LOGIC, ui } from '../core/locales/index.js';
-import type { AxcIssue, AxcPath } from '../core/issues.js';
+import type { ConditionIssue, IssuePath } from '../core/issues.js';
 import { initialValue, operatorLabel, ruleFor } from '../internal/condition-editor.js';
 import { RuleValue } from '../internal/RuleValue.js';
-import { Hint, messages, ownIssues, startsWith, status } from '../internal/Hint.js';
+import { Hint, messages, ownIssues, selectLabel, startsWith, status } from '../internal/Hint.js';
 import { useKeys } from '../internal/useKeys.js';
 /**
  * Controlled condition editor. `onChange` receives drafts that may be incomplete; problems mark the
  * control they belong to and explain themselves in a tooltip. Call `parseCondition` before saving.
  */
-export interface AxcConditionProps extends AxcConditionCatalog {
-	value: AxcConditionValue;
-	/** Without it the editor is read-only. */
-	onChange?: (value: AxcConditionValue) => void;
+export interface ConditionEditorProps
+	extends ConditionCatalog, Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'> {
+	/** Controlled condition draft. Incomplete rules are allowed while editing. */
+	value: ConditionValue;
+	/** Receives an immutable draft after every edit. Use `readOnly` for a non-editable view. */
+	onChange: (value: ConditionValue) => void;
 	/** Keeps the layout but disables every control. */
 	disabled?: boolean;
 	/** Disables every control and hides add/remove buttons. */
@@ -27,14 +30,14 @@ export interface AxcConditionProps extends AxcConditionCatalog {
 }
 interface GroupProps {
 	onRemove?: () => void;
-	catalog: AxcConditionCatalog;
-	value: AxcConditionValue;
-	onChange: (value: AxcConditionValue) => void;
+	catalog: ConditionCatalog;
+	value: ConditionValue;
+	onChange: (value: ConditionValue) => void;
 	locked: boolean;
 	readOnly?: boolean;
 	depth: number;
-	path: AxcPath;
-	issues: AxcIssue[];
+	path: IssuePath;
+	issues: ConditionIssue[];
 }
 function RuleRow({
 	rule,
@@ -45,12 +48,12 @@ function RuleRow({
 	onChange,
 	remove,
 }: {
-	rule: AxcRule;
-	path: AxcPath;
+	rule: ConditionRule;
+	path: IssuePath;
 	fields: ConditionField[];
 	locked: boolean;
-	issues: AxcIssue[];
-	onChange: (value: AxcRule) => void;
+	issues: ConditionIssue[];
+	onChange: (value: ConditionRule) => void;
 	remove?: () => void;
 }) {
 	const at = (key: string) => issues.filter((issue) => startsWith(issue.path, [...path, key]));
@@ -73,45 +76,51 @@ function RuleRow({
 			)}
 			<span className="axc-field">
 				<Hint label={ui.field} issues={fieldIssues}>
-					<Select
-						{...shared}
-						filter
-						validateStatus={status(fieldIssues)}
-						value={rule.field}
-						optionList={[
-							...(field ? [] : [{ value: rule.field, label: ui.unknownField(rule.field) }]),
-							...fields.map((item) => ({
-								value: item.name,
-								label: item.label,
-								disabled: item.disabled || !operatorsFor(item).length,
-							})),
-						]}
-						onChange={(name) => onChange(ruleFor(fields.find((item) => item.name === name)!))}
-					/>
+					{(labelId) => (
+						<Select
+							{...selectLabel(labelId)}
+							{...shared}
+							filter
+							validateStatus={status(fieldIssues)}
+							value={rule.field}
+							optionList={[
+								...(field ? [] : [{ value: rule.field, label: ui.unknownField(rule.field) }]),
+								...fields.map((item) => ({
+									value: item.name,
+									label: item.label,
+									disabled: item.disabled || !operatorsFor(item).length,
+								})),
+							]}
+							onChange={(name) => onChange(ruleFor(fields.find((item) => item.name === name)!))}
+						/>
+					)}
 				</Hint>
 			</span>
 			{field && (
 				<span className="axc-operator">
 					<Hint label={ui.operator} issues={operatorIssues}>
-						<Select
-							{...shared}
-							filter
-							validateStatus={status(operatorIssues)}
-							value={rule.operator}
-							optionList={[
-								...(operator ? [] : [{ value: rule.operator, label: ui.unknownOperator(rule.operator) }]),
-								...operators.map((item) => ({ value: item.name, label: operatorLabel(field, item) })),
-							]}
-							onChange={(name) => {
-								const next = operators.find((item) => item.name === name)!;
-								// Keep a field reference when the new operator still takes a value.
-								onChange(
-									rule.valueSource === 'field' && next.valueShape !== 'none'
-										? { ...rule, operator: next.name }
-										: ruleFor(field, next),
-								);
-							}}
-						/>
+						{(labelId) => (
+							<Select
+								{...selectLabel(labelId)}
+								{...shared}
+								filter
+								validateStatus={status(operatorIssues)}
+								value={rule.operator}
+								optionList={[
+									...(operator ? [] : [{ value: rule.operator, label: ui.unknownOperator(rule.operator) }]),
+									...operators.map((item) => ({ value: item.name, label: operatorLabel(field, item) })),
+								]}
+								onChange={(name) => {
+									const next = operators.find((item) => item.name === name)!;
+									// Keep a field reference when the new operator still takes a value.
+									onChange(
+										rule.valueSource === 'field' && next.valueShape !== 'none'
+											? { ...rule, operator: next.name }
+											: ruleFor(field, next),
+									);
+								}}
+							/>
+						)}
 					</Hint>
 				</span>
 			)}
@@ -122,22 +131,25 @@ function RuleRow({
 				!fieldRefOnly(field, operator) && (
 					<span className="axc-source">
 						<Hint label={ui.valueSource} issues={sourceIssues}>
-							<Select
-								{...shared}
-								validateStatus={status(sourceIssues)}
-								value={rule.valueSource ?? 'value'}
-								optionList={[
-									{ value: 'value', label: ui.fixedValue },
-									{ value: 'field', label: ui.fieldReference },
-								]}
-								onChange={(source) =>
-									onChange(
-										source === 'field'
-											? { field: rule.field, operator: rule.operator, value: '', valueSource: 'field' }
-											: { field: rule.field, operator: rule.operator, value: initialValue(field, operator) },
-									)
-								}
-							/>
+							{(labelId) => (
+								<Select
+									{...selectLabel(labelId)}
+									{...shared}
+									validateStatus={status(sourceIssues)}
+									value={rule.valueSource ?? 'value'}
+									optionList={[
+										{ value: 'value', label: ui.fixedValue },
+										{ value: 'field', label: ui.fieldReference },
+									]}
+									onChange={(source) =>
+										onChange(
+											source === 'field'
+												? { field: rule.field, operator: rule.operator, value: '', valueSource: 'field' }
+												: { field: rule.field, operator: rule.operator, value: initialValue(field, operator) },
+										)
+									}
+								/>
+							)}
 						</Hint>
 					</span>
 				)}
@@ -146,17 +158,20 @@ function RuleRow({
 					operator &&
 					(rule.valueSource === 'field' ? (
 						<Hint label={ui.referencedField} issues={valueIssues}>
-							<Select
-								{...shared}
-								filter
-								validateStatus={status(valueIssues)}
-								placeholder={ui.choose}
-								value={String(rule.value) || undefined}
-								onChange={(value) => onChange({ ...rule, value: String(value) })}
-								optionList={fields
-									.filter((item) => !item.disabled && sameType(item, field))
-									.map((item) => ({ value: item.name, label: item.label }))}
-							/>
+							{(labelId) => (
+								<Select
+									{...selectLabel(labelId)}
+									{...shared}
+									filter
+									validateStatus={status(valueIssues)}
+									placeholder={ui.choose}
+									value={String(rule.value) || undefined}
+									onChange={(value) => onChange({ ...rule, value: String(value) })}
+									optionList={fields
+										.filter((item) => !item.disabled && sameType(item, field))
+										.map((item) => ({ value: item.name, label: item.label }))}
+								/>
+							)}
 						</Hint>
 					) : (
 						<RuleValue
@@ -192,11 +207,11 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 	const groupIssues = own.filter((issue) => !logicIssues.includes(issue));
 	const { keys, track, fresh } = useKeys(value.rules);
 	const available = catalog.fields.filter((field) => !field.disabled && operatorsFor(field).length);
-	const emit = (rules: AxcConditionValue['rules'], nextKeys: number[]) => {
+	const emit = (rules: ConditionValue['rules'], nextKeys: number[]) => {
 		track(rules, nextKeys);
 		onChange({ ...value, rules });
 	};
-	const patch = (index: number, node: AxcRule | AxcConditionValue) =>
+	const patch = (index: number, node: ConditionRule | ConditionValue) =>
 		emit(
 			value.rules.map((rule, i) => (i === index ? node : rule)),
 			keys,
@@ -206,25 +221,30 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 			value.rules.filter((_, i) => i !== index),
 			keys.filter((_, i) => i !== index),
 		);
-	const append = (node: AxcRule | AxcConditionValue) => emit([...value.rules, node], [...keys, fresh()]);
+	const append = (node: ConditionRule | ConditionValue) => emit([...value.rules, node], [...keys, fresh()]);
 	const shared = { size: 'small', disabled: locked } as const;
 	return (
 		<div className="axc-group">
 			<div className="axc-toolbar">
 				<span className="axc-combinator">
 					<Hint label={ui.combinator} issues={logicIssues}>
-						<Select
-							{...shared}
-							validateStatus={status(logicIssues)}
-							value={GROUP_LOGIC.find((item) => item.combinator === value.combinator && item.not === value.not)?.label}
-							optionList={GROUP_LOGIC.filter((item) => !item.not || catalog.allowNot !== false || value.not).map(
-								(item) => ({ value: item.label, label: item.label }),
-							)}
-							onChange={(label) => {
-								const { combinator, not } = GROUP_LOGIC.find((item) => item.label === label)!;
-								onChange({ ...value, combinator, not });
-							}}
-						/>
+						{(labelId) => (
+							<Select
+								{...selectLabel(labelId)}
+								{...shared}
+								validateStatus={status(logicIssues)}
+								value={
+									GROUP_LOGIC.find((item) => item.combinator === value.combinator && item.not === value.not)?.label
+								}
+								optionList={GROUP_LOGIC.filter((item) => !item.not || catalog.allowNot !== false || value.not).map(
+									(item) => ({ value: item.label, label: item.label }),
+								)}
+								onChange={(label) => {
+									const { combinator, not } = GROUP_LOGIC.find((item) => item.label === label)!;
+									onChange({ ...value, combinator, not });
+								}}
+							/>
+						)}
 					</Hint>
 				</span>
 				{!readOnly && (
@@ -304,15 +324,19 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
  * Plain condition editor. No model, network or storage access.
  * Throws `TypeError` during render when the catalog is invalid (see `ConditionField`).
  */
-export function AxcCondition({ value, onChange, disabled, readOnly, allowEmpty, ...catalog }: AxcConditionProps) {
+export const ConditionEditor = forwardRef<HTMLDivElement, ConditionEditorProps>(function ConditionEditor(
+	{ value, onChange, disabled, readOnly, allowEmpty, fields, maxLevels, allowNot, className, style, ...htmlProps },
+	ref,
+) {
+	const catalog = { fields, maxLevels, allowNot };
 	const issues = validateCondition(value, catalog, { allowEmpty });
 	return (
-		<div className="axc-condition">
+		<div {...htmlProps} ref={ref} className={['axc-condition', className].filter(Boolean).join(' ')} style={style}>
 			<ConditionGroup
 				catalog={catalog}
 				value={value}
 				onChange={(next) => onChange?.(next)}
-				locked={Boolean(disabled || readOnly || !onChange)}
+				locked={Boolean(disabled || readOnly)}
 				readOnly={readOnly}
 				depth={1}
 				path={[]}
@@ -320,4 +344,4 @@ export function AxcCondition({ value, onChange, disabled, readOnly, allowEmpty, 
 			/>
 		</div>
 	);
-}
+});

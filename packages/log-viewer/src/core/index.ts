@@ -19,14 +19,19 @@ export type AnsiColor =
 
 /** A run of text with one style. Style fields are absent when not set. */
 export interface AnsiSpan {
+	/** Text in this run, with supported escape sequences removed. */
 	text: string;
+	/** Optional foreground color. */
 	fg?: AnsiColor;
+	/** Optional background color. */
 	bg?: AnsiColor;
+	/** True when the run uses bold text. */
 	bold?: true;
 }
 
 /** Result of `trimLines`. */
 export interface TrimmedLines {
+	/** Retained lines, in their original order. */
 	lines: string[];
 	/** Number of leading lines dropped. */
 	omitted: number;

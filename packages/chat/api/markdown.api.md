@@ -4,16 +4,24 @@
 
 ```ts
 
+import { ComponentPropsWithoutRef } from 'react';
 import { ComponentType } from 'react';
+import { CSSProperties } from 'react';
 import type { Extension } from '@uiw/react-codemirror';
-import { JSX as JSX_2 } from 'react';
+import { ForwardRefExoticComponent } from 'react';
+import { HTMLAttributes } from 'react';
 import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
-export function ChatMarkdown(input: ChatMarkdownProps): JSX_2.Element;
+export interface ChatLinkProps {
+    children: ReactNode;
+    href: string;
+}
 
-// Warning: (ae-forgotten-export) The symbol "CodeBlockProps" needs to be exported by the entry point index.d.ts
-//
+// @public
+export const ChatMarkdown: ForwardRefExoticComponent<ChatMarkdownProps & RefAttributes<HTMLDivElement>>;
+
 // @public
 export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 
@@ -21,27 +29,29 @@ export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 export type ChatMarkdownLanguages = Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
 
 // @public
-export type ChatMarkdownLinkProps = ChatProtocolLinkProps;
-
-// @public
-export interface ChatMarkdownProps {
+export interface ChatMarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     languages?: ChatMarkdownLanguages;
-    Link?: ComponentType<ChatMarkdownLinkProps>;
+    Link?: ComponentType<ChatLinkProps>;
     protocolLinks?: ChatProtocolLinks;
     streaming?: boolean;
     text: string;
 }
 
 // @public
-export interface ChatProtocolLinkProps {
-    // (undocumented)
-    children: ReactNode;
-    // (undocumented)
-    href: string;
-}
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatLinkProps>>>;
 
 // @public
-export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
+export interface CodeBlockProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onCopy'> {
+    className?: string;
+    code: string;
+    label?: string;
+    language?: Extension;
+    languageLabel?: string;
+    maxHeight?: number | string;
+    onCopy?: (code: string) => unknown;
+    style?: CSSProperties;
+    wrap?: boolean;
+}
 
 // (No @packageDocumentation comment for this package)
 

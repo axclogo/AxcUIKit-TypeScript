@@ -1,30 +1,34 @@
-import { useId, type ReactNode } from 'react';
+import { forwardRef, useId, type ReactNode } from 'react';
 import { Button, DatePicker, Input, InputNumber, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { IconSearch } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './refresh-button.js';
-import { cellFormatter } from './DataTable.js';
 import { TableBody } from './BaseTable.js';
+import { TableFrame, nativeFrameProps } from './TableFrame.js';
 import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
-import type { DataCrudTableProps, CrudMove, TableDrop } from './types.js';
-function reorder<Row>({ drag, target, position }: TableDrop<Row>): CrudMove<Row> | undefined {
+import type { DataCrudTableProps, TableDrop } from './types.js';
+/** Reject no-op flat moves. The host reorders rows from the drop coordinates. */
+function reorder<Row>({ drag, target, position }: TableDrop<Row>): TableDrop<Row> | undefined {
 	if (position === 'inside') return;
 	const nextIndex = target.rowIndex + Number(position === 'after') - Number(drag.rowIndex < target.rowIndex);
-	if (nextIndex !== drag.rowIndex) return { drag, target, position, nextIndex };
+	if (nextIndex !== drag.rowIndex) return { drag, target, position };
 }
 /** Compose a controlled list with explicit filters and same-page reorder. Invalid filter declarations throw TypeError. */
-export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
+export const DataCrudTable = forwardRef(function DataCrudTable<Row extends object>(
+	p: DataCrudTableProps<Row>,
+	ref: React.ForwardedRef<HTMLDivElement>,
+) {
 	const id = useId();
 	const filters = p.filters ?? [],
 		values = p.filterValues ?? {},
 		keyword = p.keyword ?? '';
-	const columns = p.columns.map((column) => ({ ...column, render: cellFormatter(column, p) }));
+	const columns = p.columns;
 	const keys = new Set<string>();
 	const controls = filters.map((f, index) => {
 		if (keys.has(f.key)) throw new TypeError('Duplicate filter key: ' + f.key);
 		keys.add(f.key);
-		const { key, type } = f;
+		const { key } = f;
 		const value = Object.hasOwn(values, key) ? values[key] : undefined;
 		const change = (v: unknown) => {
 			const next = { ...values, [key]: v };
@@ -37,7 +41,6 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 		switch (f.type) {
 			case 'select':
 			case 'multiSelect': {
-				if (!f.options.length) throw new TypeError('Filter ' + f.key + ' requires options');
 				// Semi options carry strings or numbers; positions keep boolean and mixed option values intact.
 				const optionList = f.options.map((o, position) => ({ label: o.label, disabled: o.disabled, value: position }));
 				const position = (v: unknown) => f.options.findIndex((o) => o.value === v);
@@ -46,9 +49,9 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 					<Select
 						size="small"
 						filter
-						insetLabelId={label}
 						aria-labelledby={label}
-						placeholder={f.placeholder}
+						inputProps={{ 'aria-labelledby': label }}
+						placeholder={f.placeholder ?? text.pleaseSelect}
 						disabled={f.disabled}
 						style={{ width: '100%' }}
 						showClear
@@ -111,7 +114,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 					<InputNumber
 						size="small"
 						aria-labelledby={label}
-						placeholder={f.placeholder}
+						placeholder={f.placeholder ?? text.pleaseInput}
 						disabled={f.disabled}
 						style={{ width: '100%' }}
 						hideButtons
@@ -126,9 +129,12 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 					change(next[0] === undefined && next[1] === undefined ? undefined : next);
 				control = (
 					<Space spacing={4} style={{ width: '100%' }}>
+						<span id={label + '-min'} hidden>
+							{text.minimum}
+						</span>
 						<InputNumber
 							size="small"
-							aria-labelledby={label}
+							aria-labelledby={label + ' ' + label + '-min'}
 							placeholder={text.minimum}
 							disabled={f.disabled}
 							hideButtons
@@ -137,9 +143,12 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 							onChange={(v) => set([v === '' ? undefined : (v as number), max])}
 						/>
 						<span>{text.range}</span>
+						<span id={label + '-max'} hidden>
+							{text.maximum}
+						</span>
 						<InputNumber
 							size="small"
-							aria-labelledby={label}
+							aria-labelledby={label + ' ' + label + '-max'}
 							placeholder={text.maximum}
 							disabled={f.disabled}
 							hideButtons
@@ -156,7 +165,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 					<Input
 						size="small"
 						aria-labelledby={label}
-						placeholder={f.placeholder}
+						placeholder={f.placeholder ?? text.pleaseInput}
 						disabled={f.disabled}
 						showClear
 						style={{ width: '100%' }}
@@ -196,27 +205,49 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 				);
 				break;
 			case 'custom':
-				if (typeof f.render !== 'function') throw new TypeError('Custom filter ' + f.key + ' requires render');
 				control = f.render(value, change);
 				break;
-			default:
-				throw new TypeError('Unknown filter type for ' + key + ': ' + String(type));
 		}
 		return (
-			<div key={key} className="axc-table-filter" style={{ width: f.width ?? '100%' }}>
-				<span id={label}>{f.label}</span>
+			<div key={key} className="axc-table-filter" style={f.width === undefined ? undefined : { width: f.width }}>
+				<span id={label} className="axc-table-filter-label" title={typeof f.label === 'string' ? f.label : undefined}>
+					{f.label}
+				</span>
 				{control}
 			</div>
 		);
 	});
 	const search = () => p.onSearch?.(keyword.trim(), values);
 	const searchKeys = useImeSafeEnter<HTMLInputElement>(search);
-	const drag = p.dragSort?.enabled === false ? undefined : p.dragSort;
+	const drag = p.rowDragDrop;
 	const hasKeyword = p.keyword !== undefined || !!p.onKeywordChange;
 	return (
-		<section
-			className={['axc-table-crud', p.fillHeight && 'axc-table-fill', p.className].filter(Boolean).join(' ')}
-			style={p.fillHeight ? { height: '100%', minHeight: 0, ...p.style } : p.style}
+		<TableFrame
+			{...nativeFrameProps(p, [
+				'batchActions',
+				'filters',
+				'filterValues',
+				'keyword',
+				'searchPlaceholder',
+				'searchText',
+				'onKeywordChange',
+				'onFilterValuesChange',
+				'onSearch',
+				'onResetFilters',
+				'keepEmptyFilterValues',
+				'onRefresh',
+				'toolbarStart',
+				'toolbarEnd',
+				'notice',
+				'title',
+				'summary',
+				'pagination',
+			])}
+			ref={ref}
+			className={['axc-table-crud', p.className].filter(Boolean).join(' ')}
+			fillHeight={p.fillHeight}
+			style={p.style}
+			frameProps={p.frameProps}
 		>
 			{(p.title || p.summary) && (
 				<div className="axc-table-header">
@@ -226,34 +257,33 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 			)}
 			<div className="axc-table-tools">
 				<Space wrap spacing={8} className="axc-table-tools-group">
-					{p.primaryActions}
+					{p.toolbarStart}
 				</Space>
 				<Space wrap spacing={8} className="axc-table-tools-group">
-					{p.onRefresh && (
-						<RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />
-					)}
-					{p.toolbarLeft}
-					{p.toolbarRight}
+					{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} loading={p.loading} onError={p.onActionError} />}
+					{p.toolbarEnd}
 				</Space>
 			</div>
 			{(hasKeyword || controls.length > 0 || p.onSearch || filters.length > 0 || p.onResetFilters) && (
 				<div className="axc-table-filters">
-					<div className="axc-table-filter-grid">
-						{hasKeyword && (
+					{hasKeyword && (
+						<div className="axc-table-filter">
+							<span id={id + '-keyword'} className="axc-table-filter-label">
+								{text.keyword}
+							</span>
 							<Input
 								size="small"
-								style={{ width: '100%' }}
 								prefix={<IconSearch />}
 								showClear
-								aria-label={p.searchPlaceholder ?? text.search}
+								aria-labelledby={id + '-keyword'}
 								placeholder={p.searchPlaceholder ?? text.search}
 								value={keyword}
 								onChange={p.onKeywordChange}
 								{...searchKeys}
 							/>
-						)}
-						{controls}
-					</div>
+						</div>
+					)}
+					{controls}
 					{(p.onSearch || filters.length > 0 || p.onResetFilters) && (
 						<Space spacing={8} className="axc-table-filter-actions">
 							{(filters.length > 0 || p.onResetFilters) && (
@@ -281,7 +311,7 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 			<TableBody<Row>
 				{...p}
 				style={undefined}
-				className={p.tableClassName}
+				className={undefined}
 				columns={columns}
 				selectionActions={p.batchActions}
 				rowDragDrop={
@@ -292,11 +322,11 @@ export function DataCrudTable<Row extends object>(p: DataCrudTableProps<Row>) {
 							const move = reorder(d);
 							return !!move && (drag.canDrop?.(move) ?? true);
 						},
-						onDrop: (d) => drag.onMove(reorder(d)!),
+						onDrop: (d) => drag.onDrop(reorder(d)!),
 					}
 				}
 			/>
 			{p.pagination && <TablePager {...p.pagination} />}
-		</section>
+		</TableFrame>
 	);
-}
+}) as <Row extends object>(p: DataCrudTableProps<Row> & { ref?: React.Ref<HTMLDivElement> }) => React.ReactElement;

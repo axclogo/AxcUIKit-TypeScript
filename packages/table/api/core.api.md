@@ -4,12 +4,15 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
+export function readRowKey<Row>(row: Row, rowKey: RowKey<Row>): TableKey;
+
+// @public
 export type RowKey<Row> = {
     [K in keyof Row]-?: Row[K] extends TableKey ? K : never;
 }[keyof Row] | ((row: Row) => TableKey);
 
-// @public (undocumented)
+// @public
 export type TableKey = string | number;
 
 // (No @packageDocumentation comment for this package)

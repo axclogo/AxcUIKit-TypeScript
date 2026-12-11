@@ -21,9 +21,10 @@ const frame = {
 } as const;
 const bar = {
 	display: 'flex',
+	flexWrap: 'wrap',
 	alignItems: 'center',
 	justifyContent: 'space-between',
-	gap: 12,
+	gap: 8,
 	padding: '12px 16px',
 	borderBottom: '1px solid var(--semi-color-border)',
 } as const;
@@ -39,7 +40,7 @@ export function ListExample() {
 					<Typography.Title heading={6} style={{ margin: 0 }}>
 						虚拟列表（5,000 项，跟随底部）
 					</Typography.Title>
-					<Space spacing={12}>
+					<Space spacing={12} wrap>
 						<Typography.Text type="tertiary" size="small">
 							共 {items.length} 项，{atBottom ? '正在跟随底部' : '已离开底部'}
 						</Typography.Text>

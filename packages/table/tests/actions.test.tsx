@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Modal } from '@douyinfe/semi-ui';
-import { BaseTable, DataCrudTable, DataTreeTable } from '../src/index.js';
-import type { TableAction } from '../src/index.js';
+import { BaseTable, DataTreeTable } from '../src/index.js';
+import type { TableAction, TableBatchContext } from '../src/index.js';
 afterEach(() => {
 	Modal.destroyAll();
 	cleanup();
@@ -27,9 +27,9 @@ async function openMore(v: ReturnType<typeof render>, index = 0) {
 		fireEvent.click(v.getAllByRole('button', { name: '更多' })[index]);
 	});
 }
-/** The newest dialog button: Modal buttons are named in English by Semi, Popconfirm buttons by their Chinese text. */
+/** The newest dialog button, named by its visible text. */
 const dialogButton = (name: 'cancel' | 'confirm') =>
-	screen.getAllByRole('button', { name: name === 'cancel' ? /^(cancel|取消)$/ : /^(confirm|确定)$/ }).at(-1)!;
+	screen.getAllByRole('button', { name: name === 'cancel' ? '取消' : '确定' }).at(-1)!;
 const press = async (button: HTMLElement) =>
 	act(async () => {
 		fireEvent.click(button);
@@ -185,28 +185,12 @@ test('an action that throws synchronously reaches onActionError and leaves the b
 	assert.deepEqual(seen, [failure, failure]);
 	assert.equal(button.hasAttribute('disabled'), false);
 });
-test('actions need onActionError and icon-only actions need an icon, also for batch actions', () => {
-	const action: TableAction<Row> = { key: 'x', label: 'X', onClick: noop };
-	assert.throws(() => render(<BaseTable {...props} actions={[action]} />), {
-		name: 'TypeError',
-		message: 'actions require onActionError',
-	});
-	assert.throws(() => render(<BaseTable {...props} onActionError={noop} actions={[{ ...action, iconOnly: true }]} />), {
-		name: 'TypeError',
-		message: 'iconOnly action requires icon: x',
-	});
-	assert.throws(
-		() =>
-			render(
-				<DataCrudTable
-					{...props}
-					selection={{}}
-					onActionError={noop}
-					batchActions={[{ key: 'b', label: 'B', iconOnly: true, onClick: noop }]}
-				/>,
-			),
-		{ name: 'TypeError', message: 'iconOnly action requires icon: b' },
-	);
+test('icon-only actions need an icon at the type level, also for batch actions', () => {
+	// @ts-expect-error An icon-only row action without an icon.
+	const row: TableAction<Row> = { key: 'x', label: 'X', iconOnly: true, onClick: noop };
+	// @ts-expect-error An icon-only batch action without an icon.
+	const batch: TableAction<TableBatchContext<Row>> = { key: 'b', label: 'B', iconOnly: true, onClick: noop };
+	assert.ok(row && batch);
 });
 test('icon-only actions with a function icon and a non-string label use the key as accessible name', () => {
 	const v = render(
@@ -271,9 +255,9 @@ test('confirmation wrappers do not add a tab stop around the real action button'
 		/>,
 	);
 	assert.equal(document.querySelector('.axc-table-action'), null);
-	await act(async () => user.tab());
+	await user.tab();
 	assert.equal(document.activeElement, screen.getByRole('button', { name: '删除' }));
-	await act(async () => user.keyboard('{Enter}'));
+	await user.keyboard('{Enter}');
 	assert.ok(screen.getByText('确认删除'));
 });
 

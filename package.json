@@ -1,6 +1,6 @@
 {
 	"name": "@axclogo/uikit",
-	"version": "0.11.4",
+	"version": "0.12.0",
 	"type": "module",
 	"description": "Focused React and TypeScript components for condition building, JSON editing, data tables and graph workspaces, built on Semi UI.",
 	"keywords": [
@@ -36,6 +36,10 @@
 		"**/*.css"
 	],
 	"exports": {
+		"./shared": {
+			"types": "./dist/types/shared/src/index.d.ts",
+			"default": "./dist/shared/index.js"
+		},
 		"./condition": {
 			"types": "./dist/types/condition/src/index.d.ts",
 			"default": "./dist/condition/index.js"
@@ -96,6 +100,7 @@
 			"types": "./dist/types/code-editor/src/index.d.ts",
 			"default": "./dist/code-editor/index.js"
 		},
+		"./code-editor/styles.css": "./dist/code-editor/styles.css",
 		"./feedback": {
 			"types": "./dist/types/feedback/src/index.d.ts",
 			"default": "./dist/feedback/index.js"
@@ -142,16 +147,13 @@
 		"./list/styles.css": "./dist/list/styles.css",
 		"./diff/styles.css": "./dist/diff/styles.css",
 		"./log-viewer/styles.css": "./dist/log-viewer/styles.css",
-		"./chat/styles.css": "./dist/chat/styles.css",
-		"./testing": {
-			"types": "./dist/types/testing/src/index.d.ts",
-			"default": "./dist/testing/index.js"
-		}
+		"./chat/styles.css": "./dist/chat/styles.css"
 	},
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
-		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && eslint . --max-warnings 0 && knip",
-		"test": "npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:overlay && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat && npm run test:testing",
+		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && node scripts/css-variables.mjs --check && eslint . --max-warnings 0 && knip",
+		"css-variables": "node scripts/css-variables.mjs",
+		"test": "npm run test:shared && npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:overlay && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -162,6 +164,7 @@
 		"size": "node scripts/check-size.mjs",
 		"verify": "npm run format:check && npm run check && npm run test:publish && npm test && npm run build && npm run api:check && npm run size && tsc -p tests/entries && node scripts/check-table-graph-build.mjs && npm run test:relation-build",
 		"demo:build": "node scripts/dev.mjs --build",
+		"test:shared": "node scripts/test-package.mjs shared",
 		"test:condition": "node scripts/test-package.mjs condition",
 		"test:json-editor": "node scripts/test-package.mjs json-editor",
 		"test:table": "node scripts/test-package.mjs table",
@@ -175,15 +178,17 @@
 		"test:diff": "node scripts/test-package.mjs diff",
 		"test:log-viewer": "node scripts/test-package.mjs log-viewer",
 		"test:chat": "node scripts/test-package.mjs chat",
-		"test:testing": "node scripts/test-package.mjs testing",
 		"test:relation-build": "node scripts/check-relation-vite.mjs",
-		"test:composer-browser": "node scripts/check-composer-browser.mjs"
+		"test:composer-browser": "node scripts/check-composer-browser.mjs",
+		"test:graph-browser": "node packages/graph/tests/browser-check.mjs",
+		"test:style-browser": "node scripts/check-style-browser.mjs",
+		"test:browser": "npm run test:composer-browser && npm run test:graph-browser && npm run test:style-browser"
 	},
 	"engines": {
 		"node": ">=22.18"
 	},
 	"peerDependencies": {
-		"@antv/g6": "5.1.1",
+		"@antv/g6": "^5.1.1",
 		"@dagrejs/dagre": "3.1.4",
 		"@douyinfe/semi-icons": "^2.79.0",
 		"@douyinfe/semi-ui": "^2.79.0",

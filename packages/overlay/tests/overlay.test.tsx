@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { useState, type ReactNode } from 'react';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { OverlayDepthProvider, useOverlayEscape, type OverlayEscape } from '../src/index.js';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ImagePreview, OverlayDepthProvider, useOverlayEscape, type OverlayEscape } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -17,9 +17,47 @@ function Layer({
 	onClose: () => void;
 	children?: ReactNode;
 }) {
-	useOverlayEscape(active, closeOnEsc, onClose);
+	useOverlayEscape({ active, closeOnEsc, onClose });
 	return <OverlayDepthProvider>{children}</OverlayDepthProvider>;
 }
+
+test('ImagePreview uses open and participates in topmost-only Escape handling', async () => {
+	const calls: string[] = [];
+	render(
+		<Layer active onClose={() => calls.push('outer')}>
+			<ImagePreview
+				open
+				src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+				previewTitle="预览"
+				closeOnEsc={false}
+				onClose={() => calls.push('preview')}
+			/>
+		</Layer>,
+	);
+	await waitFor(() => assert.ok(screen.getByText('预览')));
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	assert.deepEqual(calls, []);
+});
+
+test('ImagePreview defaults to hidden and requests closure when opened', () => {
+	let closed = 0;
+	const view = render(
+		<ImagePreview
+			src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+			onClose={() => closed++}
+		/>,
+	);
+	assert.equal(document.querySelector('.semi-image-preview'), null);
+	view.rerender(
+		<ImagePreview
+			open
+			src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
+			onClose={() => closed++}
+		/>,
+	);
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	assert.equal(closed, 1);
+});
 
 test('nested layers restore focus through an older parent whose effect registered later', async () => {
 	const calls: string[] = [];
@@ -176,7 +214,7 @@ test('restoreFocus is safe before registration and after cleanup', async () => {
 	let controls: OverlayEscape | undefined;
 	function Host() {
 		const [open, setOpen] = useState(false);
-		controls = useOverlayEscape(open, true, () => setOpen(false));
+		controls = useOverlayEscape({ active: open, onClose: () => setOpen(false) });
 		return <button onClick={() => setOpen(true)}>打开</button>;
 	}
 	const view = render(<Host />);
@@ -197,7 +235,7 @@ test('focus restoration ignores a disconnected opening target', async () => {
 	trigger.focus();
 	function Host() {
 		const [open, setOpen] = useState(true);
-		useOverlayEscape(open, true, () => setOpen(false));
+		useOverlayEscape({ active: open, onClose: () => setOpen(false) });
 		return null;
 	}
 	try {
@@ -218,7 +256,7 @@ test('an overlay opened from a non-HTML element has no focus target to restore',
 	trigger.focus();
 	function Host() {
 		const [open, setOpen] = useState(true);
-		useOverlayEscape(open, true, () => setOpen(false));
+		useOverlayEscape({ active: open, onClose: () => setOpen(false) });
 		return null;
 	}
 	try {

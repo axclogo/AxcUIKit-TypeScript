@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	Background,
-	Controls,
 	Handle,
 	MiniMap,
 	Panel,
@@ -11,6 +10,8 @@ import {
 	useNodesInitialized,
 	useReactFlow,
 } from '@xyflow/react';
+import { Button, Empty, Tag, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { IconExpand, IconMinus, IconPlus } from '@douyinfe/semi-icons';
 import type {
 	GraphWorkbenchProps,
 	GraphWorkbenchNodeData,
@@ -19,141 +20,225 @@ import type {
 	GraphWorkbenchLayoutOptions,
 } from './workbench-types.js';
 import { layoutNodes, layoutOptions } from './layout.js';
-import { Empty, Tag, Typography } from '@douyinfe/semi-ui';
 import { text } from './core/locales/index.js';
 import { GraphAlert } from './notice.js';
 
+const LayoutDirectionContext = createContext<GraphWorkbenchLayoutOptions['direction']>('right');
+
+/** Render the standard node view with handles oriented to the active layout direction. */
 export function NodeShell<T extends GraphWorkbenchNodeData>({ data, selected, isConnectable }: GraphNodeShellProps<T>) {
-	const v = data.view;
+	const view = data.view;
+	const direction = useContext(LayoutDirectionContext);
+	const horizontal = direction !== 'down';
 	return (
-		<div className="axc-graph-node" data-selected={selected} data-tone={v.color} data-size={v.size}>
-			<Handle isConnectable={isConnectable} type="target" position={Position.Left} />
+		<div
+			className="axc-graph-node"
+			data-selected={selected}
+			data-tone={view.color}
+			data-size={view.size}
+			role="group"
+			aria-label={view.title}
+		>
+			{isConnectable && <Handle isConnectable type="target" position={horizontal ? Position.Left : Position.Top} />}
 			<header>
-				{v.icon}
+				{view.icon}
 				<div>
 					<Typography.Text strong ellipsis={{ showTooltip: true }}>
-						{v.title}
+						{view.title}
 					</Typography.Text>
-					{v.subtitle && (
+					{view.subtitle && (
 						<Typography.Text type="tertiary" size="small" ellipsis={{ showTooltip: true }}>
-							{v.subtitle}
+							{view.subtitle}
 						</Typography.Text>
 					)}
 				</div>
 			</header>
-			{v.showStatus !== false && <Tag size="small">{text.idle}</Tag>}
-			{v.badges?.slice(0, 4).map((b, i) => (
-				<Tag key={i} size="small">
-					{b}
-				</Tag>
-			))}
-			{[v.metrics, v.details].map((group, i) =>
-				group?.length ? (
-					<dl key={i}>
-						{group.map((d, i) => (
-							<div key={i} data-tone={d.tone}>
-								<dt>{d.label}</dt>
-								<dd>{d.value}</dd>
-							</div>
-						))}
-					</dl>
-				) : null,
+			{view.status !== undefined && <Tag size="small">{view.status}</Tag>}
+			{!!view.badges?.length && (
+				<div className="axc-graph-badges">
+					{view.badges.map((badge, index) => {
+						const label = typeof badge === 'string' ? badge : badge.label;
+						const tone = typeof badge === 'string' ? undefined : badge.tone;
+						return (
+							<span key={index} className="axc-graph-badge" data-tone={tone} title={label}>
+								{label}
+							</span>
+						);
+					})}
+				</div>
 			)}
-			{v.content}
-			<Handle isConnectable={isConnectable} type="source" position={Position.Right} />
+			{!!view.metrics?.length && (
+				<dl>
+					{view.metrics.map((metric, index) => (
+						<div key={index} data-tone={metric.tone}>
+							<dt>{metric.label}</dt>
+							<dd>{metric.value}</dd>
+						</div>
+					))}
+				</dl>
+			)}
+			{view.content}
+			{isConnectable && <Handle isConnectable type="source" position={horizontal ? Position.Right : Position.Bottom} />}
 		</div>
 	);
 }
+
 type InputNode = {
 	id: string;
 	position: { x: number; y: number };
 	measured?: { width?: number; height?: number };
 	width?: number;
 	height?: number;
+	selected?: boolean;
 };
+
 function topologyIssue(nodes: readonly InputNode[], edges: GraphWorkbenchProps['edges']) {
 	const ids = new Set<string>();
 	for (const node of nodes) {
-		if (ids.has(node.id)) return 'Duplicate node id: ' + node.id;
+		if (ids.has(node.id)) return text.duplicateNodeId(node.id);
 		ids.add(node.id);
 	}
 	const edgeIds = new Set<string>();
 	for (const edge of edges) {
-		if (edgeIds.has(edge.id)) return 'Duplicate edge id: ' + edge.id;
-		if (!ids.has(edge.source) || !ids.has(edge.target)) return 'Missing endpoint for edge ' + edge.id;
+		if (edgeIds.has(edge.id)) return text.duplicateEdgeId(edge.id);
+		if (!ids.has(edge.source) || !ids.has(edge.target)) return text.missingEndpoint(edge.id);
 		edgeIds.add(edge.id);
 	}
 }
+
 function compute(
 	nodes: readonly InputNode[],
 	edges: GraphWorkbenchProps['edges'],
 	options: ReturnType<typeof layoutOptions> | undefined,
-	prior?: ReadonlyMap<string, { x: number; y: number }>,
 	explicit?: GraphWorkbenchLayoutOptions,
 ) {
-	const original = new Map(nodes.map((n) => [n.id, n.position]));
-	if (!options) return { original };
-	const input = nodes.map((n) => ({
-		...n,
-		position: prior?.get(n.id) ?? n.position,
-		width: explicit?.nodeWidth ?? n.width ?? n.measured?.width ?? options.nodeWidth,
-		height: explicit?.nodeHeight ?? n.height ?? n.measured?.height ?? options.nodeHeight,
+	if (!options) return { nodes: [...nodes] };
+	const input = nodes.map((node) => ({
+		...node,
+		width: explicit?.nodeWidth ?? node.width ?? node.measured?.width ?? options.nodeWidth,
+		height: explicit?.nodeHeight ?? node.height ?? node.measured?.height ?? options.nodeHeight,
 	}));
 	try {
-		return { original, positions: layoutNodes(input, edges, options) };
-	} catch (e) {
-		return { original, error: e instanceof Error ? e.message || e.name : String(e) };
+		return { nodes, positions: layoutNodes(input, edges, options) };
+	} catch (error) {
+		return { nodes: [...nodes], error: error instanceof Error ? error.message || error.name : String(error) };
 	}
 }
+
 function useLayout<T extends GraphWorkbenchNodeData>(
 	nodes: GraphWorkbenchNode<T>[],
 	edges: GraphWorkbenchProps['edges'],
-	layout?: GraphWorkbenchLayoutOptions,
+	layout: GraphWorkbenchLayoutOptions | undefined,
+	snap: Pick<GraphWorkbenchProps<T>, 'snapToGrid' | 'snapGrid'>,
+	attempt: number,
 ) {
-	const options = layout && layoutOptions(layout);
+	// React Flow's own snapToGrid/snapGrid also round the automatic layout, so laid-out and dragged nodes align.
+	const options = layout && layoutOptions(layout, snap.snapToGrid, snap.snapGrid);
 	const key = JSON.stringify([
 		options,
+		attempt,
 		nodes
-			.map((n) => [n.id, n.width ?? n.measured?.width, n.height ?? n.measured?.height])
+			.map((node) => [node.id, node.width ?? node.measured?.width, node.height ?? node.measured?.height])
 			.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
-		edges.map((e) => [e.id, e.source, e.target]).sort((a, b) => a[0].localeCompare(b[0])),
+		edges.map((edge) => [edge.id, edge.source, edge.target]).sort((a, b) => a[0].localeCompare(b[0])),
 	]);
-	const [cache, setCache] = useState(() => ({ key, result: compute(nodes, edges, options, undefined, layout) }));
-	let result = cache.result;
-	if (cache.key !== key) {
-		const prior = new Map(cache.result.positions);
-		for (const n of nodes) {
-			const old = cache.result.original.get(n.id);
-			if (old && (old.x !== n.position.x || old.y !== n.position.y)) prior.set(n.id, n.position);
-		}
-		result = compute(nodes, edges, options, prior, layout);
-		setCache({ key, result });
-	}
+	const previousInput = useRef(new Map(nodes.map((node) => [node.id, node.position])));
+	const skippedLayout = useRef<string>();
+	const hostMoved = nodes.some((node) => {
+		const previous = previousInput.current.get(node.id);
+		return previous && (previous.x !== node.position.x || previous.y !== node.position.y);
+	});
+	if (hostMoved) skippedLayout.current = key;
+	const input = useRef({ nodes, edges, options, layout });
+	input.current = { nodes, edges, options, layout };
+	// The key is the complete layout input. Position-only edits must not create a hidden coordinate cache.
+	const result = useMemo(() => {
+		const current = input.current;
+		return { key, ...compute(current.nodes, current.edges, current.options, current.layout) };
+	}, [key]);
+	useEffect(() => {
+		previousInput.current = new Map(nodes.map((node) => [node.id, node.position]));
+	}, [nodes]);
 	return {
-		key,
+		key: result.key,
 		error: result.error,
-		nodes: result.positions
-			? nodes.map((n) => {
-					const original = result.original.get(n.id)!,
-						position = result.positions!.get(n.id)!;
-					return n.position.x === original.x && n.position.y === original.y ? { ...n, position } : n;
-				})
-			: nodes,
+		nodes:
+			skippedLayout.current !== key && result.positions
+				? nodes.map((node) => ({ ...node, position: result.positions!.get(node.id)! }))
+				: nodes,
 	};
 }
+
+/** Keyboard-accessible viewport controls with visible focus and localized accessible names. */
+function WorkbenchControls() {
+	const instance = useReactFlow();
+	return (
+		<Panel position="bottom-left">
+			<div className="axc-graph-flow-controls" role="group" aria-label={text.controls}>
+				{(
+					[
+						['zoomIn', <IconPlus key="zoomIn" />, () => instance.zoomIn()],
+						['zoomOut', <IconMinus key="zoomOut" />, () => instance.zoomOut()],
+						['fit', <IconExpand key="fit" />, () => instance.fitView()],
+					] as const
+				).map(([name, icon, run]) => (
+					<Tooltip key={name} content={text[name]}>
+						<Button
+							size="small"
+							className="axc-graph-control"
+							icon={icon}
+							aria-label={text[name]}
+							onClick={() => void run()}
+						/>
+					</Tooltip>
+				))}
+			</div>
+		</Panel>
+	);
+}
+
 function Canvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
-	const locked = p.mode === 'readonly';
-	const arranged = useLayout(p.nodes, p.edges, p.layout);
-	const types = useMemo(() => ({ default: NodeShell, ...p.nodeTypes }), [p.nodeTypes]);
+	const {
+		nodes,
+		edges,
+		nodeTypes,
+		layout,
+		children,
+		className: _className,
+		title: _title,
+		palette: _palette,
+		palettePlacement: _palettePlacement,
+		inspector: _inspector,
+		inspectorTitle: _inspectorTitle,
+		inspectorPlacement: _inspectorPlacement,
+		sidebarSize: _sidebarSize,
+		toolbar: _toolbar,
+		empty,
+		fitViewOptions,
+		fitView = true,
+		showMiniMap = true,
+		miniMapProps,
+		showControls = true,
+		onNodesChange,
+		onEdgesChange,
+		onConnect,
+		onReconnect,
+		onKeyDown,
+		readOnly = false,
+		...flowProps
+	} = p;
+	const [layoutAttempt, setLayoutAttempt] = useState(0);
+	const arranged = useLayout(nodes, edges, layout, flowProps, layoutAttempt);
+	const types = useMemo(() => ({ default: NodeShell, ...nodeTypes }), [nodeTypes]);
 	const instance = useReactFlow(),
 		ready = useNodesInitialized();
-	const layoutKey = p.layout && arranged.error === undefined ? arranged.key : undefined;
+	const layoutKey = layout && arranged.error === undefined ? arranged.key : undefined;
 	const focusId =
-		p.inspector !== undefined || p.palette !== undefined ? arranged.nodes.find((n) => n.selected)?.id : undefined;
+		p.inspector !== undefined || p.palette !== undefined ? arranged.nodes.find((node) => node.selected)?.id : undefined;
 	const canvas = useRef<HTMLDivElement>(null);
 	const fittedLayout = useRef<string | undefined>(undefined);
-	const viewport = useRef(p.fitViewOptions);
-	viewport.current = p.fitViewOptions;
+	const viewport = useRef(fitViewOptions);
+	viewport.current = fitViewOptions;
 	useEffect(() => {
 		if (!ready || !layoutKey || !canvas.current) {
 			fittedLayout.current = undefined;
@@ -175,39 +260,67 @@ function Canvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
 		if (changed || point.x < bounds.left || point.x > bounds.right || point.y < bounds.top || point.y > bounds.bottom)
 			void instance.setCenter(center.x, center.y, { zoom: instance.getZoom() });
 	}, [instance, layoutKey, ready, focusId]);
+	const keyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		onKeyDown?.(event);
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+		if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"], .react-flow__node'))
+			return;
+		if (event.key === '+' || event.key === '=') void instance.zoomIn();
+		else if (event.key === '-') void instance.zoomOut();
+		else if (event.key === '0') void instance.fitView(viewport.current);
+		else return;
+		event.preventDefault();
+	};
 	return (
-		<ReactFlow
-			ref={canvas}
-			nodes={
-				locked ? arranged.nodes.map((node) => ({ ...node, draggable: false, connectable: false })) : arranged.nodes
-			}
-			edges={p.edges}
-			nodeTypes={types}
-			onNodesChange={p.onNodesChange}
-			onEdgesChange={p.onEdgesChange}
-			onConnect={locked ? undefined : p.onConnect}
-			onNodeClick={(_, n) => p.onNodeClick?.(n)}
-			onPaneClick={p.onPaneClick}
-			elementsSelectable={!locked || !!p.onNodeClick}
-			nodesDraggable={!locked}
-			nodesConnectable={!locked}
-			edgesReconnectable={!locked}
-			deleteKeyCode={locked ? null : ['Backspace', 'Delete']}
-			fitView
-			fitViewOptions={p.fitViewOptions}
-		>
-			<Background />
-			<Controls showInteractive={false} />
-			{p.showMiniMap !== false && <MiniMap pannable zoomable />}
-			{arranged.error !== undefined && (
-				<Panel position="top-center">
-					<GraphAlert>{arranged.error}</GraphAlert>
-				</Panel>
-			)}
-			{!p.nodes.length && <Panel position="top-center">{p.empty ?? <Empty description={text.empty} />}</Panel>}
-		</ReactFlow>
+		<LayoutDirectionContext.Provider value={layout?.direction ?? 'right'}>
+			<ReactFlow
+				{...flowProps}
+				ref={canvas}
+				nodes={
+					readOnly ? arranged.nodes.map((node) => ({ ...node, draggable: false, connectable: false })) : arranged.nodes
+				}
+				edges={edges}
+				nodeTypes={types}
+				onNodesChange={onNodesChange}
+				onEdgesChange={onEdgesChange}
+				onConnect={readOnly ? undefined : onConnect}
+				onReconnect={readOnly ? undefined : onReconnect}
+				onKeyDown={keyboard}
+				elementsSelectable={!readOnly || !!flowProps.onNodeClick || !!flowProps.onSelectionChange}
+				nodesDraggable={!readOnly}
+				nodesConnectable={!readOnly}
+				edgesReconnectable={!readOnly && !!onReconnect}
+				deleteKeyCode={readOnly ? null : (flowProps.deleteKeyCode ?? ['Backspace', 'Delete'])}
+				fitView={fitView}
+				fitViewOptions={fitViewOptions}
+				nodesFocusable={flowProps.nodesFocusable ?? true}
+				edgesFocusable={flowProps.edgesFocusable ?? true}
+				disableKeyboardA11y={flowProps.disableKeyboardA11y ?? false}
+				aria-label={flowProps['aria-label'] ?? text.workbenchCanvasLabel}
+				tabIndex={flowProps.tabIndex ?? 0}
+			>
+				<Background />
+				{showControls && <WorkbenchControls />}
+				{showMiniMap && (
+					<MiniMap {...miniMapProps} role="img" ariaLabel={miniMapProps?.ariaLabel ?? text.miniMap} pannable zoomable />
+				)}
+				{arranged.error !== undefined && (
+					<Panel position="top-center">
+						<GraphAlert
+							title={text.layoutFailed}
+							detail={arranged.error}
+							onRetry={() => setLayoutAttempt((value) => value + 1)}
+						/>
+					</Panel>
+				)}
+				{!nodes.length && <Panel position="top-center">{empty ?? <Empty description={text.empty} />}</Panel>}
+				{children}
+			</ReactFlow>
+		</LayoutDirectionContext.Provider>
 	);
 }
+
+/** Validate controlled topology before mounting React Flow, then render the configured canvas. */
 export function FlowCanvas<T extends GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
 	const issue = useMemo(() => topologyIssue(p.nodes, p.edges), [p.nodes, p.edges]);
 	if (issue) return <GraphAlert>{issue}</GraphAlert>;

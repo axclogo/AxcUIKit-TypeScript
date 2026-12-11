@@ -1,10 +1,111 @@
 import assert from 'node:assert/strict';
+import { createRef } from 'react';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { BaseTable, DataTable, DataTreeTable } from '../src/index.js';
+import { BaseTable, DataTreeTable, DataCrudTable, DataAnalysisTable } from '../src/index.js';
 afterEach(cleanup);
 const props = { rows: [{ id: 1 }, { id: 2 }], rowKey: 'id' as const, columns: [{ key: 'id' }] };
 const cell = (view: ReturnType<typeof render>, name: string) => view.getByRole('gridcell', { name });
+test('base tables forward refs, native frame attributes and non-core Semi props', () => {
+	const ref = createRef<HTMLDivElement>();
+	const v = render(
+		<BaseTable
+			{...props}
+			ref={ref}
+			id="records"
+			aria-label="Records"
+			data-owner="host"
+			rowHeight={52}
+			tableProps={{ id: 'semi-table', sticky: true }}
+		/>,
+	);
+	assert.equal(ref.current, v.container.querySelector('.axc-table'));
+	assert.equal(ref.current?.id, 'records');
+	assert.equal(ref.current?.getAttribute('aria-label'), 'Records');
+	assert.equal(ref.current?.dataset.owner, 'host');
+	assert.equal(ref.current?.style.getPropertyValue('--axc-table-row-height'), '52px');
+	assert.ok(v.container.querySelector('#semi-table'));
+});
+test('composed tables forward native frame props and refs', () => {
+	const ref = createRef<HTMLDivElement>();
+	const v = render(
+		<DataCrudTable {...props} ref={ref} id="crud" aria-label="CRUD" tableProps={{ id: 'semi-table', sticky: true }} />,
+	);
+	assert.equal(ref.current?.id, 'crud');
+	assert.equal(ref.current?.getAttribute('aria-label'), 'CRUD');
+	assert.ok(v.container.querySelector('#semi-table'));
+	v.rerender(
+		<DataAnalysisTable
+			{...props}
+			ref={ref}
+			id="analysis"
+			fields={[]}
+			config={{
+				keyword: '',
+				condition: null,
+				sorters: [],
+				columns: { visible: [], order: [], widths: {}, fixed: {} },
+				density: 'compact',
+				colorRules: [],
+			}}
+			onConfigChange={() => {}}
+		/>,
+	);
+	assert.equal(ref.current?.id, 'analysis');
+	v.rerender(
+		<DataTreeTable
+			nodes={props.rows}
+			rowKey="id"
+			columns={props.columns}
+			childrenKey={() => undefined}
+			ref={ref}
+			id="tree"
+		/>,
+	);
+	assert.equal(ref.current?.id, 'tree');
+});
+test('every table puts the host class and style on its ref root, and composed titles accept nodes', () => {
+	const config = {
+		keyword: '',
+		condition: null,
+		sorters: [],
+		columns: { visible: ['id'], order: ['id'], widths: {}, fixed: {} },
+		density: 'compact' as const,
+		colorRules: [],
+	};
+	const host = { className: 'host-frame', style: { borderRadius: 2 } };
+	const cases = [
+		<BaseTable key="flat" {...props} {...host} />,
+		<DataCrudTable key="crud" {...props} {...host} title={<strong>CRUD title</strong>} />,
+		<DataAnalysisTable
+			key="analysis"
+			{...props}
+			{...host}
+			title={<strong>Analysis title</strong>}
+			fields={[]}
+			config={config}
+			onConfigChange={() => {}}
+		/>,
+		<DataTreeTable
+			key="tree"
+			nodes={props.rows}
+			rowKey="id"
+			columns={props.columns}
+			childrenKey={() => undefined}
+			{...host}
+		/>,
+	];
+	for (const element of cases) {
+		const ref = createRef<HTMLDivElement>();
+		const view = render(<element.type {...element.props} ref={ref} />);
+		assert.ok(ref.current?.classList.contains('host-frame'), String(element.key));
+		assert.equal(ref.current?.style.borderRadius, '2px', String(element.key));
+		assert.equal(view.container.querySelectorAll('.host-frame').length, 1, String(element.key));
+		view.unmount();
+	}
+	render(<DataCrudTable {...props} title={<strong>CRUD title</strong>} />);
+	assert.equal(screen.getByText('CRUD title').tagName, 'STRONG');
+});
 test('compact density is the default and maps to the small Semi table', () => {
 	const view = render(<BaseTable {...props} />);
 	const root = view.container.querySelector<HTMLElement>('.axc-table')!;
@@ -87,7 +188,7 @@ test('a confirmed action runs once and its rejection reaches onActionError', asy
 	fireEvent.click(view.getAllByRole('button', { name: '运行' })[0]);
 	assert.ok(await screen.findByText('继续？'));
 	await act(async () => {
-		fireEvent.click(screen.getByRole('button', { name: /^(confirm|确定)$/ }));
+		fireEvent.click(screen.getByRole('button', { name: '确定' }));
 	});
 	assert.equal(caught, failure);
 });
@@ -95,35 +196,16 @@ test('configuration errors identify conflicting or invalid options', () => {
 	const throws = (fn: () => unknown, key: RegExp) => assert.throws(fn, { name: 'TypeError', message: key });
 	throws(() => render(<BaseTable {...props} columns={[{ key: 'id', fixed: 'left' }]} />), /width/);
 	throws(() => render(<BaseTable {...props} columns={[{ key: '__actions' }]} />), /column key/);
-	// @ts-expect-error Unknown density from an untyped consumer.
-	throws(() => render(<BaseTable {...props} density="other" />), /density/);
-	throws(
-		// @ts-expect-error Controlled and uncontrolled selection are exclusive.
-		() => render(<BaseTable {...props} selection={{ selectedRowKeys: [], defaultSelectedRowKeys: [] }} />),
-		/selectedRowKeys/,
-	);
-	throws(
-		// @ts-expect-error Invalid position from an untyped consumer.
-		() => render(<BaseTable {...props} rowDragDrop={{ allowedPositions: ['top'], onDrop: () => {} }} />),
-		/allowedPositions/,
-	);
-	throws(() => render(<BaseTable {...props} selection={{ columnWidth: -4 }} />), /columnWidth/);
-	throws(() => render(<BaseTable {...props} virtualized height="50vh" />), /virtualized/);
-	throws(
-		() => render(<BaseTable {...props} actions={[{ key: 'go', label: 'Go', onClick: () => {} }]} />),
-		/onActionError/,
-	);
-	throws(
-		() =>
-			render(
-				<BaseTable
-					{...props}
-					onActionError={() => {}}
-					actions={[{ key: 'x', label: 'X', iconOnly: true, onClick: () => {} }]}
-				/>,
-			),
-		/iconOnly action requires icon: x/,
-	);
+	// @ts-expect-error Unknown density.
+	void (<BaseTable {...props} density="other" />);
+	// @ts-expect-error Controlled and uncontrolled selection are exclusive.
+	void (<BaseTable {...props} selection={{ selectedRowKeys: [], defaultSelectedRowKeys: [] }} />);
+	// @ts-expect-error Unknown drop position.
+	void (<BaseTable {...props} rowDragDrop={{ allowedPositions: ['top'], onDrop: () => {} }} />);
+	// @ts-expect-error A virtualized body needs a pixel height or fillHeight.
+	void (<BaseTable {...props} virtualized height="50vh" />);
+	// @ts-expect-error An icon-only action needs an icon.
+	void (<BaseTable {...props} actions={[{ key: 'x', label: 'X', iconOnly: true, onClick: () => {} }]} />);
 });
 test('row presentation callbacks receive the original row and display index', () => {
 	const classes: unknown[] = [],
@@ -243,18 +325,12 @@ test('groups render non-data headers and keep contiguous data-row indexes', () =
 	assert.equal(v.getAllByLabelText(/选择行/).length, 3);
 });
 
-test('group configuration rejects missing or duplicate sources and virtualization', () => {
+test('group configuration rejects duplicate group keys and virtualization; row sources are typed', () => {
 	const columns = [{ key: 'id' }];
 	// @ts-expect-error A table needs one row source.
-	assert.throws(() => render(<BaseTable<{ id: number }> rowKey="id" columns={columns} />), /exactly one/);
-	assert.throws(
-		() =>
-			render(
-				// @ts-expect-error Row sources are exclusive.
-				<BaseTable<{ id: number }> rowKey="id" columns={columns} rows={[]} groups={[]} />,
-			),
-		/exactly one/,
-	);
+	void (<BaseTable<{ id: number }> rowKey="id" columns={columns} />);
+	// @ts-expect-error Row sources are exclusive.
+	void (<BaseTable<{ id: number }> rowKey="id" columns={columns} rows={[]} groups={[]} />);
 	assert.throws(
 		() =>
 			render(
@@ -269,10 +345,8 @@ test('group configuration rejects missing or duplicate sources and virtualizatio
 			),
 		/Duplicate table group key/,
 	);
-	assert.throws(
-		() => render(<BaseTable<{ id: number }> rowKey="id" columns={columns} groups={[]} virtualized height={100} />),
-		/groups cannot/,
-	);
+	// @ts-expect-error Grouped rows are never virtualized.
+	void (<BaseTable<{ id: number }> rowKey="id" columns={columns} groups={[]} virtualized height={100} />);
 });
 
 test('empty and loading states use Semi', () => {
@@ -305,43 +379,31 @@ test('pinned and virtualized tables render through Semi', () => {
 	assert.ok(v.container.querySelector('.semi-table-cell-fixed-left'));
 	assert.ok(v.container.querySelectorAll('.semi-table-row').length < rows.length);
 });
-test('field renderers preserve typed values and delegate dates and custom types to the host', () => {
-	const row = { id: 0, text: 'caption', qty: 12, flag: false, payload: { seq: 2 }, date: 'D', time: 'T', active: 1 };
+test('the single column render contract receives values and owns all presentation', () => {
+	const row = { id: 0, text: 'caption', active: 1, payload: { seq: 2 } };
+	const contexts: unknown[] = [];
 	const v = render(
-		<DataTable
-			types={{ status: (v) => 'status ' + v }}
-			formatters={{ date: (v) => 'date ' + v, datetime: (v) => 'time ' + v }}
+		<BaseTable
 			rowKey="id"
 			rows={[row, { ...row, id: 1, text: null }]}
 			columns={[
-				{ key: 'text', type: 'text' },
-				{ key: 'qty', type: 'number' },
-				{ key: 'flag', type: 'boolean' },
-				{ key: 'payload', type: 'json' },
-				{ key: 'date', type: 'date' },
-				{ key: 'time', type: 'datetime' },
-				{ key: 'active', type: 'status' },
-				{ key: 'alias', dataIndex: 'active', type: 'status', formatter: (v) => 'override ' + v },
-				{ key: 'own', render: () => 'cell', formatter: () => 'formatted' },
+				{ key: 'text' },
+				{
+					key: 'alias',
+					dataIndex: 'active',
+					render: (cell) => {
+						contexts.push([cell.value, cell.row, cell.rowIndex, cell.column.key]);
+						return 'active ' + String(cell.value);
+					},
+				},
+				{ key: 'payload', render: ({ value }) => JSON.stringify(value) },
+				{ key: 'empty', render: ({ value }) => (value == null ? 'missing' : String(value)) },
 			]}
 		/>,
 	);
-	assert.ok(v.getAllByText('否').length);
-	for (const text of ['caption', '12', '{"seq":2}', 'date D', 'time T', 'status 1', 'override 1', 'cell'])
+	for (const text of ['caption', 'active 1', '{"seq":2}', 'missing'])
 		assert.ok(v.getAllByRole('gridcell', { name: text }).length);
-	for (const type of ['date', 'datetime', 'status'])
-		assert.throws(() => render(<DataTable rows={[]} rowKey={() => 1} columns={[{ key: 'v', type }]} />), {
-			name: 'TypeError',
-			message: new RegExp(type),
-		});
-	for (const [type, value] of [
-		['boolean', 1],
-		['number', 'x'],
-	] as const)
-		assert.throws(() => render(<DataTable rows={[{ id: 1, v: value }]} rowKey="id" columns={[{ key: 'v', type }]} />), {
-			name: 'TypeError',
-			message: new RegExp(type),
-		});
+	assert.deepEqual(contexts[0], [1, row, 0, 'alias']);
 });
 test('tree expansion, row selection and child counts', () => {
 	interface Row {
@@ -402,7 +464,7 @@ test('tree expansion can live in a named column and cell contexts expose the ori
 				{
 					key: 'name',
 					render: (cell) => {
-						contexts.push([cell.node, cell.column.key, cell.rowIndex, cell.depth]);
+						contexts.push([cell.row, cell.column.key, cell.rowIndex, cell.depth]);
 						return String(cell.value ?? '');
 					},
 				},
@@ -448,15 +510,13 @@ test('tree header selection keeps hidden keys and selects only visible rows', ()
 	assert.deepEqual(seen, [[2, 1]]);
 });
 
-test('selection and drag enabled flags remove their controls', () => {
-	const v = render(
-		<BaseTable {...props} selection={{ enabled: false }} rowDragDrop={{ enabled: false, onDrop: () => {} }} />,
-	);
+test('omitting selection and rowDragDrop removes their controls', () => {
+	const v = render(<BaseTable {...props} />);
 	assert.equal(v.queryByLabelText('选择行 1'), null);
 	assert.equal(v.queryByRole('button', { name: /移动行/ }), null);
 });
 
-test('tree rejects malformed children, duplicate descendant keys and conflicting expansion modes', () => {
+test('tree rejects malformed children and duplicate descendant keys; expansion modes are typed', () => {
 	const props = {
 		nodes: [{ id: 1, children: [] }],
 		rowKey: 'id' as const,
@@ -471,11 +531,8 @@ test('tree rejects malformed children, duplicate descendant keys and conflicting
 		name: 'TypeError',
 		message: /rowKey/,
 	});
-	// @ts-expect-error Untyped consumers can submit conflicting expansion sources.
-	assert.throws(() => render(<DataTreeTable {...props} expandedRowKeys={[]} defaultExpandAll />), {
-		name: 'TypeError',
-		message: /expansion/,
-	});
+	// @ts-expect-error Controlled and default expansion are exclusive.
+	void (<DataTreeTable {...props} expandedRowKeys={[]} defaultExpandAll />);
 });
 test('replacing the rows re-renders without reading positions of rows that left', () => {
 	const columns = [{ key: 'id' }];

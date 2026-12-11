@@ -1,7 +1,7 @@
 import { Typography } from '@douyinfe/semi-ui';
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 import type { JsonValue } from '../core/index.js';
-import type { ParamObjectEditorProps } from '../ParamObjectEditor.js';
+import type { JsonTreeEditorProps } from '../JsonTreeEditor.js';
 import { words } from '../core/locales/index.js';
 import { FileInputContext } from './context.js';
 import { TreeRow } from './TreeRows.js';
@@ -13,20 +13,32 @@ interface State {
 	node: Node;
 }
 
-export function ParamEditor({
-	value,
-	onChange,
-	rootField: field,
-	allowExtraParams,
-	emptyLabel,
-	extraLabel,
-	readOnly,
-	disabled,
-	className,
-	renderFileInput,
-	getFileName,
-	onDraftValidityChange,
-}: Omit<ParamObjectEditorProps, 'fields'> & { onDraftValidityChange?: (valid: boolean) => void }) {
+/** Shared tree renderer for the public tree-only and combined JSON editors. */
+export const ParamEditor = forwardRef<
+	HTMLDivElement,
+	Omit<JsonTreeEditorProps, 'fields'> & { onDraftValidityChange?: (valid: boolean) => void }
+>(function ParamEditor(
+	{
+		value,
+		onChange,
+		rootField: field,
+		allowExtraParams,
+		emptyLabel,
+		extraLabel,
+		readOnly,
+		disabled,
+		className,
+		style,
+		role,
+		'aria-label': ariaLabel,
+		tabIndex,
+		renderFileInput,
+		getFileName,
+		onDraftValidityChange,
+		...htmlProps
+	},
+	ref,
+) {
 	const [stored, setStored] = useState<State>(() => ({
 		received: value,
 		committed: value,
@@ -54,10 +66,13 @@ export function ParamEditor({
 	return (
 		<FileInputContext.Provider value={{ render: renderFileInput, getName: getFileName }}>
 			<div
+				{...htmlProps}
+				ref={ref}
 				className={['axc-json', 'axc-json-scroll', className].filter(Boolean).join(' ')}
-				role="region"
-				aria-label={words.params}
-				tabIndex={0}
+				style={style}
+				role={role ?? 'region'}
+				aria-label={ariaLabel ?? words.params}
+				tabIndex={tabIndex ?? 0}
 			>
 				<div className="axc-json-tree">
 					<div className="axc-json-head" aria-hidden="true">
@@ -92,4 +107,4 @@ export function ParamEditor({
 			</div>
 		</FileInputContext.Provider>
 	);
-}
+});

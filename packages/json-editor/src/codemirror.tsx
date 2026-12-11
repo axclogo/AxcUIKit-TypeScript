@@ -1,13 +1,18 @@
+/** @packageDocumentation JSON source editor adapter for the shared CodeMirror control. */
 import { json } from '@codemirror/lang-json';
-import { CodeEditor, type SourceTextProps } from '@axclogo/uikit/code-editor';
+import { forwardRef } from 'react';
+import { CodeEditor, type CodeEditorHandle, type CodeEditorProps } from '@axclogo/uikit/code-editor';
+
+export type { CodeEditorHandle, CodeEditorProps, SourceTextProps } from '@axclogo/uikit/code-editor';
 
 const language = json();
 
-export interface CodeMirrorSourceEditorProps extends SourceTextProps {
-	theme?: 'light' | 'dark' | 'none';
-}
+/** Props for the JSON source editor. Native attributes, styles and ref use the shared code editor contract. */
+export type CodeMirrorSourceEditorProps = Omit<CodeEditorProps, 'language' | 'wrap'>;
 
-/** Render the shared code editor with the JSON language and wrapped lines. */
-export function CodeMirrorSourceEditor(props: CodeMirrorSourceEditorProps) {
-	return <CodeEditor {...props} language={language} wordWrap />;
-}
+/** Renders the shared code editor with the JSON language and wrapped lines. */
+export const CodeMirrorSourceEditor = forwardRef<CodeEditorHandle, CodeMirrorSourceEditorProps>(
+	function CodeMirrorSourceEditor(props, ref) {
+		return <CodeEditor {...props} ref={ref} language={language} wrap />;
+	},
+);

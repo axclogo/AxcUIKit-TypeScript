@@ -1,16 +1,18 @@
+import './setup.js';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
+import { UIKitError } from '@axclogo/uikit/shared';
 import {
 	JsonConfigurationError,
-	JsonObjectEditor,
-	ParamObjectEditor,
+	JsonEditor,
+	JsonTreeEditor,
 	jsonSchemaToField,
 	type FileInputProps,
 	type JsonContent,
 	type JsonFieldDefinition,
-	type JsonObjectEditorProps,
+	type JsonEditorProps,
 	type JsonValue,
 } from '../src';
 import {
@@ -26,7 +28,9 @@ import {
 	sourceText,
 	switchOf,
 } from './helpers';
-afterEach(cleanup);
+afterEach(async () => {
+	await act(async () => cleanup());
+});
 const files = new Map<string, File>();
 function renderFile({ label, describedBy, value, path, onChange, disabled }: FileInputProps): ReactNode {
 	return (
@@ -52,13 +56,13 @@ function Host({
 	initial,
 	onValue,
 	...props
-}: Omit<JsonObjectEditorProps, 'content' | 'onChange'> & {
+}: Omit<JsonEditorProps, 'content' | 'onChange'> & {
 	initial: JsonValue;
 	onValue?: (content: JsonContent) => void;
 }) {
 	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: initial });
 	return (
-		<JsonObjectEditor
+		<JsonEditor
 			{...props}
 			content={content}
 			onChange={(next) => {
@@ -244,8 +248,10 @@ test('root array item defaults and formats keep date strings unchanged', async (
 	assert.match(sourceText(await source()), /2026-11-25T13:00:00\+08:00/);
 });
 const fileField: JsonFieldDefinition = {
-	type: 'object',
-	fields: [{ name: 'docs', type: 'array', items: { type: 'file', label: 'Document', description: 'Pick a document' } }],
+	dataType: 'object',
+	fields: [
+		{ name: 'docs', dataType: 'array', items: { dataType: 'file', label: 'Document', description: 'Pick a document' } },
+	],
 };
 test('file prop stores references, shows names read-only with Typography.Text, and follows source edits', async () => {
 	const values: JsonContent[] = [];
@@ -292,22 +298,23 @@ test('file prop stores references, shows names read-only with Typography.Text, a
 });
 test('read-only file fields show the reference itself when the host gives no name lookup', () => {
 	render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{ a: 'ref-1' }}
 			onChange={() => {}}
 			readOnly
 			renderFileInput={renderFile}
-			fields={[{ name: 'a', type: 'file' }]}
+			fields={[{ name: 'a', dataType: 'file' }]}
 		/>,
 	);
 	assert.ok(screen.getByText('ref-1').classList.contains('semi-typography'));
 });
-test('missing file props and duplicate nested field names produce structured TypeErrors even in source mode', () => {
+test('missing file props and duplicate nested field names produce structured UIKitErrors even in source mode', (context) => {
+	context.mock.method(console, 'error', () => {});
 	for (const access of [{}, { readOnly: true }, { disabled: true }]) {
 		assert.throws(
 			() =>
 				render(
-					<JsonObjectEditor
+					<JsonEditor
 						{...access}
 						content={{ kind: 'text', text: '{}' }}
 						mode="json"
@@ -317,9 +324,9 @@ test('missing file props and duplicate nested field names produce structured Typ
 				),
 			(error) => {
 				assert.ok(error instanceof JsonConfigurationError);
-				assert.ok(error instanceof TypeError);
+				assert.ok(error instanceof UIKitError);
 				assert.deepEqual(error.issues, [
-					{ code: 'missing_file_input', path: ['fields', 'docs', 'items'], params: { prop: 'renderFileInput' } },
+					{ code: 'missingFileInput', path: ['fields', 'docs', 'items'], params: { prop: 'renderFileInput' } },
 				]);
 				return true;
 			},
@@ -328,7 +335,7 @@ test('missing file props and duplicate nested field names produce structured Typ
 	assert.throws(
 		() =>
 			render(
-				<ParamObjectEditor
+				<JsonTreeEditor
 					value={{}}
 					onChange={() => {}}
 					fields={[{ name: 'x', fields: [{ name: 'same' }, { name: 'same' }] }]}
@@ -337,7 +344,7 @@ test('missing file props and duplicate nested field names produce structured Typ
 		(error) => {
 			assert.ok(error instanceof JsonConfigurationError);
 			assert.deepEqual(error.issues, [
-				{ code: 'duplicate_field', path: ['fields', 'x', 'fields', 'same'], params: { name: 'same' } },
+				{ code: 'duplicateField', path: ['fields', 'x', 'fields', 'same'], params: { name: 'same' } },
 			]);
 			return true;
 		},
@@ -351,41 +358,41 @@ test('standalone roots retain numeric drafts and array identity across external 
 			value = next;
 		},
 	});
-	const view = render(<ParamObjectEditor {...props()} />);
+	const view = render(<JsonTreeEditor {...props()} />);
 	const second = input('2');
-	second.focus();
+	act(() => second.focus());
 	change(second, 'edited');
 	value = ['inserted', 'first', 'edited'];
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	assert.equal(input('3'), second);
 	assert.equal(document.activeElement, second);
 	value = 0;
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	change(input('值'), '-');
 	assert.equal(value, 0);
 	assert.equal(input('值').getAttribute('aria-invalid'), 'true');
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	assert.equal(input('值').value, '-');
 	change(input('值'), '-0');
 	assert.ok(Object.is(value, -0));
 	value = false;
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	fireEvent.click(switchOf('值'));
 	assert.equal(value, true);
 	value = null;
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	assert.ok(screen.getByText('空值', { selector: '.semi-typography' }));
 });
 test('manual metadata and schema additionalProperties apply at every object depth without dropping extras', () => {
 	const metadata: JsonFieldDefinition = {
-		type: 'object',
+		dataType: 'object',
 		additionalProperties: false,
 		fields: [
 			{
 				name: 'outer',
-				type: 'object',
+				dataType: 'object',
 				additionalProperties: {
-					type: 'object',
+					dataType: 'object',
 					label: 'Extra',
 					required: true,
 					fields: [{ name: 'note', label: 'Note', multiline: true, default: 'hint' }],
@@ -402,23 +409,23 @@ test('manual metadata and schema additionalProperties apply at every object dept
 			value = next;
 		},
 	});
-	const view = render(<ParamObjectEditor {...props()} />);
+	const view = render(<JsonTreeEditor {...props()} />);
 	assert.equal(input('Note').tagName, 'TEXTAREA');
 	assert.equal(input('Note').placeholder, 'hint');
 	assert.equal(screen.queryByLabelText('必填'), null); // Extra parameters are named by their key only.
 	assert.equal(screen.queryByRole('switch', { name: 'rootExtra' }), null);
 	fireEvent.click(button('添加 · Note'));
 	assert.deepEqual(value, { outer: { dynamic: { hidden: 5, note: 'hint' } }, rootExtra: true });
-	view.rerender(<ParamObjectEditor {...props()} allowExtraParams />);
+	view.rerender(<JsonTreeEditor {...props()} allowExtraParams />);
 	assert.equal(switchOf('rootExtra').getAttribute('aria-checked'), 'true');
 	assert.equal(screen.queryByRole('textbox', { name: 'hidden' }), null);
-	view.rerender(<ParamObjectEditor {...props()} readOnly />);
+	view.rerender(<JsonTreeEditor {...props()} readOnly />);
 	assert.equal(input('Note').readOnly, true);
-	view.rerender(<ParamObjectEditor {...props()} disabled />);
+	view.rerender(<JsonTreeEditor {...props()} disabled />);
 	assert.equal(input('Note').disabled, true);
 	const schemaMetadata = jsonSchemaToField({ type: 'object', additionalProperties: { type: 'number', default: 7 } });
 	view.rerender(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{}}
 			onChange={(next) => {
 				value = next;
@@ -438,7 +445,7 @@ test('missing and root file values use the host prop without coercion and round-
 	const view = render(
 		<Host
 			initial={{}}
-			fields={[{ name: 'upload', type: 'file' }]}
+			fields={[{ name: 'upload', dataType: 'file' }]}
 			renderFileInput={renderFile}
 			onValue={(next) => values.push(next)}
 		/>,
@@ -451,7 +458,7 @@ test('missing and root file values use the host prop without coercion and round-
 	render(
 		<Host
 			initial="host:new.txt"
-			rootField={{ type: 'file' }}
+			rootField={{ dataType: 'file' }}
 			renderFileInput={renderFile}
 			onValue={(next) => values.push(next)}
 		/>,
@@ -466,11 +473,11 @@ test('missing and root file values use the host prop without coercion and round-
 test('file prop distinguishes unnamed draft paths from existing empty-string property names', () => {
 	const changes: JsonValue[] = [];
 	render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{ '': 'host:empty' }}
 			onChange={(value) => changes.push(value)}
 			renderFileInput={renderFile}
-			rootField={{ type: 'object', additionalProperties: { type: 'file', label: 'Attachment' } }}
+			rootField={{ dataType: 'object', additionalProperties: { dataType: 'file', label: 'Attachment' } }}
 		/>,
 	);
 	assert.equal(screen.getByLabelText<HTMLInputElement>('值').dataset.path, '[""]');
@@ -486,7 +493,7 @@ test('file prop distinguishes unnamed draft paths from existing empty-string pro
 test('empty select placeholders preserve missing values and roots have no clear action', async () => {
 	const changes: JsonValue[] = [];
 	const view = render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{}}
 			onChange={(value) => changes.push(value)}
 			fields={[{ name: 'choice', default: '', options: [{ value: '', label: 'Empty string' }] }]}
@@ -497,7 +504,7 @@ test('empty select placeholders preserve missing values and roots have no clear 
 	await pick('choice', 'Empty string');
 	assert.deepEqual(changes.at(-1), { choice: '' });
 	view.rerender(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{ choice: '' }}
 			onChange={(value) => changes.push(value)}
 			fields={[{ name: 'choice', default: '', options: [{ value: '', label: 'Empty string' }] }]}
@@ -507,7 +514,7 @@ test('empty select placeholders preserve missing values and roots have no clear 
 	await act(async () => fireEvent.click(combo('choice').querySelector('.semi-select-clear')!));
 	assert.deepEqual(changes.at(-1), {});
 	view.rerender(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={false}
 			onChange={(value) => changes.push(value)}
 			rootField={{ options: [{ value: null }, { value: false }, { value: 0 }] }}
@@ -526,11 +533,11 @@ test('rows show icon actions, option fields skip the type picker, and adding to 
 			value = next;
 		},
 		fields: [
-			{ name: 'tags', type: 'array' as const, items: { type: 'string' as const } },
+			{ name: 'tags', dataType: 'array' as const, items: { dataType: 'string' as const } },
 			{ name: 'mode', options: [{ value: 'x', label: 'X' }] },
 		],
 	});
-	const view = render(<ParamObjectEditor {...props()} />);
+	const view = render(<JsonTreeEditor {...props()} />);
 	const remove = button('删除 · tags');
 	assert.equal(remove.textContent, '');
 	assert.ok(remove.querySelector('svg'));
@@ -544,13 +551,13 @@ test('rows show icon actions, option fields skip the type picker, and adding to 
 	assert.equal(screen.queryByRole('textbox', { name: '1' }), null);
 	fireEvent.click(button('添加 · tags'));
 	assert.deepEqual(value, { tags: ['a', ''], mode: 'x' });
-	view.rerender(<ParamObjectEditor {...props()} />);
+	view.rerender(<JsonTreeEditor {...props()} />);
 	assert.equal(button('收起 · tags').getAttribute('aria-expanded'), 'true');
 	assert.equal(input('2').value, '');
 });
 test('field descriptions sit behind an info icon and still describe the value control', () => {
 	const view = render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{ title: 'Guide' }}
 			onChange={() => {}}
 			fields={[{ name: 'title', label: 'Title', description: 'Shown in lists' }]}
@@ -562,7 +569,7 @@ test('field descriptions sit behind an info icon and still describe the value co
 	assert.equal(description?.textContent, 'Shown in lists');
 });
 test('required markers and key errors use tooltips, never extra rows', async () => {
-	render(<ParamObjectEditor value={{ a: '1' }} onChange={() => {}} fields={[{ name: 'title', required: true }]} />);
+	render(<JsonTreeEditor value={{ a: '1' }} onChange={() => {}} fields={[{ name: 'title', required: true }]} />);
 	const star = screen.getByLabelText('必填');
 	assert.equal(star.textContent, '*');
 	assert.equal(star.nextElementSibling?.textContent, 'title');

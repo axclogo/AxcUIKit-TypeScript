@@ -1,13 +1,13 @@
-import type { PluginConfig, PluginInvocation, PluginJson } from './types.js';
+import type { PluginInvocation, PluginParameter } from './types.js';
+import type { JsonObject, JsonValue } from '@axclogo/uikit/json-editor';
 
 /** Read a required configuration string. Invalid configuration throws TypeError. */
-export function requiredText(config: PluginConfig, key: string): string {
+export function requiredText(config: JsonObject, key: string): string {
 	const value = config[key];
 	if (typeof value !== 'string' || !value.trim()) throw new TypeError('Expected nonempty ' + key);
 	return value;
 }
-type Param = { key: string; source: 'literal' | 'input'; value: string };
-function params(value: PluginJson): Param[] {
+function params(value: JsonValue): PluginParameter[] {
 	if (!Array.isArray(value)) throw new TypeError('Expected a parameter list');
 	const names = new Set<string>();
 	return value.map((row) => {
@@ -27,7 +27,7 @@ function params(value: PluginJson): Param[] {
 	});
 }
 /** Validate request configuration before testing or saving. Invalid fields throw TypeError. */
-export function validateHttp(config: PluginConfig) {
+export function validateHttp(config: JsonObject) {
 	const url = new URL(requiredText(config, 'url'));
 	if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new TypeError('Expected HTTP or HTTPS URL');
 	if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(requiredText(config, 'method')))
@@ -44,11 +44,11 @@ export function validateHttp(config: PluginConfig) {
 		assertJson(JSON.parse(config.body));
 	}
 }
-function argument(input: PluginConfig, key: string): PluginJson {
+function argument(input: JsonObject, key: string): JsonValue {
 	if (!Object.hasOwn(input, key)) throw new TypeError('Missing input: ' + key);
 	return input[key];
 }
-function bodyValue(value: PluginJson, input: PluginConfig): PluginJson {
+function bodyValue(value: JsonValue, input: JsonObject): JsonValue {
 	if (Array.isArray(value)) return value.map((v) => bodyValue(v, input));
 	if (value !== null && typeof value === 'object') {
 		if (Object.keys(value).length === 1 && typeof value.$input === 'string') return argument(input, value.$input);
@@ -57,11 +57,11 @@ function bodyValue(value: PluginJson, input: PluginConfig): PluginJson {
 	return value;
 }
 /** Execute a validated HTTP configuration. Network, status and JSON errors reject the call. */
-export async function httpRequest({ config, input, signal }: PluginInvocation): Promise<PluginJson> {
+export async function httpRequest({ config, input, signal }: PluginInvocation): Promise<JsonValue> {
 	signal.throwIfAborted();
 	const url = new URL(config.url as string),
 		headers = new Headers();
-	const resolve = (p: Param) => {
+	const resolve = (p: PluginParameter) => {
 		const v = p.source === 'literal' ? p.value : argument(input, p.value);
 		if (v === null || typeof v === 'object') throw new TypeError('Expected scalar HTTP parameter: ' + p.key);
 		return String(v);
@@ -77,7 +77,7 @@ export async function httpRequest({ config, input, signal }: PluginInvocation): 
 	return result;
 }
 /** Validate finite JSON without converting Dates, undefined properties or custom objects. */
-function assertJson(value: unknown): asserts value is PluginJson {
+function assertJson(value: unknown): asserts value is JsonValue {
 	const ancestors = new Set<object>();
 	const pending: ({ value: unknown; exit: false } | { value: object; exit: true })[] = [{ value, exit: false }];
 	while (pending.length) {
@@ -104,7 +104,7 @@ function assertJson(value: unknown): asserts value is PluginJson {
 
 /** Execute trusted JavaScript in a dedicated worker. Reject on syntax/runtime errors, non-JSON output,
  * cancellation or the five-second deadline; every completed call terminates its worker. */
-export function javascript({ config, input, signal }: PluginInvocation): Promise<PluginJson> {
+export function javascript({ config, input, signal }: PluginInvocation): Promise<JsonValue> {
 	signal.throwIfAborted();
 	const code = requiredText(config, 'code');
 	// The worker keeps synchronous scripts off the UI thread. It is not a security sandbox.
@@ -130,7 +130,7 @@ self.onmessage = async ({ data }) => {
 	} finally {
 		URL.revokeObjectURL(url);
 	}
-	return new Promise<PluginJson>((resolve, reject) => {
+	return new Promise<JsonValue>((resolve, reject) => {
 		const cleanup = () => {
 			clearTimeout(timer);
 			signal.removeEventListener('abort', abort);

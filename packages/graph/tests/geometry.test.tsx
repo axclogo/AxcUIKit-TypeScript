@@ -21,20 +21,20 @@ const nodes = ['a', 'b'].map((id) => ({ id, width: 40, height: 30, position: { x
 const edge = { id: 'link', source: 'a', target: 'b' };
 test('Dagre uses both directions, node bounds and pixel gaps, and accepts cycles', () => {
 	for (const direction of ['right', 'down'] as const) {
-		const o = layoutOptions({ direction, columnGap: 32, rowGap: 24, snapToGrid: false });
+		const o = layoutOptions({ direction, columnGap: 32, rowGap: 24 });
 		const pos = layoutNodes(nodes, [edge], o);
 		const a = pos.get('a')!,
 			b = pos.get('b')!;
 		assert.equal(direction === 'right' ? b.x - a.x : b.y - a.y, direction === 'right' ? 72 : 54);
 		assert.deepEqual(layoutNodes([...nodes].reverse(), [edge], o), pos);
 	}
-	const o = layoutOptions({});
+	const o = layoutOptions({}, true);
 	for (const { x, y } of layoutNodes(nodes, [edge, { id: 'back', source: 'b', target: 'a' }], o).values()) {
-		assert.equal(x % 8, 0);
-		assert.equal(y % 8, 0);
+		assert.equal(x % 15, 0);
+		assert.equal(y % 15, 0);
 	}
 });
-test('protocol accepts equivalent encodings and rejects conflicts, dangling edges and aliases', () => {
+test('protocol accepts equivalent encodings and rejects conflicts and dangling edges', () => {
 	const records = [
 		{ id: 'a', name: 'A', related_id: 2, relation_type: 'link' },
 		{ id: 2, name: 'B', related_id: null, relation_type: null },
@@ -51,14 +51,9 @@ test('protocol accepts equivalent encodings and rejects conflicts, dangling edge
 		}),
 		m,
 	);
-	for (const bad of [
-		[records[0]],
-		[...records, records[0]],
-		[...records, { ...records[1], name: 'C' }],
-		[{ ...records[1], extra: true }],
-		'{}',
-	])
-		assert.throws(() => normalizeRelationGraph(bad), /expected|duplicate|conflicting|undeclared/);
+	for (const bad of [[records[0]], [...records, records[0]], [...records, { ...records[1], name: 'C' }], '{}'])
+		assert.throws(() => normalizeRelationGraph(bad), /inputType|duplicateRelation|conflictingNode|undeclaredTarget/);
+	assert.deepEqual(normalizeRelationGraph([{ ...records[1], extra: true }]).nodes[0].data, { extra: true });
 });
 test('workspace keeps explicit empty sidebar and collapses its own section', () => {
 	const v = render(
@@ -77,11 +72,11 @@ test('workspace keeps explicit empty sidebar and collapses its own section', () 
 test('selection distinguishes renderer node/edge identity and scopes highlighting to neighbors', () => {
 	const m = {
 		nodes: [
-			{ id: 'a', name: 'A' },
-			{ id: 'b', name: 'B' },
-			{ id: 'c', name: 'C' },
+			{ id: 'a', name: 'A', data: {} },
+			{ id: 'b', name: 'B', data: {} },
+			{ id: 'c', name: 'C', data: {} },
 		],
-		relations: [{ key: 'e', source: 'a', target: 'b', type: 'link' }],
+		relations: [{ key: 'e', source: 'a', target: 'b', type: 'link', data: {} }],
 	};
 	const edge = m.relations[0];
 	const selected = relationGraphSelectionForRelation(edge, 'node-and-relation');

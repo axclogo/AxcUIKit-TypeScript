@@ -1,5 +1,6 @@
 // Component packages under packages/, in build order.
 export const components = [
+	'shared',
 	'condition',
 	'json-editor',
 	'table',

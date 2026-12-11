@@ -1,4 +1,4 @@
-import type { DecisionPlugin, PluginConfig, PluginEditorProps, ResourceService } from '../types.js';
+import type { DecisionPlugin, PluginEditorProps, PluginParameter, ResourceService } from '../types.js';
 import { httpRequest, javascript, requiredText, validateHttp } from '../execute.js';
 import { useState } from 'react';
 import { Button, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
@@ -51,8 +51,8 @@ function TextField({
 	);
 }
 function Params({ p, name }: { p: PluginEditorProps; name: 'query' | 'headers' }) {
-	const rows = p.config[name] as PluginConfig[];
-	const update = (next: PluginConfig[]) => p.onChange({ ...p.config, [name]: next });
+	const rows = p.config[name] as PluginParameter[];
+	const update = (next: PluginParameter[]) => p.onChange({ ...p.config, [name]: next });
 	const inputs = Object.keys(p.inputs).map((k) => ({ value: k, label: k }));
 	return (
 		<EditableList
@@ -62,7 +62,8 @@ function Params({ p, name }: { p: PluginEditorProps; name: 'query' | 'headers' }
 			onAdd={() => update([...rows, { key: '', source: 'literal', value: '' }])}
 		>
 			{rows.map((row, i) => {
-				const patch = (change: PluginConfig) => update(rows.map((v, j) => (i === j ? { ...v, ...change } : v)));
+				const patch = (change: Partial<PluginParameter>) =>
+					update(rows.map((v, j) => (i === j ? { ...v, ...change } : v)));
 				return (
 					<div key={i} className="axc-plugin-row">
 						<Input
@@ -73,22 +74,28 @@ function Params({ p, name }: { p: PluginEditorProps; name: 'query' | 'headers' }
 							onChange={(key) => patch({ key })}
 						/>
 						<Hint label={l.valueSource}>
-							<Select
-								size="small"
-								optionList={sources}
-								value={row.source as string}
-								onChange={(source) => patch({ source: String(source), value: '' })}
-							/>
+							{(labelId) => (
+								<Select
+									aria-labelledby={labelId}
+									size="small"
+									optionList={sources}
+									value={row.source as string}
+									onChange={(source) => patch({ source: source === 'input' ? 'input' : 'literal', value: '' })}
+								/>
+							)}
 						</Hint>
 						{row.source === 'input' ? (
 							<Hint label={l.value}>
-								<Select
-									size="small"
-									placeholder={l.input}
-									optionList={inputs}
-									value={(row.value as string) || undefined}
-									onChange={(value) => patch({ value: String(value) })}
-								/>
+								{(labelId) => (
+									<Select
+										aria-labelledby={labelId}
+										size="small"
+										placeholder={l.input}
+										optionList={inputs}
+										value={(row.value as string) || undefined}
+										onChange={(value) => patch({ value: String(value) })}
+									/>
+								)}
 							</Hint>
 						) : (
 							<Input
@@ -116,12 +123,15 @@ function HttpEditor(p: PluginEditorProps) {
 				{() => (
 					<div className="axc-plugin-inline">
 						<Hint label={l.method}>
-							<Select
-								size="small"
-								optionList={methods}
-								value={p.config.method as string}
-								onChange={(method) => p.onChange({ ...p.config, method: String(method) })}
-							/>
+							{(labelId) => (
+								<Select
+									aria-labelledby={labelId}
+									size="small"
+									optionList={methods}
+									value={p.config.method as string}
+									onChange={(method) => p.onChange({ ...p.config, method: String(method) })}
+								/>
+							)}
 						</Hint>
 						<Input
 							size="small"
@@ -206,26 +216,29 @@ function ResourceEditor({
 				{() => (
 					<div className="axc-plugin-inline">
 						<Hint label={l.resource} message={selected < 0 && resources?.length ? l.required : undefined}>
-							<Select
-								size="small"
-								disabled={!resources?.length}
-								validateStatus={selected < 0 && resources?.length ? 'error' : 'default'}
-								optionList={options}
-								value={selected < 0 ? undefined : selected}
-								placeholder={
-									p.config.id
-										? `${p.config.id} · ${p.config.version}`
-										: resources?.length
-											? l.required
-											: resources
-												? l.empty
-												: l.catalog
-								}
-								onChange={(index) => {
-									const resource = resources![Number(index)];
-									p.onChange({ ...p.config, id: resource.id, version: resource.version });
-								}}
-							/>
+							{(labelId) => (
+								<Select
+									aria-labelledby={labelId}
+									size="small"
+									disabled={!resources?.length}
+									validateStatus={selected < 0 && resources?.length ? 'error' : 'default'}
+									optionList={options}
+									value={selected < 0 ? undefined : selected}
+									placeholder={
+										p.config.id
+											? `${p.config.id} · ${p.config.version}`
+											: resources?.length
+												? l.required
+												: resources
+													? l.empty
+													: l.catalog
+									}
+									onChange={(index) => {
+										const resource = resources![Number(index)];
+										p.onChange({ ...p.config, id: resource.id, version: resource.version });
+									}}
+								/>
+							)}
 						</Hint>
 						{service?.actions}
 					</div>

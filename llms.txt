@@ -4,24 +4,29 @@
 
 Install the published package with `npm install @axclogo/uikit`. Use a pinned Git commit only to test an unpublished change. The package has explicit component subpaths and intentionally has no root entry.
 
+## Shared issues
+
+- `@axclogo/uikit/shared` exports `IssuePath`, `Issue` and `UIKitError` for language-neutral structured failures.
+
 ## Condition
 
-- `@axclogo/uikit/condition` exports `AxcCondition`, `AxcConditionAssist` and `AxcConditionSimulator`. AI and other runtime decisions use `@axclogo/uikit/decision-plugins`, which reuses the condition editor.
+- `@axclogo/uikit/condition` exports `ConditionEditor`, `ConditionAssist` and `ConditionSimulator`. AI and other runtime decisions use `@axclogo/uikit/decision-plugins`, which reuses the condition editor.
 - Use `@axclogo/uikit/condition/core` for the React-free parser, schema, prompt and issue-message helpers. Call `parseCondition(value, { fields })` before saving, or use `validateCondition` for structured issues.
 - Every component renders Semi UI controls (peers `@douyinfe/semi-ui` and `@douyinfe/semi-icons` `^2.79.0`, React 18 only) with Chinese text. The host loads Semi CSS, any LocaleProvider and `body[theme-mode="dark"]`.
 - Import `@axclogo/uikit/condition/styles.css` (layout only).
-- The host evaluates rules, calls models, and persists data. `AxcConditionSimulator` calls the compatible `@axclogo/eval` function supplied by the host; UIKit does not bundle an evaluator or WASM.
+- The host evaluates rules, calls models, and persists data. `ConditionSimulator` calls the compatible `@axclogo/eval` function supplied by the host; UIKit does not bundle an evaluator or WASM.
 
 ## JSON Editor
 
-- `@axclogo/uikit/json-editor` exports `ParamObjectEditor` and `JsonObjectEditor`. They render with Semi UI and Chinese text; file fields use the `renderFileInput` prop.
-- `JsonObjectEditor` uses explicit value and text variants. Invalid JSON stays as text. `ParamObjectEditor` edits any JSON value with recursive field metadata, host file controls.
+- `@axclogo/uikit/json-editor` exports `JsonEditor` and `JsonTreeEditor`. They render with Semi UI and Chinese text; file fields use the `renderFileInput` prop.
+- `JsonEditor` uses explicit value and text variants. Invalid JSON stays as text. `JsonTreeEditor` edits any JSON value with recursive field metadata, host file controls.
 - Use `@axclogo/uikit/json-editor/core` for `parseJsonValue`, `parseJsonContent`, and `jsonSchemaToField` (draft 2020-12 subset with local pointer/anchor references, composition and numeric/array constraints). Import `@axclogo/uikit/json-editor/styles.css` for styles.
 - `@axclogo/uikit/json-editor/codemirror` exports `CodeMirrorSourceEditor`; JSON mode loads it lazily.
 
 ## Documentation
 
 - [Component catalog](https://github.com/axclogo/AxcUIKit-TypeScript)
+- [Shared issue contract](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/shared/README.md)
 - [Condition API and protocol guide](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/condition/README.md)
 - [JSON editor API guide](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/packages/json-editor/README.md)
 - [中文文档](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/README.zh-CN.md)
@@ -31,18 +36,18 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 - `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
 - `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph/relation` exports RelationGraph (needs `@antv/g6`), `@axclogo/uikit/graph/workbench` exports GraphWorkbench (React Flow with Dagre layout) and its editor components, and `@axclogo/uikit/graph` the engine-free workspace primitives; each entry references only its own engine. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
-Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth and focus restoration for Drawer, Dialog and custom overlays. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`. Only the optional JSON source adapter loads that view and the JSON language.
+Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth, focus restoration and image preview. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`; import `@axclogo/uikit/code-editor/styles.css` for its geometry tokens. Only the optional JSON source adapter loads that view and the JSON language.
 
 ## Chat, diff, logs and lists
 - `@axclogo/uikit/chat` exports ChatThread, ChatComposer and ChatQueue; `/chat/core` has the types, `parseChatMessages`, `applyChatEvent` and `safeHref`; `/chat/markdown` renders streamed Markdown (Mermaid via the optional `mermaid` peer). Import the chat, list and feedback stylesheets.
 - `@axclogo/uikit/diff` exports DiffViewer (`/diff/core`: parseUnifiedDiff, diffLines, diffStats). `@axclogo/uikit/log-viewer` exports LogViewer. `@axclogo/uikit/list` exports VirtualList and SortableList.
 
 ## Feedback
-- `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormDialog.Row` for 2–3 related fields) `notify` toasts, `CopyButton`, `useAsyncAction` (loading, no double run, failures to `onError` or `notify.error`) and `useImeSafeEnter` (Enter that ignores IME composition). Import `@axclogo/uikit/feedback/styles.css`. Every component uses these for dialogs, callbacks and Enter handling.
+- `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormRow` for 2–3 related fields), `notify` toasts, `CopyButton`, `useAsyncAction` (loading, no double run, failures to `onError` or `notify.error`) and `useImeSafeEnter` (Enter that ignores IME composition). Import `@axclogo/uikit/feedback/styles.css`. Every component uses these for dialogs, callbacks and Enter handling.
 
 ## Decision plugins
 
 - `@axclogo/uikit/decision-plugins` exports PluginDecisionEditor, builtinDecisionPlugins, runPluginDecision and PluginTextAssist. Import its stylesheet with the Condition and JSON Editor styles; the HTTP body uses the JSON editor. Eval 0.4 supplies validation, JSONPath mapping, two-phase execution and evidence; UIKit does not bundle WASM.
 - A plugin plan contains an optional precondition, one plugin and a mandatory postcondition. Built-ins are AI, model, JavaScript, HTTP and script. Model loading, resource catalogs and stored scripts remain host-owned. Missing services remain unavailable.
-- `AxcAssistAction` in the Condition entry is a developer-enabled draft/preview/adopt primitive reusable by custom plugins. AI assistance is independent of runtime AI decisions.
+- `AssistAction` in the Condition entry is a developer-enabled draft/preview/adopt primitive reusable by custom plugins. AI assistance is independent of runtime AI decisions.
 - [Plugin contract](./packages/decision-plugins/README.md)

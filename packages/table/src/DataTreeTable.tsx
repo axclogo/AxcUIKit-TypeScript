@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { TableBody, useSelection } from './BaseTable.js';
-import { cellFormatter } from './DataTable.js';
+import { TableFrame, nativeFrameProps } from './TableFrame.js';
 import type { TableKey } from './core/index.js';
-import { mapRowAction, BatchBar, checkActions } from './actions.js';
+import { mapRowAction, BatchBar } from './actions.js';
 import { indexRows } from './core/selection.js';
-import type { DataTreeTableProps, TreeLocation, TreeMove, TableDrop, TableColumn, TableCell } from './types.js';
+import type { DataTreeTableProps, TreeLocation, TreeDrop, TableDrop, TableColumn } from './types.js';
 interface Branch<Row> extends TreeLocation<Row> {
 	children?: readonly Row[];
 	branches?: Branch<Row>[];
@@ -30,9 +30,6 @@ function treeModel<Row>(
 				row,
 				rowKey: key,
 				rowIndex: byKey.size,
-				key,
-				node: row,
-				nodeIndex: byKey.size,
 				depth: path.length,
 				parentKey: path.at(-1),
 				index: index++,
@@ -58,18 +55,12 @@ function treeModel<Row>(
 	return { byKey, rows, roots };
 }
 /** Render a tree on Semi Table. Duplicate keys, non-array children and conflicting expansion inputs throw TypeError. */
-export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>) {
-	const { nodes, rowKey, childrenKey, dragDrop: declaredDrag, columns } = props;
-	const dragDrop = declaredDrag?.enabled === false ? undefined : declaredDrag;
-	if (props.batchActions?.length && !props.onActionError) throw new TypeError('batchActions require onActionError');
-	checkActions(props.batchActions);
+export const DataTreeTable = forwardRef(function DataTreeTable<Row extends object>(
+	props: DataTreeTableProps<Row>,
+	ref: React.ForwardedRef<HTMLDivElement>,
+) {
+	const { nodes, rowKey, childrenKey, rowDragDrop: dragDrop, columns } = props;
 	const model = useMemo(() => treeModel(nodes, rowKey, childrenKey), [nodes, rowKey, childrenKey]);
-	if (
-		(props.expandedRowKeys !== undefined &&
-			(props.defaultExpandAll !== undefined || props.defaultExpandedRowKeys !== undefined)) ||
-		(props.defaultExpandAll && props.defaultExpandedRowKeys !== undefined)
-	)
-		throw new TypeError('Conflicting controlled/default tree expansion');
 	const allExpandable = useMemo(
 		() => [...model.byKey.values()].filter((node) => node.hasChildren).map((node) => node.rowKey),
 		[model],
@@ -104,22 +95,25 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 	if (expandColumnKey === undefined || !columns.some((column) => column.key === expandColumnKey))
 		throw new TypeError('expandColumnKey must name a tree column: ' + String(expandColumnKey));
 	const adapted: TableColumn<Branch<Row>>[] = columns.map((c) => {
-		const render = cellFormatter(c, props);
 		const className = c.className,
-			tooltip = c.tooltip;
+			tooltip = c.tooltip,
+			render = c.render;
 		return {
 			...c,
 			className:
 				typeof className === 'function' ? (node: Branch<Row>) => className(node.row, node.rowIndex) : className,
 			tooltip:
 				typeof tooltip === 'function'
-					? (cell: TableCell<Branch<Row>, TableColumn<Branch<Row>, never>>) =>
-							tooltip({ ...location(cell.row), value: cell.value, column: c })
+					? (cell) => tooltip({ ...location(cell.row), value: cell.value, column: c })
 					: tooltip,
 			dataIndex: ['row', ...(typeof c.dataIndex === 'object' ? c.dataIndex : [c.dataIndex ?? c.key])],
 			render: (cell) => {
 				const n = cell.row;
-				const content = render({ ...location(n), value: cell.value, column: c });
+				const content = render
+					? render({ ...location(n), value: cell.value, column: c })
+					: cell.value == null
+						? ''
+						: String(cell.value);
 				if (c.key !== expandColumnKey || !n.children || !props.childCount) return content;
 				const count = typeof props.childCount === 'function' ? props.childCount(n.row, n.children) : n.children.length;
 				return (
@@ -132,7 +126,7 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 	});
 	const s = props.selection;
 	const selection = useSelection<Row, TreeLocation<Row>>(s, model.rows);
-	const move = ({ drag, target, position }: TableDrop<Branch<Row>>): TreeMove<Row> | undefined => {
+	const move = ({ drag, target, position }: TableDrop<Branch<Row>>): TreeDrop<Row> | undefined => {
 		const source = drag.row,
 			dest = target.row;
 		if (dest.path.includes(source.rowKey)) return;
@@ -145,17 +139,31 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 			if (source.index === index) return;
 		}
 		if (dragDrop?.maxDepth !== undefined && depth + source.subtreeHeight > dragDrop.maxDepth) return;
-		return { drag: source, target: dest, position, nextParentKey: parent, nextDepth: depth, nextIndex: index };
+		return { drag: source, target: dest, position };
 	};
 	const actions = props.actions?.map((a) => mapRowAction(a, (item: Branch<Row>) => item.row));
 	return (
-		<section
-			className={['axc-table-tree', props.fillHeight && 'axc-table-fill', props.className].filter(Boolean).join(' ')}
-			style={props.fillHeight ? { height: '100%', minHeight: 0, ...props.style } : props.style}
+		<TableFrame
+			{...nativeFrameProps(props, [
+				'nodes',
+				'childrenKey',
+				'onExpandedRowKeysChange',
+				'expandColumnKey',
+				'indentSize',
+				'expandOnRowClick',
+				'childCount',
+				'batchActions',
+				'expandedRowKeys',
+				'defaultExpandAll',
+				'defaultExpandedRowKeys',
+			])}
+			ref={ref}
+			className={['axc-table-tree', props.className].filter(Boolean).join(' ')}
+			fillHeight={props.fillHeight}
+			style={props.style}
+			frameProps={props.frameProps}
 		>
-			{s?.enabled !== false && (
-				<BatchBar actions={props.batchActions} context={selection.context} onError={props.onActionError} />
-			)}
+			{s && <BatchBar actions={props.batchActions} context={selection.context} onError={props.onActionError} />}
 			<TableBody<Branch<Row>>
 				resolveTreeDrop
 				{...props}
@@ -177,7 +185,7 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 				}}
 				selectionOrder={visibleBranches(model.roots)}
 				selection={
-					s && s.enabled !== false
+					s
 						? {
 								selectedRowKeys: selection.keys,
 								rangeSelection: s.rangeSelection,
@@ -195,7 +203,7 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 							const m = move(drop);
 							return !!m && (dragDrop.canDrop?.(m) ?? true);
 						},
-						onDrop: (drop) => dragDrop.onMove(move(drop)!),
+						onDrop: (drop) => dragDrop.onDrop(move(drop)!),
 					}
 				}
 				rowClassName={
@@ -208,6 +216,6 @@ export function DataTreeTable<Row extends object>(props: DataTreeTableProps<Row>
 				}
 				onRowClick={(n, _i, e) => props.onRowClick?.(n.row, n.rowIndex, e)}
 			/>
-		</section>
+		</TableFrame>
 	);
-}
+}) as <Row extends object>(props: DataTreeTableProps<Row> & { ref?: React.Ref<HTMLDivElement> }) => React.ReactElement;

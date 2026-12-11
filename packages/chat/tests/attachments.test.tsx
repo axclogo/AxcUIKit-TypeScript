@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AttachmentList } from '../src/internal/attachments.js';
 afterEach(cleanup);
@@ -21,11 +21,11 @@ for (const removable of [false, true])
 				}
 			/>,
 		);
-		await act(async () => user.tab());
+		await user.tab();
 		assert.equal(document.activeElement?.getAttribute('aria-label'), name);
 		await waitFor(() => assert.equal(screen.getByRole('tooltip').textContent, name));
 		if (removable) {
-			await act(async () => user.keyboard('{Delete}'));
+			await user.keyboard('{Delete}');
 			assert.equal(removed, 'file');
 		}
 	});

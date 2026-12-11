@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { UIKitError } from '@axclogo/uikit/shared';
 import {
 	applyChatEvent,
 	ChatEventError,
+	ChatValidationError,
 	formatDuration,
 	formatTokens,
 	formatUsage,
@@ -58,64 +60,88 @@ const minimal: ChatMessage = {
 function clone<T>(value: T): T {
 	return structuredClone(value);
 }
-function issues(input: unknown): ChatIssue[] {
-	const result = parseChatMessages(input);
-	assert.ok(result.issues, 'expected issues');
-	return result.issues;
+function issues(input: unknown): readonly ChatIssue[] {
+	try {
+		parseChatMessages(input);
+	} catch (error) {
+		assert.ok(error instanceof ChatValidationError, 'expected ChatValidationError');
+		return error.issues;
+	}
+	assert.fail('expected validation issues');
 }
 /** A message edited without type checks, so tests can break the contract on purpose. */
 type Draft = ReturnType<typeof JSON.parse>;
 /** Parse one message mutated by `change` and return its issues. */
-function mutated(change: (message: Draft) => void): ChatIssue[] {
+function mutated(change: (message: Draft) => void): readonly ChatIssue[] {
 	const message = clone(full) as unknown as Draft;
 	change(message);
 	return issues([message]);
 }
+test('validation and event errors share the UIKit structured error base', () => {
+	assert.throws(
+		() => parseChatMessages(null),
+		(error: unknown) => error instanceof UIKitError && error instanceof ChatValidationError,
+	);
+	assert.throws(
+		() => applyChatEvent([], { type: 'message.remove', id: 'missing' }),
+		(error: unknown) =>
+			error instanceof UIKitError &&
+			error instanceof ChatEventError &&
+			error.code === 'unknownMessage' &&
+			error.issues[0].code === 'unknownMessage',
+	);
+});
+
 test('every valid shape is accepted and returned as provided', () => {
 	const input = [full, minimal];
 	const result = parseChatMessages(input);
-	assert.equal(result.messages, input);
-	assert.equal(result.messages[0], full);
-	assert.deepEqual(parseChatMessages([]), { messages: [] });
+	assert.equal(result, input);
+	assert.equal(result[0], full);
+	assert.deepEqual(parseChatMessages([]), []);
 	for (const role of ['user', 'assistant', 'system'])
-		assert.ok(parseChatMessages([{ ...minimal, role }]).messages, role);
-	for (const status of ['pending', 'streaming', 'done', 'error', 'aborted'])
-		assert.ok(parseChatMessages([{ ...minimal, status }]).messages, status);
-	for (const status of ['pending', 'running', 'done', 'error', 'aborted'])
-		assert.ok(
-			parseChatMessages([{ ...minimal, parts: [{ id: 'r', type: 'reasoning', text: '', status }] }]).messages,
+		assert.equal(parseChatMessages([{ ...minimal, role }]).length, 1, role);
+	for (const status of ['pending', 'streaming', 'done', 'failed', 'aborted'])
+		assert.equal(parseChatMessages([{ ...minimal, status }]).length, 1, status);
+	for (const status of ['pending', 'running', 'done', 'failed', 'aborted'])
+		assert.equal(
+			parseChatMessages([{ ...minimal, parts: [{ id: 'r', type: 'reasoning', text: '', status }] }]).length,
+			1,
 			status,
 		);
 	for (const createdAt of ['2024-01-01T00:00:00Z', '2024-12-31T23:59:59.9-05:30', '2023-02-28T12:00:00+00:00'])
-		assert.ok(parseChatMessages([{ ...minimal, createdAt }]).messages, createdAt);
+		assert.equal(parseChatMessages([{ ...minimal, createdAt }]).length, 1, createdAt);
 	for (const tone of ['info', 'warning', 'error'])
-		assert.ok(parseChatMessages([{ ...minimal, parts: [{ id: 'n', type: 'notice', tone, text: '' }] }]).messages, tone);
+		assert.equal(
+			parseChatMessages([{ ...minimal, parts: [{ id: 'n', type: 'notice', tone, text: '' }] }]).length,
+			1,
+			tone,
+		);
 });
 test('optional values and any-typed payloads may take any value', () => {
 	const tool = (extra: object): unknown[] => [
 		{ ...minimal, parts: [{ id: 't', type: 'tool', toolCallId: 'c', toolName: 'n', status: 'pending', ...extra }] },
 	];
 	for (const value of [undefined, null, 0, '', [], { a: 1 }])
-		assert.ok(parseChatMessages(tool({ args: value, output: value })).messages);
-	assert.ok(parseChatMessages(tool({ title: undefined, durationMs: undefined })).messages);
+		assert.equal(parseChatMessages(tool({ args: value, output: value })).length, 1);
+	assert.equal(parseChatMessages(tool({ title: undefined, durationMs: undefined })).length, 1);
 	const custom = (data: unknown) => [{ ...minimal, parts: [{ id: 'c', type: 'custom', kind: 'k', data }] }];
-	for (const data of [undefined, 1, 'x', null]) assert.ok(parseChatMessages(custom(data)).messages);
+	for (const data of [undefined, 1, 'x', null]) assert.equal(parseChatMessages(custom(data)).length, 1);
 });
 test('non-array input is a single issue at the root', () => {
 	for (const input of [null, undefined, {}, 'x', 1])
-		assert.deepEqual(parseChatMessages(input), { issues: [{ code: 'type', path: 'messages' }] });
+		assert.deepEqual(issues(input), [{ code: 'type', path: ['messages'] }]);
 });
 test('messages must be objects with the required fields', () => {
 	assert.deepEqual(issues([null, 3, []]), [
-		{ code: 'type', path: 'messages[0]' },
-		{ code: 'type', path: 'messages[1]' },
-		{ code: 'type', path: 'messages[2]' },
+		{ code: 'type', path: ['messages', 0] },
+		{ code: 'type', path: ['messages', 1] },
+		{ code: 'type', path: ['messages', 2] },
 	]);
 	assert.deepEqual(
 		issues([{}]),
 		['id', 'role', 'actorId', 'createdAt', 'status', 'parts'].map((key) => ({
 			code: 'required',
-			path: `messages[0].${key}`,
+			path: ['messages', 0, key],
 		})),
 	);
 	assert.deepEqual(
@@ -127,11 +153,11 @@ test('messages must be objects with the required fields', () => {
 			m.parts = {};
 		}),
 		[
-			{ code: 'type', path: 'messages[0].id' },
-			{ code: 'enum', path: 'messages[0].role' },
-			{ code: 'type', path: 'messages[0].actorId' },
-			{ code: 'enum', path: 'messages[0].status' },
-			{ code: 'type', path: 'messages[0].parts' },
+			{ code: 'type', path: ['messages', 0, 'id'] },
+			{ code: 'enum', path: ['messages', 0, 'role'] },
+			{ code: 'type', path: ['messages', 0, 'actorId'] },
+			{ code: 'enum', path: ['messages', 0, 'status'] },
+			{ code: 'type', path: ['messages', 0, 'parts'] },
 		],
 	);
 });
@@ -147,72 +173,84 @@ test('unknown keys are rejected at every level', () => {
 			m.parts[3].artifact.extra = 1;
 		}),
 		[
-			{ code: 'unknown_key', path: 'messages[0].extra' },
-			{ code: 'unknown_key', path: 'messages[0].parts[0].extra' },
-			{ code: 'unknown_key', path: 'messages[0].parts[2].artifacts[0].extra' },
-			{ code: 'unknown_key', path: 'messages[0].parts[3].artifact.extra' },
-			{ code: 'unknown_key', path: 'messages[0].attachments[0].extra' },
-			{ code: 'unknown_key', path: 'messages[0].usage.extra' },
-			{ code: 'unknown_key', path: 'messages[0].actions.extra' },
+			{ code: 'unknownKey', path: ['messages', 0, 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'parts', 0, 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'parts', 2, 'artifacts', 0, 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'parts', 3, 'artifact', 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'attachments', 0, 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'usage', 'extra'] },
+			{ code: 'unknownKey', path: ['messages', 0, 'actions', 'extra'] },
 		],
 	);
 	const withDetail = [{ ...minimal, parts: [{ id: 'p', type: 'text', text: '', detail: 'x' }] }];
-	assert.deepEqual(issues(withDetail), [{ code: 'unknown_key', path: 'messages[0].parts[0].detail' }]);
+	assert.deepEqual(issues(withDetail), [{ code: 'unknownKey', path: ['messages', 0, 'parts', 0, 'detail'] }]);
 });
 test('a part of another type does not accept fields of a different type', () => {
 	const text = [{ ...minimal, parts: [{ id: 'p', type: 'text', text: 'a', status: 'done' }] }];
-	assert.deepEqual(issues(text), [{ code: 'unknown_key', path: 'messages[0].parts[0].status' }]);
+	assert.deepEqual(issues(text), [{ code: 'unknownKey', path: ['messages', 0, 'parts', 0, 'status'] }]);
 });
 test('part types: unknown, missing, non-object and wrong fields', () => {
 	const at = (part: unknown) => issues([{ ...minimal, parts: [part] }]);
-	assert.deepEqual(at({ id: 'p', type: 'video' }), [{ code: 'enum', path: 'messages[0].parts[0].type' }]);
-	assert.deepEqual(at({ id: 'p' }), [{ code: 'enum', path: 'messages[0].parts[0].type' }]);
-	assert.deepEqual(at({ id: 'p', type: 'toString' }), [{ code: 'enum', path: 'messages[0].parts[0].type' }]);
-	assert.deepEqual(at({ id: 'p', type: 3 }), [{ code: 'enum', path: 'messages[0].parts[0].type' }]);
-	assert.deepEqual(at('text'), [{ code: 'type', path: 'messages[0].parts[0]' }]);
+	assert.deepEqual(at({ id: 'p', type: 'video' }), [{ code: 'enum', path: ['messages', 0, 'parts', 0, 'type'] }]);
+	assert.deepEqual(at({ id: 'p' }), [{ code: 'enum', path: ['messages', 0, 'parts', 0, 'type'] }]);
+	assert.deepEqual(at({ id: 'p', type: 'toString' }), [{ code: 'enum', path: ['messages', 0, 'parts', 0, 'type'] }]);
+	assert.deepEqual(at({ id: 'p', type: 3 }), [{ code: 'enum', path: ['messages', 0, 'parts', 0, 'type'] }]);
+	assert.deepEqual(at('text'), [{ code: 'type', path: ['messages', 0, 'parts', 0] }]);
 	assert.deepEqual(at({ type: 'text', text: 1 }), [
-		{ code: 'required', path: 'messages[0].parts[0].id' },
-		{ code: 'type', path: 'messages[0].parts[0].text' },
+		{ code: 'required', path: ['messages', 0, 'parts', 0, 'id'] },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'text'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'reasoning', text: '', status: 'live', title: 1 }), [
-		{ code: 'enum', path: 'messages[0].parts[0].status' },
-		{ code: 'type', path: 'messages[0].parts[0].title' },
+		{ code: 'enum', path: ['messages', 0, 'parts', 0, 'status'] },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'title'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'tool', toolCallId: '', toolName: 1, status: 'x', artifacts: {} }), [
-		{ code: 'type', path: 'messages[0].parts[0].toolCallId' },
-		{ code: 'type', path: 'messages[0].parts[0].toolName' },
-		{ code: 'enum', path: 'messages[0].parts[0].status' },
-		{ code: 'type', path: 'messages[0].parts[0].artifacts' },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'toolCallId'] },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'toolName'] },
+		{ code: 'enum', path: ['messages', 0, 'parts', 0, 'status'] },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'artifacts'] },
 	]);
 	assert.deepEqual(
-		at({ id: 'p', type: 'tool', toolCallId: 'c', toolName: 'n', status: 'done', durationMs: -1, artifacts: [null] }),
+		at({
+			id: 'p',
+			type: 'tool',
+			toolCallId: 'c',
+			toolName: 'n',
+			status: 'done',
+			durationMs: -1,
+			artifacts: [null],
+		}),
 		[
-			{ code: 'range', path: 'messages[0].parts[0].durationMs' },
-			{ code: 'type', path: 'messages[0].parts[0].artifacts[0]' },
+			{ code: 'range', path: ['messages', 0, 'parts', 0, 'durationMs'] },
+			{ code: 'type', path: ['messages', 0, 'parts', 0, 'artifacts', 0] },
 		],
 	);
-	assert.deepEqual(at({ id: 'p', type: 'artifact' }), [{ code: 'required', path: 'messages[0].parts[0].artifact' }]);
+	assert.deepEqual(at({ id: 'p', type: 'artifact' }), [
+		{ code: 'required', path: ['messages', 0, 'parts', 0, 'artifact'] },
+	]);
 	assert.deepEqual(at({ id: 'p', type: 'artifact', artifact: { id: 'a', title: 'a', kind: '' }, summary: 1 }), [
-		{ code: 'type', path: 'messages[0].parts[0].artifact.kind' },
-		{ code: 'type', path: 'messages[0].parts[0].summary' },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'artifact', 'kind'] },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'summary'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'notice', tone: 'loud', text: 'x' }), [
-		{ code: 'enum', path: 'messages[0].parts[0].tone' },
+		{ code: 'enum', path: ['messages', 0, 'parts', 0, 'tone'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'error', message: 'x', retryable: 'yes' }), [
-		{ code: 'type', path: 'messages[0].parts[0].retryable' },
+		{ code: 'type', path: ['messages', 0, 'parts', 0, 'retryable'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'error', message: 'x' }), [
-		{ code: 'required', path: 'messages[0].parts[0].retryable' },
+		{ code: 'required', path: ['messages', 0, 'parts', 0, 'retryable'] },
 	]);
 	assert.deepEqual(at({ id: 'p', type: 'custom', kind: 'k' }), [
-		{ code: 'required', path: 'messages[0].parts[0].data' },
+		{ code: 'required', path: ['messages', 0, 'parts', 0, 'data'] },
 	]);
-	assert.deepEqual(at({ id: 'p', type: 'custom', data: 1 }), [{ code: 'required', path: 'messages[0].parts[0].kind' }]);
+	assert.deepEqual(at({ id: 'p', type: 'custom', data: 1 }), [
+		{ code: 'required', path: ['messages', 0, 'parts', 0, 'kind'] },
+	]);
 });
 test('duplicate message ids and duplicate part ids within a message', () => {
 	assert.deepEqual(issues([minimal, { ...minimal }, { ...minimal, id: 'other' }]), [
-		{ code: 'duplicate_id', path: 'messages[1].id' },
+		{ code: 'duplicateId', path: ['messages', 1, 'id'] },
 	]);
 	const twice = {
 		...minimal,
@@ -221,10 +259,10 @@ test('duplicate message ids and duplicate part ids within a message', () => {
 			{ id: 'p', type: 'notice', tone: 'info', text: '' },
 		],
 	};
-	assert.deepEqual(issues([twice]), [{ code: 'duplicate_id', path: 'messages[0].parts[1].id' }]);
+	assert.deepEqual(issues([twice]), [{ code: 'duplicateId', path: ['messages', 0, 'parts', 1, 'id'] }]);
 	// The same part id in different messages is fine.
 	const other = { ...twice, id: 'm9', parts: [twice.parts[0]] };
-	assert.ok(parseChatMessages([{ ...twice, parts: [twice.parts[0]] }, other]).messages);
+	assert.equal(parseChatMessages([{ ...twice, parts: [twice.parts[0]] }, other]).length, 2);
 });
 test('createdAt must be an ISO 8601 timestamp with a time zone', () => {
 	for (const createdAt of [
@@ -244,7 +282,7 @@ test('createdAt must be an ISO 8601 timestamp with a time zone', () => {
 	])
 		assert.deepEqual(
 			mutated((m) => (m.createdAt = createdAt)),
-			[{ code: 'date', path: 'messages[0].createdAt' }],
+			[{ code: 'date', path: ['messages', 0, 'createdAt'] }],
 			String(createdAt),
 		);
 });
@@ -254,16 +292,16 @@ test('usage and sizes must be non-negative finite numbers; token counts are inte
 			m.usage = { inputTokens: -1, outputTokens: 1.5, cachedTokens: Number.NaN };
 		}),
 		[
-			{ code: 'range', path: 'messages[0].usage.inputTokens' },
-			{ code: 'range', path: 'messages[0].usage.outputTokens' },
-			{ code: 'range', path: 'messages[0].usage.cachedTokens' },
+			{ code: 'range', path: ['messages', 0, 'usage', 'inputTokens'] },
+			{ code: 'range', path: ['messages', 0, 'usage', 'outputTokens'] },
+			{ code: 'range', path: ['messages', 0, 'usage', 'cachedTokens'] },
 		],
 	);
 	assert.deepEqual(
 		mutated((m) => (m.usage = { inputTokens: '1' })),
 		[
-			{ code: 'type', path: 'messages[0].usage.inputTokens' },
-			{ code: 'required', path: 'messages[0].usage.outputTokens' },
+			{ code: 'type', path: ['messages', 0, 'usage', 'inputTokens'] },
+			{ code: 'required', path: ['messages', 0, 'usage', 'outputTokens'] },
 		],
 	);
 	assert.deepEqual(
@@ -272,15 +310,15 @@ test('usage and sizes must be non-negative finite numbers; token counts are inte
 			m.parts[2].artifacts[0].size = Infinity;
 		}),
 		[
-			{ code: 'range', path: 'messages[0].parts[2].artifacts[0].size' },
+			{ code: 'range', path: ['messages', 0, 'parts', 2, 'artifacts', 0, 'size'] },
 			// The fixture shares one artifact object between parts 2 and 3.
-			{ code: 'range', path: 'messages[0].parts[3].artifact.size' },
-			{ code: 'range', path: 'messages[0].attachments[0].size' },
+			{ code: 'range', path: ['messages', 0, 'parts', 3, 'artifact', 'size'] },
+			{ code: 'range', path: ['messages', 0, 'attachments', 0, 'size'] },
 		],
 	);
 	assert.deepEqual(
 		mutated((m) => (m.usage = null)),
-		[{ code: 'type', path: 'messages[0].usage' }],
+		[{ code: 'type', path: ['messages', 0, 'usage'] }],
 	);
 });
 test('attachments and actions are validated', () => {
@@ -290,23 +328,23 @@ test('attachments and actions are validated', () => {
 			m.actions.copy = 'yes';
 		}),
 		[
-			{ code: 'type', path: 'messages[0].attachments[0].name' },
-			{ code: 'type', path: 'messages[0].attachments[0].contentType' },
-			{ code: 'required', path: 'messages[0].attachments[0].url' },
-			{ code: 'type', path: 'messages[0].attachments[1]' },
-			{ code: 'type', path: 'messages[0].actions.copy' },
+			{ code: 'type', path: ['messages', 0, 'attachments', 0, 'name'] },
+			{ code: 'type', path: ['messages', 0, 'attachments', 0, 'contentType'] },
+			{ code: 'required', path: ['messages', 0, 'attachments', 0, 'url'] },
+			{ code: 'type', path: ['messages', 0, 'attachments', 1] },
+			{ code: 'type', path: ['messages', 0, 'actions', 'copy'] },
 		],
 	);
 	assert.deepEqual(
 		mutated((m) => (m.attachments = 'none')),
-		[{ code: 'type', path: 'messages[0].attachments' }],
+		[{ code: 'type', path: ['messages', 0, 'attachments'] }],
 	);
 });
 test('valid values are never coerced, cloned or defaulted', () => {
 	const input = [clone(full)];
 	const before = JSON.stringify(input);
 	const result = parseChatMessages(input);
-	assert.equal(result.messages?.[0], input[0]);
+	assert.equal(result[0], input[0]);
 	assert.equal(JSON.stringify(input), before);
 });
 const base = (): ChatMessage[] => [
@@ -359,7 +397,7 @@ test('message.remove removes one message and throws for an unknown id', () => {
 	assert.equal(result[1], start[2]);
 	assert.throws(
 		() => applyChatEvent(start, { type: 'message.remove', id: 'zz' }),
-		(e) => e instanceof ChatEventError && e.code === 'unknown_message',
+		(e) => e instanceof ChatEventError && e.code === 'unknownMessage',
 	);
 });
 test('part.upsert appends or replaces a part and throws for an unknown message', () => {
@@ -396,8 +434,8 @@ test('part.delta throws for unknown ids and for a type or field mismatch', () =>
 	const start = frozen(base());
 	const run = (messageId: string, partId: string, field: 'text' | 'argsPreview') => () =>
 		applyChatEvent(start, { type: 'part.delta', messageId, partId, field, text: 'x' });
-	assert.throws(run('zz', 't', 'text'), (e) => e instanceof ChatEventError && e.code === 'unknown_message');
-	assert.throws(run('b', 'zz', 'text'), (e) => e instanceof ChatEventError && e.code === 'unknown_part');
+	assert.throws(run('zz', 't', 'text'), (e) => e instanceof ChatEventError && e.code === 'unknownMessage');
+	assert.throws(run('b', 'zz', 'text'), (e) => e instanceof ChatEventError && e.code === 'unknownPart');
 	for (const [part, field] of [
 		['t', 'argsPreview'],
 		['r', 'argsPreview'],
@@ -407,13 +445,13 @@ test('part.delta throws for unknown ids and for a type or field mismatch', () =>
 	] as const)
 		assert.throws(
 			run('b', part, field),
-			(e) => e instanceof ChatEventError && e.code === 'invalid_delta',
+			(e) => e instanceof ChatEventError && e.code === 'invalidDelta',
 			`${part}.${field}`,
 		);
 });
 test('message.finish sets the status and settles unfinished parts', () => {
 	const start = frozen(base());
-	for (const status of ['done', 'aborted', 'error'] as const) {
+	for (const status of ['done', 'aborted', 'failed'] as const) {
 		const result = applyChatEvent(start, { type: 'message.finish', messageId: 'b', status });
 		assert.equal(result[1].status, status);
 		assert.deepEqual(
@@ -432,11 +470,11 @@ test('message.finish sets the status and settles unfinished parts', () => {
 });
 test('message.finish with an error appends one non-retryable error part', () => {
 	const start = frozen(base());
-	const once = applyChatEvent(start, { type: 'message.finish', messageId: 'b', status: 'error', error: 'bad' });
+	const once = applyChatEvent(start, { type: 'message.finish', messageId: 'b', status: 'failed', error: 'bad' });
 	const last = once[1].parts.at(-1);
 	assert.deepEqual(last, { id: 'error:b', type: 'error', message: 'bad', retryable: false });
 	assert.equal(once[1].parts.length, 6);
-	const twice = applyChatEvent(once, { type: 'message.finish', messageId: 'b', status: 'error', error: 'worse' });
+	const twice = applyChatEvent(once, { type: 'message.finish', messageId: 'b', status: 'failed', error: 'worse' });
 	assert.equal(twice[1].parts.length, 6);
 	assert.deepEqual(twice[1].parts.at(-1), { id: 'error:b', type: 'error', message: 'worse', retryable: false });
 });
@@ -448,7 +486,7 @@ test('applyChatEvent never mutates its inputs', () => {
 		{ type: 'message.remove', id: 'a' },
 		{ type: 'part.upsert', messageId: 'b', part: { id: 'q', type: 'text', text: '' } },
 		{ type: 'part.delta', messageId: 'b', partId: 't', field: 'text', text: 'x' },
-		{ type: 'message.finish', messageId: 'b', status: 'error', error: 'e' },
+		{ type: 'message.finish', messageId: 'b', status: 'failed', error: 'e' },
 	] as const;
 	for (const event of events) applyChatEvent(start, event);
 	assert.equal(JSON.stringify(start), snapshot);

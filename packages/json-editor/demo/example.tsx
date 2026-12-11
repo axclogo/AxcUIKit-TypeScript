@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { Button, Checkbox, RadioGroup, Radio, Space, Typography, Upload } from '@douyinfe/semi-ui';
 import { IconUpload } from '@douyinfe/semi-icons';
-import {
-	JsonObjectEditor,
-	type FileInputProps,
-	type JsonContent,
-	type JsonField,
-	type JsonValue,
-} from '../src/index.js';
+import { JsonEditor, type FileInputProps, type JsonContent, type JsonField, type JsonValue } from '../src/index.js';
 import '../src/styles.css';
 const fields: JsonField[] = [
-	{ name: 'title', label: '标题', type: 'string', required: true, description: '列表和搜索结果中显示的名称' },
+	{ name: 'title', label: '标题', dataType: 'string', required: true, description: '列表和搜索结果中显示的名称' },
 	{
 		name: 'status',
 		label: '状态',
@@ -30,21 +24,21 @@ const fields: JsonField[] = [
 			{ value: 'mail', label: '邮件' },
 		],
 	},
-	{ name: 'priority', label: '优先级', type: 'number', description: '数字越大排序越靠前' },
-	{ name: 'public', label: '公开访问', type: 'boolean', description: '未登录用户也可以查看' },
-	{ name: 'summary', label: '摘要', type: 'string', multiline: true },
-	{ name: 'publishedAt', label: '发布时间', type: 'string', format: 'date-time' },
-	{ name: 'cover', label: '封面文件', type: 'file' },
-	{ name: 'tags', label: '标签', type: 'array', items: { type: 'string' } },
-	{ name: 'cacheTtl', label: '缓存时长（秒）', type: 'number', advanced: true, description: '为空时使用默认值' },
-	{ name: 'internalNote', label: '内部备注', type: 'string', advanced: true, required: true },
+	{ name: 'priority', label: '优先级', dataType: 'number', description: '数字越大排序越靠前' },
+	{ name: 'public', label: '公开访问', dataType: 'boolean', description: '未登录用户也可以查看' },
+	{ name: 'summary', label: '摘要', dataType: 'string', multiline: true },
+	{ name: 'publishedAt', label: '发布时间', dataType: 'string', format: 'date-time' },
+	{ name: 'cover', label: '封面文件', dataType: 'file' },
+	{ name: 'tags', label: '标签', dataType: 'array', items: { dataType: 'string' } },
+	{ name: 'cacheTtl', label: '缓存时长（秒）', dataType: 'number', advanced: true, description: '为空时使用默认值' },
+	{ name: 'internalNote', label: '内部备注', dataType: 'string', advanced: true, required: true },
 	{
 		name: 'owner',
 		label: '负责人',
-		type: 'object',
+		dataType: 'object',
 		fields: [
-			{ name: 'name', label: '姓名', type: 'string', required: true },
-			{ name: 'email', label: '邮箱', type: 'string' },
+			{ name: 'name', label: '姓名', dataType: 'string', required: true },
+			{ name: 'email', label: '邮箱', dataType: 'string' },
 		],
 	},
 ];
@@ -123,7 +117,7 @@ export function JsonExample() {
 			</Space>
 			<div style={{ width: '100%' }}>
 				{sample === 'schema' && (
-					<JsonObjectEditor
+					<JsonEditor
 						fields={fields}
 						content={content}
 						onChange={setContent}
@@ -134,10 +128,10 @@ export function JsonExample() {
 					/>
 				)}
 				{sample === 'free' && (
-					<JsonObjectEditor content={freeContent} onChange={setFreeContent} readOnly={readOnly} disabled={disabled} />
+					<JsonEditor content={freeContent} onChange={setFreeContent} readOnly={readOnly} disabled={disabled} />
 				)}
 				{sample === 'empty' && (
-					<JsonObjectEditor content={emptyContent} onChange={setEmptyContent} readOnly={readOnly} disabled={disabled} />
+					<JsonEditor content={emptyContent} onChange={setEmptyContent} readOnly={readOnly} disabled={disabled} />
 				)}
 			</div>
 			{sample === 'schema' && (

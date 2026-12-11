@@ -1,6 +1,7 @@
 import './canvas.js';
 import assert from 'node:assert/strict';
 import { test, afterEach, beforeEach, mock } from 'node:test';
+import { createRef } from 'react';
 import { Graph } from '@antv/g6';
 import { act, cleanup, fireEvent, render, waitFor, type RenderResult } from '@testing-library/react';
 import type { RelationGraphSelection } from '../src/index.js';
@@ -51,30 +52,6 @@ const enter = (el: HTMLElement) => fireEvent.keyDown(el, { key: 'Enter', code: '
 const click = (name: string, target: string) => handlers.get(name)!({ target: { id: target } });
 const mountOf = (v: RenderResult) => v.container.querySelector('.axc-graph-mount')!;
 const zoomOf = () => created[0].getZoom();
-test('invalid zoom, fit and layout settings throw exact TypeErrors', () => {
-	const bad: [Partial<RelationGraphProps>, string][] = [
-		[{ zoomRange: [Number.NaN, 2] }, 'Invalid zoomRange: NaN, 2'],
-		[{ zoomRange: [1, Infinity] }, 'Invalid zoomRange: 1, Infinity'],
-		[{ zoomRange: [0, 2] }, 'Invalid zoomRange: 0, 2'],
-		[{ zoomRange: [-1, 2] }, 'Invalid zoomRange: -1, 2'],
-		[{ zoomRange: [3, 2] }, 'Invalid zoomRange: 3, 2'],
-		[{ fitViewMinZoom: 0.1 }, 'fitViewMinZoom must be inside zoomRange'],
-		[{ fitViewMinZoom: 4 }, 'fitViewMinZoom must be inside zoomRange'],
-		[{ fitViewMinZoom: Number.NaN }, 'fitViewMinZoom must be inside zoomRange'],
-		[{ layout: { type: 'tree' as 'force' } }, 'Unknown relation layout: tree'],
-		[{ layout: { type: 'dagre', direction: 'RL' as 'LR' } }, 'Invalid layout.direction: RL'],
-		[{ layout: { type: 'force', iterations: -1 } }, 'Invalid layout.iterations: -1'],
-		[{ layout: { type: 'circular', nodeSpacing: Number.NaN } }, 'Invalid layout.nodeSpacing: NaN'],
-		[{ layout: { type: 'dagre', rankGap: Infinity } }, 'Invalid layout.rankGap: Infinity'],
-	];
-	mock.method(console, 'error', () => {});
-	for (const [extra, message] of bad)
-		assert.throws(
-			() => render(<RelationGraph {...props({ data: [], ...extra })} />),
-			(e: unknown) => e instanceof TypeError && e.message === message,
-			message,
-		);
-});
 test('boundary settings are accepted: equal zoom bounds, negative charge, undefined layout fields', () => {
 	const v = render(
 		<RelationGraph
@@ -98,7 +75,7 @@ test('malformed data is shown in the canvas, never mounts G6, and recovers when 
 	v.rerender(
 		<RelationGraph {...props({ data: [{ id: 'x', name: 'X', related_id: 'missing', relation_type: 'l' }] })} />,
 	);
-	assert.match(v.getByRole('alert').textContent ?? '', /undeclared target/);
+	assert.match(v.getByRole('alert').textContent ?? '', /目标节点不存在/);
 	v.rerender(<RelationGraph {...props({ data: [] })} />);
 	assert.equal(v.queryByRole('alert'), null);
 	assert.ok(v.getByText('暂无节点'));
@@ -121,9 +98,10 @@ test('shows toolbar counts, title, host toolbar, inspector and respects showTool
 				toolbar: <button>host action</button>,
 				inspector: <p>inspector body</p>,
 				inspectorTitle: 'Details',
-				inspectorSize: 'compact',
+				sidebarSize: 'compact',
 				searchPlaceholder: 'Find',
 				className: 'host',
+				style: { minHeight: 321 },
 			})}
 		/>,
 	);
@@ -133,7 +111,11 @@ test('shows toolbar counts, title, host toolbar, inspector and respects showTool
 	assert.ok(v.getByText('inspector body'));
 	assert.ok(v.getByText('Details'));
 	assert.ok(v.getByRole('textbox', { name: 'Find' }));
-	assert.ok(v.container.querySelector('.axc-graph.host[data-sidebar-size=compact]'));
+	const root = v.getByRole('region', { name: 'My graph' });
+	assert.equal(root, v.container.firstElementChild);
+	assert.equal(root.className, 'axc-graph host');
+	assert.equal(root.dataset.sidebarSize, 'compact');
+	assert.equal(root.style.minHeight, '321px');
 	await ready(v);
 	v.rerender(<RelationGraph {...props({ showToolbar: false })} />);
 	assert.equal(v.queryByRole('textbox'), null);
@@ -163,6 +145,51 @@ test('renders with the real G6 canvas and the zoom, fit and layout controls driv
 	assert.equal(created.length, 1);
 	assert.ok(idle(v));
 });
+test('publishes the G6 instance, applies visual settings and supports keyboard viewport controls', async () => {
+	const graphRef = createRef<Graph>();
+	const readyGraphs: Graph[] = [];
+	const v = render(
+		<RelationGraph
+			{...props({
+				graphRef,
+				onGraphReady: (graph) => readyGraphs.push(graph),
+				visual: { padding: 24, cardSize: [240, 80], animationDuration: 0, parallelEdgeDistance: 32 },
+				resolveNodeView: () => ({ shape: 'card' }),
+			})}
+		/>,
+	);
+	await ready(v);
+	assert.equal(graphRef.current, created[0]);
+	assert.deepEqual(readyGraphs, [created[0]]);
+	assert.deepEqual(created[0].getNodeData(nodeId('a')).style?.size, [240, 80]);
+	const before = zoomOf();
+	fireEvent.keyDown(v.getByRole('region', { name: '关系图' }), { key: '+' });
+	await waitFor(() => assert.ok(zoomOf() > before));
+	v.unmount();
+	assert.equal(graphRef.current, null);
+});
+
+test('visual.cardRadius and host G6 styles reach the mounted graph and a radius change redraws it', async () => {
+	const settings = (cardRadius: number): Partial<RelationGraphProps> => ({
+		visual: { cardRadius },
+		resolveNodeView: (node) =>
+			node.id === 'b' ? { shape: 'card', style: { radius: 2, stroke: '#123456' } } : { shape: 'card' },
+		resolveRelationView: () => ({ style: { lineWidth: 5 } }),
+	});
+	const v = render(<RelationGraph {...props(settings(12))} />);
+	await ready(v);
+	const graph = created[0];
+	const edge = String(graph.getEdgeData()[0].id);
+	assert.equal(graph.getNodeData(nodeId('a')).style?.radius, 12);
+	assert.equal(graph.getNodeData(nodeId('b')).style?.radius, 2);
+	await waitFor(() => assert.equal(graph.getElementRenderStyle(nodeId('b')).stroke, '#123456'));
+	assert.equal(graph.getElementRenderStyle(edge).lineWidth, 5);
+	v.rerender(<RelationGraph {...props(settings(0))} />);
+	await waitFor(() => assert.equal(graph.getNodeData(nodeId('a')).style?.radius, 0));
+	assert.equal(graph.getNodeData(nodeId('b')).style?.radius, 2);
+	assert.equal(created.length, 1);
+});
+
 test('every layout type renders; dagre/circular/concentric and straight edges without dragging', async () => {
 	for (const layout of [
 		{ type: 'circular' as const, nodeSpacing: 10 },
@@ -243,21 +270,22 @@ test('the controlled selection highlights a node, a relation, then clears', asyn
 	await waitFor(() => assert.deepEqual(created[0].getElementState(nodeId('d')), ['idle']));
 	assert.equal(created.length, 1);
 });
-test('Escape clears a selection and is ignored for other keys or without a selection', async () => {
+test('Escape is scoped to the focused graph and ignores editable descendants', async () => {
 	const seen: unknown[] = [];
 	const onSelectionChange = (s: RelationGraphSelection | null) => seen.push(s);
-	const v = render(<RelationGraph {...props({ data: [], onSelectionChange })} />);
+	const v = render(<RelationGraph {...props({ data: [], onSelectionChange, selected: { id: 'a', type: 'node' } })} />);
+	const root = v.getByRole('region', { name: '关系图' });
 	fireEvent.keyDown(document, { key: 'Escape' });
+	fireEvent.keyDown(root, { key: 'Enter' });
 	assert.deepEqual(seen, []);
-	v.rerender(<RelationGraph {...props({ data: [], onSelectionChange, selected: { id: 'a', type: 'node' } })} />);
-	fireEvent.keyDown(document, { key: 'Enter' });
+	const editor = document.createElement('input');
+	root.append(editor);
+	fireEvent.keyDown(editor, { key: 'Escape' });
 	assert.deepEqual(seen, []);
-	fireEvent.keyDown(document, { key: 'Escape' });
+	fireEvent.keyDown(root, { key: 'Escape' });
 	assert.deepEqual(seen, [null]);
-	v.rerender(<RelationGraph {...props({ data: [], selected: { id: 'a', type: 'node' } })} />);
-	fireEvent.keyDown(document, { key: 'Escape' });
 	v.unmount();
-	fireEvent.keyDown(document, { key: 'Escape' });
+	fireEvent.keyDown(root, { key: 'Escape' });
 	assert.deepEqual(seen, [null]);
 });
 test('search misses, hits by name or id, ignores blank text and cycles through matches', async () => {
@@ -341,12 +369,44 @@ test('a theme-mode switch restyles the existing canvas without recreating it or 
 	});
 	assert.equal(created.length, 1);
 });
+test('equivalent inline data, layout and resolvers do not redraw the whole graph', async () => {
+	const v = render(<RelationGraph {...props({ resolveNodeView: () => ({ tone: 'primary' }) })} />);
+	await ready(v);
+	const graph = created[0];
+	const setData = mock.method(graph, 'setData');
+	const draw = mock.method(graph, 'draw');
+	v.rerender(
+		<RelationGraph
+			{...props({
+				data: records.map((record) => ({ ...record })),
+				layout: { type: 'force' },
+				resolveNodeView: () => ({ tone: 'primary' }),
+			})}
+		/>,
+	);
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	});
+	assert.equal(setData.mock.callCount(), 0);
+	assert.equal(draw.mock.callCount(), 0);
+	v.rerender(
+		<RelationGraph
+			{...props({
+				data: records.map((record) => ({ ...record })),
+				layout: { type: 'force' },
+				resolveNodeView: () => ({ tone: 'success' }),
+			})}
+		/>,
+	);
+	await waitFor(() => assert.equal(draw.mock.callCount(), 1));
+});
+
 test('changing views keeps positions; changing the topology or layout relayouts; unmount destroys the graph', async () => {
 	const v = render(<RelationGraph {...props()} />);
 	await ready(v);
 	const g = created[0];
 	const before = g.getElementPosition(nodeId('a'));
-	v.rerender(<RelationGraph {...props({ resolveNodeView: () => ({ tone: 'green', shape: 'circle' }) })} />);
+	v.rerender(<RelationGraph {...props({ resolveNodeView: () => ({ tone: 'success', shape: 'circle' }) })} />);
 	await act(async () => {
 		await new Promise((r) => setTimeout(r, 400));
 	});
@@ -410,10 +470,29 @@ test('renderer failures are displayed with the error message, name, or text', as
 			/>,
 		);
 		const alert = await v.findByRole('alert', undefined, { timeout: 15000 });
-		assert.equal(alert.textContent, shown);
+		assert.match(alert.textContent ?? '', /画布渲染失败/);
+		assert.equal(alert.querySelector('code')?.textContent, shown);
+		assert.ok(v.getByRole('button', { name: '重试' }));
 		cleanup();
 	}
 });
+test('a renderer failure offers a manual retry that mounts a fresh canvas', async () => {
+	const v = render(
+		<RelationGraph
+			{...props({
+				resolveNodeView: () => {
+					throw new Error('boom');
+				},
+			})}
+		/>,
+	);
+	await v.findByRole('alert', undefined, { timeout: 15000 });
+	const count = created.length;
+	fireEvent.click(v.getByRole('button', { name: '重试' }));
+	await waitFor(() => assert.equal(created.length, count + 1), { timeout: 15000 });
+	await v.findByRole('alert', undefined, { timeout: 15000 });
+});
+
 test('a relation with a view resolver and parallel relations renders every edge', async () => {
 	const data = [
 		{ id: 'a', name: 'A', related_id: 'b', relation_type: 'x' },

@@ -6,11 +6,12 @@ import { IconDelete, IconEdit } from '@douyinfe/semi-icons';
 import {
 	DataAnalysisTable,
 	type AnalysisConfig,
-	type DataColumn,
+	type TableColumn,
 	type DataAnalysisField,
 	type TableKey,
+	type TableSizing,
 } from '../src/index.js';
-import type { AxcConditionValue } from '@axclogo/uikit/condition';
+import type { ConditionValue } from '@axclogo/uikit/condition';
 import '../../list/src/styles.css';
 import '../src/styles.css';
 const records = [
@@ -106,7 +107,7 @@ const longRecords: RecordRow[] = Array.from({ length: 1200 }, (_, index) => ({
 		...(index % 3 === 0 ? ['补充说明：滚动、横向固定列与表头列宽必须同时保持对齐。'] : []),
 	].join('\n\n'),
 }));
-const virtualColumns: DataColumn<RecordRow>[] = [
+const virtualColumns: TableColumn<RecordRow>[] = [
 	{ key: 'id', title: '编号', width: 110, fixed: 'left' },
 	{
 		key: 'title',
@@ -120,7 +121,7 @@ const virtualColumns: DataColumn<RecordRow>[] = [
 	{ key: 'owner', title: '负责人', width: 100 },
 	{ key: 'status', title: '状态', width: 100, fixed: 'right' },
 	{ key: 'score', title: '评分', width: 80, align: 'right' },
-	{ key: 'archived', title: '归档', width: 80, type: 'boolean' },
+	{ key: 'archived', title: '归档', width: 80, render: ({ value }) => (value ? '是' : '否') },
 	{ key: 'updated', title: '更新时间', width: 130 },
 ];
 const columns = [
@@ -129,10 +130,10 @@ const columns = [
 	{ key: 'owner', title: '负责人', width: 90 },
 	{ key: 'status', title: '状态', width: 90 },
 	{ key: 'score', title: '评分', width: 70, align: 'right' },
-	{ key: 'archived', title: '归档', width: 80, type: 'boolean' },
+	{ key: 'archived', title: '归档', width: 80, render: ({ value }) => (value ? '是' : '否') },
 	{ key: 'updated', title: '更新时间', width: 120 },
 	{ key: 'id', title: '编号', width: 90 },
-] satisfies (DataColumn<RecordRow> & { key: keyof RecordRow; title: string })[];
+] satisfies (TableColumn<RecordRow> & { key: keyof RecordRow; title: string })[];
 const labels: Record<string, string> = Object.fromEntries(columns.map((c) => [c.key, c.title]));
 /** Search scope groups; ungrouped searchable fields sit at the top level. */
 const scopes: Record<string, string | undefined> = {
@@ -173,19 +174,19 @@ const initial: AnalysisConfig = {
 	condition: null,
 	sorters: [],
 	columns: { visible: columns.map((c) => c.key), order: [], fixed: {}, widths: {} },
-	rowHeight: 'compact',
+	density: 'compact',
 	colorRules: [
 		{
 			id: 'review',
 			name: '状态 等于 待复核 橙',
 			condition: { combinator: 'and', not: false, rules: [{ field: 'status', operator: '=', value: '待复核' }] },
-			color: 'orange',
+			color: 'warning',
 		},
 	],
 };
 /** The host evaluates filters; this sample covers the operators the demo fields offer. */
-function matches(row: RecordRow, group: AxcConditionValue): boolean {
-	const test = (node: AxcConditionValue['rules'][number]): boolean => {
+function matches(row: RecordRow, group: ConditionValue): boolean {
+	const test = (node: ConditionValue['rules'][number]): boolean => {
 		if ('rules' in node) return matches(row, node);
 		const cell = row[node.field as keyof RecordRow];
 		const value = node.value;
@@ -252,6 +253,7 @@ export function TableExample() {
 			return (x < y ? -1 : x > y ? 1 : 0) * (sorter.direction === 'asc' ? 1 : -1);
 		});
 	const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
+	const sizing: TableSizing = virtualized ? { virtualized: true, height: 420 } : {};
 	return (
 		<>
 			<Checkbox
@@ -266,12 +268,11 @@ export function TableExample() {
 				summary={
 					virtualized
 						? '1,200 条长内容 · 虚拟滚动 · 行高按真实内容测量'
-						: '共 ' + records.length + ' 份文档，当前显示 ' + rows.length + ' 份'
+						: '共 ' + records.length + ' 份文档，符合当前条件 ' + rows.length + ' 份'
 				}
 				rows={virtualized ? longRecords : rows.slice((current - 1) * size, current * size)}
 				columns={virtualized ? virtualColumns : columns}
-				virtualized={virtualized}
-				height={virtualized ? 420 : undefined}
+				{...sizing}
 				fields={fields}
 				rowKey="id"
 				config={config}

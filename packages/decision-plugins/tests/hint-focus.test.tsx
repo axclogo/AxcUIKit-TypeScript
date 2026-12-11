@@ -6,6 +6,6 @@ afterEach(cleanup);
 test('hint wrappers skip tab order and keep errors visible across focus and hover changes', () =>
 	checkHintFocus((invalid, children) => (
 		<Hint label="字段组" message={invalid ? '必填' : undefined}>
-			{children}
+			{() => children}
 		</Hint>
 	)));

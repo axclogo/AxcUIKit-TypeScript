@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Form, Space, Typography } from '@douyinfe/semi-ui';
-import { CopyButton, Dialog, FormDialog, notify, type DialogWidth } from '../src/index.js';
+import { CopyButton, Dialog, FormDialog, FormRow, notify, type DialogWidth } from '../src/index.js';
 import '../src/styles.css';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Open =
@@ -47,8 +47,8 @@ export function FeedbackExample() {
 		<Space vertical align="start" spacing={16} style={{ width: '100%' }}>
 			<Block title="弹窗宽度" hint="small 480、medium 640、large 800 三档固定宽度">
 				<Space wrap>
-					<Dialog visible={open === 'info'} closeOnly title="版本说明" onClose={close}>
-						<Typography.Paragraph>0.7.0 起所有组件直接基于 Semi UI，弹窗、提示与交互行为统一。</Typography.Paragraph>
+					<Dialog open={open === 'info'} closeOnly title="版本说明" onClose={close}>
+						<Typography.Paragraph>closeOnly 只保留关闭按钮，用于纯展示的说明。</Typography.Paragraph>
 					</Dialog>
 					{widths.map(({ key, label }) => (
 						<Button key={key} onClick={() => setOpen(key)}>
@@ -80,7 +80,7 @@ export function FeedbackExample() {
 				)}
 			</Block>
 			<Block title="复制按钮" hint="复制成功后图标短暂变化，也可自定义复制行为">
-				<Space>
+				<Space wrap>
 					<Typography.Text code>npm i @axclogo/uikit</Typography.Text>
 					<CopyButton text="npm i @axclogo/uikit" />
 					<Typography.Text type="tertiary">自定义复制（onCopy）</Typography.Text>
@@ -117,14 +117,14 @@ export function FeedbackExample() {
 				</Space>
 			</Block>
 			{widths.map(({ key, label }) => (
-				<Dialog key={key} visible={open === key} title={label} width={key} onClose={close}>
+				<Dialog key={key} open={open === key} title={label} width={key} onClose={close}>
 					<Typography.Paragraph>
 						弹窗按 small、medium、large 三档固定宽度显示，正文超出时单独滚动。
 					</Typography.Paragraph>
 				</Dialog>
 			))}
 			<Dialog
-				visible={open === 'async'}
+				open={open === 'async'}
 				title="发布文档"
 				onClose={close}
 				onOk={async () => {
@@ -135,7 +135,7 @@ export function FeedbackExample() {
 				<Typography.Paragraph>确定后按钮进入加载状态，完成后弹窗关闭并提示结果。</Typography.Paragraph>
 			</Dialog>
 			<Dialog
-				visible={open === 'danger'}
+				open={open === 'danger'}
 				title="删除文档"
 				okType="danger"
 				okText="删除"
@@ -146,7 +146,7 @@ export function FeedbackExample() {
 				<Typography.Paragraph>删除后无法恢复。确认按钮使用危险样式，按钮文字可自定义。</Typography.Paragraph>
 			</Dialog>
 			<Dialog
-				visible={open === 'failing'}
+				open={open === 'failing'}
 				title="同步到远端"
 				onClose={close}
 				onOk={async () => {
@@ -157,7 +157,7 @@ export function FeedbackExample() {
 				<Typography.Paragraph>失败时弹窗保持打开，错误以提示显示，可以直接重试。</Typography.Paragraph>
 			</Dialog>
 			<FormDialog
-				visible={open === 'one'}
+				open={open === 'one'}
 				title="重命名"
 				onClose={close}
 				onSubmit={submit}
@@ -165,29 +165,29 @@ export function FeedbackExample() {
 			>
 				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 			</FormDialog>
-			<FormDialog visible={open === 'two'} title="编辑负责人" onClose={close} onSubmit={submit}>
-				<FormDialog.Row>
+			<FormDialog open={open === 'two'} title="编辑负责人" onClose={close} onSubmit={submit}>
+				<FormRow>
 					<Form.Input field="owner" label="负责人" rules={[{ required: true, message: '请输入负责人' }]} />
 					<Form.Input field="reviewer" label="复核人" />
-				</FormDialog.Row>
+				</FormRow>
 				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 			</FormDialog>
 			<FormDialog
-				visible={open === 'three'}
+				open={open === 'three'}
 				title="新建文档"
 				onClose={close}
 				onSubmit={submit}
 				initValues={{ category: '设计', score: 60, enabled: true }}
 			>
-				<FormDialog.Row>
+				<FormRow>
 					<Form.Select field="category" label="分类" optionList={categories} />
 					<Form.Input field="owner" label="负责人" />
 					<Form.InputNumber field="score" label="评分" min={0} max={100} />
-				</FormDialog.Row>
-				<FormDialog.Row>
+				</FormRow>
+				<FormRow>
 					<Form.DatePicker field="due" label="截止日期" />
 					<Form.Switch field="enabled" label="启用" />
-				</FormDialog.Row>
+				</FormRow>
 				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 				<Form.TextArea field="note" label="备注" autosize={{ minRows: 2 }} />
 			</FormDialog>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button, Form, Switch, Typography } from '@douyinfe/semi-ui';
 import { IconDelete, IconEdit, IconPlus } from '@douyinfe/semi-icons';
-import { DataCrudTable, type CrudFilter, type DataColumn, type TableKey } from '../src/index.js';
-import { FormDialog, notify } from '@axclogo/uikit/feedback';
+import { DataCrudTable, type CrudFilter, type TableColumn, type TableKey } from '../src/index.js';
+import { FormDialog, FormRow, notify } from '@axclogo/uikit/feedback';
 import '../../feedback/src/styles.css';
 import '../../list/src/styles.css';
 import '../src/styles.css';
@@ -84,13 +84,19 @@ export function CrudExample() {
 		setRows(rows.map((r) => (r.id === row.id ? { ...r, enabled } : r)));
 		notify.success((enabled ? '已启用「' : '已停用「') + row.title + '」');
 	};
-	const columns: DataColumn<Doc>[] = [
+	const columns: TableColumn<Doc>[] = [
 		{ key: 'title', title: '标题', ellipsis: true, width: 200 },
 		{ key: 'category', title: '分类', width: 80 },
 		{ key: 'owner', title: '负责人', width: 90 },
 		{ key: 'score', title: '评分', width: 70, align: 'right' },
 		{ key: 'due', title: '截止日期' },
-		{ key: 'status', title: '状态', dataIndex: 'enabled', type: 'boolean', width: 80 },
+		{
+			key: 'status',
+			title: '状态',
+			dataIndex: 'enabled',
+			width: 80,
+			render: ({ value }) => (value ? '已启用' : '已停用'),
+		},
 		{
 			key: 'enabled',
 			title: '启用',
@@ -124,7 +130,7 @@ export function CrudExample() {
 				onActionError={(error) => {
 					notify.error(error instanceof Error ? error : String(error));
 				}}
-				primaryActions={
+				toolbarStart={
 					<Button
 						theme="solid"
 						type="primary"
@@ -186,10 +192,12 @@ export function CrudExample() {
 						setPage(1);
 					},
 				}}
-				dragSort={
+				rowDragDrop={
 					!query.keyword && !Object.keys(query.values).length
 						? {
-								onMove: ({ drag, nextIndex }) => {
+								onDrop: ({ drag, target, position }) => {
+									const nextIndex =
+										target.rowIndex + Number(position === 'after') - Number(drag.rowIndex < target.rowIndex);
 									const next = rows.slice();
 									next.splice(start + drag.rowIndex, 1);
 									next.splice(start + nextIndex, 0, drag.row);
@@ -201,13 +209,13 @@ export function CrudExample() {
 				}
 			/>
 			<FormDialog<Partial<Doc>>
-				visible={editing !== undefined}
+				open={editing !== undefined}
 				title={editing?.id === undefined ? '新建文档' : '编辑文档'}
 				initValues={editing}
 				onSubmit={save}
 				onClose={() => setEditing(undefined)}
 			>
-				<FormDialog.Row>
+				<FormRow>
 					<Form.Select
 						field="category"
 						label="分类"
@@ -216,11 +224,11 @@ export function CrudExample() {
 					/>
 					<Form.Input field="owner" label="负责人" />
 					<Form.InputNumber field="score" label="评分" min={0} max={100} />
-				</FormDialog.Row>
-				<FormDialog.Row>
+				</FormRow>
+				<FormRow>
 					<Form.DatePicker field="due" label="截止日期" type="date" />
 					<Form.Switch field="enabled" label="启用" />
-				</FormDialog.Row>
+				</FormRow>
 				<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 				<Form.TextArea field="note" label="备注" rows={2} />
 			</FormDialog>

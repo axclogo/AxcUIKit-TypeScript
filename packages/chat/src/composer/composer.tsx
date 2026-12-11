@@ -1,19 +1,22 @@
 import {
 	forwardRef,
 	useEffect,
+	useId,
 	useImperativeHandle,
+	useLayoutEffect,
 	useMemo,
 	useReducer,
 	useRef,
 	useState,
 	type ClipboardEvent,
 	type ForwardedRef,
-	type MouseEvent,
+	type HTMLAttributes,
 	type ReactNode,
 	type MutableRefObject,
+	type Ref,
 } from 'react';
 import { useImeSafeEnter } from '@axclogo/uikit/feedback';
-import { Button, Dropdown, SplitButtonGroup, Space, TextArea, Upload } from '@douyinfe/semi-ui';
+import { Button, Dropdown, SplitButtonGroup, TextArea, Upload } from '@douyinfe/semi-ui';
 import { IconPaperclip, IconSend, IconStop, IconTreeTriangleDown } from '@douyinfe/semi-icons';
 import type { ChatAttachment, ChatSendMode } from '../core/index.js';
 import { composerText } from '../core/locales/composer.js';
@@ -34,13 +37,16 @@ export interface ChatSendPayload {
 }
 /** Complete composer draft. Files remain local until sent; uploaded attachments are sent without uploading again. */
 export interface ChatComposerDraft {
+	/** Input text exactly as typed, possibly empty. */
 	text: string;
 	/** Ordered attachments. Supplying a local File requires the composer's upload callback. */
 	attachments: readonly (ChatAttachment | File)[];
 }
 /** A draft snapshot identifying the active thread and its content revision for asynchronous replacement. */
 export interface ChatComposerDraftSnapshot extends ChatComposerDraft {
+	/** Thread whose draft this is. */
 	threadId: string;
+	/** Draft change counter, 0 before the first change. Pass it back in `setDraft`'s `expected` to detect concurrent edits. */
 	revision: number;
 }
 /** Imperative control of a {@link ChatComposer}, for example to fill in a suggested prompt. */
@@ -56,8 +62,8 @@ export interface ChatComposerHandle {
 	/** Moves focus to the input. */
 	focus: () => void;
 }
-/** Props of {@link ChatComposer}. */
-export interface ChatComposerProps {
+/** Props of {@link ChatComposer}. Native div attributes and `ref` apply to the root element. */
+export interface ChatComposerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 	/** Identifies the conversation. Each thread keeps its own draft while the composer stays mounted. */
 	threadId: string;
 	/** Whether the assistant is running. Shows a stop button when `onStop` is given. */
@@ -91,8 +97,26 @@ export interface ChatComposerProps {
 	submitKey?: 'enter' | 'mod-enter';
 	/** Host controls at the start of the input bar, such as a model picker or a mode switch. Use `size="small"`. */
 	tools?: ReactNode;
-	className?: string;
+	/** Receives the imperative draft handle. The standard React `ref` targets the root div. */
+	handleRef?: Ref<ChatComposerHandle>;
 }
+type ChatComposerOwnProps = Pick<
+	ChatComposerProps,
+	| 'threadId'
+	| 'running'
+	| 'sendModes'
+	| 'defaultSendMode'
+	| 'onSend'
+	| 'onStop'
+	| 'upload'
+	| 'accept'
+	| 'disabledReason'
+	| 'placeholder'
+	| 'inputLabel'
+	| 'submitKey'
+	| 'tools'
+	| 'handleRef'
+>;
 interface Draft extends ChatComposerDraft {
 	revision?: number;
 	request?: { key: string; id: string };
@@ -102,8 +126,8 @@ const attachmentKey = (item: File | ChatAttachment) => (item instanceof File ? f
 const copyAttachment = (item: File | ChatAttachment) => (item instanceof File ? item : { ...item });
 type Phase = 'idle' | 'uploading' | 'sending';
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const stop = (event: MouseEvent) => event.stopPropagation();
-const bare = { border: 'none', backgroundColor: 'transparent' } as const;
+/** The input grows with its text up to this many lines, then scrolls. */
+const COMPOSER_MAX_ROWS = 8;
 /**
  * Message input with attachments, send modes and stop. Enter sends (see `submitKey`), never while an input
  * method is composing. Sending uploads the attachments sequentially, then calls `onSend`. Any failure keeps
@@ -112,25 +136,55 @@ const bare = { border: 'none', backgroundColor: 'transparent' } as const;
  * Throws a `TypeError` when `sendModes` is empty, or has several modes and `defaultSendMode` is missing or not
  * among them.
  */
-export const ChatComposer = forwardRef(function ChatComposer(
-	props: ChatComposerProps,
-	ref: ForwardedRef<ChatComposerHandle>,
-) {
-	const { sendModes, threadId } = props;
+export const ChatComposer = forwardRef<HTMLDivElement, ChatComposerProps>(function ChatComposer(props, ref) {
+	const {
+		threadId,
+		running,
+		sendModes,
+		defaultSendMode,
+		onSend,
+		onStop,
+		upload,
+		accept,
+		disabledReason,
+		placeholder,
+		inputLabel,
+		submitKey,
+		tools,
+		handleRef,
+		...htmlProps
+	} = props;
 	if (sendModes.length === 0) throw new TypeError('ChatComposer: sendModes must not be empty');
-	const mode = sendModes.length === 1 ? sendModes[0] : props.defaultSendMode;
+	const mode = sendModes.length === 1 ? sendModes[0] : defaultSendMode;
 	if (mode === undefined || !sendModes.includes(mode))
 		throw new TypeError('ChatComposer: defaultSendMode must be one of sendModes when there are several modes');
 	const drafts = useRef(new Map<string, Draft>());
 	const revision = useRef(0);
 	const uploaded = useRef(new WeakMap<File, ChatAttachment>());
 	const [, render] = useReducer((value: number) => value + 1, 0);
+	const own = {
+		threadId,
+		running,
+		sendModes,
+		defaultSendMode,
+		onSend,
+		onStop,
+		upload,
+		accept,
+		disabledReason,
+		placeholder,
+		inputLabel,
+		submitKey,
+		tools,
+	};
 	return (
 		<Body
 			key={threadId}
-			{...props}
+			{...own}
 			mode={mode}
-			handle={ref}
+			handle={handleRef}
+			elementRef={ref}
+			htmlProps={htmlProps}
 			draft={drafts.current.get(threadId) ?? emptyDraft}
 			uploaded={uploaded.current}
 			revision={revision}
@@ -148,9 +202,11 @@ export const ChatComposer = forwardRef(function ChatComposer(
 	);
 });
 function Body(
-	props: ChatComposerProps & {
+	props: ChatComposerOwnProps & {
 		mode: ChatSendMode;
-		handle: ForwardedRef<ChatComposerHandle>;
+		handle?: Ref<ChatComposerHandle>;
+		elementRef: ForwardedRef<HTMLDivElement>;
+		htmlProps: HTMLAttributes<HTMLDivElement>;
 		draft: Draft;
 		revision: MutableRefObject<number>;
 		uploaded: WeakMap<File, ChatAttachment>;
@@ -160,6 +216,7 @@ function Body(
 ) {
 	const { threadId, running, sendModes, mode, onSend, onStop, upload, accept, disabledReason, submitKey, draft } =
 		props;
+	const { className, style, onDragOver, onDrop, ...rootProps } = props.htmlProps;
 	const { text } = draft;
 	const files = useMemo(
 		() => draft.attachments.filter((item): item is File => item instanceof File),
@@ -168,6 +225,12 @@ function Body(
 	const [phase, setPhase] = useState<Phase>('idle');
 	const [failed, setFailed] = useState<{ file: File; reason: string }>();
 	const [sendError, setSendError] = useState<string>();
+	const errorId = useId();
+	const disabledId = useId();
+	const describedBy =
+		[rootProps['aria-describedby'], disabledReason ? disabledId : undefined, sendError ? errorId : undefined]
+			.filter(Boolean)
+			.join(' ') || undefined;
 	const latest = useRef(draft);
 	latest.current = draft;
 	const alive = useRef(true);
@@ -177,6 +240,29 @@ function Body(
 	const input = useRef<HTMLTextAreaElement>(null);
 	const uploadRef = useRef<Upload>(null);
 	const urls = useObjectUrls(files);
+	useLayoutEffect(() => {
+		const element = input.current;
+		if (!element) return;
+		let width = element.clientWidth;
+		const resize = () => {
+			const styles = getComputedStyle(element);
+			const fontSize = Number.parseFloat(styles.fontSize) || 16;
+			const lineHeight = Number.parseFloat(styles.lineHeight) || fontSize * 1.7;
+			element.style.height = 'auto';
+			const maxHeight = lineHeight * COMPOSER_MAX_ROWS;
+			element.style.height = Math.min(element.scrollHeight, maxHeight) + 'px';
+			element.style.overflowY = element.scrollHeight > maxHeight ? 'auto' : 'hidden';
+		};
+		resize();
+		if (typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(() => {
+			if (element.clientWidth === width) return;
+			width = element.clientWidth;
+			resize();
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [text]);
 	useEffect(() => {
 		alive.current = true;
 		return () => {
@@ -327,6 +413,8 @@ function Body(
 			type={sendError ? 'danger' : 'primary'}
 			icon={<IconSend />}
 			aria-label={composerText.modes[mode]}
+			aria-describedby={describedBy}
+			aria-busy={busy || undefined}
 			disabled={!canSend}
 			onClick={() => void submit(mode)}
 		>
@@ -341,23 +429,23 @@ function Body(
 			}}
 		>
 			{items.length > 0 && (
-				<div onClick={stop}>
+				<div>
 					<AttachmentList items={items} onRemove={busy ? undefined : removeFile} className="axc-chat-composer-files" />
 				</div>
 			)}
-			<div onClick={stop}>
+			<div>
 				<TextArea
 					ref={input}
 					borderless
-					// Semi still paints a hover background and a focus border on borderless text areas; the composer
-					// frame shows focus instead, so the wrapper's own look is cleared through its style prop.
-					style={bare}
+					className="axc-chat-composer-input"
 					rows={1}
-					autosize={{ minRows: 1, maxRows: 8 }}
 					value={text}
 					placeholder={props.placeholder ?? composerText.placeholder}
 					aria-label={props.inputLabel ?? composerText.inputLabel}
-					disabled={Boolean(disabledReason) || busy}
+					aria-describedby={describedBy}
+					aria-busy={busy || undefined}
+					disabled={Boolean(disabledReason)}
+					readonly={busy}
 					onChange={(value) => commit({ ...latest.current, text: value })}
 					onPaste={
 						upload
@@ -373,12 +461,7 @@ function Body(
 				/>
 			</div>
 			<div className="axc-chat-composer-bar">
-				{props.tools !== undefined && (
-					// Clicks in the tools must not open the file picker of the surrounding upload area.
-					<div className="axc-chat-composer-tools" onClick={stop}>
-						{props.tools}
-					</div>
-				)}
+				{props.tools !== undefined && <div className="axc-chat-composer-tools">{props.tools}</div>}
 				<div className="axc-chat-composer-actions">
 					{upload ? (
 						<Hint content={composerText.attach}>
@@ -395,65 +478,73 @@ function Body(
 							</Button>
 						</Hint>
 					) : null}
-					<div onClick={stop}>
-						<Space spacing={8}>
-							{((running && onStop) || phase === 'uploading') && (
-								<Button
-									size="small"
-									theme="light"
-									type="tertiary"
-									icon={<IconStop />}
-									aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
-									onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
+					{((running && onStop) || phase === 'uploading') && (
+						<Button
+							size="small"
+							theme="light"
+							type="tertiary"
+							icon={<IconStop />}
+							aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+							onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
+						>
+							{phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
+						</Button>
+					)}
+					<Hint
+						className="axc-chat-composer-send"
+						content={sendError ?? disabledReason}
+						open={sendError ? true : undefined}
+					>
+						{others.length === 0 ? (
+							sendButton
+						) : (
+							<SplitButtonGroup>
+								{sendButton}
+								<Dropdown
+									trigger="click"
+									position="topRight"
+									render={
+										<Dropdown.Menu>
+											{others.map((other) => (
+												<Dropdown.Item key={other} onClick={() => void submit(other)}>
+													{composerText.modes[other]}
+												</Dropdown.Item>
+											))}
+										</Dropdown.Menu>
+									}
 								>
-									{phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
-								</Button>
-							)}
-							<Hint content={sendError ?? disabledReason} open={sendError ? true : undefined}>
-								{others.length === 0 ? (
-									sendButton
-								) : (
-									<SplitButtonGroup>
-										{sendButton}
-										<Dropdown
-											trigger="click"
-											position="topRight"
-											render={
-												<Dropdown.Menu>
-													{others.map((other) => (
-														<Dropdown.Item key={other} onClick={() => void submit(other)}>
-															{composerText.modes[other]}
-														</Dropdown.Item>
-													))}
-												</Dropdown.Menu>
-											}
-										>
-											<Button
-												size="small"
-												theme="solid"
-												type={sendError ? 'danger' : 'primary'}
-												icon={<IconTreeTriangleDown />}
-												aria-label={composerText.moreModes}
-												disabled={!canSend}
-											/>
-										</Dropdown>
-									</SplitButtonGroup>
-								)}
-							</Hint>
-						</Space>
-					</div>
+									<Button
+										size="small"
+										theme="solid"
+										type={sendError ? 'danger' : 'primary'}
+										icon={<IconTreeTriangleDown />}
+										aria-label={composerText.moreModes}
+										aria-describedby={describedBy}
+										aria-busy={busy || undefined}
+										disabled={!canSend}
+									/>
+								</Dropdown>
+							</SplitButtonGroup>
+						)}
+					</Hint>
 				</div>
 			</div>
 		</div>
 	);
 	return (
 		<div
-			className={'axc-chat-composer' + (props.className ? ' ' + props.className : '')}
+			{...rootProps}
+			ref={props.elementRef}
+			className={['axc-chat-composer', className].filter(Boolean).join(' ')}
+			style={style}
 			data-thread={threadId}
+			aria-busy={busy || rootProps['aria-busy']}
 			onDragOver={(event) => {
+				onDragOver?.(event);
 				if (upload && !disabledReason && phase === 'idle') event.preventDefault();
 			}}
 			onDrop={(event) => {
+				onDrop?.(event);
 				if (!upload || disabledReason || phase !== 'idle') return;
 				const added = [...event.dataTransfer.files].filter((file) => accepts(file, accept));
 				if (added.length === 0) return;
@@ -461,6 +552,12 @@ function Body(
 				addFiles(added);
 			}}
 		>
+			<span id={errorId} role="status" aria-live="polite" className="axc-chat-sr-only">
+				{sendError ?? ''}
+			</span>
+			<span id={disabledId} className="axc-chat-sr-only">
+				{disabledReason ?? ''}
+			</span>
 			{upload && (
 				<Upload
 					ref={uploadRef}
@@ -473,7 +570,7 @@ function Body(
 						addFiles([file.fileInstance as File]);
 						return { shouldUpload: false, autoRemove: true };
 					}}
-					style={{ display: 'none' }}
+					className="axc-chat-upload"
 				/>
 			)}
 			{editor}

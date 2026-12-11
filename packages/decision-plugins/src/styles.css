@@ -1,3 +1,8 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
 .axc-plugin-editor {
 	container-type: inline-size;
 	display: grid;
@@ -9,9 +14,9 @@
 	display: grid;
 	min-width: 0;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
+	border: 1px solid var(--axc-plugin-border-color, var(--semi-color-border));
+	border-radius: var(--axc-plugin-radius, var(--semi-border-radius-large));
+	background: var(--axc-plugin-background, var(--semi-color-bg-1));
 }
 .axc-plugin-head {
 	display: flex;
@@ -19,8 +24,8 @@
 	min-height: 40px;
 	box-sizing: border-box;
 	padding: 8px 16px;
-	border-bottom: 1px solid var(--semi-color-border);
-	background: var(--semi-color-bg-0);
+	border-bottom: 1px solid var(--axc-plugin-border-color, var(--semi-color-border));
+	background: var(--axc-plugin-header-background, var(--semi-color-bg-0));
 }
 .axc-plugin-head[data-bare] {
 	border-bottom: 0;
@@ -39,9 +44,9 @@
 	gap: 12px;
 	min-width: 0;
 	padding: 12px 16px;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
+	border: 1px solid var(--axc-plugin-border-color, var(--semi-color-border));
+	border-radius: var(--axc-plugin-radius, var(--semi-border-radius-large));
+	background: var(--axc-plugin-background, var(--semi-color-bg-1));
 }
 .axc-plugin-field {
 	display: grid;
@@ -76,6 +81,7 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
+	flex-wrap: wrap;
 }
 .axc-plugin-inline > .axc-plugin-hint,
 .axc-plugin-inline > .axc-plugin-grow {
@@ -97,9 +103,9 @@
 	display: grid;
 	min-width: 0;
 	overflow: auto;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-plugin-border-color, var(--semi-color-border));
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-1);
+	background: var(--axc-plugin-background, var(--semi-color-bg-1));
 }
 /* Name, the middle select, value, then a fixed action slot so add and remove line up. */
 .axc-plugin-row {
@@ -114,7 +120,7 @@
 }
 .axc-plugin-row + .axc-plugin-row {
 	min-width: 440px;
-	border-top: 1px solid var(--semi-color-border);
+	border-top: 1px solid var(--axc-plugin-border-color, var(--semi-color-border));
 }
 .axc-plugin-row:not([data-head]):hover,
 .axc-plugin-row:not([data-head]):focus-within {
@@ -122,7 +128,7 @@
 }
 .axc-plugin-row[data-head] {
 	min-height: 32px;
-	background: var(--semi-color-bg-0);
+	background: var(--axc-plugin-header-background, var(--semi-color-bg-0));
 }
 .axc-plugin-row > :last-child {
 	justify-self: center;
@@ -143,7 +149,7 @@
 .axc-plugin-busy {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 }
 @container (max-width: 560px) {
 	.axc-plugin-field {

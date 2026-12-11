@@ -6,6 +6,7 @@ import type {
 	RelationGraphNodeView,
 	RelationGraphRelationView,
 	RelationGraphTone,
+	RelationGraphVisualOptions,
 } from '../types.js';
 
 export interface RelationGraphTheme {
@@ -22,6 +23,8 @@ export interface RelationGraphAdapterOptions {
 	resolveNodeView?: (node: RelationGraphNode) => RelationGraphNodeView | undefined;
 	resolveRelationView?: (relation: RelationGraphRelation) => RelationGraphRelationView | undefined;
 	theme: RelationGraphTheme;
+	/** Canvas geometry and motion settings supplied by the host. */
+	visual?: RelationGraphVisualOptions;
 }
 
 interface WrappedLabel {
@@ -55,11 +58,6 @@ function centeredLabelSize(label: WrappedLabel) {
 	return Math.max(76, Math.ceil(Math.hypot(estimatedWidth, estimatedHeight) + 24));
 }
 
-function isHexColor(value: string | undefined): value is string {
-	return value !== undefined && /^#[0-9a-fA-F]{6}$/.test(value);
-}
-
-const CARD_SIZE: [number, number] = [220, 64];
 export const RELATION_GRAPH_CARD_NODE_TYPE = 'axc-graph-card';
 
 function cardNodeData(
@@ -67,9 +65,11 @@ function cardNodeData(
 	view: RelationGraphNodeView,
 	options: RelationGraphAdapterOptions,
 ): NodeData {
-	const tone = options.theme.tones[view.tone ?? 'blue'];
+	const tone = options.theme.tones[view.tone ?? 'primary'];
 	const highlight = view.highlight ?? false;
-	const size = view.size ?? CARD_SIZE;
+	const cardSize = options.visual?.cardSize;
+	// G6 sizes are mutable tuples; copy the host's readonly card size instead of casting it.
+	const size: number | [number, number] = view.size ?? (cardSize ? [cardSize[0], cardSize[1]] : [220, 64]);
 	const width = Array.isArray(size) ? size[0] : size;
 	const labelAlign = view.labelAlign ?? 'center';
 	return {
@@ -77,7 +77,7 @@ function cardNodeData(
 		type: RELATION_GRAPH_CARD_NODE_TYPE,
 		style: {
 			size,
-			radius: 8,
+			radius: options.visual?.cardRadius ?? 8,
 			cursor: 'pointer',
 			fill: view.fill ?? options.theme.background,
 			stroke: tone.stroke,
@@ -92,8 +92,8 @@ function cardNodeData(
 			labelTextAlign: labelAlign,
 			labelTextBaseline: 'middle',
 			labelFill: options.theme.text,
-			labelFontSize: 12,
-			labelLineHeight: 18,
+			labelFontSize: options.visual?.nodeFontSize ?? 12,
+			labelLineHeight: (options.visual?.nodeFontSize ?? 12) + 6,
 			labelFontWeight: highlight ? 'bold' : 'normal',
 			labelMaxWidth: width - 24,
 			labelMaxLines: view.labelMaxLines ?? (view.subtitle ? 2 : 1),
@@ -104,16 +104,16 @@ function cardNodeData(
 			ribbonForeground: view.ribbon?.foreground,
 			cornerText: view.iconText,
 			cornerColor: tone.stroke,
+			...view.style,
 		},
-	} as NodeData;
+	};
 }
 
 function nodeData(node: RelationGraphNode, options: RelationGraphAdapterOptions): NodeData {
 	const view = options.resolveNodeView?.(node) ?? {};
-	if (view.color !== undefined && !isHexColor(view.color)) throw new TypeError('Invalid node color: ' + view.color);
 	if (view.shape === 'card') return cardNodeData(node, view, options);
 	const customColor = view.color ?? node.color;
-	const tone = options.theme.tones[view.tone ?? 'blue'];
+	const tone = options.theme.tones[view.tone ?? 'primary'];
 	const highlight = view.highlight ?? false;
 	const labelPlacement = view.labelPlacement ?? 'bottom';
 	const centeredLabel = wrapLabel(node.name, 5);
@@ -141,8 +141,8 @@ function nodeData(node: RelationGraphNode, options: RelationGraphAdapterOptions)
 			labelTextAlign: 'center',
 			labelOffsetY: labelPlacement === 'center' ? 0 : 6,
 			labelFill: options.theme.text,
-			labelFontSize: 12,
-			labelLineHeight: 16,
+			labelFontSize: options.visual?.nodeFontSize ?? 12,
+			labelLineHeight: (options.visual?.nodeFontSize ?? 12) + 4,
 			labelFontWeight: highlight ? 'bold' : 'normal',
 			labelMaxWidth: labelPlacement === 'center' ? Math.max(64, nodeWidth - 18) : 132,
 			labelMaxLines: labelPlacement === 'center' ? centeredLabel.lineCount : 1,
@@ -151,14 +151,14 @@ function nodeData(node: RelationGraphNode, options: RelationGraphAdapterOptions)
 			iconText: view.iconText,
 			iconFill: tone.stroke,
 			iconFontSize: 14,
+			...view.style,
 		},
 	};
 }
 
 function relationData(relation: RelationGraphRelation, options: RelationGraphAdapterOptions): EdgeData {
 	const view = options.resolveRelationView?.(relation) ?? {};
-	const tone = options.theme.tones[view.tone ?? 'grey'];
-	if (view.color !== undefined && !isHexColor(view.color)) throw new TypeError('Invalid relation color: ' + view.color);
+	const tone = options.theme.tones[view.tone ?? 'neutral'];
 	const color = view.color ?? tone.stroke;
 	return {
 		id: relationGraphRendererRelationId(relation.key),
@@ -172,7 +172,7 @@ function relationData(relation: RelationGraphRelation, options: RelationGraphAda
 			endArrow: view.directed ?? true,
 			labelText: view.label ?? relation.type,
 			labelFill: options.theme.textMuted,
-			labelFontSize: 11,
+			labelFontSize: options.visual?.relationFontSize ?? 11,
 			labelMaxLines: 1,
 			labelMaxWidth: '60%',
 			labelTextOverflow: 'ellipsis',
@@ -181,6 +181,7 @@ function relationData(relation: RelationGraphRelation, options: RelationGraphAda
 			labelBackgroundFill: options.theme.background,
 			labelBackgroundRadius: 4,
 			labelPadding: [2, 4],
+			...view.style,
 		},
 	};
 }

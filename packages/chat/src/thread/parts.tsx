@@ -49,7 +49,7 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 				<IconFile />
 			</span>
 			<span className="axc-chat-artifact-title">
-				<Typography.Text strong ellipsis={{ showTooltip: false }} className="axc-chat-part-title">
+				<Typography.Text strong className="axc-chat-part-title">
 					{artifact.title}
 				</Typography.Text>
 				<Tag size="small" type="light">
@@ -59,12 +59,7 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 			{(detail !== undefined || open || download) && (
 				<span className="axc-chat-artifact-foot">
 					{detail !== undefined && (
-						<Typography.Text
-							type="tertiary"
-							size="small"
-							ellipsis={{ showTooltip: false }}
-							className="axc-chat-artifact-detail"
-						>
+						<Typography.Text type="tertiary" size="small" className="axc-chat-artifact-detail">
 							{detail}
 						</Typography.Text>
 					)}
@@ -143,7 +138,7 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 			{(preview || part.args !== undefined) && (
 				<Section title={threadText.args}>
 					{preview ? (
-						<CodeBlock code={part.argsPreview!} label={threadText.args} maxHeight={320} wordWrap />
+						<CodeBlock code={part.argsPreview!} label={threadText.args} maxHeight={320} wrap />
 					) : (
 						<JsonBlock value={part.args} label={threadText.args} language={language} />
 					)}
@@ -183,11 +178,11 @@ function Section(props: { title: string; children: React.ReactNode }) {
 /** Overall status of a group of tool calls. */
 function groupStatus(parts: readonly Of<'tool'>[]): 'running' | 'failed' | 'aborted' | 'done' {
 	if (parts.some((part) => part.status === 'pending' || part.status === 'running')) return 'running';
-	if (parts.some((part) => part.status === 'error')) return 'failed';
+	if (parts.some((part) => part.status === 'failed')) return 'failed';
 	if (parts.some((part) => part.status === 'aborted')) return 'aborted';
 	return 'done';
 }
-const groupTag = { running: 'running', failed: 'error', aborted: 'aborted', done: 'done' } as const;
+const groupTag = { running: 'running', failed: 'failed', aborted: 'aborted', done: 'done' } as const;
 /**
  * Consecutive tool calls under one collapsed header: the group title, the overall status and one tag for
  * each call that is running or failed, so they stay visible while the group is collapsed.
@@ -207,7 +202,7 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 				const label = part.title ?? toolLabel?.(part.toolName) ?? part.toolName;
 				return (
 					<Hint key={part.id} content={label !== part.toolName ? part.toolName : undefined}>
-						<StatusTag status={part.status === 'error' ? 'error' : 'running'} label={label} />
+						<StatusTag status={part.status === 'failed' ? 'failed' : 'running'} label={label} />
 					</Hint>
 				);
 			})}

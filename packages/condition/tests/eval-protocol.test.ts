@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { evaluator } from '../../../tests/setup/eval.js';
-import { operatorsFor, type ConditionField, type ConditionOperator } from '../src/core/index.js';
+import {
+	conditionCatalogForEval,
+	operatorsFor,
+	type ConditionField,
+	type ConditionOperator,
+} from '../src/core/index.js';
 /** AxcEval's frozen built-in operator table, keyed by data type. */
 const table = createRequire(import.meta.url)('@axclogo/eval/operators.json') as Record<string, ConditionOperator[]>;
 // Eval keys a field shape by data type; arrays with an option list and typed arrays have their own keys.
@@ -12,20 +17,36 @@ const fields: Record<string, ConditionField | null> = {
 	date: { name: 'f', label: 'F', dataType: 'date' },
 	datetime: { name: 'f', label: 'F', dataType: 'datetime' },
 	boolean: { name: 'f', label: 'F', dataType: 'boolean' },
-	enum: { name: 'f', label: 'F', dataType: 'enum', values: [{ value: 'a', label: 'A' }] },
+	enum: { name: 'f', label: 'F', dataType: 'enum', options: [{ value: 'a', label: 'A' }] },
 	array: { name: 'f', label: 'F', dataType: 'array' },
-	arrayWithValues: { name: 'f', label: 'F', dataType: 'array', values: [{ value: 'a', label: 'A' }] },
+	arrayWithValues: { name: 'f', label: 'F', dataType: 'array', options: [{ value: 'a', label: 'A' }] },
 	object: { name: 'f', label: 'F', dataType: 'object' },
 	// UIKit has no editor for typed arrays (objects with a value property); the type stays Eval-only.
 	typedArray: null,
 };
+test('the Eval boundary maps options to values without changing the public field', () => {
+	const field: ConditionField = {
+		name: 'kind',
+		label: 'Kind',
+		dataType: 'enum',
+		options: [{ value: 'a', label: 'A' }],
+	};
+	const adapted = conditionCatalogForEval({ fields: [field] }).fields[0] as unknown as Record<string, unknown>;
+	assert.equal(Object.hasOwn(field, 'values'), false);
+	assert.equal(Object.hasOwn(field, 'options'), true);
+	assert.equal(Object.hasOwn(adapted, 'options'), false);
+	assert.deepEqual(adapted.values, field.options);
+});
+
 test('every built-in operator list matches the AxcEval operator table in name, order and value shape', () => {
 	assert.deepEqual(Object.keys(table).sort(), Object.keys(fields).sort(), 'a new Eval data type needs a decision here');
 	for (const [type, field] of Object.entries(fields)) {
 		if (!field) continue;
 		assert.deepEqual(operatorsFor(field), table[type], type);
 		// Eval also reports each operator's optional label (null for built-ins).
-		const resolved = (evaluator.operatorsFor(field) as ConditionOperator[]).map(({ name, valueShape }) => ({
+		const resolved = (
+			evaluator.operatorsFor(conditionCatalogForEval({ fields: [field] }).fields[0]) as ConditionOperator[]
+		).map(({ name, valueShape }) => ({
 			name,
 			valueShape,
 		}));

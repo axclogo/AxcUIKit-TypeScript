@@ -45,7 +45,7 @@ export function MessageActions(props: { message: ChatMessage }) {
 				label={threadText.copy}
 			/>
 		),
-		flags.retry && thread.onRetry && message.status === 'error' && (
+		flags.retry && thread.onRetry && message.status === 'failed' && (
 			<ActionButton
 				key="retry"
 				icon={<IconRefresh />}

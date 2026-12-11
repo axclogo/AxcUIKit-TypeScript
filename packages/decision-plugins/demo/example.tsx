@@ -9,13 +9,13 @@ import {
 	type PluginPlan,
 	type ResourceService,
 } from '../src/index.js';
-import type { AxcAssistTransport, AxcConditionCatalog, AxcRule, AxcConditionValue } from '@axclogo/uikit/condition';
+import type { AssistTransport, ConditionCatalog, ConditionRule, ConditionValue } from '@axclogo/uikit/condition';
 import { Button, Checkbox, Input, Space, Spin, Typography } from '@douyinfe/semi-ui';
 import initEval, * as evaluator from '@axclogo/eval/web';
 // The HTTP body uses the JSON editor, whose layout comes from its own stylesheet.
 import '../../json-editor/src/styles.css';
 import '../src/styles.css';
-const catalog: AxcConditionCatalog = {
+const catalog: ConditionCatalog = {
 	fields: [
 		{ name: 'min', label: '最低分', dataType: 'number' },
 		{ name: 'title', label: '标题' },
@@ -25,9 +25,9 @@ const samples = [
 	{ id: 'a', label: '样本 A · 最低分 80', record: { min: 80, title: 'review' } },
 	{ id: 'b', label: '样本 B · 最低分 95', record: { min: 95, title: 'other' } },
 ];
-const group = (rule: AxcRule): AxcConditionValue => ({ combinator: 'and', not: false, rules: [rule] });
+const group = (rule: ConditionRule): ConditionValue => ({ combinator: 'and', not: false, rules: [rule] });
 const refRule = group({ field: 'plugin.score', operator: '>=', valueSource: 'field', value: 'min' });
-const assist: AxcAssistTransport = {
+const assist: AssistTransport = {
 	models: [{ id: 'demo', label: '本地演示' }],
 	async generate(request) {
 		const schema = request.response_schema.properties as { value: { type?: string } };

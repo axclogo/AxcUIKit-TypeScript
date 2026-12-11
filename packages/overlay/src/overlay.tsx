@@ -2,8 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, type ReactNo
 
 const OverlayDepthContext = createContext(0);
 
+/** Props of {@link OverlayDepthProvider}. */
+export interface OverlayDepthProviderProps {
+	/** Overlay content whose nested overlays should receive a deeper logical layer. */
+	children?: ReactNode;
+}
 /** Carries logical overlay nesting through React context, including portals rendered by Semi. */
-export function OverlayDepthProvider({ children }: { children?: ReactNode }) {
+export function OverlayDepthProvider({ children }: OverlayDepthProviderProps) {
 	const depth = useContext(OverlayDepthContext);
 	return <OverlayDepthContext.Provider value={depth + 1}>{children}</OverlayDepthContext.Provider>;
 }
@@ -58,6 +63,15 @@ export interface OverlayEscape {
 	/** Safe to call again after an exit animation; never overrides focus the host moved elsewhere or a newer overlay. */
 	restoreFocus: () => void;
 }
+/** Options for registering one UIKit overlay in the shared Escape stack. */
+export interface UseOverlayEscapeOptions {
+	/** Whether the overlay is open and should receive Escape. */
+	active: boolean;
+	/** Whether Escape requests closure. False consumes Escape without closing a layer. Default true. */
+	closeOnEsc?: boolean;
+	/** Called when the topmost overlay receives a non-repeated Escape key press. */
+	onClose: () => void;
+}
 /**
  * Registers an open UIKit overlay in the shared Escape stack. Render the overlay's content inside
  * `OverlayDepthProvider` so nested overlays always sort above their ancestors. `closeOnEsc={false}` consumes Escape
@@ -65,7 +79,7 @@ export interface OverlayEscape {
  * fell to `body`, the target is still connected, and no deeper or newer same-depth overlay has taken over. Exceptions
  * from `onClose` propagate.
  */
-export function useOverlayEscape(active: boolean, closeOnEsc: boolean, onClose: () => void): OverlayEscape {
+export function useOverlayEscape({ active, closeOnEsc = true, onClose }: UseOverlayEscapeOptions): OverlayEscape {
 	const depth = useContext(OverlayDepthContext);
 	const latest = useRef({ closeOnEsc, onClose });
 	latest.current = { closeOnEsc, onClose };

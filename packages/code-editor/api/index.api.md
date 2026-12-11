@@ -4,15 +4,18 @@
 
 ```ts
 
+import { ComponentPropsWithoutRef } from 'react';
+import { CSSProperties } from 'react';
+import { EditorView } from '@uiw/react-codemirror';
 import { Extension } from '@uiw/react-codemirror';
-import { JSX as JSX_2 } from 'react';
+import { ForwardRefExoticComponent } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
-export function CodeBlock(input: CodeBlockProps): JSX_2.Element;
+export const CodeBlock: ForwardRefExoticComponent<CodeBlockProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export interface CodeBlockProps {
-    // (undocumented)
+export interface CodeBlockProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onCopy'> {
     className?: string;
     code: string;
     label?: string;
@@ -20,60 +23,49 @@ export interface CodeBlockProps {
     languageLabel?: string;
     maxHeight?: number | string;
     onCopy?: (code: string) => unknown;
-    wordWrap?: boolean;
+    style?: CSSProperties;
+    wrap?: boolean;
 }
 
 // @public
-export function CodeEditor(input: CodeEditorProps): JSX_2.Element;
+export const CodeEditor: ForwardRefExoticComponent<CodeEditorProps & RefAttributes<CodeEditorHandle>>;
 
-// @public (undocumented)
-export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'> {
-    // (undocumented)
+// @public
+export interface CodeEditorHandle {
+    focus: () => void;
+    getView: () => EditorView | undefined;
+}
+
+// @public
+export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'>, Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'> {
     autoFocus?: boolean;
-    // (undocumented)
     className?: string;
-    // (undocumented)
     extensions?: readonly Extension[];
-    // (undocumented)
     language?: Extension;
-    // (undocumented)
     onChange?: (value: string) => void;
-    // (undocumented)
     onRun?: () => void;
-    // (undocumented)
     onSave?: () => void;
-    // (undocumented)
+    style?: CSSProperties;
     theme?: 'light' | 'dark' | 'none';
-    // (undocumented)
-    wordWrap?: boolean;
+    wrap?: boolean;
 }
 
 // @public
 export const semiHighlight: Extension;
 
-// @public (undocumented)
+// @public
 export interface SourceTextProps {
     autoGrow?: boolean;
-    // (undocumented)
     describedBy?: string;
-    // (undocumented)
     disabled?: boolean;
     height?: number | string;
-    // (undocumented)
     invalid?: boolean;
-    // (undocumented)
     label: string;
-    // (undocumented)
     maxHeight?: number | string;
-    // (undocumented)
     minHeight?: number | string;
-    // (undocumented)
     onChange: (value: string) => void;
-    // (undocumented)
     placeholder?: string;
-    // (undocumented)
     readOnly?: boolean;
-    // (undocumented)
     value: string;
 }
 

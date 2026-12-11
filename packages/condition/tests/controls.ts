@@ -1,7 +1,14 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
-/** The labelled wrapper Axc puts around each control. `scope` narrows the search to one row or group. */
-export const cell = (name: string, scope: HTMLElement = document.body, index = 0) =>
-	within(scope).getAllByRole('group', { name })[index];
+/**
+ * The wrapper around the control whose accessible name is `name`: its validation cell, or the element
+ * around a standalone control. `scope` narrows the search to one row or group.
+ */
+export function cell(name: string, scope: HTMLElement = document.body, index = 0) {
+	const named = within(scope).getAllByLabelText(name);
+	// A filterable Semi select names both its trigger and the search input inside it.
+	const controls = named.filter((control) => !named.some((other) => other !== control && other.contains(control)));
+	return controls[index].closest<HTMLElement>('.axc-cell') ?? controls[index].parentElement!;
+}
 export const rows = () => [...document.querySelectorAll<HTMLElement>('.axc-rule')];
 /** Opens the Semi select inside `box` and clicks the option whose label is `label`. */
 export async function choose(box: HTMLElement, label: string) {

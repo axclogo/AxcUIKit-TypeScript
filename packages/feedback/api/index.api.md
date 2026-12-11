@@ -4,9 +4,18 @@
 
 ```ts
 
+import { Button } from '@douyinfe/semi-ui';
+import { ComponentProps } from 'react';
+import { CSSProperties } from 'react';
+import { Form } from '@douyinfe/semi-ui';
+import { ForwardRefExoticComponent } from 'react';
+import { HTMLAttributes } from 'react';
 import { JSX as JSX_2 } from 'react';
 import { KeyboardEvent as KeyboardEvent_2 } from 'react';
+import { Modal } from '@douyinfe/semi-ui';
+import { MouseEvent as MouseEvent_2 } from 'react';
 import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
 export interface AsyncAction {
@@ -14,11 +23,8 @@ export interface AsyncAction {
     run: (task: () => unknown) => Promise<boolean>;
 }
 
-// Warning: (ae-forgotten-export) The symbol "DialogBaseProps" needs to be exported by the entry point index.d.ts
-//
 // @public
 export interface CloseOnlyDialogProps extends DialogBaseProps {
-    // (undocumented)
     closeOnly: true;
     closeText?: string;
 }
@@ -26,7 +32,6 @@ export interface CloseOnlyDialogProps extends DialogBaseProps {
 // @public
 export interface ConfirmDialogProps extends DialogBaseProps {
     cancelText?: string;
-    // (undocumented)
     closeOnly?: false;
     okDisabled?: boolean;
     okText?: string;
@@ -35,19 +40,37 @@ export interface ConfirmDialogProps extends DialogBaseProps {
 }
 
 // @public
-export function CopyButton(input: CopyButtonProps): JSX_2.Element;
+export const CopyButton: ForwardRefExoticComponent<CopyButtonProps & RefAttributes<Button>>;
 
 // @public
-export interface CopyButtonProps {
-    // (undocumented)
+export interface CopyButtonProps extends Omit<ComponentProps<typeof Button>, 'onClick'> {
     className?: string;
     label?: string;
+    onClick?: (event: MouseEvent_2<HTMLButtonElement>) => void;
     onCopy?: (text: string) => unknown;
+    style?: CSSProperties;
     text: string;
 }
 
 // @public
 export function Dialog(props: DialogProps): JSX_2.Element;
+
+// @public
+export interface DialogBaseProps extends Omit<ComponentProps<typeof Modal>, DialogOwnedModalProps> {
+    bodyStyle?: CSSProperties;
+    children?: ReactNode;
+    className?: string;
+    closeOnEsc?: boolean;
+    maskClosable?: boolean;
+    onClose: () => void;
+    open: boolean;
+    style?: CSSProperties;
+    title: ReactNode;
+    width?: DialogWidthValue;
+}
+
+// @public
+export type DialogOwnedModalProps = 'visible' | 'title' | 'children' | 'width' | 'closeOnEsc' | 'maskClosable' | 'className' | 'style' | 'bodyStyle' | 'onCancel' | 'onOk' | 'okText' | 'cancelText' | 'okType' | 'hasCancel' | 'okButtonProps' | 'cancelButtonProps';
 
 // @public
 export type DialogProps = ConfirmDialogProps | CloseOnlyDialogProps;
@@ -56,50 +79,31 @@ export type DialogProps = ConfirmDialogProps | CloseOnlyDialogProps;
 export type DialogWidth = 'small' | 'medium' | 'large';
 
 // @public
-export function FormDialog<Values extends Record<string, unknown>>(input: FormDialogProps<Values>): JSX_2.Element;
-
-// @public (undocumented)
-export namespace FormDialog {
-    var // Warning: (ae-forgotten-export) The symbol "FormRow" needs to be exported by the entry point index.d.ts
-    //
-    // (undocumented)
-    Row: typeof FormRow;
-}
+export type DialogWidthValue = DialogWidth | string | number;
 
 // @public
-export interface FormDialogProps<Values extends Record<string, unknown>> extends Pick<ConfirmDialogProps, 'visible' | 'title' | 'width' | 'okDisabled' | 'onClose'> {
+export function FormDialog<Values extends Record<string, unknown>>(input: FormDialogProps<Values>): JSX_2.Element;
+
+// @public
+export interface FormDialogProps<Values extends Record<string, unknown>> extends Omit<ConfirmDialogProps, 'children' | 'onOk' | 'closeOnly'> {
     children: ReactNode;
+    formProps?: Pick<ComponentProps<typeof Form>, 'labelPosition' | 'labelWidth' | 'labelAlign' | 'layout' | 'showValidateIcon' | 'disabled' | 'trigger' | 'stopValidateWithError' | 'autoScrollToError' | 'extraTextPosition' | 'className' | 'style' | 'id'>;
     initValues?: Partial<Values>;
     onSubmit: (values: Values) => unknown;
 }
 
 // @public
-export interface FormRowProps {
+export function FormRow(input: FormRowProps): JSX_2.Element;
+
+// @public
+export interface FormRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     children: ReactNode;
 }
 
 // @public
-export function ImagePreview(input: ImagePreviewProps): JSX_2.Element;
-
-// @public
-export interface ImagePreviewProps {
-    closeOnEsc?: boolean;
-    currentIndex?: number;
-    maskClosable?: boolean;
-    onChange?: (index: number) => void;
-    onClose: () => void;
-    previewTitle?: ReactNode;
-    src?: string | string[];
-    visible?: boolean;
-}
-
-// @public
 export interface ImeSafeEnterHandlers<E extends HTMLElement> {
-    // (undocumented)
     onCompositionEnd: () => void;
-    // (undocumented)
     onCompositionStart: () => void;
-    // (undocumented)
     onKeyDown: (event: KeyboardEvent_2<E>) => void;
 }
 
@@ -114,7 +118,6 @@ export const notify: {
 // @public
 export interface NotifyAction {
     onClick: () => unknown;
-    // (undocumented)
     text: string;
 }
 
@@ -124,23 +127,10 @@ export interface NotifyOptions {
 }
 
 // @public
-export function OverlayDepthProvider(input: {
-    children?: ReactNode;
-}): JSX_2.Element;
-
-// @public
-export interface OverlayEscape {
-    restoreFocus: () => void;
-}
-
-// @public
 export function useAsyncAction(onError?: (error: unknown) => void): AsyncAction;
 
 // @public
 export function useImeSafeEnter<E extends HTMLElement>(onEnter: (event: KeyboardEvent_2<E>) => void, accepts?: (event: KeyboardEvent_2<E>) => boolean): ImeSafeEnterHandlers<E>;
-
-// @public
-export function useOverlayEscape(active: boolean, closeOnEsc: boolean, onClose: () => void): OverlayEscape;
 
 // (No @packageDocumentation comment for this package)
 

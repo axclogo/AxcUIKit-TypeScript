@@ -47,7 +47,7 @@ function PromptOutline(props: { countdown?: { seconds: number; percent: number }
 					}
 				: { 'aria-hidden': true })}
 		>
-			<rect width="100%" height="100%" rx={11} pathLength={100} style={{ strokeDashoffset: 100 - percent }} />
+			<rect width="100%" height="100%" pathLength={100} style={{ strokeDashoffset: 100 - percent }} />
 		</svg>
 	);
 }
@@ -159,6 +159,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 							{active && prompt.allowReason && (
 								<TextArea
 									autosize={{ minRows: 1, maxRows: 4 }}
+									aria-label={threadText.reason}
 									value={reason}
 									placeholder={threadText.reasonPlaceholder}
 									disabled={busy !== undefined}
@@ -221,6 +222,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 									<Input
 										className="axc-chat-prompt-free-input"
 										size="small"
+										aria-label={threadText.answer}
 										value={free}
 										placeholder={threadText.answerPlaceholder}
 										disabled={busy !== undefined}

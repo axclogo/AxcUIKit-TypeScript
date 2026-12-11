@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ChatMessage, ChatPart } from '../src/index.js';
 import { threadText } from '../src/core/locales/thread.js';
 import { codes, markdownReady, message, renderThread, settle, text, tool, withGeometry } from './thread-helpers.js';
 withGeometry(200);
-const header = (title: string | RegExp) => screen.getByText(title).closest<HTMLElement>('[role="button"]')!;
+const header = (title: string | RegExp) => screen.getByText(title).closest<HTMLElement>('button')!;
 const expanded = (title: string | RegExp) => header(title).getAttribute('aria-expanded') === 'true';
 const reasoning = (status: 'running' | 'done', extra: Record<string, unknown> = {}): ChatPart => ({
 	id: 'r1',
@@ -26,9 +27,15 @@ test('reasoning starts collapsed, also while running; only attention states carr
 	await view.update({ messages: [message('m1', [reasoning('done')])] });
 	assert.equal(expanded(threadText.reasoning), false);
 	assert.ok(!screen.queryByText(threadText.status.done));
-	fireEvent.click(header(threadText.reasoning));
+	const head = header(threadText.reasoning);
+	assert.equal(head.tagName, 'BUTTON');
+	assert.ok(head.getAttribute('aria-controls'));
+	fireEvent.click(head);
 	assert.equal(expanded(threadText.reasoning), true);
-	assert.ok(screen.getByText('先看一下目录'));
+	assert.equal(
+		document.getElementById(head.getAttribute('aria-controls')!)?.textContent?.includes('先看一下目录'),
+		true,
+	);
 });
 test('reasoning the user opened while running stays open when it finishes', async () => {
 	const view = await renderThread({ messages: [message('m1', [reasoning('running')])] });
@@ -49,7 +56,6 @@ test('reasoning opened by hand stays open after it finishes', async () => {
 });
 test('a lone tool call is collapsed and shows label, status and duration; opening shows details', async () => {
 	await renderThread({
-		toolLabel: (name) => '读取文件:' + name,
 		messages: [
 			message('m1', [
 				tool('t1', 'done', {
@@ -61,6 +67,7 @@ test('a lone tool call is collapsed and shows label, status and duration; openin
 				}),
 			]),
 		],
+		renderers: { toolLabel: (name) => '读取文件:' + name },
 	});
 	assert.ok(screen.getByText('读取文件:tool_t1'));
 	assert.ok(screen.getByText('1.5s'));
@@ -80,13 +87,13 @@ test('a lone tool call is collapsed and shows label, status and duration; openin
 });
 test('a tool title wins over toolLabel, and an error shows in the body', async () => {
 	await renderThread({
-		toolLabel: () => '标签',
-		messages: [message('m1', [tool('t1', 'error', { title: '自定义标题', error: '权限不足' })])],
+		messages: [message('m1', [tool('t1', 'failed', { title: '自定义标题', error: '权限不足' })])],
+		renderers: { toolLabel: () => '标签' },
 	});
 	assert.ok(!screen.queryByText('标签'));
 	fireEvent.click(header('自定义标题'));
 	assert.ok(screen.getByText('权限不足'));
-	assert.ok(screen.getByText(threadText.status.error));
+	assert.ok(screen.getByText(threadText.status.failed));
 });
 test('while a tool streams its arguments show argsPreview', async () => {
 	const view = await renderThread({
@@ -94,7 +101,9 @@ test('while a tool streams its arguments show argsPreview', async () => {
 	});
 	fireEvent.click(header('tool_t1'));
 	assert.deepEqual(codes(), ['{"pa']);
-	await view.update({ messages: [message('m1', [tool('t1', 'done', { argsPreview: '{"pa', args: { path: 'x' } })])] });
+	await view.update({
+		messages: [message('m1', [tool('t1', 'done', { argsPreview: '{"pa', args: { path: 'x' } })])],
+	});
 	assert.deepEqual(codes(), ['{  "path": "x"}']);
 	await view.update({ messages: [message('m1', [tool('t1', 'done', { argsPreview: 'ls -la' })])] });
 	assert.deepEqual(codes(), ['ls -la']);
@@ -113,7 +122,7 @@ test('output that JSON cannot represent falls back to its string form', async ()
 	assert.equal(codes().length, 1);
 });
 test('consecutive tool calls form a group with the overall status', async () => {
-	const calls = (statuses: Array<'running' | 'done' | 'error' | 'aborted' | 'pending'>): ChatMessage =>
+	const calls = (statuses: Array<'running' | 'done' | 'failed' | 'aborted' | 'pending'>): ChatMessage =>
 		message(
 			'm1',
 			statuses.map((status, i) => tool('t' + i, status)),
@@ -122,10 +131,10 @@ test('consecutive tool calls form a group with the overall status', async () => 
 	assert.ok(screen.getByText(threadText.toolGroup(2)));
 	assert.ok(!screen.queryByText(threadText.groupStatus.done));
 	assert.ok(!screen.queryByText('tool_t0'));
-	await view.update({ messages: [calls(['done', 'error', 'running'])] });
+	await view.update({ messages: [calls(['done', 'failed', 'running'])] });
 	assert.ok(screen.getByText(threadText.toolGroup(3)));
 	assert.ok(screen.getByText(threadText.groupStatus.running));
-	await view.update({ messages: [calls(['done', 'error'])] });
+	await view.update({ messages: [calls(['done', 'failed'])] });
 	assert.ok(screen.getByText(threadText.groupStatus.failed));
 	await view.update({ messages: [calls(['done', 'aborted'])] });
 	assert.ok(screen.getByText(threadText.groupStatus.aborted));
@@ -134,13 +143,15 @@ test('consecutive tool calls form a group with the overall status', async () => 
 });
 test('failed and running calls are surfaced in the collapsed group header, finished ones are not', async () => {
 	await renderThread({
-		toolLabel: (name) => '工具-' + name,
 		messages: [
 			message(
 				'm1',
-				['done', 'error', 'running', 'done'].map((status, i) => tool('t' + i, status as 'done' | 'error' | 'running')),
+				['done', 'failed', 'running', 'done'].map((status, i) =>
+					tool('t' + i, status as 'done' | 'failed' | 'running'),
+				),
 			),
 		],
+		renderers: { toolLabel: (name) => '工具-' + name },
 	});
 	const head = header(threadText.toolGroup(4));
 	assert.ok(within(head).getByText('工具-tool_t1'));
@@ -206,17 +217,19 @@ test('an artifact part renders a card with safe view and download links only', a
 });
 test('an artifact without links or details shows only its title; the Link prop renders links', async () => {
 	await renderThread({
-		Link: ({ href, children }) => (
-			<a data-custom href={href}>
-				{children}
-			</a>
-		),
 		messages: [
 			message('m1', [
 				{ id: 'a1', type: 'artifact', artifact: { id: 'x', title: '空产物', kind: 'txt' } },
 				{ id: 'a2', type: 'artifact', artifact: { id: 'y', title: '有链接', kind: 'txt', viewUrl: '/v' } },
 			]),
 		],
+		renderers: {
+			Link: ({ href, children }) => (
+				<a data-custom href={href}>
+					{children}
+				</a>
+			),
+		},
 	});
 	assert.ok(screen.getByText('空产物'));
 	assert.equal(
@@ -229,11 +242,6 @@ test('with loadArtifact, 预览 opens a drawer: Markdown for markdown artifacts,
 	const loaded: string[] = [];
 	const signals: AbortSignal[] = [];
 	await renderThread({
-		loadArtifact: (artifact, signal) => {
-			loaded.push(artifact.id);
-			signals.push(signal);
-			return Promise.resolve(artifact.kind === 'markdown' ? '# 报告\n\n**结论**' : 'a,b\n1,2');
-		},
 		messages: [
 			message('m1', [
 				{
@@ -244,6 +252,13 @@ test('with loadArtifact, 预览 opens a drawer: Markdown for markdown artifacts,
 				{ id: 'a2', type: 'artifact', artifact: { id: 'csv', title: '数据.csv', kind: 'csv' } },
 			]),
 		],
+		renderers: {
+			loadArtifact: (artifact, signal) => {
+				loaded.push(artifact.id);
+				signals.push(signal);
+				return Promise.resolve(artifact.kind === 'markdown' ? '# 报告\n\n**结论**' : 'a,b\n1,2');
+			},
+		},
 	});
 	assert.ok(!screen.queryByText(threadText.view));
 	const [markdown, csv] = screen.getAllByRole('button', { name: threadText.preview });
@@ -262,8 +277,8 @@ test('with loadArtifact, 预览 opens a drawer: Markdown for markdown artifacts,
 });
 test('a failed artifact load shows its message in the drawer', async () => {
 	await renderThread({
-		loadArtifact: () => Promise.reject(new Error('文件已过期')),
 		messages: [message('m1', [{ id: 'a1', type: 'artifact', artifact: { id: 'x', title: '旧文件', kind: 'txt' } }])],
+		renderers: { loadArtifact: () => Promise.reject(new Error('文件已过期')) },
 	});
 	fireEvent.click(screen.getByRole('button', { name: threadText.preview }));
 	await settle();
@@ -288,28 +303,28 @@ test('notices render as banners by tone', async () => {
 test('an error part offers 重试 only when it is retryable and the host handles retries', async () => {
 	const retried: string[] = [];
 	const error = (retryable: boolean): ChatMessage =>
-		message('m1', [{ id: 'e1', type: 'error', message: '网络中断', retryable }], { status: 'error' });
+		message('m1', [{ id: 'e1', type: 'error', message: '网络中断', retryable }], { status: 'failed' });
 	const view = await renderThread({ messages: [error(true)] });
 	assert.ok(screen.getByText('网络中断'));
 	assert.ok(!screen.queryByRole('button', { name: threadText.retry }));
-	await view.update({ messages: [error(true)], onRetry: (m) => void retried.push(m.id) });
+	await view.update({ messages: [error(true)], actions: { onRetry: (m) => void retried.push(m.id) } });
 	fireEvent.click(screen.getByRole('button', { name: threadText.retry }));
 	assert.deepEqual(retried, ['m1']);
-	await view.update({ messages: [error(false)], onRetry: () => undefined });
+	await view.update({ messages: [error(false)], actions: { onRetry: () => undefined } });
 	assert.ok(!screen.queryByRole('button', { name: threadText.retry }));
 });
 test('a message in the error status shows its error even with content; a generic one when it has none', async () => {
 	const view = await renderThread({
 		messages: [
 			message('m1', [text('t', '已经写了一半'), { id: 'e', type: 'error', message: '额度用尽', retryable: false }], {
-				status: 'error',
+				status: 'failed',
 			}),
 		],
 	});
 	await markdownReady('已经写了一半');
 	assert.ok(screen.getByText('额度用尽'));
 	assert.ok(!screen.queryByText(threadText.failed));
-	await view.update({ messages: [message('m1', [text('t', '已经写了一半')], { status: 'error' })] });
+	await view.update({ messages: [message('m1', [text('t', '已经写了一半')], { status: 'failed' })] });
 	assert.ok(screen.getByText(threadText.failed));
 });
 test('usage line shows when usage exists; aborted messages are labelled', async () => {
@@ -356,9 +371,11 @@ test('showActorName hides the sender name per message and receives the previous 
 	const seen: [string, string | undefined][] = [];
 	await renderThread({
 		messages: [message('m1'), message('m2'), message('m3', undefined, { actorId: 'b' })],
-		showActorName: (current, previous) => {
-			seen.push([current.id, previous?.id]);
-			return previous?.actorId !== current.actorId;
+		renderers: {
+			showActorName: (current, previous) => {
+				seen.push([current.id, previous?.id]);
+				return previous?.actorId !== current.actorId;
+			},
 		},
 	});
 	assert.equal(screen.getAllByText('助手甲').length, 1);
@@ -376,7 +393,7 @@ test('showActorName hides the sender name per message and receives the previous 
 test('renamed collapsed tools reveal the original name on hover and keyboard focus without changing their accessible title', async () => {
 	await renderThread({
 		messages: [message('m1', [tool('t1', 'done', { toolName: 'write_file' })])],
-		toolLabel: () => '写入文件',
+		renderers: { toolLabel: () => '写入文件' },
 	});
 	const head = header('写入文件');
 	assert.equal(head.getAttribute('aria-expanded'), 'false');
@@ -387,9 +404,9 @@ test('renamed collapsed tools reveal the original name on hover and keyboard foc
 	assert.ok(screen.getByRole('tooltip'));
 	fireEvent.blur(head);
 	await waitFor(() => assert.ok(!screen.queryByRole('tooltip')));
-	fireEvent.focus(head);
+	act(() => head.focus());
 	await waitFor(() => assert.ok(screen.getByRole('tooltip')));
-	fireEvent.keyDown(head, { key: 'Enter' });
+	await userEvent.setup().keyboard('{Enter}');
 	assert.equal(head.getAttribute('aria-expanded'), 'true');
 	assert.ok(screen.getByText('写入文件'));
 	assert.ok(screen.getAllByText('write_file').length > 0);
@@ -400,12 +417,14 @@ test('thread passes custom protocol components into streamed Markdown parts', as
 	let opened = 0;
 	await renderThread({
 		messages: [message('m1', [text('t', '[实体](entity-ref:record?id=2)')], { status: 'streaming' })],
-		protocolLinks: {
-			'entity-ref': ({ children }) => (
-				<Button size="small" onClick={() => opened++}>
-					{children}
-				</Button>
-			),
+		renderers: {
+			protocolLinks: {
+				'entity-ref': ({ children }) => (
+					<Button size="small" onClick={() => opened++}>
+						{children}
+					</Button>
+				),
+			},
 		},
 	});
 	const button = await screen.findByRole('button', { name: '实体' });

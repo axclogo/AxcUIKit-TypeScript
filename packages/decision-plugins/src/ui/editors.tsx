@@ -1,13 +1,19 @@
-import { lazy, Suspense } from 'react';
+import { forwardRef, lazy, Suspense, type ComponentPropsWithoutRef } from 'react';
 import { Spin, TextArea } from '@douyinfe/semi-ui';
-import { AxcAssistAction, type AxcAssistResult, type AxcAssistTransport } from '@axclogo/uikit/condition';
+import {
+	AssistAction,
+	ConditionValidationError,
+	type AssistResult,
+	type AssistTransport,
+	type ConditionIssue,
+} from '@axclogo/uikit/condition';
 import { words } from '../core/locales/index.js';
 import { useThemeMode } from './theme.js';
 const Code = lazy(async () => ({ default: (await import('@axclogo/uikit/code-editor')).CodeEditor }));
 const Json = lazy(async () => ({
 	default: (await import('@axclogo/uikit/json-editor/codemirror')).CodeMirrorSourceEditor,
 }));
-const JsonEditor = lazy(async () => ({ default: (await import('@axclogo/uikit/json-editor')).JsonObjectEditor }));
+const JsonEditor = lazy(async () => ({ default: (await import('@axclogo/uikit/json-editor')).JsonEditor }));
 /**
  * Edit JSON text with the JSON editor's parameter tree and source modes. Tree edits are stored as JSON text
  * with two-space indentation; source text, including invalid text, is stored as typed.
@@ -28,14 +34,7 @@ export function JsonView({ value, label }: { value: unknown; label: string }) {
 	const theme = useThemeMode();
 	return (
 		<Suspense fallback={<Spin size="small" />}>
-			<Json
-				readOnly
-				value={JSON.stringify(value, null, 2)}
-				label={label}
-				theme={theme}
-				onChange={() => {}}
-				height={140}
-			/>
+			<Json readOnly value={JSON.stringify(value, null, 2)} label={label} theme={theme} onChange={() => {}} />
 		</Suspense>
 	);
 }
@@ -47,36 +46,45 @@ export function Source({ value, label, onChange }: { value: string; label: strin
 		</Suspense>
 	);
 }
-function textCandidate(input: unknown): AxcAssistResult<string> {
-	if (
-		!input ||
-		typeof input !== 'object' ||
-		!('explanation' in input) ||
-		typeof input.explanation !== 'string' ||
-		!('value' in input) ||
-		typeof input.value !== 'string' ||
-		Object.keys(input).length !== 2
-	)
-		throw new TypeError('Expected { explanation: string, value: string }');
-	return { explanation: input.explanation, value: input.value };
+function textCandidate(input: unknown): AssistResult<string> {
+	const issues: ConditionIssue[] = [];
+	if (!input || typeof input !== 'object' || Array.isArray(input))
+		throw new ConditionValidationError([{ code: 'type', path: [], params: { expected: 'object' } }]);
+	const record = input as Record<string, unknown>;
+	for (const key of Object.keys(record))
+		if (key !== 'explanation' && key !== 'value') issues.push({ code: 'unknownKey', path: [key], params: { key } });
+	for (const key of ['explanation', 'value'] as const) {
+		if (typeof record[key] !== 'string') issues.push({ code: 'type', path: [key], params: { expected: 'string' } });
+		else if (key === 'explanation' && !record[key].trim()) issues.push({ code: 'required', path: [key] });
+	}
+	if (issues.length) throw new ConditionValidationError(issues);
+	return { explanation: record.explanation as string, value: record.value as string };
+}
+/** Props for assistance on one plugin-owned text field. */
+export interface PluginTextAssistProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+	/** Host-side model access; no network request is made by UIKit. */
+	assist: AssistTransport;
+	/** Host-defined context describing the field and available plugin data. */
+	context: unknown;
+	/** Current field text. */
+	value: string;
+	/** Called only after the user adopts a reviewed candidate. */
+	onApply: (text: string) => void;
+	/** Human-readable field name used in the request and preview label. */
+	target: string;
 }
 /** Offer a reviewed text draft for a plugin-owned field. Only adoption calls onApply. */
-export function PluginTextAssist({
-	assist,
-	context,
-	value,
-	onApply,
-	target,
-}: {
-	assist: AxcAssistTransport;
-	context: unknown;
-	value: string;
-	onApply: (text: string) => void;
-	target: string;
-}) {
+export const PluginTextAssist = forwardRef<HTMLDivElement, PluginTextAssistProps>(function PluginTextAssist(
+	{ assist, context, value, onApply, target, className, style, ...htmlProps },
+	ref,
+) {
 	const current = { target, context, value };
 	return (
-		<AxcAssistAction
+		<AssistAction
+			{...htmlProps}
+			ref={ref}
+			className={className}
+			style={style}
 			transport={assist}
 			current={current}
 			label={words.assist}
@@ -96,4 +104,4 @@ export function PluginTextAssist({
 			onApply={onApply}
 		/>
 	);
-}
+});

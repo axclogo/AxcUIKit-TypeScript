@@ -38,12 +38,15 @@ export function OutputBindings({
 							/>
 						</Hint>
 						<Hint label={l.type}>
-							<Select
-								size="small"
-								optionList={typeOptions}
-								value={o.type}
-								onChange={(type) => edit({ type: type as PluginOutput['type'] })}
-							/>
+							{(labelId) => (
+								<Select
+									aria-labelledby={labelId}
+									size="small"
+									optionList={typeOptions}
+									value={o.type}
+									onChange={(type) => edit({ type: type as PluginOutput['type'] })}
+								/>
+							)}
 						</Hint>
 						<Input
 							size="small"

@@ -1,0 +1,22 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
+.axc-code-block {
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--axc-code-editor-border-color, var(--semi-color-border));
+	border-radius: var(--axc-code-block-radius, var(--semi-border-radius-large));
+	background: var(--axc-code-block-background, var(--semi-color-bg-1));
+}
+.axc-code-block-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 24px;
+	padding: 8px 12px;
+	background: var(--semi-color-bg-0);
+	border-bottom: 1px solid var(--axc-code-editor-border-color, var(--semi-color-border));
+}

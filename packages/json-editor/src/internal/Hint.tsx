@@ -8,7 +8,11 @@ export function Hint({ message, children }: { message?: string; children: ReactN
 	const [hovered, setHovered] = useState(false);
 	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={message} trigger="custom" visible={(hovered || focused) && message !== undefined}>
+		<Tooltip
+			content={message}
+			trigger="custom"
+			visible={hovered || focused ? (message !== undefined ? true : undefined) : undefined}
+		>
 			<span
 				className="axc-json-hint"
 				tabIndex={-1}

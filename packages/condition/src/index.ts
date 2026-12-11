@@ -1,9 +1,9 @@
 /** React entry: the three components, the AI assist action and everything from `@axclogo/uikit/condition/core`. Import styles separately. */
-export { AxcCondition } from './components/AxcCondition.js';
-export type { AxcConditionProps } from './components/AxcCondition.js';
-export { AxcConditionSimulator } from './components/AxcConditionSimulator.js';
-export type { AxcConditionSimulatorProps } from './components/AxcConditionSimulator.js';
-export { AxcConditionAssist } from './components/AxcConditionAssist.js';
-export type { AxcConditionAssistProps } from './components/AxcConditionAssist.js';
+export { ConditionEditor } from './components/ConditionEditor.js';
+export type { ConditionEditorProps } from './components/ConditionEditor.js';
+export { ConditionSimulator } from './components/ConditionSimulator.js';
+export type { ConditionSimulatorProps } from './components/ConditionSimulator.js';
+export { ConditionAssist } from './components/ConditionAssist.js';
+export type { ConditionAssistProps } from './components/ConditionAssist.js';
 export * from './core/index.js';
-export { AxcAssistAction, type AxcAssistActionProps } from './internal/AssistPanel.js';
+export { AssistAction, type AssistActionProps } from './internal/AssistAction.js';

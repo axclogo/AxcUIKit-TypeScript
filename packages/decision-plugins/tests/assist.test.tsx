@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { pickCascade } from './semi.js';
 import { PluginTextAssist } from '../src/index.js';
-import type { AxcAssistRequest } from '@axclogo/uikit/condition';
+import type { AssistRequest } from '@axclogo/uikit/condition';
 afterEach(cleanup);
 test('plugin assistance previews editable text and rejects invalid responses without applying', async () => {
 	let response: unknown = { explanation: 'Draft', value: 'return 1;' };
-	let request!: AxcAssistRequest;
+	let request!: AssistRequest;
 	const applied: string[] = [];
 	render(
 		<PluginTextAssist
@@ -26,7 +26,7 @@ test('plugin assistance previews editable text and rejects invalid responses wit
 	);
 	fireEvent.click(screen.getByRole('button', { name: '帮我写' }));
 	await pickCascade('辅助生成模型', 'A');
-	fireEvent.change(within(screen.getByRole('group', { name: 'AI 辅助需求' })).getByRole('textbox'), {
+	fireEvent.change(screen.getByRole('textbox', { name: 'AI 辅助需求' }), {
 		target: { value: 'return a score' },
 	});
 	await act(async () => fireEvent.click(screen.getByRole('button', { name: '生成候选' })));
@@ -37,6 +37,7 @@ test('plugin assistance previews editable text and rejects invalid responses wit
 	assert.deepEqual(applied, ['return 2;']);
 	response = { value: 22 };
 	await act(async () => fireEvent.click(screen.getByRole('button', { name: '生成候选' })));
-	assert.ok(screen.getByText(/生成失败：Expected/));
+	assert.ok(screen.getByText(/模型返回的候选不符合协议/));
+	assert.ok(screen.getByText(/必须是文本/));
 	assert.deepEqual(applied, ['return 2;']);
 });

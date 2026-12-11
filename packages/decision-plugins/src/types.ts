@@ -1,82 +1,138 @@
 import type { ReactNode } from 'react';
-import type {
-	AxcAssistTransport,
-	AxcConditionCatalog,
-	AxcConditionSimulation,
-	AxcConditionValue,
-} from '@axclogo/uikit/condition';
-export type PluginJson = string | number | boolean | null | PluginJson[] | { [key: string]: PluginJson };
-export type PluginConfig = { [key: string]: PluginJson };
-export type PluginOutput = { key: string; path: string; type: 'string' | 'number' | 'boolean' };
+import type { JsonObject, JsonValue } from '@axclogo/uikit/json-editor';
+import type { AssistTransport, ConditionCatalog, ConditionSimulation, ConditionValue } from '@axclogo/uikit/condition';
+
+/** One HTTP query or header row. `value` is literal text or an input argument name. */
+export type PluginParameter = { key: string; source: 'literal' | 'input'; value: string };
+/** One scalar output projected from a plugin result into the postcondition catalog. */
+export type PluginOutput = {
+	/** Identifier exposed as `plugin.<key>`. */
+	key: string;
+	/** JSONPath selecting one scalar value from the plugin result. */
+	path: string;
+	/** Required scalar type of the selected value. */
+	type: 'string' | 'number' | 'boolean';
+};
+/** Persisted version-one decision plan. Editor and execution drafts are not part of this protocol. */
 export interface PluginPlan {
+	/** Protocol version. */
 	version: 1;
+	/** ID of the selected `DecisionPlugin`. */
 	plugin: string;
-	config: PluginConfig;
+	/** JSON configuration owned and validated by the selected plugin. */
+	config: JsonObject;
+	/** Catalog field name to plugin input name bindings. */
 	inputs: Record<string, string>;
+	/** Output projections available to the postcondition. */
 	outputs: PluginOutput[];
-	precondition: AxcConditionValue | null;
-	postcondition: AxcConditionValue;
+	/** Optional gate evaluated before plugin invocation. */
+	precondition: ConditionValue | null;
+	/** Required gate evaluated after output projection. */
+	postcondition: ConditionValue;
 }
+/** Inputs supplied to a plugin-owned configuration editor. */
 export interface PluginEditorProps {
-	config: PluginConfig;
-	onChange: (config: PluginConfig) => void;
+	/** Current JSON configuration; update it immutably through `onChange`. */
+	config: JsonObject;
+	/** Emits the complete next configuration object. */
+	onChange: (config: JsonObject) => void;
+	/** Available record input bindings, keyed by catalog field name. */
 	inputs: Readonly<Record<string, string>>;
+	/** Current output projections. */
 	outputs: readonly PluginOutput[];
-	assist?: AxcAssistTransport;
+	/** Optional host model access for authoring assistance. */
+	assist?: AssistTransport;
 }
-export type PluginInvocation = { config: PluginConfig; input: PluginConfig; signal: AbortSignal };
+/** One plugin invocation with its cancellation signal. */
+export type PluginInvocation = {
+	/** Validated JSON configuration. */
+	config: JsonObject;
+	/** Mapped JSON input object. */
+	input: JsonObject;
+	/** Aborted when the host cancels or the invocation becomes stale. */
+	signal: AbortSignal;
+};
+/** A selectable decision plugin and its host-owned execution integration. */
 export interface DecisionPlugin {
+	/** Stable non-empty identifier, unique within the enabled registry. */
 	id: string;
+	/** Human-readable editor label. */
 	label: string;
-	initialConfig: () => PluginConfig;
-	/** Render configuration controls; return stable component elements to preserve editor state. */
+	/** Creates the initial JSON configuration for a new plan. */
+	initialConfig: () => JsonObject;
+	/** Renders configuration controls; return stable component elements to preserve editor state. */
 	renderEditor: (props: PluginEditorProps) => ReactNode;
-	validate: (config: PluginConfig) => void;
-	execute: (call: PluginInvocation) => Promise<PluginJson>;
+	/** Throws when the configuration cannot be tested, executed or saved. */
+	validate: (config: JsonObject) => void;
+	/** Executes one invocation and resolves finite JSON, or rejects with the original cause. */
+	execute: (call: PluginInvocation) => Promise<JsonValue>;
+	/** Visible reason why the integration is unavailable; the descriptor remains selectable. */
 	unavailable?: string;
+	/** Requires a successful direct test before the editor enables Save. */
 	requireTest?: boolean;
 }
+/** One host-owned resource selection. The ID and version identify an exact revision. */
 export interface PluginResource {
+	/** Resource identifier. */
 	id: string;
+	/** Resource version. */
 	version: string;
+	/** Human-readable resource label. */
 	label: string;
 }
+/** Host integration for AI, model or script resources. */
 export interface ResourceService {
+	/** Current resource catalog; omit it when no catalog integration is connected. */
 	resources?: readonly PluginResource[];
+	/** Optional host-owned actions rendered beside the resource picker. */
 	actions?: ReactNode;
-	invoke?: (resource: { id: string; version: string }, call: PluginInvocation) => Promise<PluginJson>;
+	/** Executes the selected resource; credentials and transport remain host-owned. */
+	invoke?: (resource: { id: string; version: string }, call: PluginInvocation) => Promise<JsonValue>;
 }
+/** Correlated reply returned to the evaluator after one plugin attempt. */
 export type PluginReply =
-	{ status: 'ok'; requestId: string; result: PluginJson } | { status: 'failed'; requestId: string; error: PluginJson };
+	{ status: 'done'; requestId: string; result: JsonValue } | { status: 'failed'; requestId: string; error: JsonValue };
+/** Outcome of one Eval plugin phase. */
 export type PluginEvaluation =
-	| { status: 'skipped'; pre: AxcConditionSimulation }
-	| { status: 'needPlugin'; requestId: string; input: PluginConfig; pre: AxcConditionSimulation | null }
+	| { status: 'skipped'; pre: ConditionSimulation }
+	| { status: 'needPlugin'; requestId: string; input: JsonObject; pre: ConditionSimulation | null }
 	| {
 			status: 'decided';
 			requestId: string;
-			pre: AxcConditionSimulation | null;
+			pre: ConditionSimulation | null;
 			matched: boolean;
-			outputs: PluginConfig;
-			post: AxcConditionSimulation;
+			outputs: JsonObject;
+			post: ConditionSimulation;
 	  };
+/** Evaluator evidence for one plugin input and outcome snapshot. */
 export interface PluginEvidence {
+	/** Evidence kind discriminator. */
 	kind: 'plugin';
+	/** Evaluator-assigned snapshot identifier. */
 	snapshotId: string;
-	input: PluginConfig;
-	outcome: PluginConfig;
+	/** Inputs used for the attempted invocation. */
+	input: JsonObject;
+	/** Projected outputs or failure outcome. */
+	outcome: JsonObject;
 }
-/** Evidence tagged by the orchestrator so sample outputs cannot be mistaken for live plugin results. */
+/** Evidence tagged so sample outputs cannot be mistaken for live plugin results. */
 export interface PluginRunEvidence extends PluginEvidence {
+	/** Origin of the result used for this evaluation. */
 	resultSource: 'plugin' | 'sample';
 }
+/** Host-provided Eval capabilities used by the editor and runtime. */
 export interface PluginEvaluator {
-	pluginInput: (bindings: Record<string, string>, catalog: AxcConditionCatalog, record: PluginConfig) => PluginConfig;
-	validatePlugin: (plan: PluginPlan, catalog: AxcConditionCatalog) => void;
-	projectPluginOutputs: (plugin: string, outputs: PluginOutput[], raw: PluginJson) => PluginConfig;
+	/** Maps record fields into plugin input arguments. */
+	pluginInput: (bindings: Record<string, string>, catalog: ConditionCatalog, record: JsonObject) => JsonObject;
+	/** Validates a complete plan before saving. */
+	validatePlugin: (plan: PluginPlan, catalog: ConditionCatalog) => void;
+	/** Projects declared scalar outputs from a raw plugin result. */
+	projectPluginOutputs: (plugin: string, outputs: PluginOutput[], raw: JsonValue) => JsonObject;
+	/** Evaluates the precondition or completes the correlated postcondition phase. */
 	evaluatePlugin: (
 		plan: PluginPlan,
-		catalog: AxcConditionCatalog,
-		record: PluginConfig,
+		catalog: ConditionCatalog,
+		record: JsonObject,
 		reply?: PluginReply,
 		evidence?: (snapshot: PluginEvidence) => void,
 	) => PluginEvaluation;

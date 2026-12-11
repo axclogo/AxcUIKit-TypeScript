@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConditionField } from '@axclogo/uikit/condition';
 import { evaluator } from '../../../tests/setup/eval.js';
-import { newPluginPlan, registerDecisionPlugins, runPluginDecision } from '../src/runtime.js';
+import { newPluginPlan, indexDecisionPlugins, runPluginDecision } from '../src/runtime.js';
 import type { DecisionPlugin, PluginEvaluator, PluginPlan } from '../src/types.js';
 // The published Eval build is the evaluator the editor and runtime are written against.
 const real: PluginEvaluator = evaluator;
@@ -29,7 +29,7 @@ const run = (value: PluginPlan, title: string) =>
 		plan: value,
 		catalog: { fields },
 		record: { title },
-		plugins: registerDecisionPlugins([plugin]),
+		plugins: indexDecisionPlugins([plugin]),
 		evaluator: real,
 		signal: new AbortController().signal,
 	});

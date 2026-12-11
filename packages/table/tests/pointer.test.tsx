@@ -83,10 +83,10 @@ test('tree before, inside and after describe sibling index, parent and depth wit
 			rowKey="id"
 			columns={[{ key: 'id' }]}
 			defaultExpandAll
-			dragDrop={{
+			rowDragDrop={{
 				maxDepth: 1,
-				onMove: (m) => {
-					moves.push([m.position, m.nextParentKey, m.nextDepth, m.nextIndex]);
+				onDrop: (m) => {
+					moves.push([m.position, m.target.rowKey, m.target.depth, m.target.index]);
 				},
 			}}
 		/>,
@@ -98,9 +98,9 @@ test('tree before, inside and after describe sibling index, parent and depth wit
 		await Promise.resolve();
 	}
 	assert.deepEqual(moves, [
-		['before', undefined, 0, 0],
-		['inside', 'A', 1, 1],
-		['after', undefined, 0, 1],
+		['before', 'A', 0, 0],
+		['inside', 'A', 0, 0],
+		['after', 'A', 0, 0],
 	]);
 	drop(handle('A'), row('B'), 45);
 	await Promise.resolve();

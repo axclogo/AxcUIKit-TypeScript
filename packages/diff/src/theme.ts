@@ -8,8 +8,14 @@ const removedStrong = 'var(--semi-color-danger-light-hover)';
 
 /** CodeMirror theme of the diff viewer: frame, gutters, selection and added/removed lines from Semi tokens. */
 export const diffTheme = EditorView.theme({
-	'&': { color: 'var(--semi-color-text-0)', backgroundColor: 'var(--semi-color-bg-0)' },
-	'&.cm-focused': { outline: 'none' },
+	'&': {
+		color: 'var(--semi-color-text-0)',
+		backgroundColor: 'var(--semi-color-bg-0)',
+	},
+	'&.cm-focused .cm-content:focus-visible': {
+		outline: '2px solid var(--semi-color-primary)',
+		outlineOffset: '2px',
+	},
 	'.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
 	'.cm-content': { caretColor: 'transparent' },
 	'.cm-cursor, .cm-dropCursor': { display: 'none' },
@@ -35,5 +41,8 @@ export const diffTheme = EditorView.theme({
 	'&.cm-merge-a .cm-changedLine, &.cm-merge-a .cm-inlineChangedLine': { backgroundColor: removed },
 	'&.cm-editor.cm-editor.cm-merge-a .cm-changedText': { background: removedStrong },
 	'&.cm-merge-a .cm-changedLineGutter': { backgroundColor: removedStrong },
-	'.cm-collapsedLines': { color: 'var(--semi-color-text-2)', backgroundColor: 'var(--semi-color-fill-0)' },
+	'.cm-collapsedLines': {
+		color: 'var(--semi-color-text-2)',
+		backgroundColor: 'var(--semi-color-fill-0)',
+	},
 });

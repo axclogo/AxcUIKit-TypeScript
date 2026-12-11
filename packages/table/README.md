@@ -2,7 +2,7 @@
 
 [AxcUIKit-TypeScript](../../README.md)
 
-Five table components built on [Semi UI](https://semi.design) `Table`: a keyed base table, a typed-column table, a tree table, an analysis table with search, condition filter, sort, column settings and row coloring, and a CRUD list with filters. Controls, dialogs and icons come from Semi, so tables follow your Semi theme and dark mode.
+Four table components built on Semi UI `Table`: `BaseTable`, `DataTreeTable`, `DataAnalysisTable` and `DataCrudTable`. Controls, dialogs and icons come from Semi; styles use Semi public design tokens and the variables listed in [Style variables](#style-variables).
 
 ## Install
 
@@ -10,190 +10,135 @@ Five table components built on [Semi UI](https://semi.design) `Table`: a keyed b
 npm install @axclogo/uikit react @douyinfe/semi-ui @douyinfe/semi-icons
 ```
 
-Peers: `react` ^18.3, `@douyinfe/semi-ui` and `@douyinfe/semi-icons` ^2.79.0 (developed and tested on 2.79.0).
-
-The host application:
-
-- loads Semi CSS once, globally: `@douyinfe/semi-ui/dist/css/semi.min.css`;
-- wraps the tree in Semi `LocaleProvider` if it needs a locale other than Semi's default;
-- switches dark mode with `body[theme-mode="dark"]`.
-
-Import the table stylesheet (layout only); the column settings list also needs the list stylesheet. `DataAnalysisTable` embeds the condition editor, so also import the condition stylesheet when you use its filter.
+Peers: React ^18.3, Semi UI and Semi Icons ^2.79.0. Load Semi CSS once, optionally wrap the application in Semi `LocaleProvider`, and use `body[theme-mode="dark"]` for dark mode.
 
 ```ts
 import '@axclogo/uikit/table/styles.css';
+// Analysis filters and action dialogs:
 import '@axclogo/uikit/condition/styles.css';
 import '@axclogo/uikit/feedback/styles.css';
+// Column settings list:
 import '@axclogo/uikit/list/styles.css';
 ```
 
-Components and public types are exported from `@axclogo/uikit/table`; row-key types are exported from `@axclogo/uikit/table/core`. The [entry reference](api/index.api.md) and [core reference](api/core.api.md) list every type.
+Components, props and public types are exported from `@axclogo/uikit/table`. `ConditionValue`, `ConditionField` and `ConditionDataType` are re-exported there so analysis signatures do not require a second type import. See the [entry reference](api/index.api.md) and [core reference](api/core.api.md).
 
-## Components
+## Shared contract
 
-| Component           | What it does                                                                                                               | Semi pieces                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `BaseTable`         | Keyed rows, render columns, selection, row actions, fixed columns, column resize, row drag and drop.                       | `Table`, `Button`, `Dropdown`, `Dialog`, `Tooltip`                           |
-| `DataTable`         | Adapts typed columns to `BaseTable`. A cell shows `render`, else `formatter`, else the registered or built-in type.        | `Table`, `Tag` (booleans)                                                    |
-| `DataTreeTable`     | Renders nested rows from a children accessor: expansion, indentation, child counts, batch actions and node moves.          | `Table`                                                                      |
-| `DataAnalysisTable` | Controlled analysis view: scoped keyword search, condition filter, sorters, column settings, density, color rules, paging. | `InputGroup`, `Input`, `Cascader`, `Select`, feedback `Dialog`, `Pagination` |
-| `DataCrudTable`     | `DataTable` with a keyword box, typed filters, toolbar slots, batch actions, same-page drag sort and pagination.           | `Input`, `InputNumber`, `Select`, `DatePicker`, `Button`, `Pagination`       |
+All components are generic in the row type and forward a `ref` to their outer `HTMLDivElement`. Native attributes (`id`, `aria-*`, `data-*`, event handlers) go on that frame. `className` and `style` customize the frame; there is no separate table class name.
 
-## Key props
+- `rows` plus `rowKey` are required (`BaseTable` also accepts `groups`). `rowKey` is a string/number property or `(row) => string | number`; `1` and `'1'` remain distinct.
+- `columns` use `TableColumn`. `render({ value, row, rowIndex, column })` is the **only** cell-rendering contract. Hosts format dates, booleans, money and custom values in that callback.
+- `loading` controls the table loading state and disables refresh. `empty` is the single empty-state slot.
+- `selection` is controlled (`selectedRowKeys`) or uncontrolled (`defaultSelectedRowKeys`), with `canSelect`, `rangeSelection`, `columnWidth` and `onChange(keys, rows)`. Omit it to hide selection. Shift-click selects the visible range and skips disabled rows; header selection preserves off-page keys.
+- `rowDragDrop` is the single drag API. `onDrop({ drag, target, position })` describes a move; the host owns data updates. `canDrag`, `canDrop`, `allowedPositions` and (for flat tables) `resolveDropPosition` constrain it. CRUD allows only `before`/`after`; trees also allow `inside`.
+- `frameProps` adds another layer of native frame attributes. `tableProps` forwards non-core Semi Table props such as `sticky`, `keepDOM`, `footer` and `onChange`. Rows, columns, selection, scrolling, loading and virtualization remain UIKit-owned.
+- `actions` render row buttons. `actionOverflow` moves extra actions into a menu. `onActionError` receives action, drag and refresh failures; without it they are shown with `notify.error`, like every other UIKit action. An `iconOnly` action must have an `icon` (`TableAction` is a union). Confirmed actions use the feedback Dialog and cannot be submitted twice while pending.
 
-All components are generic in the row type.
+### Density and sizing
 
-### Row keys
-
-`rowKey` is required on every table. It is a property whose value is a `string` or `number`, or a function `(row) => string | number`. Numbers and strings keep their identity, so `1` and `'1'` are different rows.
-
-### Selection
-
-`selection` is `{ selectedRowKeys }` (controlled) or `{ defaultSelectedRowKeys }` (uncontrolled), plus `enabled`, `canSelect(row, index)`, `rangeSelection`, `onChange(keys, rows)` and `columnWidth`. `enabled={false}` removes the selection column. With `rangeSelection`, Shift-click selects the contiguous visible range between the previous and current checkbox while skipping rows rejected by `canSelect`. The header checkbox adds or removes only selectable visible keys and keeps hidden or off-page keys. Selecting A and B on page one and C on page two emits `[A, B, C]`. `rows` in `onChange` are the selected rows that exist in the current data.
-
-### Density, height and virtualization
-
-- `density`: `'compact'` (default), `'normal'` or `'spacious'`.
-- `height`: body height in pixels or as a CSS length. The body scrolls and the header stays in view.
-- `fillHeight`: fill the host's bounded flex area. The table measures its own body viewport, so `virtualized` does not need a separate numeric `height`.
-- `rowHeight`: optional positive estimate used by the virtualizer.
-- `virtualized`: render only visible rows and measure each rendered row's real content height. Requires a numeric `height` or `fillHeight`. Wrapped or resized content is remeasured; fixed columns and the header keep their existing alignment.
-
-Other shared props: `loading`, `empty`, `emptyDescription`, `actionColumnTitle`, `showHeader`, `className`, `style`, `onRowClick`, `actionColumnFixed` and `columnSizing` (`widths`, `onResizeEnd`). `rowClassName({ row, rowIndex, selected })` and `rowStyle({ row, rowIndex, selected })` customize data rows without replacing Semi's row state or measured styles.
+`density` is the row **and header** preset: `compact` (default), `normal` or `spacious`. `rowHeight` is a positive explicit body-row height in pixels, independent of density, and also estimates virtual row size. `height` sets the scroll viewport; `fillHeight` fills a bounded flex area. `virtualized` measures visible rows; `TableSizing` requires it to come with a pixel `height` or `fillHeight`, and `TableRows` keeps grouped tables unvirtualized.
 
 ### Columns
 
-`TableColumn` has `key`, `title`, `dataIndex` (a name or a path of names and indexes), `width`, `minWidth`, `maxWidth`, `fixed`, `resizable`, `align`, `ellipsis`, `wrap`, `tooltip`, `className`, `headerClassName` and `render({ value, row, rowIndex, column })`. `wrap` keeps long content on multiple lines; `tooltip` is `true` for the rendered value or a callback returning tooltip content. `DataColumn` adds `type` and `formatter(value, row, index)`.
+`TableColumn` supports `key`, `title`, `dataIndex` (property path), `width`, `minWidth`, `maxWidth`, `fixed`, `resizable`, `align`, `ellipsis`, `wrap`, `tooltip`, `className`, `headerClassName` and `render`. Fixed columns require a width. `wrap` preserves long content; `ellipsis` truncates with a tooltip.
 
-`BaseTable` and `DataTable` accept either `rows` or `groups`. A group is `{ key, title, rows, className? }`; group headers are not selectable, draggable or included in data-row indexes. Grouped tables do not support virtualization.
+```tsx
+const columns = [
+	{ key: 'title', title: 'Title', ellipsis: true },
+	{
+		key: 'createdAt',
+		title: 'Created',
+		render: ({ value }) => new Date(String(value)).toLocaleDateString(),
+	},
+];
+```
 
-Built-in types are `text`, `number`, `boolean`, `json`, `date` and `datetime`. Dates need `formatters.date` or `formatters.datetime`. Custom types are functions in `types`.
+## Components
 
-### Row actions
-
-`actions` is a list of `TableAction`: `key`, `label`, `icon`, `iconOnly`, `type` (`primary`, `danger`, `tertiary`, `warning`), `theme` (`solid`, `light`, `borderless`, `outline`), `visible(row)`, `disabled`, `confirm`, `confirmTitle` and `onClick(row)`.
-
-- `actionOverflow` shows that many actions inline. The rest open from a "more" dropdown.
-- An action with `confirm` asks in the feedback `Dialog` first. Cancelling skips `onClick`.
-- `onClick` may return a promise. The button stays disabled until it settles.
-- A thrown or rejected action, and a failed refresh, reaches `onActionError(error)` with the original error (without it, a failed refresh shows `notify.error`). All inline, overflow and batch actions with `confirm` wait in the feedback `Dialog`: pending work prevents duplicate confirmation, failures keep it open for retry, and success closes it. `onActionError` is required when actions are declared.
-- `iconOnly` renders only `icon`. A string `label` becomes the accessible name and tooltip.
-
-### Batch actions
-
-`batchActions` (tree, analysis and CRUD tables) uses the same `TableAction` shape. Callbacks receive `{ selectedRowKeys, selectedRows, selectedCount, clearSelection }`. `selectedRowKeys` includes keys from every page; `selectedRows` holds only the selected rows available in the current `rows`.
-
-### Row drag
-
-`BaseTable` and `DataTable` accept `rowDragDrop`: `enabled`, `onDrop({ drag, target, position })`, `canDrag`, `canDrop`, `resolveDropPosition` and `allowedPositions` (`'before'`, `'inside'`, `'after'`). Without a resolver, a rejected flat drop is not moved to an adjacent position. `DataCrudTable` uses `dragSort` with `onMove({ drag, target, position, nextIndex })`, where `position` is `'before'` or `'after'`. Callbacks only describe a move. The host reorders its rows, and a rejected drop leaves the rows unchanged.
+| Component           | Responsibility                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `BaseTable`         | Keyed/grouped rows, selection, actions, resizing, fixed columns, flat drag and virtualization. |
+| `DataTreeTable`     | Nested nodes, expansion, indentation, child counts, tree-aware selection and moves.            |
+| `DataAnalysisTable` | Controlled search, condition, sorting, columns, density and color rules.                       |
+| `DataCrudTable`     | Controlled list with keyword, typed filters, refresh, actions, reorder and pagination.         |
 
 ### Tree
 
-`DataTreeTable` takes `nodes` and `childrenKey` (a property name or a function returning children). Columns receive `{ value, node, row, nodeIndex, rowIndex, depth, parentKey, index, path, expanded, hasChildren, column }`; row class/style callbacks receive the same tree context plus `selected` and `key`.
-
-- Expansion: `expandedRowKeys` (controlled), `defaultExpandedRowKeys`, or `defaultExpandAll: true`; `onExpandedRowKeysChange(keys, nodes)`. Uncontrolled `defaultExpandAll` also expands asynchronously replaced tree data.
-- Display: `expandColumnKey` chooses the column containing the toggle, indentation and child count; `indentSize`, `expandOnRowClick`, `childCount` (`true` or a render function).
-- `dragDrop`: `enabled`, `onMove(move)` with `nextParentKey`, `nextIndex` and `nextDepth`, plus `canDrag`, `canDrop`, `allowedPositions` and `maxDepth`.
-- Collapsing a branch keeps its selected keys. Header selection and range selection operate on visible nodes only.
+`DataTreeTable` takes `nodes` and `childrenKey`. Expansion is controlled (`expandedRowKeys`) or defaulted (`defaultExpandedRowKeys` / `defaultExpandAll`), with `onExpandedRowKeysChange`. Use `expandColumnKey`, `indentSize`, `expandOnRowClick` and `childCount` for display. Tree renderers receive the standard cell context (`row`, `rowKey`, `rowIndex` in preorder) plus `depth`, `parentKey`, `index`, `path`, `expanded` and `hasChildren`. `rowDragDrop.onDrop` receives tree locations; `maxDepth` limits the resulting subtree depth. Hiding a branch preserves selected descendant keys.
 
 ### Analysis
 
-`DataAnalysisTable` is controlled: pass `config` and update it in `onConfigChange`.
+Pass controlled `config` and update it in `onConfigChange`:
 
-- `fields` describe data capabilities: `name`, `label`, `dataType`, `options`, `conditionable`, `conditionField`, `sortable`, `colorable`, `searchable`, `group`, `width`. `columns` describe what is rendered.
-- `AnalysisConfig`:
-  - `keyword`
-  - `searchField` (optional): the searchable field the keyword applies to; absent means every field
-  - `condition`: `{ query }` or `null`
-  - `sorters`: `{ field, direction }[]`
-  - `columns`: `{ visible, order, widths, fixed }`
-  - `rowHeight`: a density, chosen in a single-choice `Select` (紧凑, 标准, 宽松)
-  - `colorRules`
-- `colorRules` is a list of `{ id, name, condition, color }`. Built-in colors are `'red'`, `'orange'`, `'green'`, `'blue'` and `'grey'`; `colorPalette` adds named `{ value, label, color? }` CSS colors for both the editor and saved rules. `condition` is a condition value whose rules use `=`, `!=` and `contains`.
-- Each row takes the color of the first matching rule in list order. The built-in condition evaluator matches one rule. Values compare as text. For multi-value cells, `=` and `contains` match any item, and `!=` matches when no item equals the value. A cell is read from the column's `dataIndex`, or else from the field name. `matchColorRule(row, rule)` lets the host normalize business-specific values while rule storage remains unchanged.
-- Search: `searchMode` (`'change'` or `'submit'`), `searchPlaceholder`, `onSearch(keyword, searchField)`. When any field is `searchable`, a search scope `Cascader` with search sits before the keyword box: 全部字段, ungrouped fields, then each `group` with its fields. Choosing 全部字段 removes `searchField` from the config. The host applies the scope to its data.
-- Sorting: `sortControl="cascader"` keeps the combined field/direction picker; `"separate"` renders a field Select and a direction Select.
-- Toggles: `enableSearch`, `enableAdvancedFilter`, `enableSort`, `enableRowHeight`, `enableColumnSettings`, `enableColorRules`.
-- Layout slots: `title`, `summary`, `savedViewTabs` (a node or a function receiving `{ openFilter, openColumnSettings, openColorRules }`), `toolbarStart`, `toolbarLeft`, `toolbarRight`, `searchBefore`, `notice`.
-- Also: `defaultColumnKeys`, `onRefresh`, `refreshLoading`, `pagination`, `tableClassName`, `actionColumnTitle`, `actionColumnFixed`, `emptyDescription`, `fillHeight`, `style`, `rowClassName` and `rowStyle`.
+```ts
+const config: AnalysisConfig = {
+	keyword: '',
+	searchField: undefined,
+	condition: null,
+	sorters: [],
+	columns: { visible: [], order: [], widths: {}, fixed: {} },
+	density: 'normal',
+	colorRules: [],
+};
+```
 
-Hiding a column keeps its color rules. An empty `columns.visible` shows every column. Saved views, requests and page resets belong to the host.
+- `fields` declare `name`, `label`, `dataType`, `options`, `conditionable`, `conditionField`, `sortable`, `colorable`, `searchable`, `group` and `width`.
+- Search supports `searchMode: 'change' | 'submit'`, `searchPlaceholder` and `onSearch(keyword, searchField)`. Searchable fields become scope options; choosing all fields removes `searchField`.
+- `sortControl` is `'cascader'` (default) or `'separate'`.
+- `features` groups optional controls: `{ search, advancedFilter, sort, density, columnSettings, colorRules }`. Omitted features are enabled.
+- `colorRules` use `{ id, name, condition, color }`; the first match wins. Built-in colors are `danger`, `warning`, `success`, `primary`, `neutral`, mapped to the corresponding Semi color tokens. `colorPalette` adds named CSS colors. `matchColorRule` overrides host-specific normalization.
+- Slots: `title`, `summary`, `savedViewTabs` (node or `(commands) => node`), `toolbarStart` (before search), `toolbarEnd` (after refresh), `notice`. `defaultColumnKeys` controls reset. `pagination` is rendered below the table.
+
+Searching, filtering, sorting, saved views and fetching remain host responsibilities.
 
 ### CRUD
 
-`DataCrudTable` takes `keyword` with `onKeywordChange`, `filters` with `filterValues` and `onFilterValuesChange`, `onSearch(keyword, values)`, `onResetFilters`, `onRefresh`, `refreshLoading`, `primaryActions`, `toolbarLeft`, `toolbarRight`, `notice`, `title`, `summary`, `searchText` and `tableClassName`. `keepEmptyFilterValues` retains cleared keys for host request models instead of deleting them.
+`DataCrudTable` takes `keyword` / `onKeywordChange`, `filters` / `filterValues` / `onFilterValuesChange`, `onSearch(keyword, values)`, `onResetFilters`, `onRefresh`, `toolbarStart`, `toolbarEnd`, `notice`, `title`, `summary`, `searchText` and `pagination`. Reset clears keyword and values through their callbacks, then calls `onResetFilters`. `keepEmptyFilterValues` preserves cleared keys for host request models.
 
-Every filter has `key`, `label` and optional `width`, and one of these types:
+Filters have `key`, `label`, optional `width` and one of:
 
-| Type          | Value                                              |
-| ------------- | -------------------------------------------------- |
-| `select`      | selected option value (needs `options`)            |
-| `multiSelect` | array of option values (needs `options`)           |
-| `boolean`     | `boolean`                                          |
-| `number`      | `number`                                           |
-| `numberRange` | `[min?, max?]`                                     |
-| `text`        | `string`                                           |
-| `date`        | date string                                        |
-| `dateRange`   | `[start, end]` date strings                        |
-| `enabled`     | `trueValue`/`falseValue` (defaults `1`/`0`)        |
-| `custom`      | any; `render(value, onChange)` returns the control |
-
-Search submits the trimmed keyword. Reset clears the keyword and filter values through their callbacks, then calls `onResetFilters`.
+| Type                     | Value                                               |
+| ------------------------ | --------------------------------------------------- |
+| `select` / `multiSelect` | option value(s); requires `options`                 |
+| `boolean`                | `boolean`                                           |
+| `number` / `numberRange` | number / `[min?, max?]`                             |
+| `text`                   | string                                              |
+| `date` / `dateRange`     | date string / `[start, end]`                        |
+| `enabled`                | `trueValue` / `falseValue` (defaults `1` / `0`)     |
+| `custom`                 | any; `render(value, onChange)` supplies the control |
 
 ### Pagination
 
-`pagination` (analysis and CRUD) forwards these props to Semi `Pagination`, rendered under the table: `total`, `currentPage`, `pageSize`, `pageSizeOpts`, `showSizeChanger`, `showTotal`, `onPageChange` and `onPageSizeChange`. `totalLabel` replaces the default total text; `showTotal={false}` hides it. Fetching and slicing rows belong to the host.
-
-## Example
-
-```tsx
-import { useState } from 'react';
-import { DataTable, type DataTableProps } from '@axclogo/uikit/table';
-import '@axclogo/uikit/table/styles.css';
-
-type Item = { id: number; title: string; createdAt: string };
-
-const rows: Item[] = [{ id: 1, title: 'First item', createdAt: '2025-01-02' }];
-
-export function Items() {
-	const [keys, setKeys] = useState<readonly (string | number)[]>([]);
-	const props: DataTableProps<Item> = {
-		rows,
-		rowKey: 'id',
-		columns: [
-			{ key: 'title', title: 'Title', type: 'text' },
-			{ key: 'createdAt', title: 'Created', dataIndex: 'createdAt', type: 'date' },
-		],
-		formatters: { date: (value) => String(value) },
-		selection: { selectedRowKeys: keys, onChange: setKeys },
-		actions: [{ key: 'delete', label: 'Delete', type: 'danger', confirm: 'Delete this item?', onClick: () => {} }],
-		onActionError: (error) => console.error(error),
-		height: 360,
-	};
-	return <DataTable {...props} />;
-}
-```
-
-## Errors
-
-Configuration errors throw `TypeError`:
-
-- missing, non-string/number or duplicate `rowKey` values; duplicate tree or group keys; `childrenKey` that returns something other than an array or `undefined`; neither or both row sources; grouped virtualization;
-- duplicate or reserved (`__actions`) column keys; non-finite or non-positive widths; widths outside `minWidth` and `maxWidth`; fixed columns without a width;
-- unknown `density`; invalid `rowDragDrop.allowedPositions`; `selection` that combines `selectedRowKeys` with `defaultSelectedRowKeys`; conflicting controlled and default tree expansion;
-- `virtualized` without a numeric `height`;
-- `actions` or `batchActions` without `onActionError`; `iconOnly` actions without `icon`;
-- unregistered column types; `date` or `datetime` columns without a formatter; `boolean` or `number` columns whose value has another type;
-- analysis: duplicate field names, unknown `dataType`, `enum` fields without options, non-string option values without `conditionField`, a `searchField` that names no searchable field, and `columns.order` or `columns.visible` that repeat or name unknown columns;
-- CRUD: duplicate filter keys, unknown filter types, select filters without options, custom filters without `render`;
-- color rules with an operator other than `=`, `!=` and `contains`, duplicate palette names or colors absent from the built-in palette and `colorPalette`.
-
-Empty data, off-page selection keys and a rejected drop are valid.
+Analysis and CRUD forward `total`, `currentPage`, `pageSize`, `pageSizeOpts`, `showSizeChanger`, `showTotal`, `onPageChange` and `onPageSizeChange` to Semi Pagination. `totalLabel` replaces the total text; `showTotal={false}` hides it. The host fetches and slices rows.
 
 ## Styling
 
-`@axclogo/uikit/table/styles.css` contains package layout and table defaults. Its classes are scoped under `.axc-table`, with the modifiers `.axc-table-tree`, `.axc-table-analysis` and `.axc-table-crud`. Tables use bordered cells, a compact single-line 36px header and a raised Semi surface. Selection controls use a stronger Semi text token for their visible boundary. Colors, borders and fonts come from Semi design tokens, and the stylesheet does not override Semi classes. Use `className`, `style` and `tableClassName` to adjust placement.
+The stylesheet never selects `.semi-*` classes and uses no `!important`. Header heights are 36/42/48px at compact, normal and spacious density. Headers stay single-line on a raised surface, cell grid lines are unified, and selection controls use a stronger text token for their boundary. Semi tokens provide the default colors and radii. Supported style adjustments are listed in [Style variables](#style-variables); other stylesheet values are internal.
 
-## Interactive demo
+## Errors
 
-Run `npm run dev`, then open `#table` and `#table-crud` (for example <http://127.0.0.1:5178/#table-crud>). Enable **虚拟长内容（1,200 条，动态行高）** on the Table page to scroll wrapped long text with left/right fixed columns and a fixed header. The CRUD page creates and edits documents, drags rows and deletes records selected across pages. Data stays in memory.
+Typed props are trusted; TypeScript rejects conflicting selection, expansion and row-source props, virtualization without a pixel height, icon-only actions without an icon, and unknown densities, drop positions and filter types. Configuration that types cannot express throws `TypeError` with the failing field in the message: duplicate row keys, column widths outside their bounds, fixed columns without a width, duplicate fields or filters, unknown search scopes, and invalid analysis columns or colors. Empty data, off-page selection keys and rejected drops are valid. Table does not define a separate structured issue/error shape; cross-package structured validation uses the shared `Issue`, `IssuePath` and `UIKitError` types where applicable.
+
+## Demo
+
+Run `npm run dev` and open `#table` or `#table-crud`. The table demo includes virtualized long, wrapped content with fixed columns; CRUD demonstrates editing, selection across pages, reorder and deletion. Data stays in memory.
+
+<!-- css-variables:start -->
+
+## Style variables
+
+These are the only supported style adjustments. Set them on the component, an ancestor or `:root`; each default is the `var()` fallback where the package reads it, and Semi tokens in a default follow the host theme. Other classes and values are internal and may change. Generated from `scripts/style-contract.mjs` by `npm run css-variables`.
+
+| Variable                             | Default                           | Adjusts                                    |
+| ------------------------------------ | --------------------------------- | ------------------------------------------ |
+| `--axc-table-radius`                 | `var(--semi-border-radius-large)` | Corner radius of the composed table frame. |
+| `--axc-table-border-color`           | `var(--semi-color-fill-1)`        | Grid line and frame border color.          |
+| `--axc-table-background`             | `var(--semi-color-bg-1)`          | Table and frame background.                |
+| `--axc-table-header-background`      | `var(--semi-color-fill-0)`        | Column header background.                  |
+| `--axc-table-header-compact-height`  | `36px`                            | Header row height at compact density.      |
+| `--axc-table-header-normal-height`   | `42px`                            | Header row height at normal density.       |
+| `--axc-table-header-spacious-height` | `48px`                            | Header row height at spacious density.     |
+| `--axc-table-accent`                 | `var(--semi-color-primary)`       | Drag drop indicator and selection accent.  |
+
+<!-- css-variables:end -->

@@ -12,7 +12,7 @@ for (const component of components) {
 		...(['condition', 'json-editor', 'table', 'graph', 'diff', 'log-viewer', 'chat'].includes(component) && {
 			core: `${source}/core/index.ts`,
 		}),
-		...(component !== 'code-editor' && { styles: `${source}/styles.css` }),
+		...(!['shared', 'overlay'].includes(component) && { styles: `${source}/styles.css` }),
 	};
 	if (component === 'json-editor') entryPoints.codemirror = `${source}/codemirror.tsx`;
 	if (component === 'chat') entryPoints.markdown = `${source}/markdown/index.ts`;
@@ -27,5 +27,3 @@ for (const component of components) {
 		logLevel: 'info',
 	});
 }
-
-await build({ entryPoints: ['packages/testing/src/index.ts'], outdir: 'dist/testing', ...bundleOptions });

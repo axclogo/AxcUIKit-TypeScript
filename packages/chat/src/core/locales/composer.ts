@@ -1,6 +1,6 @@
 /** Chinese copy of the chat composer and queue, matching Semi's zh_CN wording. */
 export const composerText = {
-	modes: { send: '发送', enqueue: '排队到下一轮', priority: '排到队首', insert: '直接发送' },
+	modes: { send: '发送', queue: '排队到下一轮' },
 	moreModes: '更多发送方式',
 	stop: '停止',
 	cancelUpload: '取消上传',
@@ -30,5 +30,12 @@ export const queueText = {
 	steer: '立即插话',
 	steerBlocked: '带附件的消息无法立即插话',
 	attachments: '个附件',
-	status: { pending: '待发送', accepted: '已接收', running: '进行中', failed: '失败' },
+	status: {
+		pending: '待发送',
+		accepted: '已接收',
+		running: '进行中',
+		done: '已完成',
+		failed: '失败',
+		aborted: '已中止',
+	},
 } as const;

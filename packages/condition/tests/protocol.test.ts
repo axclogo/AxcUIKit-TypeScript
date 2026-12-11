@@ -3,25 +3,27 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import {
-	AxcValidationError,
+	ConditionValidationError,
 	conditionAssistRequest,
 	conditionSchema,
 	formatIssue,
+	parseCondition,
+	parseConditionResult,
 	validateCondition,
-	type AxcConditionCatalog,
-	type AxcConditionOptions,
-	type AxcIssue,
-	type AxcIssueCode,
+	type ConditionCatalog,
+	type ConditionOptions,
+	type ConditionIssue,
+	type ConditionIssueCode,
 } from '../src/core/index.js';
 
 interface Fixture {
-	catalog: AxcConditionCatalog;
+	catalog: ConditionCatalog;
 	cases: Array<{
 		name: string;
-		catalog?: Partial<AxcConditionCatalog>;
-		options?: AxcConditionOptions;
+		catalog?: Partial<ConditionCatalog>;
+		options?: ConditionOptions;
 		value: unknown;
-		issues: AxcIssue[];
+		issues: ConditionIssue[];
 	}>;
 }
 const read = <T>(name: string): T =>
@@ -31,7 +33,7 @@ const codes = read<string[]>('issue-codes.json');
 const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, validateFormats: false });
 
 /** One sample issue per code, with params, so every message runs. */
-const samples: { [C in AxcIssueCode]: AxcIssue & { code: C } } = {
+const samples: { [C in ConditionIssueCode]: ConditionIssue & { code: C } } = {
 	type: { code: 'type', path: [], params: { expected: 'number' } },
 	unknownKey: { code: 'unknownKey', path: ['id'], params: { key: 'id' } },
 	required: { code: 'required', path: [] },
@@ -76,11 +78,36 @@ for (const fixture of conditions.cases)
 	test(`condition fixture: ${fixture.name}`, () => {
 		const catalog = { ...conditions.catalog, ...fixture.catalog };
 		assert.deepEqual(validateCondition(fixture.value, catalog, fixture.options), fixture.issues);
+		if (fixture.issues.length)
+			assert.throws(
+				() => parseCondition(fixture.value, catalog, fixture.options),
+				(error) =>
+					error instanceof ConditionValidationError && assert.deepEqual(error.issues, fixture.issues) === undefined,
+			);
+		else assert.equal(parseCondition(fixture.value, catalog, fixture.options), fixture.value);
 		if (!fixture.issues.length && !fixture.options?.allowEmpty)
 			assert.equal(ajv.validate(conditionSchema(catalog), fixture.value), true, 'valid cases also pass the schema');
 	});
+test('model candidates throw structured issues and prefix value paths', () => {
+	const catalog: ConditionCatalog = { fields: [{ name: 'count', label: 'Count', dataType: 'number' }] };
+	for (const [input, issues] of [
+		[
+			{
+				explanation: 'e',
+				value: { combinator: 'and', not: false, rules: [{ field: 'count', operator: '=', value: 'x' }] },
+			},
+			[{ code: 'type', path: ['value', 'rules', 0, 'value'], params: { expected: 'number' } }],
+		],
+		['not json', [{ code: 'type', path: [], params: { expected: 'object' } }]],
+	] as const)
+		assert.throws(
+			() => parseConditionResult(input, catalog),
+			(error) => error instanceof ConditionValidationError && assert.deepEqual(error.issues, issues) === undefined,
+		);
+});
+
 test('assist prompts are Chinese, list only enabled fields and mention a disabled negation', () => {
-	const catalog: AxcConditionCatalog = {
+	const catalog: ConditionCatalog = {
 		fields: [
 			{ name: 'on', label: '启用' },
 			{ name: 'off', label: '停用', disabled: true },
@@ -89,17 +116,28 @@ test('assist prompts are Chinese, list only enabled fields and mention a disable
 		maxLevels: 2,
 	};
 	const current = { combinator: 'and' as const, not: false, rules: [] };
-	const { prompt, response_schema, model } = conditionAssistRequest('m', '只要启用的', current, catalog);
+	const { prompt, response_schema, model } = conditionAssistRequest({
+		model: 'm',
+		requirement: '只要启用的',
+		current,
+		catalog,
+	});
 	assert.equal(model, 'm');
 	assert.ok(prompt.includes('用户需求：只要启用的') && prompt.includes('最大组层数：2'));
 	assert.ok(prompt.includes('不支持条件组取反，not 必须为 false。'));
 	assert.ok(prompt.includes('"on"') && !prompt.includes('"off"'));
 	assert.ok(response_schema.$defs);
-	const allowed = conditionAssistRequest('m', 'x', current, { fields: catalog.fields });
+	const allowed = conditionAssistRequest({
+		model: 'm',
+		requirement: 'x',
+		current,
+		catalog: { fields: catalog.fields },
+	});
 	assert.ok(!allowed.prompt.includes('不支持条件组取反'));
 	assert.throws(
-		() => conditionAssistRequest(' ', '', current, catalog),
+		() => conditionAssistRequest({ model: ' ', requirement: '', current, catalog }),
 		(error) =>
-			error instanceof AxcValidationError && error.issues.map((issue) => issue.path[0]).join() === 'model,requirement',
+			error instanceof ConditionValidationError &&
+			error.issues.map((issue) => issue.path[0]).join() === 'model,requirement',
 	);
 });

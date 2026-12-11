@@ -1,12 +1,13 @@
+import type { IssuePath } from '@axclogo/uikit/shared';
 import { JsonConfigurationError, JsonValidationError } from './errors.js';
 import { words } from './locales/index.js';
 import { parseJsonValue } from './parse.js';
+import { jsonEqual } from './equal.js';
 import type {
 	JsonFieldDefinition,
 	JsonFieldOption,
 	JsonIssueCode,
 	JsonObject,
-	JsonPath,
 	JsonValue,
 	JsonValueType,
 } from './types.js';
@@ -16,7 +17,7 @@ interface Conversion {
 	required: string[];
 	types?: ReadonlySet<JsonValueType>;
 	notes: string[];
-	path: JsonPath;
+	path: IssuePath;
 	fields?: Map<string, Conversion>;
 	item?: Conversion;
 	additionalProperties?: boolean | Conversion;
@@ -25,19 +26,19 @@ interface Conversion {
 interface Context {
 	root: JsonValue;
 	activeRefs: Set<string>;
-	anchors: Map<string, { value: JsonValue; path: JsonPath }>;
+	anchors: Map<string, { value: JsonValue; path: IssuePath }>;
 }
 
 type Operation =
-	| { kind: 'ref'; value: JsonValue; path: JsonPath; key: string }
+	| { kind: 'ref'; value: JsonValue; path: IssuePath; key: string }
 	| { kind: 'allOf' | 'anyOf' | 'oneOf'; values: Conversion[] };
 
-function fail(code: JsonIssueCode, path: JsonPath, params: Record<string, string | number> = {}): never {
-	throw new JsonConfigurationError([{ code, path, params }]);
+function fail(code: JsonIssueCode, path: IssuePath, params?: Readonly<Record<string, unknown>>): never {
+	throw new JsonConfigurationError([{ code, path, ...(params ? { params } : {}) }]);
 }
 
-function object(value: JsonValue | undefined, path: JsonPath): JsonObject {
-	if (value === null || typeof value !== 'object' || Array.isArray(value)) fail('invalid_schema', path);
+function object(value: JsonValue | undefined, path: IssuePath): JsonObject {
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) fail('invalidSchema', path);
 	return value;
 }
 
@@ -49,48 +50,11 @@ function unique(values: readonly string[]): string[] {
 	return [...new Set(values)];
 }
 
-function jsonEqual(left: JsonValue, right: JsonValue): boolean {
-	if (left === right) return true;
-	if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
-	if (Array.isArray(left)) {
-		return (
-			Array.isArray(right) && left.length === right.length && left.every((item, index) => jsonEqual(item, right[index]))
-		);
-	}
-	if (Array.isArray(right)) return false;
-	const keys = Object.keys(left);
-	return (
-		keys.length === Object.keys(right).length &&
-		keys.every((key) => Object.hasOwn(right, key) && jsonEqual(left[key], right[key]))
-	);
-}
-
 function uniqueOptions(options: readonly JsonFieldOption[]): JsonFieldOption[] {
 	const result: JsonFieldOption[] = [];
 	for (const option of options) {
 		if (!result.some((existing) => jsonEqual(existing.value, option.value))) result.push(option);
 	}
-	return result;
-}
-
-function cloneField(field: JsonFieldDefinition): JsonFieldDefinition {
-	return { ...field };
-}
-
-function cloneConversion(conversion: Conversion): Conversion {
-	const result: Conversion = {
-		field: cloneField(conversion.field),
-		required: [...conversion.required],
-		types: conversion.types ? new Set(conversion.types) : undefined,
-		notes: [...conversion.notes],
-		path: [...conversion.path],
-	};
-	if (conversion.fields)
-		result.fields = new Map([...conversion.fields].map(([name, child]) => [name, cloneConversion(child)]));
-	if (conversion.item) result.item = cloneConversion(conversion.item);
-	if (typeof conversion.additionalProperties === 'object')
-		result.additionalProperties = cloneConversion(conversion.additionalProperties);
-	else if (conversion.additionalProperties !== undefined) result.additionalProperties = conversion.additionalProperties;
 	return result;
 }
 
@@ -145,14 +109,14 @@ function allowsOptionType(types: ReadonlySet<JsonValueType> | undefined, type: J
 }
 
 function finalize(conversion: Conversion): JsonFieldDefinition {
-	const field = cloneField(conversion.field);
-	delete field.type;
+	const field = { ...conversion.field };
+	delete field.dataType;
 	if (conversion.types?.size === 1) {
 		const [type] = conversion.types;
-		field.type = type;
+		field.dataType = type;
 	} else if (conversion.types?.has('null')) {
 		const nonNull = [...conversion.types].filter((type) => type !== 'null');
-		if (nonNull.length === 1) field.type = nonNull[0];
+		if (nonNull.length === 1) field.dataType = nonNull[0];
 	}
 	if (conversion.fields && allowsType(conversion, 'object')) {
 		field.fields = [...conversion.fields].map(([name, child]) => ({ ...finalize(child), name }));
@@ -235,9 +199,9 @@ function mergeAdditionalUnion(
 }
 
 function mergeAll(conversions: readonly Conversion[]): Conversion {
-	const result = cloneConversion(conversions[0]);
+	const result = structuredClone(conversions[0]);
 	const field = result.field;
-	delete field.type;
+	delete field.dataType;
 	delete field.fields;
 	delete field.items;
 	delete field.additionalProperties;
@@ -307,14 +271,14 @@ function mergeAll(conversions: readonly Conversion[]): Conversion {
 		? new Set(firstFields.filter((name) => closed.every((conversion) => conversion.fields?.has(name))))
 		: undefined;
 	if (allowedNames && [...required].some((name) => !allowedNames.has(name))) {
-		fail('unsupported_schema_value', result.path, { value: 'allOf' });
+		fail('unsupportedSchemaValue', result.path, { value: 'allOf' });
 	}
 	const fields = new Map<string, Conversion>();
 	for (const conversion of objects) {
 		for (const [name, child] of conversion.fields ?? []) {
 			if (allowedNames && !allowedNames.has(name)) continue;
 			const existing = fields.get(name);
-			fields.set(name, existing ? mergeAll([existing, child]) : cloneConversion(child));
+			fields.set(name, existing ? mergeAll([existing, child]) : structuredClone(child));
 		}
 	}
 	if (fields.size) result.fields = fields;
@@ -366,7 +330,7 @@ function mergeUnion(conversions: readonly Conversion[], keyword: 'anyOf' | 'oneO
 	for (const conversion of objects) {
 		for (const [name, child] of conversion.fields ?? []) {
 			const existing = fields.get(name);
-			fields.set(name, existing ? mergeUnion([existing, child], keyword) : cloneConversion(child));
+			fields.set(name, existing ? mergeUnion([existing, child], keyword) : structuredClone(child));
 		}
 	}
 	for (const [name, child] of fields) {
@@ -461,16 +425,16 @@ function mergeUnion(conversions: readonly Conversion[], keyword: 'anyOf' | 'oneO
 	};
 }
 
-function validateAnchor(value: JsonValue | undefined, path: JsonPath): string {
-	if (typeof value !== 'string' || !/^[A-Za-z_][-A-Za-z0-9._]*$/.test(value)) fail('invalid_schema', path);
+function validateAnchor(value: JsonValue | undefined, path: IssuePath): string {
+	if (typeof value !== 'string' || !/^[A-Za-z_][-A-Za-z0-9._]*$/.test(value)) fail('invalidSchema', path);
 	return value;
 }
 
-function indexAnchors(value: JsonValue, path: JsonPath, anchors: Map<string, { value: JsonValue; path: JsonPath }>) {
+function indexAnchors(value: JsonValue, path: IssuePath, anchors: Map<string, { value: JsonValue; path: IssuePath }>) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
 	if (Object.hasOwn(value, '$anchor')) {
 		const anchor = validateAnchor(value.$anchor, [...path, '$anchor']);
-		if (anchors.has(anchor)) fail('invalid_schema', [...path, '$anchor']);
+		if (anchors.has(anchor)) fail('invalidSchema', [...path, '$anchor']);
 		anchors.set(anchor, { value, path });
 	}
 	for (const keyword of ['$defs', 'properties'] as const) {
@@ -486,26 +450,26 @@ function indexAnchors(value: JsonValue, path: JsonPath, anchors: Map<string, { v
 	for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
 		const children = value[keyword];
 		if (children === undefined) continue;
-		if (!Array.isArray(children)) fail('invalid_schema', [...path, keyword]);
+		if (!Array.isArray(children)) fail('invalidSchema', [...path, keyword]);
 		children.forEach((child, index) => indexAnchors(child, [...path, keyword, index], anchors));
 	}
 }
 
-function resolveRef(context: Context, ref: string, path: JsonPath): { value: JsonValue; path: JsonPath } {
-	if (ref !== '' && !ref.startsWith('#')) fail('unsupported_schema_value', path, { keyword: '$ref' });
+function resolveRef(context: Context, ref: string, path: IssuePath): { value: JsonValue; path: IssuePath } {
+	if (ref !== '' && !ref.startsWith('#')) fail('unsupportedSchemaValue', path, { keyword: '$ref' });
 	let pointer: string;
 	try {
 		pointer = decodeURIComponent(ref.slice(1));
 	} catch {
-		fail('invalid_schema', path);
+		fail('invalidSchema', path);
 	}
 	if (pointer === '') return { value: context.root, path: [] };
 	if (!pointer.startsWith('/')) {
 		const target = context.anchors.get(pointer);
-		if (!target) fail('invalid_schema', path);
+		if (!target) fail('invalidSchema', path);
 		return target;
 	}
-	if (/~(?:[^01]|$)/.test(pointer)) fail('unsupported_schema_value', path, { keyword: '$ref' });
+	if (/~(?:[^01]|$)/.test(pointer)) fail('unsupportedSchemaValue', path, { keyword: '$ref' });
 	const tokens = pointer
 		.slice(1)
 		.split('/')
@@ -514,21 +478,21 @@ function resolveRef(context: Context, ref: string, path: JsonPath): { value: Jso
 	const targetPath: (string | number)[] = [];
 	for (const token of tokens) {
 		if (Array.isArray(value)) {
-			if (!/^(0|[1-9]\d*)$/.test(token)) fail('invalid_schema', path);
+			if (!/^(0|[1-9]\d*)$/.test(token)) fail('invalidSchema', path);
 			const index = Number(token);
-			if (index >= value.length) fail('invalid_schema', path);
+			if (index >= value.length) fail('invalidSchema', path);
 			value = value[index];
 			targetPath.push(index);
 		} else if (value !== null && typeof value === 'object') {
-			if (!Object.hasOwn(value, token)) fail('invalid_schema', path);
+			if (!Object.hasOwn(value, token)) fail('invalidSchema', path);
 			value = value[token];
 			targetPath.push(token);
-		} else fail('invalid_schema', path);
+		} else fail('invalidSchema', path);
 	}
 	return { value, path: targetPath };
 }
 
-function schemaType(value: JsonValue, path: JsonPath): JsonValueType {
+function schemaType(value: JsonValue, path: IssuePath): JsonValueType {
 	if (value === 'integer') return 'number';
 	if (
 		value === 'string' ||
@@ -539,26 +503,26 @@ function schemaType(value: JsonValue, path: JsonPath): JsonValueType {
 		value === 'array'
 	)
 		return value;
-	return fail('unsupported_schema_value', path, { keyword: 'type' });
+	return fail('unsupportedSchemaValue', path, { keyword: 'type' });
 }
 
-function convertType(value: JsonValue, path: JsonPath): Set<JsonValueType> {
+function convertType(value: JsonValue, path: IssuePath): Set<JsonValueType> {
 	if (Array.isArray(value)) {
 		if (!value.length || !value.every((item) => typeof item === 'string') || new Set(value).size !== value.length)
-			fail('invalid_schema', path);
+			fail('invalidSchema', path);
 		return new Set(value.map((item) => schemaType(item, path)));
 	}
 	return new Set([schemaType(value, path)]);
 }
 
-function nonNegativeInteger(value: JsonValue, path: JsonPath): number {
-	if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) fail('invalid_schema', path);
+function nonNegativeInteger(value: JsonValue, path: IssuePath): number {
+	if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) fail('invalidSchema', path);
 	return value;
 }
 
-function convertRaw(value: JsonValue, path: JsonPath, context: Context): Conversion {
+function convertRaw(value: JsonValue, path: IssuePath, context: Context): Conversion {
 	if (value === true) return { field: {}, required: [], notes: [], path };
-	if (value === false) fail('unsupported_schema_value', path, { value: 'false' });
+	if (value === false) fail('unsupportedSchemaValue', path, { value: 'false' });
 	const schema = object(value, path);
 	const field: JsonFieldDefinition = {};
 	const notes: string[] = [];
@@ -576,7 +540,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 		switch (keyword) {
 			case '$schema':
 				if (item !== 'https://json-schema.org/draft/2020-12/schema')
-					fail('unsupported_schema_value', location, { keyword });
+					fail('unsupportedSchemaValue', location, { keyword });
 				break;
 			case '$defs': {
 				const definitions = object(item, location);
@@ -585,12 +549,12 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 						typeof definition !== 'boolean' &&
 						(definition === null || typeof definition !== 'object' || Array.isArray(definition))
 					)
-						fail('invalid_schema', [...location, name]);
+						fail('invalidSchema', [...location, name]);
 				}
 				break;
 			}
 			case '$ref': {
-				if (typeof item !== 'string') fail('invalid_schema', location);
+				if (typeof item !== 'string') fail('invalidSchema', location);
 				const target = resolveRef(context, item, location);
 				operations.push({ kind: 'ref', ...target, key: jsonText(target.path) });
 				break;
@@ -603,7 +567,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				break;
 			case 'title':
 			case 'description':
-				if (typeof item !== 'string') fail('invalid_schema', location);
+				if (typeof item !== 'string') fail('invalidSchema', location);
 				if (keyword === 'title') field.label = item;
 				else field.description = item;
 				break;
@@ -611,22 +575,22 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				field.default = item;
 				break;
 			case 'format':
-				if (typeof item !== 'string') fail('invalid_schema', location);
+				if (typeof item !== 'string') fail('invalidSchema', location);
 				if (item === 'date' || item === 'date-time') field.format = item;
 				else notes.push(words.schema.format(item));
 				break;
 			case 'minimum':
 			case 'maximum':
-				if (typeof item !== 'number') fail('invalid_schema', location);
+				if (typeof item !== 'number') fail('invalidSchema', location);
 				field[keyword] = item;
 				break;
 			case 'exclusiveMinimum':
 			case 'exclusiveMaximum':
-				if (typeof item !== 'number') fail('invalid_schema', location);
+				if (typeof item !== 'number') fail('invalidSchema', location);
 				notes.push(words.schema[keyword](item));
 				break;
 			case 'multipleOf':
-				if (typeof item !== 'number' || item <= 0) fail('invalid_schema', location);
+				if (typeof item !== 'number' || item <= 0) fail('invalidSchema', location);
 				notes.push(words.schema.multipleOf(item));
 				break;
 			case 'minLength':
@@ -634,11 +598,11 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				notes.push(words.schema[keyword](nonNegativeInteger(item, location)));
 				break;
 			case 'pattern':
-				if (typeof item !== 'string') fail('invalid_schema', location);
+				if (typeof item !== 'string') fail('invalidSchema', location);
 				try {
 					new RegExp(item);
 				} catch {
-					fail('invalid_schema', location);
+					fail('invalidSchema', location);
 				}
 				notes.push(words.schema.pattern(item));
 				break;
@@ -647,7 +611,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				field[keyword] = nonNegativeInteger(item, location);
 				break;
 			case 'uniqueItems':
-				if (typeof item !== 'boolean') fail('invalid_schema', location);
+				if (typeof item !== 'boolean') fail('invalidSchema', location);
 				if (item) notes.push(words.schema.uniqueItems);
 				break;
 			case 'minProperties':
@@ -662,13 +626,13 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 						!dependency.every((entry) => typeof entry === 'string') ||
 						new Set(dependency).size !== dependency.length
 					)
-						fail('invalid_schema', [...location, name]);
+						fail('invalidSchema', [...location, name]);
 				}
 				notes.push(words.schema.dependentRequired(jsonText(item)));
 				break;
 			}
 			case 'enum':
-				if (!Array.isArray(item) || !item.length) fail('invalid_schema', location);
+				if (!Array.isArray(item) || !item.length) fail('invalidSchema', location);
 				enumValues = item;
 				break;
 			case 'const':
@@ -688,7 +652,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 					!item.every((name) => typeof name === 'string') ||
 					new Set(item).size !== item.length
 				)
-					fail('invalid_schema', location);
+					fail('invalidSchema', location);
 				required = item;
 				break;
 			case 'items':
@@ -700,7 +664,7 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 			case 'allOf':
 			case 'anyOf':
 			case 'oneOf':
-				if (!Array.isArray(item) || !item.length) fail('invalid_schema', location);
+				if (!Array.isArray(item) || !item.length) fail('invalidSchema', location);
 				operations.push({
 					kind: keyword,
 					values: item.map((child, index) => convertRaw(child, [...location, index], context)),
@@ -721,18 +685,18 @@ function convertRaw(value: JsonValue, path: JsonPath, context: Context): Convers
 				break;
 			case 'discriminator': {
 				const discriminator = object(item, location);
-				if (typeof discriminator.propertyName !== 'string') fail('invalid_schema', [...location, 'propertyName']);
+				if (typeof discriminator.propertyName !== 'string') fail('invalidSchema', [...location, 'propertyName']);
 				if (discriminator.mapping !== undefined) {
 					const mapping = object(discriminator.mapping, [...location, 'mapping']);
 					for (const [name, target] of Object.entries(mapping)) {
-						if (typeof target !== 'string') fail('invalid_schema', [...location, 'mapping', name]);
+						if (typeof target !== 'string') fail('invalidSchema', [...location, 'mapping', name]);
 					}
 				}
 				notes.push(words.schema.discriminator(jsonText(item)));
 				break;
 			}
 			default:
-				fail('unsupported_schema_keyword', location, { keyword });
+				fail('unsupportedSchemaKeyword', location, { keyword });
 		}
 	}
 
@@ -782,9 +746,9 @@ export function jsonSchemaToField(schema: unknown): JsonFieldDefinition {
 		value = parseJsonValue(schema);
 	} catch (error) {
 		if (!(error instanceof JsonValidationError)) throw error;
-		throw new JsonConfigurationError(error.issues.map((issue) => ({ ...issue, code: 'invalid_schema' })));
+		throw new JsonConfigurationError(error.issues.map((issue) => ({ ...issue, code: 'invalidSchema' })));
 	}
-	const anchors = new Map<string, { value: JsonValue; path: JsonPath }>();
+	const anchors = new Map<string, { value: JsonValue; path: IssuePath }>();
 	indexAnchors(value, [], anchors);
 	return finalize(convertRaw(value, [], { root: value, activeRefs: new Set(), anchors }));
 }

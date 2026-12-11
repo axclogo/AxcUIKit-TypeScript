@@ -1,5 +1,5 @@
 /** A JSON Schema (draft 2020-12) document. */
-export type AxcSchema = Record<string, unknown>;
+export type ConditionSchema = Record<string, unknown>;
 
 /**
  * Value type of a field. `array` is a set of strings; `object` is edited as plain text.
@@ -12,8 +12,11 @@ export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 /** A selectable option. Option values are always strings. */
 export interface ConditionOption {
+	/** Stored option value; always a string. */
 	value: string;
+	/** Visible option label. */
 	label: string;
+	/** Hides the option from selection and makes stored use invalid. */
 	disabled?: boolean;
 }
 
@@ -22,17 +25,23 @@ export interface ConditionOption {
  * the operator is the host's job. `label` overrides the built-in Chinese label for `name`.
  */
 export interface ConditionOperator {
+	/** Stable operator identifier stored in a rule. */
 	name: string;
+	/** Value cardinality expected by this operator. */
 	valueShape: ConditionValueShape;
+	/** Visible label overriding the built-in Chinese text. */
 	label?: string;
 }
 
 /** Properties shared by every `ConditionField` variant. */
 export interface ConditionFieldBase {
+	/** Visible field label in selectors and validation labels. */
+	label: string;
+	/** Optional explanatory text for host-rendered field documentation. */
+	description?: string;
 	/** Unique field key, used verbatim. Dots are not interpreted as paths. */
 	name: string;
-	label: string;
-	description?: string;
+	/** Shows the field but prevents selecting it or referencing it. */
 	disabled?: boolean;
 	/** Replaces the built-in operator list for this field. */
 	operators?: ConditionOperator[];
@@ -49,30 +58,39 @@ export interface ConditionFieldBase {
  */
 export type ConditionField = ConditionFieldBase &
 	(
-		| { dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object'; values?: never }
+		| { dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object'; options?: never }
 		| {
 				dataType?: 'string' | 'enum' | 'array';
 				/** For `array`, turns the field into an option set (hasAny/hasAll/hasNone). */
-				values?: ConditionOption[];
+				options?: ConditionOption[];
 		  }
 	);
 
 /** A leaf rule. It carries no editor IDs. A missing `valueSource` means `value` is a fixed value. */
-export interface AxcRule {
+export interface ConditionRule {
+	/** Catalog field compared by this rule. */
 	field: string;
+	/** Operator offered for the selected field. */
 	operator: string;
+	/** Fixed value or referenced field name, according to `valueSource`. */
 	value: unknown;
+	/** Omit for a fixed value; `field` treats `value` as another field name. */
 	valueSource?: 'field';
 }
 
 /** A group. The root and nested groups share this shape; `not` negates the whole group. */
-export interface AxcConditionValue {
+export interface ConditionValue {
+	/** Logical combination of child rules and groups. */
 	combinator: 'and' | 'or';
+	/** Negates the result of the whole group. */
 	not: boolean;
-	rules: Array<AxcRule | AxcConditionValue>;
+	/** Ordered child nodes. Nested groups are never empty. */
+	rules: Array<ConditionRule | ConditionValue>;
 }
 
-export interface AxcConditionCatalog {
+/** Field catalog and group limits shared by the editor, parser and JSON Schema builder. */
+export interface ConditionCatalog {
+	/** Selectable fields. Names must be unique and are used verbatim in rules. */
 	fields: ConditionField[];
 	/** Maximum group depth including the root. Default 5. Must be a positive integer. */
 	maxLevels?: number;
@@ -81,30 +99,52 @@ export interface AxcConditionCatalog {
 }
 
 /** A model the host can call. `id` is opaque to Axc. */
-export interface AxcModelOption {
+export interface ModelOption {
+	/** Opaque model identifier passed back to the host transport. */
 	id: string;
+	/** Visible model label. */
 	label: string;
+	/** Optional provider group displayed above the model. */
 	provider?: string;
 }
 
-/** What Axc hands to the host for one model call. Axc never performs network requests itself. */
-export interface AxcAssistRequest {
+/** Inputs for building one condition-assistance request. */
+export interface ConditionAssistRequestOptions {
+	/** Opaque model identifier from `AssistTransport.models`. */
 	model: string;
+	/** Non-empty natural-language requirement. */
+	requirement: string;
+	/** Current editable condition included as context for the model. */
+	current: ConditionValue;
+	/** Field catalog and group limits used for both the prompt and response schema. */
+	catalog: ConditionCatalog;
+}
+
+/** What Axc hands to the host for one model call. Axc never performs network requests itself. */
+export interface AssistRequest {
+	/** Selected opaque model identifier. */
+	model: string;
+	/** Fully rendered natural-language prompt. */
 	prompt: string;
-	response_schema: AxcSchema;
+	/** JSON Schema 2020-12 that the parsed model response must satisfy. */
+	response_schema: ConditionSchema;
 }
 
 /**
  * Host-provided model access. `generate` must resolve to already-parsed JSON (not text, not an HTTP envelope).
  * `signal` aborts when the user cancels or the request becomes stale; whether the provider stops work is up to the host.
  */
-export interface AxcAssistTransport {
-	models: AxcModelOption[];
-	generate: (request: AxcAssistRequest, signal: AbortSignal) => Promise<unknown>;
+export interface AssistTransport {
+	/** Models offered in the assistant picker. */
+	models: ModelOption[];
+	/** Host model call returning already-parsed JSON, not text or an HTTP envelope. */
+	generate: (request: AssistRequest, signal: AbortSignal) => Promise<unknown>;
 }
 
 /** A validated assist candidate. It is only written back when the user applies it. */
-export interface AxcAssistResult<T> {
+export interface AssistResult<T> {
+	/** Model-authored explanation shown during candidate review. */
 	explanation: string;
+	/** Parsed candidate value; applying it is a separate user action. */
 	value: T;
 }

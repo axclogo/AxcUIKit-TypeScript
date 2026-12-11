@@ -6,12 +6,9 @@
 
 // @public
 export interface DiffHunk {
-    // (undocumented)
     lines: DiffLine[];
-    // (undocumented)
     newLines: number;
     newStart: number;
-    // (undocumented)
     oldLines: number;
     oldStart: number;
 }
@@ -19,9 +16,7 @@ export interface DiffHunk {
 // @public
 export interface DiffLine {
     noNewline?: true;
-    // (undocumented)
     text: string;
-    // (undocumented)
     type: DiffLineType;
 }
 
@@ -32,16 +27,25 @@ export function diffLines(before: string, after: string, context?: number): Diff
 export type DiffLineType = 'context' | 'add' | 'remove';
 
 // @public
-export class DiffParseError extends Error {
-    constructor(message: string, line: number);
+export class DiffParseError extends UIKitError {
+    constructor(code: DiffParseIssueCode, line: number);
+    readonly issues: readonly DiffParseIssue[];
     readonly line: number;
 }
 
 // @public
+export type DiffParseIssue = Issue<DiffParseIssueCode> & {
+    params: {
+        line: number;
+    };
+};
+
+// @public
+export type DiffParseIssueCode = 'malformedHunkHeader' | 'hunkTooShort' | 'markerWithoutPrecedingLine' | 'unknownLinePrefix' | 'hunkTooLong' | 'unexpectedTextOutsideHunk';
+
+// @public
 export interface DiffStats {
-    // (undocumented)
     added: number;
-    // (undocumented)
     removed: number;
 }
 
@@ -49,7 +53,23 @@ export interface DiffStats {
 export function diffStats(hunks: readonly DiffHunk[]): DiffStats;
 
 // @public
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
 export function parseUnifiedDiff(text: string): DiffHunk[];
+
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 // (No @packageDocumentation comment for this package)
 

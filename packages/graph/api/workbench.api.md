@@ -6,175 +6,118 @@
 
 import { Edge } from '@xyflow/react';
 import type { FitViewOptions } from '@xyflow/react';
+import type { HTMLAttributes } from 'react';
 import { JSX as JSX_2 } from 'react';
+import type { MiniMapProps } from '@xyflow/react';
 import { Node as Node_2 } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import type { NodeTypes } from '@xyflow/react';
 import { OnConnect } from '@xyflow/react';
 import { OnEdgesChange } from '@xyflow/react';
 import { OnNodesChange } from '@xyflow/react';
+import type { ReactFlowProps } from '@xyflow/react';
 import type { ReactNode } from 'react';
-
-// @public
-export function ControlConditionNodeEditor(input: ControlConditionNodeEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface ControlConditionNodeEditorProps {
-    // Warning: (ae-forgotten-export) The symbol "ConditionField" needs to be exported by the entry point workbench.d.ts
-    //
-    // (undocumented)
-    fields: ConditionField[];
-    // (undocumented)
-    isDefault?: boolean;
-    // (undocumented)
-    maxLevels?: number;
-    // (undocumented)
-    onChange: (next: {
-        rule: AxcConditionValue;
-        isDefault?: boolean;
-    }) => void;
-    // Warning: (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point workbench.d.ts
-    //
-    // (undocumented)
-    rule: AxcConditionValue;
-    // (undocumented)
-    showDefaultSwitch?: boolean;
-}
 
 export { Edge }
 
 // @public
+export function GraphNodeEditor<T>(input: GraphNodeEditorProps<T>): JSX_2.Element;
+
+// @public
+export interface GraphNodeEditorProps<T = unknown> extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children' | 'onChange'> {
+    defaultLabel?: ReactNode;
+    isDefault?: boolean;
+    onChange: (next: {
+        value: T;
+        isDefault: boolean;
+    }) => void;
+    renderEditor: (value: T, onChange: (value: T) => void) => ReactNode;
+    showDefaultSwitch?: boolean;
+    title?: ReactNode;
+    value: T;
+}
+
+// @public
 export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>): JSX_2.Element | null;
 
-// @public (undocumented)
+// @public
 export type GraphNodeShellProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = NodeProps<GraphWorkbenchNode<T>>;
 
-// @public (undocumented)
+// @public
 export interface GraphNodeViewMeta {
-    // (undocumented)
-    badges?: string[];
-    // (undocumented)
-    color?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    // (undocumented)
+    badges?: readonly GraphWorkbenchBadge[];
+    color?: GraphWorkbenchTone;
     content?: ReactNode;
-    // (undocumented)
-    details?: Array<{
-        label: string;
-        value: ReactNode;
-        tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    }>;
-    // (undocumented)
     icon?: ReactNode;
-    // (undocumented)
-    metrics?: Array<{
+    metrics?: readonly {
         label: string;
         value: ReactNode;
-        tone?: 'blue' | 'green' | 'orange' | 'red' | 'grey';
-    }>;
-    // (undocumented)
-    showStatus?: boolean;
-    // (undocumented)
+        tone?: GraphWorkbenchTone;
+    }[];
     size?: 'normal' | 'wide' | 'compact' | 'hub';
-    // (undocumented)
+    status?: ReactNode;
     subtitle?: string;
-    // (undocumented)
     title: string;
 }
 
 // @public
 export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>): JSX_2.Element;
 
-// @public (undocumented)
+// @public
+export type GraphWorkbenchBadge = string | {
+    label: string;
+    tone?: GraphWorkbenchTone;
+};
+
+// @public
 export type GraphWorkbenchEdge = Edge;
 
-// @public (undocumented)
+// @public
 export interface GraphWorkbenchLayoutOptions {
-    // (undocumented)
     columnGap?: number;
-    // (undocumented)
     direction?: 'right' | 'down';
-    // (undocumented)
     nodeHeight?: number;
-    // (undocumented)
     nodeWidth?: number;
-    // (undocumented)
     rowGap?: number;
-    // (undocumented)
-    snapToGrid?: boolean;
 }
 
-// @public (undocumented)
-export type GraphWorkbenchMode = 'edit' | 'readonly';
-
-// @public (undocumented)
+// @public
 export type GraphWorkbenchNode<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> = Node_2<T>;
 
-// @public (undocumented)
+// @public
 export interface GraphWorkbenchNodeData extends Record<string, unknown> {
-    // (undocumented)
     view: GraphNodeViewMeta;
 }
 
-// @public (undocumented)
-export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> {
-    // (undocumented)
+// @public
+export interface GraphWorkbenchProps<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData> extends Omit<ReactFlowProps<GraphWorkbenchNode<T>, GraphWorkbenchEdge>, 'nodes' | 'edges' | 'nodeTypes' | 'children' | 'className' | 'title' | 'onNodesChange' | 'onEdgesChange' | 'onConnect'> {
+    children?: ReactNode;
     className?: string;
-    // (undocumented)
     edges: GraphWorkbenchEdge[];
-    // (undocumented)
     empty?: ReactNode;
-    // (undocumented)
     fitViewOptions?: FitViewOptions<GraphWorkbenchNode<T>>;
-    // (undocumented)
     inspector?: ReactNode;
-    // (undocumented)
     inspectorPlacement?: 'left' | 'right';
-    // (undocumented)
     inspectorTitle?: ReactNode;
-    // (undocumented)
     layout?: GraphWorkbenchLayoutOptions;
-    // (undocumented)
-    mode?: GraphWorkbenchMode;
-    // (undocumented)
+    miniMapProps?: MiniMapProps<GraphWorkbenchNode<T>>;
     nodes: GraphWorkbenchNode<T>[];
-    // (undocumented)
     nodeTypes?: NodeTypes;
-    // (undocumented)
     onConnect?: OnConnect;
-    // (undocumented)
     onEdgesChange?: OnEdgesChange<GraphWorkbenchEdge>;
-    // (undocumented)
-    onNodeClick?: (node: GraphWorkbenchNode<T>) => void;
-    // (undocumented)
     onNodesChange?: OnNodesChange<GraphWorkbenchNode<T>>;
-    // (undocumented)
-    onPaneClick?: () => void;
-    // (undocumented)
     palette?: ReactNode;
-    // (undocumented)
     palettePlacement?: 'left' | 'right';
-    // (undocumented)
-    rightSidebarSize?: 'default' | 'compact';
-    // (undocumented)
+    readOnly?: boolean;
+    showControls?: boolean;
     showMiniMap?: boolean;
-    // (undocumented)
+    sidebarSize?: 'default' | 'compact';
     title?: ReactNode;
-    // (undocumented)
     toolbar?: ReactNode;
 }
 
 // @public
-export function GraphWorkbenchRightSidebarToolbar(input: GraphWorkbenchRightSidebarToolbarProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface GraphWorkbenchRightSidebarToolbarProps {
-    // (undocumented)
-    items: readonly {
-        key: string;
-        label: ReactNode;
-        onClick: () => void;
-    }[];
-}
+export type GraphWorkbenchTone = 'primary' | 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 export { Node_2 as Node }
 

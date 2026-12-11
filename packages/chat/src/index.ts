@@ -9,16 +9,27 @@ export {
 export {
 	ChatThread,
 	type ChatArtifactLoader,
-	type ChatLinkProps,
+	type ChatPartRenderer,
+	type ChatPromptDetailRenderer,
 	type ChatRespondAnswer,
+	type ChatThreadActions,
+	type ChatThreadComposerProps,
 	type ChatThreadProps,
+	type ChatThreadQueueProps,
+	type ChatThreadRenderers,
+	type ChatThreadSlots,
 } from './thread/index.js';
 export { ChatQueue, type ChatQueueActions, type ChatQueueProps } from './queue/index.js';
-export type { ChatProtocolLinkProps, ChatProtocolLinks } from './markdown/index.js';
+export type {
+	ChatMarkdownLanguage,
+	ChatMarkdownLanguages,
+	ChatLinkProps,
+	ChatMarkdownProps,
+	ChatProtocolLinks,
+	CodeBlockProps,
+} from './markdown/index.js';
 export type {
 	ChatActor,
-	ChatApprovalOption,
-	ChatChoiceOption,
 	ChatArtifactRef,
 	ChatAttachment,
 	ChatEvent,
@@ -27,7 +38,6 @@ export type {
 	ChatMessage,
 	ChatMessageActions,
 	ChatMessageStatus,
-	ChatParseResult,
 	ChatPart,
 	ChatPartStatus,
 	ChatPrompt,
@@ -35,13 +45,18 @@ export type {
 	ChatQueueActionName,
 	ChatQueueCapabilities,
 	ChatQueueItem,
+	ChatQueueStatus,
 	ChatRole,
 	ChatSendMode,
 	ChatUsage,
+	ChoiceOption,
 } from './core/index.js';
+export { UIKitError } from '@axclogo/uikit/shared';
+export type { Issue, IssuePath } from '@axclogo/uikit/shared';
 export {
 	applyChatEvent,
 	ChatEventError,
+	ChatValidationError,
 	formatDuration,
 	formatTokens,
 	formatUsage,

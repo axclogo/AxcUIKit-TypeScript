@@ -6,6 +6,7 @@ import {
 	useState,
 	type ComponentProps,
 	type CSSProperties,
+	type HTMLAttributes,
 	type ReactElement,
 	type ReactNode,
 } from 'react';
@@ -16,11 +17,11 @@ type FormApi<Values extends Record<string, unknown>> = Parameters<
 	NonNullable<ComponentProps<typeof Form<Values>>['getFormApi']>
 >[0];
 /** Props of `FormDialog`. */
-export interface FormDialogProps<Values extends Record<string, unknown>> extends Pick<
+export interface FormDialogProps<Values extends Record<string, unknown>> extends Omit<
 	ConfirmDialogProps,
-	'visible' | 'title' | 'width' | 'okDisabled' | 'onClose'
+	'children' | 'onOk' | 'closeOnly'
 > {
-	/** Semi `Form.*` fields. Group related fields with `FormDialog.Row`; other fields take the full width. */
+	/** Semi `Form.*` fields. Group related fields with `FormRow`; other fields take the full width. */
 	children: ReactNode;
 	/** Initial form values. */
 	initValues?: Partial<Values>;
@@ -30,9 +31,29 @@ export interface FormDialogProps<Values extends Record<string, unknown>> extends
 	 * When validation fails the dialog stays open; invalid fields turn red and show their message in a tooltip.
 	 */
 	onSubmit: (values: Values) => unknown;
+	/**
+	 * Semi Form layout and validation props. FormDialog owns the values lifecycle (`initValues`, `getFormApi`,
+	 * `children`). Defaults: left labels and an 80px label width.
+	 */
+	formProps?: Pick<
+		ComponentProps<typeof Form>,
+		| 'labelPosition'
+		| 'labelWidth'
+		| 'labelAlign'
+		| 'layout'
+		| 'showValidateIcon'
+		| 'disabled'
+		| 'trigger'
+		| 'stopValidateWithError'
+		| 'autoScrollToError'
+		| 'extraTextPosition'
+		| 'className'
+		| 'style'
+		| 'id'
+	>;
 }
-/** Props of `FormDialog.Row`. */
-export interface FormRowProps {
+/** Props of `FormRow`. Native attributes, `className` and `style` go on the row element. */
+export interface FormRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 	/** Two or three Semi `Form.*` fields shown in equal columns. */
 	children: ReactNode;
 }
@@ -40,11 +61,15 @@ export interface FormRowProps {
  * Place two or three related fields side by side in equal columns.
  * Throws `TypeError` for any other number of fields.
  */
-function FormRow({ children }: FormRowProps) {
+export function FormRow({ children, className, style, ...rest }: FormRowProps) {
 	const columns = Children.toArray(children).length;
-	if (columns < 2 || columns > 3) throw new TypeError('FormDialog.Row takes 2 or 3 fields, received ' + columns);
+	if (columns < 2 || columns > 3) throw new TypeError('FormRow takes 2 or 3 fields, received ' + columns);
 	return (
-		<div className="axc-form-row" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
+		<div
+			{...rest}
+			className={['axc-form-row', className].filter(Boolean).join(' ')}
+			style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))', ...style }}
+		>
 			{children}
 		</div>
 	);
@@ -148,7 +173,7 @@ function widestRow(children: ReactNode): number {
 	return widest;
 }
 /**
- * Dialog with a Semi Form (left-aligned labels). The width follows the widest `FormDialog.Row`
+ * Dialog with a Semi Form (left-aligned labels). The width follows the widest `FormRow`
  * (1 column small, 2 medium, 3 large) unless `width` is given.
  * Place rows and fields as direct children; rows inside fragments are not detected.
  */
@@ -157,6 +182,7 @@ export function FormDialog<Values extends Record<string, unknown>>({
 	initValues,
 	onSubmit,
 	width,
+	formProps,
 	...dialog
 }: FormDialogProps<Values>) {
 	const api = useRef<FormApi<Values>>();
@@ -176,10 +202,11 @@ export function FormDialog<Values extends Record<string, unknown>>({
 				return onSubmit(values);
 			}}
 		>
-			{dialog.visible && (
+			{dialog.open && (
 				<Form
 					labelPosition="left"
 					labelWidth={80}
+					{...formProps}
 					initValues={initValues}
 					getFormApi={(formApi) => {
 						api.current = formApi;
@@ -191,4 +218,3 @@ export function FormDialog<Values extends Record<string, unknown>>({
 		</Dialog>
 	);
 }
-FormDialog.Row = FormRow;

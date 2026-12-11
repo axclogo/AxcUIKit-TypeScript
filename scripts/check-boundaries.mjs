@@ -1,4 +1,5 @@
 // Check core and adapter boundaries in each component's TypeScript source.
+import { styleContract } from './style-contract.mjs';
 import ts from 'typescript';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -63,10 +64,10 @@ for (const component of components) {
 				specifier = node.arguments[0].text;
 			if (specifier) {
 				if (!specifier.startsWith('.')) {
-					const allowed = ['react', 'react/jsx-runtime', ...SEMI];
+					const allowed = ['react', 'react/jsx-runtime', ...SEMI, '@axclogo/uikit/shared'];
 					if (component === 'json-editor' && file === 'src/codemirror.tsx')
 						allowed.push('@codemirror/lang-json', '@axclogo/uikit/code-editor');
-					if (component === 'json-editor' && file === 'src/JsonObjectEditor.tsx')
+					if (component === 'json-editor' && file === 'src/JsonEditor.tsx')
 						allowed.push('@axclogo/uikit/json-editor/codemirror');
 					if (component === 'json-editor' && ts.isImportDeclaration(node) && node.importClause?.isTypeOnly)
 						allowed.push('@axclogo/uikit/code-editor');
@@ -98,7 +99,9 @@ for (const component of components) {
 						);
 					if (component === 'graph')
 						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback', ...GRAPH_PEERS);
-					if (core || !allowed.includes(specifier)) fail(node, `dependency not allowed: ${specifier}`);
+					if (specifier === '@axclogo/uikit/shared') {
+						// Shared issue types are React-free and may be used by every core.
+					} else if (core || !allowed.includes(specifier)) fail(node, `dependency not allowed: ${specifier}`);
 				} else {
 					const target = path.normalize(path.join(path.dirname(file), specifier)).replace(/\.[jt]sx?$/, '');
 					if (!target.startsWith('src/')) fail(node, `import escapes src/: ${specifier}`);
@@ -119,13 +122,52 @@ const STYLE_VIOLATIONS = [
 	[/#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, 'hard-codes a color; use a Semi token'],
 	[/(^|[},])\s*(html|body|:root|\*)\s*[{,[:.]/m, 'styles a global element'],
 ];
+/**
+ * The public style contract (scripts/style-contract.mjs) is the only set of `--axc-*` variables a package may
+ * read; components may also set their listed internal variables. A public variable is never declared by a plain
+ * class rule, which would shadow the value a host sets on an ancestor or `:root`. No rule reads a system setting.
+ */
+function styleVariableViolations(component, sourcePath, text) {
+	const contract = styleContract[component] ?? {};
+	const known = new Set([...Object.keys(contract.public ?? {}), ...(contract.internal ?? [])]);
+	const messages = [];
+	const source = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+	for (const [name] of new Set(source.match(/--axc-[\w-]*\w/g) ?? []).entries())
+		if (!known.has(name)) messages.push(`${name} is not in the public style contract`);
+	// Only light and dark mode follow the host; motion and colors never switch on system settings.
+	for (const [query] of source.matchAll(
+		/prefers-reduced-motion|prefers-contrast|prefers-reduced-transparency|forced-colors/g,
+	))
+		messages.push(`reads the system setting ${query}; motion and colors are set by props and the host theme`);
+	if (!sourcePath.endsWith('.css')) return messages;
+	for (const [, selector, body] of source.matchAll(/([^{};]+)\{([^{}]*)\}/g))
+		if (/^\s*\.[\w-]+(\s*,\s*\.[\w-]+)*\s*$/.test(selector))
+			for (const [, name] of body.matchAll(/(?:^|;)\s*(--axc-[\w-]+)\s*:/g))
+				if (contract.public?.[name])
+					messages.push(`${selector.trim()} declares public ${name}; its default belongs in the var() fallback`);
+	return messages;
+}
+// Every public variable is read somewhere, so the contract and the stylesheets cannot drift apart.
+for (const [component, { public: variables = {} }] of Object.entries(styleContract)) {
+	const sources = walk('packages/' + component + '/src')
+		.filter((file) => /\.(css|tsx?)$/.test(file))
+		.map((file) => readFileSync(file, 'utf8'))
+		.join('\n');
+	for (const name of Object.keys(variables))
+		if (!new RegExp('var\\(\\s*' + name + '\\b').test(sources))
+			failures.push(`scripts/style-contract.mjs: ${name} is not read by ${component}`);
+}
 for (const component of components) {
 	for (const sourcePath of walk('packages/' + component + '/src')) {
 		const text = readFileSync(sourcePath, 'utf8');
+		if (/\.(css|tsx?)$/.test(sourcePath))
+			for (const message of styleVariableViolations(component, sourcePath, text))
+				failures.push(`${sourcePath}: ${message}`);
 		if (/@douyinfe\/semi-(ui|icons)\/(dist|lib)\//.test(text))
 			failures.push(`${sourcePath}: import Semi only by package name; the host loads Semi CSS`);
 		if (!sourcePath.endsWith('.css')) continue;
 		const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+		if (/calc\(\s*100vh\b/.test(css)) failures.push(`${sourcePath}: do not hard-code host viewport heights`);
 		for (const [pattern, message] of STYLE_VIOLATIONS)
 			if (pattern.test(css)) failures.push(`${sourcePath}: ${message}`);
 	}

@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
+import { createRef } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { CodeBlock, CodeEditor } from '../src/index.js';
+import { CodeBlock, CodeEditor, type CodeEditorHandle } from '../src/index.js';
 import { json } from '@codemirror/lang-json';
 import { EditorView } from '@uiw/react-codemirror';
+
+// Semi 2.79's Toast and Tooltip still call ReactDOM.render and findDOMNode. Keep every other error visible.
+const reportError = console.error;
+before(() => {
+	console.error = (message?: unknown, ...args: unknown[]) => {
+		if (
+			typeof message === 'string' &&
+			(/ReactDOM\.render is no longer supported/.test(message) || /findDOMNode is deprecated/.test(message))
+		)
+			return;
+		reportError(message, ...args);
+	};
+});
+after(() => {
+	console.error = reportError;
+});
 afterEach(cleanup);
+
 test('external text, accessibility and extension changes update the existing source control', () => {
 	const onChange = () => assert.fail('external updates must not emit');
 	const view = render(<CodeEditor label="Source" value="{}" describedBy="error" invalid onChange={onChange} />);
@@ -27,6 +45,7 @@ test('invalid and disabled states mark the editor frame', () => {
 	view.rerender(<CodeEditor label="Source" value="a" disabled autoGrow minHeight={80} maxHeight="300px" />);
 	assert.ok(frame().hasAttribute('data-disabled'));
 });
+
 test('registered shortcuts deliver one event to the latest callback', () => {
 	const calls: string[] = [];
 	const view = render(<CodeEditor label="SQL" value="select 1" onRun={() => calls.push('old')} />);
@@ -43,6 +62,7 @@ test('registered shortcuts deliver one event to the latest callback', () => {
 	assert.equal(save.defaultPrevented, false);
 	assert.deepEqual(calls, ['run', 'save']);
 });
+
 test('read-only drops the gutter, keeps the text selectable and read-only, and editing restores the gutter', () => {
 	const view = render(<CodeEditor label="Source" value={'a\nb'} language={json()} readOnly />);
 	const textbox = view.getByRole('textbox', { name: 'Source' });
@@ -60,15 +80,17 @@ test('read-only drops the gutter, keeps the text selectable and read-only, and e
 		false,
 	);
 });
+
 test('read-only grows with the content unless a height is given', () => {
 	const view = render(<CodeEditor label="Source" value="a" readOnly />);
 	const height = () => getComputedStyle(view.container.querySelector('.cm-editor') as HTMLElement).height;
-	assert.notEqual(height(), '220px');
+	assert.notEqual(height(), '100px');
 	view.rerender(<CodeEditor label="Source" value="a" readOnly height={100} />);
 	assert.equal(height(), '100px');
 	view.rerender(<CodeEditor label="Source" value="a" />);
 	assert.equal(height(), '220px');
 });
+
 test('user edits reach the latest onChange and are ignored without one', () => {
 	const seen: string[] = [];
 	const view = render(<CodeEditor label="Source" value="a" onChange={(text) => seen.push('old:' + text)} />);
@@ -80,7 +102,8 @@ test('user edits reach the latest onChange and are ignored without one', () => {
 	cm().dispatch({ changes: { from: 2, insert: 'c' } });
 	assert.deepEqual(seen, ['ab']);
 });
-test('disabled editors ignore shortcuts and an explicit theme, word wrap, placeholder and extensions apply', () => {
+
+test('disabled editors ignore shortcuts and an explicit theme, wrap, placeholder and extensions apply', () => {
 	const calls: string[] = [];
 	const marker = EditorView.contentAttributes.of({ 'data-extra': 'yes' });
 	const view = render(
@@ -95,7 +118,7 @@ test('disabled editors ignore shortcuts and an explicit theme, word wrap, placeh
 			label="Q"
 			value=""
 			theme="dark"
-			wordWrap
+			wrap
 			placeholder="输入 SQL"
 			autoFocus
 			className="host"
@@ -108,15 +131,53 @@ test('disabled editors ignore shortcuts and an explicit theme, word wrap, placeh
 	assert.equal(view.container.querySelector('.cm-placeholder')?.textContent, '输入 SQL');
 	assert.equal(view.container.querySelector('.cm-editor')?.hasAttribute('data-invalid'), false);
 });
-test('CodeBlock shows read-only code with a language label and copies it', async () => {
-	const copied: string[] = [];
+
+test('the typed handle focuses the editor, exposes its view and root HTML attributes pass through', () => {
+	const ref = createRef<CodeEditorHandle>();
 	const view = render(
-		<CodeBlock code={'{"a":1}'} languageLabel="json" language={json()} onCopy={(code) => copied.push(code)} wordWrap />,
+		<CodeEditor ref={ref} label="Source" value="a" id="source-editor" data-host="editor" style={{ width: 321 }} />,
+	);
+	const root = view.container.querySelector<HTMLElement>('.axc-code-editor')!;
+	const current = ref.current!.getView();
+	assert.equal(root.id, 'source-editor');
+	assert.equal(root.dataset.host, 'editor');
+	assert.equal(root.style.width, '321px');
+	assert.ok(current instanceof EditorView);
+	assert.equal(current, EditorView.findFromDOM(view.container.querySelector('.cm-editor') as HTMLElement));
+	ref.current!.focus();
+	assert.equal(document.activeElement, view.getByRole('textbox', { name: 'Source' }));
+	view.rerender(<CodeEditor ref={ref} label="Source" value="a" disabled />);
+	view.getByRole('textbox', { name: 'Source' }).blur();
+	ref.current!.focus();
+	assert.notEqual(document.activeElement, view.getByRole('textbox', { name: 'Source' }));
+});
+
+test('CodeBlock shows read-only code with a language label, root props and copy behavior', async () => {
+	const copied: string[] = [];
+	const ref = createRef<HTMLDivElement>();
+	const view = render(
+		<CodeBlock
+			ref={ref}
+			code={'{"a":1}'}
+			languageLabel="json"
+			language={json()}
+			onCopy={(code) => copied.push(code)}
+			wrap
+			id="code-block"
+			data-host="block"
+			style={{ width: 320 }}
+		/>,
 	);
 	assert.ok(view.getByText('json'));
 	const textbox = view.getByRole('textbox', { name: '代码' });
 	assert.equal(textbox.textContent, '{"a":1}');
 	assert.equal(textbox.getAttribute('aria-readonly'), 'true');
+	assert.ok(view.container.querySelector('.cm-lineWrapping'));
+	const root = view.container.querySelector<HTMLElement>('.axc-code-block')!;
+	assert.equal(ref.current, root);
+	assert.equal(root.id, 'code-block');
+	assert.equal(root.dataset.host, 'block');
+	assert.equal(root.style.width, '320px');
 	await act(async () => {
 		fireEvent.click(view.getByRole('button', { name: '复制' }));
 	});

@@ -1,5 +1,6 @@
+import type { IssuePath } from '@axclogo/uikit/shared';
 import { JsonValidationError } from './errors.js';
-import type { JsonContent, JsonIssue, JsonValue, JsonPath } from './types.js';
+import type { JsonContent, JsonIssue, JsonValue } from './types.js';
 
 function isPlainObject(value: unknown): value is object {
 	if (value === null || typeof value !== 'object') return false;
@@ -7,10 +8,10 @@ function isPlainObject(value: unknown): value is object {
 	return prototype === Object.prototype || prototype === null;
 }
 
-function inspect(value: unknown, path: JsonPath, ancestors: Set<object>, issues: JsonIssue[]): void {
+function inspect(value: unknown, path: IssuePath, ancestors: Set<object>, issues: JsonIssue[]): void {
 	if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return;
 	if (typeof value !== 'object' || ancestors.has(value) || (!Array.isArray(value) && !isPlainObject(value))) {
-		issues.push({ code: 'invalid_value', path, params: {} });
+		issues.push({ code: 'invalidValue', path });
 		return;
 	}
 
@@ -40,7 +41,7 @@ export function parseJsonContent(content: JsonContent): JsonValue {
 		value = JSON.parse(content.text);
 	} catch (error) {
 		if (!(error instanceof SyntaxError)) throw error;
-		throw new JsonValidationError([{ code: 'invalid_json', path: [], params: {} }]);
+		throw new JsonValidationError([{ code: 'invalidJson', path: [] }]);
 	}
 	return parseJsonValue(value);
 }

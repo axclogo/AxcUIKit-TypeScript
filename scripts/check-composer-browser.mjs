@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
 const folder = await mkdtemp(join(tmpdir(), 'uikit-composer-'));
-const screenshots = resolve('docs/screenshots');
 let browser;
 try {
-	await mkdir(screenshots, { recursive: true });
 	await build({
 		entryPoints: ['tests/browser/composer.tsx'],
 		outdir: folder,
@@ -78,11 +76,10 @@ try {
 			assert.equal(styles.wrapper.background, 'rgba(0, 0, 0, 0)', `${theme}/${state}: inner background`);
 			assert.equal(styles.input.border, '0px');
 			assert.equal(styles.frame.border, '1px');
-			await page.screenshot({ animations: 'disabled', path: join(screenshots, `composer-${theme}-${state}.png`) });
 		}
 	}
 	assert.deepEqual(errors, []);
-	console.log('Composer: light/dark hover/focus verified; four screenshots saved in docs/screenshots.');
+	console.log('Composer: light/dark hover/focus verified.');
 } finally {
 	await browser?.close();
 	await rm(folder, { recursive: true, force: true });

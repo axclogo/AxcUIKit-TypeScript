@@ -6,7 +6,7 @@ import { pick } from './semi.js';
 import {
 	PluginDecisionEditor,
 	newPluginPlan,
-	registerDecisionPlugins,
+	indexDecisionPlugins,
 	runPluginDecision,
 	pluginFields,
 	type DecisionPlugin,
@@ -172,7 +172,7 @@ test('runtime preserves plugin failure cause and respects precondition short cir
 		...s,
 		catalog,
 		record: { minimum: 80 },
-		plugins: registerDecisionPlugins([s.plugin]),
+		plugins: indexDecisionPlugins([s.plugin]),
 		signal: new AbortController().signal,
 	};
 	await assert.rejects(
@@ -181,7 +181,7 @@ test('runtime preserves plugin failure cause and respects precondition short cir
 	);
 	s.evaluator.evaluatePlugin = () => ({ status: 'skipped', pre: { ...trace, matched: false } });
 	assert.equal((await runPluginDecision(options)).status, 'skipped');
-	assert.throws(() => registerDecisionPlugins([s.plugin, s.plugin]), TypeError);
+	assert.throws(() => indexDecisionPlugins([s.plugin, s.plugin]), TypeError);
 	assert.deepEqual(
 		pluginFields(catalog.fields, { ...s.plan, plugin: 'ai' }).map((f) => f.name),
 		['minimum', 'plugin.text', 'plugin.score'],
@@ -217,7 +217,7 @@ test('sample evidence is tagged and callback failures remain observable', async 
 		...s,
 		catalog,
 		record: { minimum: 80 },
-		plugins: registerDecisionPlugins([s.plugin]),
+		plugins: indexDecisionPlugins([s.plugin]),
 		signal: new AbortController().signal,
 		sampleOutput: { value: { score: 86 } },
 	};

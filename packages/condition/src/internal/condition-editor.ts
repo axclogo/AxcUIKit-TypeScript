@@ -1,4 +1,4 @@
-import type { AxcRule, ConditionField, ConditionOperator } from '../core/types.js';
+import type { ConditionRule, ConditionField, ConditionOperator } from '../core/types.js';
 import { operators } from '../core/locales/index.js';
 import { operatorsFor } from '../core/operators.js';
 import { fieldRefOnly } from '../core/condition.js';
@@ -10,7 +10,7 @@ export function initialValue(field: ConditionField, operator: ConditionOperator)
 	return field.dataType === 'boolean' ? false : '';
 }
 /** A fresh rule for `field` using its first operator, as a draft. */
-export function ruleFor(field: ConditionField, operator = operatorsFor(field)[0]): AxcRule {
+export function ruleFor(field: ConditionField, operator = operatorsFor(field)[0]): ConditionRule {
 	return fieldRefOnly(field, operator)
 		? { field: field.name, operator: operator.name, value: '', valueSource: 'field' }
 		: { field: field.name, operator: operator.name, value: initialValue(field, operator) };

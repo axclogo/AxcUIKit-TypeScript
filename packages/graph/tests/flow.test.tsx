@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { Component, type ReactNode } from 'react';
 import { test, afterEach, mock } from 'node:test';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { Panel } from '@xyflow/react';
 import {
 	GraphWorkspaceInspector,
 	GraphWorkspaceInspectorSection,
@@ -12,7 +12,7 @@ import {
 import {
 	GraphNodeShell,
 	GraphWorkbench,
-	ControlConditionNodeEditor,
+	GraphNodeEditor,
 	type GraphNodeShellProps,
 	type GraphWorkbenchNode,
 } from '../src/workbench.js';
@@ -21,63 +21,62 @@ afterEach(() => {
 	cleanup();
 	mock.restoreAll();
 });
-class Catch extends Component<{ children: ReactNode; onError: (e: unknown) => void }, { failed: boolean }> {
-	state = { failed: false };
-	static getDerivedStateFromError() {
-		return { failed: true };
-	}
-	componentDidCatch(error: unknown) {
-		this.props.onError(error);
-	}
-	render() {
-		return this.state.failed ? <p>failed</p> : this.props.children;
-	}
-}
 const node = (id: string, x = 0, y = 0, extra: Partial<GraphWorkbenchNode> = {}): GraphWorkbenchNode => ({
 	id,
 	position: { x, y },
 	data: { view: { title: id.toUpperCase() } },
 	...extra,
 });
-test('invalid layout options throw exact TypeErrors', async () => {
-	mock.method(console, 'error', () => {});
-	const bad: [Parameters<typeof layoutOptions>[0], string][] = [
-		[{ direction: 'left' as 'right' }, 'Unknown layout.direction: left'],
-		[{ nodeWidth: 0 }, 'Invalid layout.nodeWidth: 0'],
-		[{ nodeHeight: -5 }, 'Invalid layout.nodeHeight: -5'],
-		[{ columnGap: -1 }, 'Invalid layout.columnGap: -1'],
-		[{ rowGap: Number.NaN }, 'Invalid layout.rowGap: NaN'],
-		[{ nodeWidth: Infinity }, 'Invalid layout.nodeWidth: Infinity'],
-	];
-	for (const [layout, message] of bad) {
-		assert.throws(
-			() => layoutOptions(layout),
-			(e: unknown) => e instanceof TypeError && e.message === message,
-		);
-		let caught: unknown;
-		const v = render(
-			<Catch onError={(e) => (caught = e)}>
-				<GraphWorkbench nodes={[node('a')]} edges={[]} layout={layout} />
-			</Catch>,
-		);
-		await v.findByText('failed');
-		assert.ok(caught instanceof TypeError && caught.message === message, message);
-		cleanup();
-	}
-	assert.doesNotThrow(() => layoutOptions({ columnGap: 0, rowGap: 0 }));
-});
-test('layout orders nodes by position then id and snaps to the grid', () => {
-	const o = layoutOptions({ snapToGrid: true });
+test('layout snaps to the React Flow grid only when snapToGrid is set, defaulting to 15 by 15', () => {
 	const input = [
-		{ id: 'b', width: 30, height: 30, position: { x: 3, y: 0 } },
-		{ id: 'a', width: 30, height: 30, position: { x: 3, y: 0 } },
-		{ id: 'c', width: 30, height: 30, position: { x: 0, y: 0 } },
+		{ id: 'b', width: 31, height: 27, position: { x: 3, y: 0 } },
+		{ id: 'a', width: 31, height: 27, position: { x: 3, y: 0 } },
+		{ id: 'c', width: 31, height: 27, position: { x: 0, y: 0 } },
 	];
-	const out = layoutNodes(input, [], o);
-	assert.equal(out.size, 3);
-	for (const p of out.values()) assert.equal(p.x % 8, 0);
+	const edges = [{ id: 'cb', source: 'c', target: 'b' }];
+	const raw = layoutNodes(input, edges, layoutOptions({}));
+	assert.equal(raw.size, 3);
+	// Raw Dagre output is off the grid, so the snapped results below are distinguishable from it.
+	assert.ok([...raw.values()].some(({ x, y }) => x % 15 !== 0 || y % 15 !== 0));
+	for (const [grid, snapped] of [
+		[[15, 15], layoutNodes(input, edges, layoutOptions({}, true))],
+		[[10, 20], layoutNodes(input, edges, layoutOptions({}, true, [10, 20]))],
+	] as const)
+		for (const [id, { x, y }] of raw)
+			assert.deepEqual(snapped.get(id), { x: Math.round(x / grid[0]) * grid[0], y: Math.round(y / grid[1]) * grid[1] });
 });
-test('the node shell renders icon, subtitle, badges, metrics, details and content', async () => {
+test('the workbench rounds automatic layout to React Flow snapGrid when snapToGrid is set', async () => {
+	const nodes = [node('a'), node('b'), node('c')];
+	const edges = [
+		{ id: 'ab', source: 'a', target: 'b' },
+		{ id: 'ac', source: 'a', target: 'c' },
+	];
+	const layout = { nodeWidth: 101, nodeHeight: 37, columnGap: 33, rowGap: 17 };
+	const expected = (snapToGrid?: boolean, snapGrid?: [number, number]) =>
+		layoutNodes(
+			nodes.map((item) => ({ ...item, width: 101, height: 37 })),
+			edges,
+			layoutOptions(layout, snapToGrid, snapGrid),
+		);
+	const v = render(<GraphWorkbench nodes={nodes} edges={edges} layout={layout} />);
+	await v.findByText('A');
+	const rendered = () =>
+		new Map(
+			nodes.map(({ id }) => {
+				const element = v.container.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`)!;
+				const [, x, y] = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(element.style.transform)!;
+				return [id, { x: Number(x), y: Number(y) }];
+			}),
+		);
+	assert.deepEqual(rendered(), expected());
+	assert.notDeepEqual(expected(), expected(true));
+	v.rerender(<GraphWorkbench nodes={nodes} edges={edges} layout={layout} snapToGrid />);
+	assert.deepEqual(rendered(), expected(true));
+	v.rerender(<GraphWorkbench nodes={nodes} edges={edges} layout={layout} snapToGrid snapGrid={[20, 10]} />);
+	assert.deepEqual(rendered(), expected(true, [20, 10]));
+	for (const { x, y } of rendered().values()) assert.ok(x % 20 === 0 && y % 10 === 0);
+});
+test('the node shell renders all badges, one metric list and no implicit business status', async () => {
 	const full: GraphWorkbenchNode = {
 		id: 'full',
 		position: { x: 0, y: 0 },
@@ -86,11 +85,13 @@ test('the node shell renders icon, subtitle, badges, metrics, details and conten
 				title: 'Full',
 				subtitle: 'Sub',
 				icon: <i data-testid="icon" />,
-				color: 'green',
+				color: 'success',
 				size: 'wide',
-				badges: ['1', '2', '3', '4', '5'],
-				metrics: [{ label: 'M', value: 'mv', tone: 'blue' }],
-				details: [{ label: 'D', value: 'dv' }],
+				badges: ['1', '2', '3', '4', '5', { label: 'Long badge content', tone: 'info' }],
+				metrics: [
+					{ label: 'M', value: 'mv', tone: 'primary' },
+					{ label: 'D', value: 'dv' },
+				],
 				content: <p>extra content</p>,
 			},
 		},
@@ -98,7 +99,7 @@ test('the node shell renders icon, subtitle, badges, metrics, details and conten
 	const plain: GraphWorkbenchNode = {
 		id: 'plain',
 		position: { x: 200, y: 0 },
-		data: { view: { title: 'Plain', showStatus: false, metrics: [], details: [] } },
+		data: { view: { title: 'Plain', metrics: [] } },
 	};
 	const v = render(<GraphWorkbench nodes={[full, plain]} edges={[]} showMiniMap={false} />);
 	await v.findByText('Full');
@@ -107,18 +108,18 @@ test('the node shell renders icon, subtitle, badges, metrics, details and conten
 	assert.ok(v.getByText('mv'));
 	assert.ok(v.getByText('dv'));
 	assert.ok(v.getByText('extra content'));
-	assert.ok(v.getByText('4'));
-	assert.equal(v.queryByText('5'), null);
-	assert.equal(v.getAllByText('待执行').length, 1);
+	assert.ok(v.getByText('5'));
+	assert.equal(v.getByText('Long badge content').getAttribute('data-tone'), 'info');
+	assert.equal(v.queryByText('待执行'), null);
 	assert.equal(v.container.querySelector('.react-flow__minimap'), null);
-	assert.equal(v.container.querySelectorAll('dl').length, 2);
+	assert.equal(v.container.querySelectorAll('dl').length, 1);
 });
 test('an empty workbench shows host or default empty content and edit mode label', async () => {
 	const v = render(<GraphWorkbench nodes={[]} edges={[]} />);
 	assert.ok(await v.findByText('暂无节点'));
 	assert.ok(v.getByText('编辑'));
 	assert.ok(v.container.querySelector('.react-flow__minimap'));
-	v.rerender(<GraphWorkbench nodes={[]} edges={[]} empty={<b>host empty</b>} mode="readonly" />);
+	v.rerender(<GraphWorkbench nodes={[]} edges={[]} empty={<b>host empty</b>} readOnly />);
 	assert.ok(v.getByText('host empty'));
 	assert.ok(v.getByText('只读'));
 });
@@ -136,12 +137,20 @@ test('layout arranges nodes unless the host moved them and recomputes when the g
 		<GraphWorkbench nodes={[{ ...a, position: { x: 400, y: 400 } }, b]} edges={edges} layout={{ direction: 'down' }} />,
 	);
 	assert.match(x('A'), /400px,\s*400px/);
+	v.rerender(
+		<GraphWorkbench
+			nodes={[{ ...a, position: { x: 400, y: 400 } }, { ...b }]}
+			edges={[...edges]}
+			layout={{ direction: 'down' }}
+		/>,
+	);
+	assert.match(x('A'), /400px,\s*400px/);
 	// A new node and a new layout direction.
 	v.rerender(
 		<GraphWorkbench
 			nodes={[{ ...a, position: { x: 400, y: 400 } }, b, node('c', 9, 9, { width: 50, height: 20 })]}
 			edges={edges}
-			layout={{ direction: 'right', nodeWidth: 100, nodeHeight: 50, snapToGrid: false }}
+			layout={{ direction: 'right', nodeWidth: 100, nodeHeight: 50 }}
 		/>,
 	);
 	await v.findByText('C');
@@ -186,7 +195,7 @@ test('sidebars place palette and inspector by side and use the default title', a
 			palettePlacement="right"
 			inspector={<p>inspector</p>}
 			inspectorPlacement="right"
-			rightSidebarSize="compact"
+			sidebarSize="compact"
 			className="host"
 			title="Flow"
 		/>,
@@ -218,6 +227,36 @@ test('connect and pane callbacks fire in edit mode and the shell works as a stan
 	fireEvent.click(v.container.querySelector('.react-flow__pane')!);
 	assert.equal(pane, 1);
 });
+test('forwards React Flow events and children, orients down handles and labels viewport controls', async () => {
+	let initialized = 0,
+		clicked = '';
+	const v = render(
+		<GraphWorkbench
+			nodes={[node('a'), node('b')]}
+			edges={[{ id: 'ab', source: 'a', target: 'b' }]}
+			layout={{ direction: 'down' }}
+			onInit={() => initialized++}
+			onNodeClick={(_event, node) => (clicked = node.id)}
+			onEdgeClick={(_event, edge) => (clicked = edge.id)}
+			miniMapProps={{ ariaLabel: 'Host minimap' }}
+		>
+			<Panel>host child</Panel>
+		</GraphWorkbench>,
+	);
+	await v.findByText('A');
+	await waitFor(() => assert.equal(initialized, 1));
+	assert.ok(v.getByText('host child'));
+	assert.equal(v.container.querySelectorAll('.react-flow__handle-top').length, 2);
+	assert.equal(v.container.querySelectorAll('.react-flow__handle-bottom').length, 2);
+	assert.ok(v.getByRole('group', { name: '画布控制' }));
+	assert.ok(v.getByRole('button', { name: '放大' }));
+	assert.ok(v.getByRole('button', { name: '缩小' }));
+	assert.ok(v.getByRole('button', { name: '适配视图' }));
+	assert.ok(v.getByRole('img', { name: 'Host minimap' }));
+	fireEvent.click(v.getByText('A'));
+	assert.equal(clicked, 'a');
+});
+
 test('GraphNodeShell renders the standard view inside a host node type', async () => {
 	const nodeTypes = {
 		custom: (p: GraphNodeShellProps) => (
@@ -227,7 +266,7 @@ test('GraphNodeShell renders the standard view inside a host node type', async (
 		),
 	};
 	const v = render(
-		<GraphWorkbench nodes={[node('a', 0, 0, { type: 'custom' })]} edges={[]} nodeTypes={nodeTypes} mode="readonly" />,
+		<GraphWorkbench nodes={[node('a', 0, 0, { type: 'custom' })]} edges={[]} nodeTypes={nodeTypes} readOnly />,
 	);
 	assert.ok(await v.findByText('A'));
 	assert.ok(v.getByTestId('custom').querySelector('.axc-graph-node'));
@@ -262,6 +301,8 @@ test('workspace panels collapse, honor defaultExpanded and render side panels an
 	assert.ok(v.getByText('child'));
 	assert.ok(v.getByText('sec body') && v.getByText('untitled body') && v.getByText('ed body'));
 	assert.equal(v.container.querySelector('.axc-graph-panel[data-grow=true]') !== null, true);
+	const ids = [...v.container.querySelectorAll('[id]')].map((element) => element.id);
+	assert.equal(new Set(ids).size, ids.length);
 	const closed = v.getByText('Closed');
 	fireEvent.click(closed);
 	assert.ok(v.getByText('closed body'));
@@ -270,14 +311,26 @@ test('workspace panels collapse, honor defaultExpanded and render side panels an
 	fireEvent.click(closed);
 	assert.ok(v.getByText('tool child'));
 });
-test('the condition node editor hides the editor for default rules and forwards edits', () => {
-	const rule = { combinator: 'and' as const, not: false, rules: [] };
+test('the generic node editor hides host content for default nodes and forwards edits', () => {
 	const changes: unknown[] = [];
-	const v = render(<ControlConditionNodeEditor rule={rule} fields={[]} isDefault onChange={(c) => changes.push(c)} />);
-	assert.equal(v.container.querySelector('.axc-condition'), null);
-	v.rerender(
-		<ControlConditionNodeEditor rule={rule} fields={[]} showDefaultSwitch={false} onChange={(c) => changes.push(c)} />,
+	const v = render(
+		<GraphNodeEditor
+			value="rule"
+			isDefault
+			showDefaultSwitch
+			onChange={(change) => changes.push(change)}
+			renderEditor={(value, onChange) => <button onClick={() => onChange(value + '!')}>{value}</button>}
+		/>,
 	);
-	assert.equal(v.queryByRole('switch'), null);
-	assert.ok(v.container.querySelector('[class*=condition]'));
+	assert.equal(v.queryByRole('button', { name: 'rule' }), null);
+	v.rerender(
+		<GraphNodeEditor
+			value="rule"
+			showDefaultSwitch={false}
+			onChange={(change) => changes.push(change)}
+			renderEditor={(value, onChange) => <button onClick={() => onChange(value + '!')}>{value}</button>}
+		/>,
+	);
+	fireEvent.click(v.getByRole('button', { name: 'rule' }));
+	assert.deepEqual(changes, [{ value: 'rule!', isDefault: false }]);
 });

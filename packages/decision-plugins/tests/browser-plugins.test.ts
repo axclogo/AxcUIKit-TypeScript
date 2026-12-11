@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { httpRequest, javascript, validateHttp } from '../src/execute.js';
-import type { PluginConfig } from '../src/types.js';
+import type { JsonObject } from '@axclogo/uikit/json-editor';
 
-const config: PluginConfig = {
+const config: JsonObject = {
 	url: 'https://example.test/evaluate?keep=1',
 	method: 'POST',
 	query: [{ key: 'count', source: 'input', value: 'count' }],
@@ -34,7 +34,7 @@ test('HTTP rejects invalid configurations and explicit mapping failures before r
 		calls++;
 		return new Response('{}');
 	});
-	const invalidConfigurations: PluginConfig[] = [
+	const invalidConfigurations: JsonObject[] = [
 		{ url: 'file:///tmp/test' },
 		{ method: 'INVALID' },
 		{ method: 'GET' },
@@ -57,7 +57,7 @@ test('HTTP rejects invalid configurations and explicit mapping failures before r
 	for (const change of invalidConfigurations)
 		assert.throws(() => validateHttp({ ...config, ...change }), JSON.stringify(change));
 	const signal = new AbortController().signal;
-	const invalidInputs: PluginConfig[] = [{}, { count: {}, enabled: true }, { count: 1, enabled: true }];
+	const invalidInputs: JsonObject[] = [{}, { count: {}, enabled: true }, { count: 1, enabled: true }];
 	for (const input of invalidInputs) {
 		await assert.rejects(httpRequest({ config, input, signal }), /Missing input|Expected scalar/);
 	}

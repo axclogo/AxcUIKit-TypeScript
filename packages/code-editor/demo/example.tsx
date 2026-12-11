@@ -4,6 +4,7 @@ import { json } from '@codemirror/lang-json';
 import { sql, PostgreSQL } from '@codemirror/lang-sql';
 import { markdown } from '@codemirror/lang-markdown';
 import { CodeEditor } from '../src/index.js';
+import '../src/styles.css';
 const languages = {
 	SQL: sql({ dialect: PostgreSQL, schema: { documents: ['id', 'title', 'status'], revisions: ['id', 'document_id'] } }),
 	JSON: json(),
@@ -48,7 +49,7 @@ export function CodeExample() {
 				language={languages[active]}
 				value={texts[active]}
 				onChange={(value) => setTexts((prior) => ({ ...prior, [active]: value }))}
-				wordWrap
+				wrap
 				readOnly={locked}
 				onRun={active === 'SQL' ? () => setResult('已收到运行请求（本地示例）') : undefined}
 				onSave={() => setResult('已收到保存请求（本地示例）')}

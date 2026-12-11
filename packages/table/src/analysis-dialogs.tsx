@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
-	AxcCondition,
+	ConditionEditor,
 	validateCondition,
 	emptyCondition,
-	type AxcConditionValue,
+	type ConditionValue,
 	type ConditionField,
 } from '@axclogo/uikit/condition';
 import { Dialog } from '@axclogo/uikit/feedback';
@@ -20,29 +20,27 @@ export function ConditionDialog({
 	onApply: (v: AnalysisConfig['condition']) => void;
 	onClose: () => void;
 }) {
-	const [draft, setDraft] = useState<AxcConditionValue>(() => value?.query ?? emptyCondition());
+	const [draft, setDraft] = useState<ConditionValue>(() => value?.query ?? emptyCondition());
 	const invalid = validateCondition(draft, { fields, maxLevels: 6 }, { allowEmpty: true }).length > 0;
 	return (
 		<Dialog
-			visible
+			open
 			title={text.filters}
 			width="large"
 			okDisabled={invalid}
 			onClose={onClose}
 			onOk={() => onApply(draft.rules.length || draft.not ? { query: draft } : null)}
 		>
-			<AxcCondition value={draft} onChange={setDraft} fields={fields} allowEmpty maxLevels={6} />
+			<ConditionEditor value={draft} onChange={setDraft} fields={fields} allowEmpty maxLevels={6} />
 		</Dialog>
 	);
 }
-/** Build the filter catalog from the analysis fields. Duplicate names, unknown data types and enums without options throw TypeError. */
+/** Build the filter catalog from the analysis fields. Duplicate names and enums without options throw TypeError. */
 export function conditionCatalog(fields: readonly DataAnalysisField[]): ConditionField[] {
 	const names = new Set<string>();
 	for (const f of fields) {
 		if (names.has(f.name)) throw new TypeError('Duplicate field name: ' + f.name);
 		names.add(f.name);
-		if (!['string', 'number', 'boolean', 'enum', 'array', 'object', 'date', 'datetime'].includes(f.dataType))
-			throw new TypeError('Unknown dataType for ' + f.name + ': ' + f.dataType);
 		if (f.dataType === 'enum' && !f.options?.length) throw new TypeError('Enum requires options: ' + f.name);
 	}
 	return fields

@@ -1,16 +1,35 @@
-/* Package layout and table defaults. Controls and colors use Semi public tokens. */
-.axc-table {
-	--semi-color-border: var(--semi-color-fill-1);
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
+.axc-table,
+.axc-table-tree,
+.axc-table-analysis,
+.axc-table-crud {
 	min-width: 0;
+}
+.axc-table {
+	--semi-color-border: var(--axc-table-border-color, var(--semi-color-fill-1));
 }
 .axc-table .axc-table-header-row > th[role='columnheader'] {
 	box-sizing: border-box;
-	height: 36px;
-	min-height: 36px;
 	padding: 0 16px;
 	line-height: 20px;
 	white-space: nowrap;
-	background-color: var(--semi-color-fill-0);
+	background-color: var(--axc-table-header-background, var(--semi-color-fill-0));
+}
+.axc-table[data-density='compact'] .axc-table-header-row > th[role='columnheader'] {
+	height: var(--axc-table-header-compact-height, 36px);
+	min-height: var(--axc-table-header-compact-height, 36px);
+}
+.axc-table[data-density='normal'] .axc-table-header-row > th[role='columnheader'] {
+	height: var(--axc-table-header-normal-height, 42px);
+	min-height: var(--axc-table-header-normal-height, 42px);
+}
+.axc-table[data-density='spacious'] .axc-table-header-row > th[role='columnheader'] {
+	height: var(--axc-table-header-spacious-height, 48px);
+	min-height: var(--axc-table-header-spacious-height, 48px);
 }
 .axc-table-header-title {
 	display: block;
@@ -37,6 +56,12 @@
 .axc-table[data-density='compact'] .axc-table-cell {
 	margin-block: -6px;
 }
+.axc-table[data-row-height='fixed'] .axc-table-cell {
+	margin-block: 0;
+}
+.axc-table[data-row-height='fixed'] td {
+	height: var(--axc-table-row-height);
+}
 .axc-table-cell {
 	min-width: 0;
 }
@@ -52,20 +77,17 @@
 	display: inline-block;
 	max-width: 100%;
 }
-.axc-table-lead {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-}
-.axc-table-handle {
-	cursor: grab;
-	touch-action: none;
-}
+.axc-table-lead,
 .axc-table-tree-cell {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	min-width: 0;
+}
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-table .axc-table-handle {
+	cursor: grab;
+	touch-action: none;
 }
 .axc-table-tree-toggle,
 .axc-table-tree-spacer {
@@ -80,9 +102,9 @@
 	box-sizing: border-box;
 	min-width: 0;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
+	border: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
+	border-radius: var(--axc-table-radius, var(--semi-border-radius-large));
+	background: var(--axc-table-background, var(--semi-color-bg-1));
 }
 .axc-table-group-title {
 	font-weight: 600;
@@ -118,45 +140,30 @@
 	margin-inline-start: auto;
 }
 .axc-table-filters {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	margin: 0 16px 12px;
-	padding: 12px;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-fill-0);
-}
-.axc-table-filter-grid {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 8px 12px;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+	align-items: end;
+	gap: 12px 16px;
+	margin: 0 16px 12px;
+	padding: 12px 16px;
+	border: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
+	border-radius: var(--semi-border-radius-medium);
+	background: var(--axc-table-header-background, var(--semi-color-fill-0));
 }
-.axc-table-filter-grid > * {
-	min-width: 0;
-}
+/* The actions take the last column of the row after the filters, aligned with the controls. */
 .axc-table-filter-actions {
-	align-self: flex-end;
-}
-@media (max-width: 900px) {
-	.axc-table-filter-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-@media (max-width: 560px) {
-	.axc-table-filter-grid {
-		grid-template-columns: minmax(0, 1fr);
-	}
+	grid-column-end: -1;
+	justify-self: end;
 }
 .axc-table-batch {
 	padding: 8px 16px;
-	border-top: 1px solid var(--semi-color-border);
+	border-top: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
 	background: var(--semi-color-primary-light-default);
 }
 .axc-table-analysis > .axc-table,
 .axc-table-crud > .axc-table,
 .axc-table-tree > .axc-table {
-	border-top: 1px solid var(--semi-color-border);
+	border-top: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
 }
 .axc-table-footer {
 	display: flex;
@@ -165,14 +172,24 @@
 	flex-wrap: wrap;
 	gap: 12px;
 	padding: 12px 16px;
-	border-top: 1px solid var(--semi-color-border);
+	border-top: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
 }
 .axc-table-filter {
 	display: flex;
 	flex-direction: column;
-	align-items: stretch;
 	gap: 4px;
 	min-width: 0;
+}
+.axc-table-filter-label {
+	overflow: hidden;
+	color: var(--semi-color-text-1);
+	font-size: 12px;
+	line-height: 20px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.axc-table-filter > :not(.axc-table-filter-label) {
+	width: 100%;
 }
 .axc-table-column-item {
 	display: grid;
@@ -181,7 +198,8 @@
 	gap: 8px;
 	width: 100%;
 }
-.axc-table-column-name {
+.axc-table-column-name,
+.axc-table-color-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -198,7 +216,7 @@
 	gap: 8px;
 	padding: 12px;
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-fill-0);
+	background: var(--axc-table-header-background, var(--semi-color-fill-0));
 }
 .axc-table-color-form > * {
 	flex: none;
@@ -211,7 +229,7 @@
 	margin: 0;
 	padding: 4px 12px;
 	list-style: none;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
 	border-radius: var(--semi-border-radius-medium);
 }
 .axc-table-color-rules > li {
@@ -219,15 +237,10 @@
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 8px;
-	padding: 6px 0;
+	padding: 4px 0;
 }
 .axc-table-color-rules > li + li {
-	border-top: 1px solid var(--semi-color-border);
-}
-.axc-table-color-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	border-top: 1px solid var(--axc-table-border-color, var(--semi-color-fill-1));
 }
 .axc-table-swatch {
 	display: inline-block;
@@ -237,25 +250,24 @@
 	border-radius: 50%;
 	vertical-align: middle;
 }
-.axc-table-swatch[data-color='red'] {
+.axc-table-swatch[data-color='danger'] {
 	background: var(--semi-color-danger);
 }
-.axc-table-swatch[data-color='orange'] {
+.axc-table-swatch[data-color='warning'] {
 	background: var(--semi-color-warning);
 }
-.axc-table-swatch[data-color='green'] {
+.axc-table-swatch[data-color='success'] {
 	background: var(--semi-color-success);
 }
-.axc-table-swatch[data-color='blue'] {
-	background: var(--semi-color-primary);
+.axc-table-swatch[data-color='primary'] {
+	background: var(--axc-table-accent, var(--semi-color-primary));
 }
-.axc-table-swatch[data-color='grey'] {
+.axc-table-swatch[data-color='neutral'] {
 	background: var(--semi-color-tertiary);
 }
 .axc-table-column-tools {
 	margin-bottom: 12px;
 }
-
 .axc-table-tools-group > * {
 	min-width: 0;
 	max-width: 100%;
@@ -263,4 +275,37 @@
 .axc-table-cell,
 .axc-table-footer {
 	font-variant-numeric: tabular-nums;
+}
+.axc-table-tools .axc-table-search {
+	flex: 1 1 200px;
+	width: 200px;
+	min-width: 0;
+}
+.axc-table-tools .axc-table-search-group {
+	flex-wrap: nowrap;
+	width: 320px;
+	max-width: 100%;
+}
+.axc-table-tools .axc-table-search-scope {
+	flex-shrink: 0;
+	width: 120px;
+}
+.axc-table-tools .axc-table-sort-field {
+	width: 132px;
+}
+.axc-table-tools .axc-table-sort-direction {
+	width: 96px;
+}
+.axc-table-tools .axc-table-density {
+	flex-shrink: 0;
+	width: 120px;
+}
+.axc-table-color-form .axc-table-color-field {
+	width: 140px;
+}
+.axc-table-color-form .axc-table-color-operator {
+	width: 110px;
+}
+.axc-table-color-form .axc-table-color-choice {
+	width: 100px;
 }

@@ -6,7 +6,7 @@ export interface ColumnGeometry {
 	fixed?: 'left' | 'right';
 }
 /** Throws `TypeError` unless the value is undefined or a finite positive number. */
-export function positive(name: string, value: number | undefined) {
+function positive(name: string, value: number | undefined) {
 	if (value !== undefined && (!Number.isFinite(value) || value <= 0))
 		throw new TypeError(name + ' must be finite and positive, received ' + value);
 }

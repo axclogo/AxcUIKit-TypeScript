@@ -9,13 +9,9 @@ export type AnsiColor = 'black' | 'red' | 'green' | 'yellow' | 'blue' | 'magenta
 
 // @public
 export interface AnsiSpan {
-    // (undocumented)
     bg?: AnsiColor;
-    // (undocumented)
     bold?: true;
-    // (undocumented)
     fg?: AnsiColor;
-    // (undocumented)
     text: string;
 }
 
@@ -30,7 +26,6 @@ export function trimLines(lines: string[], maxLines: number): TrimmedLines;
 
 // @public
 export interface TrimmedLines {
-    // (undocumented)
     lines: string[];
     omitted: number;
 }

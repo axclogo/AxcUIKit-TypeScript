@@ -4,44 +4,46 @@
 
 ```ts
 
-import { JSX as JSX_2 } from 'react';
-import type { ReactNode } from 'react';
+import { ComponentProps } from 'react';
+import { CSSProperties } from 'react';
+import { ForwardRefExoticComponent } from 'react';
+import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
+import { SideSheet } from '@douyinfe/semi-ui';
 
 // @public
-export function Drawer(input: DrawerProps): JSX_2.Element;
+export const Drawer: ForwardRefExoticComponent<DrawerProps & RefAttributes<SideSheet>>;
 
-// @public (undocumented)
+// @public
 export type DrawerAnimation = 'slide' | 'fade';
 
-// @public (undocumented)
-export interface DrawerProps {
-    // (undocumented)
+// @public
+export type DrawerPlacement = 'top' | 'bottom' | 'left' | 'right';
+
+// @public
+export interface DrawerProps extends Omit<ComponentProps<typeof SideSheet>, 'visible' | 'title' | 'children' | 'footer' | 'width' | 'size' | 'style' | 'bodyStyle' | 'headerStyle' | 'className' | 'placement' | 'closeOnEsc' | 'onCancel' | 'afterVisibleChange' | 'motion' | 'ref'> {
     afterClose?: () => void;
     animation?: DrawerAnimation;
-    // (undocumented)
+    bodyStyle?: CSSProperties;
     children: ReactNode;
-    // (undocumented)
     className?: string;
     closeOnEsc?: boolean;
     contentLayout?: 'scroll' | 'fill';
-    // (undocumented)
     footer?: ReactNode;
-    // (undocumented)
     headerActions?: ReactNode;
-    maskClosable?: boolean;
-    // (undocumented)
+    headerStyle?: CSSProperties;
     onClose: () => void;
-    // (undocumented)
     open: boolean;
-    // (undocumented)
-    size: DrawerSize;
+    placement?: DrawerPlacement;
+    size?: DrawerSize;
+    style?: CSSProperties;
     subtitle?: ReactNode;
-    // (undocumented)
     title: ReactNode;
+    width?: string | number;
     widths?: Partial<Record<DrawerSize, string | number>>;
 }
 
-// @public (undocumented)
+// @public
 export type DrawerSize = 'small' | 'medium' | 'large' | 'full';
 
 // (No @packageDocumentation comment for this package)

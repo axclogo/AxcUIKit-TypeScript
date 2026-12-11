@@ -1,13 +1,15 @@
 import type { RowKey, TableKey } from './index.js';
 
-/** Index the current rows without changing key types. Invalid or duplicate keys throw TypeError. */
+/** Resolve a row key from a property or accessor without changing its string/number identity. */
+export function readRowKey<Row>(row: Row, rowKey: RowKey<Row>): TableKey {
+	return typeof rowKey === 'function' ? rowKey(row) : (row[rowKey] as TableKey);
+}
+
+/** Index the current rows without changing key types. Duplicate keys throw TypeError naming the row. */
 export function indexRows<Row>(rows: readonly Row[], rowKey: RowKey<Row>): Map<TableKey, Row> {
-	if (rowKey === undefined) throw new TypeError('rowKey is required, received undefined');
 	const index = new Map<TableKey, Row>();
 	for (const [position, row] of rows.entries()) {
-		const key = typeof rowKey === 'function' ? rowKey(row) : row[rowKey];
-		if (typeof key !== 'string' && typeof key !== 'number')
-			throw new TypeError(`rowKey at rows[${position}] must return a string or number, received ${String(key)}`);
+		const key = readRowKey(row, rowKey);
 		if (index.has(key)) throw new TypeError(`Duplicate rowKey at rows[${position}]: ${key}`);
 		index.set(key, row);
 	}

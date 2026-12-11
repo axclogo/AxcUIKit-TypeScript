@@ -21,11 +21,11 @@ jobs:
       - run: npm ci
       # format, types, boundaries, lint, knip, tests on React 18 with coverage gates, build, API report, size.
       - run: npm run verify
-      - name: Composer visual checks
+      - name: Browser checks (composer, graph, host style variables)
         if: matrix.node == '24.x'
         run: |
           npx playwright install --with-deps chromium
-          npm run test:composer-browser
+          npm run test:browser
       - name: Release gate (CHANGELOG and version)
         if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
         run: node scripts/check-release.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
@@ -39,18 +39,18 @@ jobs:
           import { fileURLToPath } from 'node:url';
           const require = createRequire(import.meta.url);
           // React-free cores load in plain Node through both module systems.
-          for (const entry of ['condition/core', 'json-editor/core', 'table/core', 'graph/core', 'diff/core', 'log-viewer/core', 'chat/core']) {
+          for (const entry of ['shared', 'condition/core', 'json-editor/core', 'table/core', 'graph/core', 'diff/core', 'log-viewer/core', 'chat/core']) {
             const subpath = '@axclogo/uikit/' + entry;
             assert.equal(require(subpath), await import(subpath));
           }
           const jsonCore = await import('@axclogo/uikit/json-editor/core');
           assert.deepEqual(jsonCore.parseJsonValue({ active: false }), { active: false });
           // Component entries import Semi UI, which needs a bundler for its stylesheets; they must resolve to built files.
-          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat', 'chat/markdown', 'graph/relation', 'graph/workbench', 'testing']) {
+          for (const entry of ['condition', 'json-editor', 'json-editor/codemirror', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat', 'chat/markdown', 'graph/relation', 'graph/workbench', 'overlay', 'shared']) {
             await access(fileURLToPath(import.meta.resolve('@axclogo/uikit/' + entry)));
           }
           assert.throws(() => import.meta.resolve('@axclogo/uikit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
-          for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat']) {
+          for (const component of ['condition', 'json-editor', 'table', 'graph', 'drawer', 'code-editor', 'decision-plugins', 'feedback', 'list', 'diff', 'log-viewer', 'chat']) {
             await access(new URL(import.meta.resolve(`@axclogo/uikit/${component}/styles.css`)));
           }
           JS

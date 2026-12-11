@@ -1,19 +1,8 @@
 import type { ChatEvent, ChatMessage, ChatPart } from './types.js';
-/** Why `applyChatEvent` rejected an event. */
-export type ChatEventErrorCode = 'unknown_message' | 'unknown_part' | 'invalid_delta';
-/** An event that does not fit the current messages. It is a host bug, so it is thrown. */
-export class ChatEventError extends Error {
-	constructor(
-		readonly code: ChatEventErrorCode,
-		message: string,
-	) {
-		super(message);
-		this.name = 'ChatEventError';
-	}
-}
+import { ChatEventError } from './errors.js';
 function locate(messages: readonly ChatMessage[], id: string): number {
 	const index = messages.findIndex((message) => message.id === id);
-	if (index < 0) throw new ChatEventError('unknown_message', `Unknown message: ${id}`);
+	if (index < 0) throw new ChatEventError('unknownMessage', `Unknown message: ${id}`);
 	return index;
 }
 function replaceAt<T>(items: readonly T[], index: number, item: T): T[] {
@@ -26,7 +15,7 @@ function appended(part: ChatPart, field: 'text' | 'argsPreview', text: string): 
 	if (field === 'text' && (part.type === 'text' || part.type === 'reasoning'))
 		return { ...part, text: part.text + text };
 	if (field === 'argsPreview' && part.type === 'tool') return { ...part, argsPreview: (part.argsPreview ?? '') + text };
-	throw new ChatEventError('invalid_delta', `Part ${part.id} of type ${part.type} has no ${field} to append to`);
+	throw new ChatEventError('invalidDelta', `Part ${part.id} of type ${part.type} has no ${field} to append to`);
 }
 /**
  * Apply one event and return a new message array. The input array, its messages and its parts are never
@@ -38,11 +27,11 @@ function appended(part: ChatPart, field: 'text' | 'argsPreview', text: string): 
  * - `part.delta` appends text to a `text` or `reasoning` part (`field: 'text'`) or to a tool part
  *   (`field: 'argsPreview'`, starting from an empty string).
  * - `message.finish` sets the status. Parts still `pending` or `running` take the matching final part
- *   status (`done`, `aborted` or `error`). A given `error` text is appended as a non-retryable `error`
+ *   status (`done`, `aborted` or `failed`). A given `error` text is appended as a non-retryable `error`
  *   part with the id `error:<messageId>` (replacing an earlier one).
  *
- * @throws {ChatEventError} `unknown_message` or `unknown_part` for an id that is not present, and
- * `invalid_delta` for a delta on a part type that lacks the field.
+ * @throws {ChatEventError} `unknownMessage` or `unknownPart` for an id that is not present, and
+ * `invalidDelta` for a delta on a part type that lacks the field.
  */
 export function applyChatEvent(messages: readonly ChatMessage[], event: ChatEvent): ChatMessage[] {
 	switch (event.type) {
@@ -64,7 +53,7 @@ export function applyChatEvent(messages: readonly ChatMessage[], event: ChatEven
 			const index = locate(messages, event.messageId);
 			const parts = messages[index].parts;
 			const at = parts.findIndex((part) => part.id === event.partId);
-			if (at < 0) throw new ChatEventError('unknown_part', `Unknown part: ${event.partId}`);
+			if (at < 0) throw new ChatEventError('unknownPart', `Unknown part: ${event.partId}`);
 			return withParts(messages, index, replaceAt(parts, at, appended(parts[at], event.field, event.text)));
 		}
 		case 'message.finish': {

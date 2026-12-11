@@ -1,9 +1,14 @@
+import { UIKitError, type Issue } from '@axclogo/uikit/shared';
+export { UIKitError, type Issue, type IssuePath } from '@axclogo/uikit/shared';
+
 /** Kind of a diff line: unchanged context, an added line or a removed line. */
 export type DiffLineType = 'context' | 'add' | 'remove';
 
 /** One line of a hunk. `text` has no line terminator. */
 export interface DiffLine {
+	/** Whether this line is unchanged context, an addition or a removal. */
 	type: DiffLineType;
+	/** Line text without its line terminator. */
 	text: string;
 	/** True when this side's last line has no terminator, from text comparison or a parser's no-newline marker. */
 	noNewline?: true;
@@ -13,25 +18,54 @@ export interface DiffLine {
 export interface DiffHunk {
 	/** 1-based first old line; for a hunk without old lines, the number of the old line before it (0 at the top). */
 	oldStart: number;
+	/** Number of lines on the old side. */
 	oldLines: number;
 	/** 1-based first new line; for a hunk without new lines, the number of the new line before it (0 at the top). */
 	newStart: number;
+	/** Number of lines on the new side. */
 	newLines: number;
+	/** Ordered context, removed and added lines in this hunk. */
 	lines: DiffLine[];
 }
 
 /** Added and removed line counts of a set of hunks. */
 export interface DiffStats {
+	/** Number of added lines. */
 	added: number;
+	/** Number of removed lines. */
 	removed: number;
 }
 
-/** Thrown by {@link parseUnifiedDiff} for malformed input. */
-export class DiffParseError extends Error {
+/** Stable, language-neutral reason for a unified-diff parse failure. */
+export type DiffParseIssueCode =
+	| 'malformedHunkHeader'
+	| 'hunkTooShort'
+	| 'markerWithoutPrecedingLine'
+	| 'unknownLinePrefix'
+	| 'hunkTooLong'
+	| 'unexpectedTextOutsideHunk';
+
+/** One parse problem, including its zero-based input-line path and one-based line number. */
+export type DiffParseIssue = Issue<DiffParseIssueCode> & { params: { line: number } };
+
+const parseMessages: Record<DiffParseIssueCode, string> = {
+	malformedHunkHeader: 'Malformed hunk header',
+	hunkTooShort: 'Hunk is shorter than its header declares',
+	markerWithoutPrecedingLine: 'Marker without a preceding line',
+	unknownLinePrefix: 'Unknown line prefix in hunk',
+	hunkTooLong: 'Hunk is longer than its header declares',
+	unexpectedTextOutsideHunk: 'Unexpected text outside a hunk',
+};
+
+/** Thrown by `parseUnifiedDiff` for malformed input. Hosts can branch on the camelCase issue code. */
+export class DiffParseError extends UIKitError {
+	/** Structured parse issue with the input location. */
+	declare readonly issues: readonly DiffParseIssue[];
 	/** 1-based line of the input where the problem was found. */
 	readonly line: number;
-	constructor(message: string, line: number) {
-		super(`Line ${line}: ${message}`);
+	/** Creates a parse error for a stable issue code and one-based input line. */
+	constructor(code: DiffParseIssueCode, line: number) {
+		super(`Line ${line}: ${parseMessages[code]}`, [{ code, path: [line - 1], params: { line } }]);
 		this.name = 'DiffParseError';
 		this.line = line;
 	}
@@ -72,7 +106,7 @@ export function parseUnifiedDiff(text: string): DiffHunk[] {
 		const lineNumber = index + 1;
 		if (raw.startsWith('@@')) {
 			const match = hunkHeader.exec(raw);
-			if (!match) throw new DiffParseError('Malformed hunk header', lineNumber);
+			if (!match) throw new DiffParseError('malformedHunkHeader', lineNumber);
 			const hunk: DiffHunk = {
 				oldStart: Number(match[1]),
 				oldLines: match[2] === undefined ? 1 : Number(match[2]),
@@ -84,11 +118,11 @@ export function parseUnifiedDiff(text: string): DiffHunk[] {
 			let oldSeen = 0;
 			let newSeen = 0;
 			while (oldSeen < hunk.oldLines || newSeen < hunk.newLines || input[index] === noNewlineMarker) {
-				if (index >= input.length) throw new DiffParseError('Hunk is shorter than its header declares', index + 1);
+				if (index >= input.length) throw new DiffParseError('hunkTooShort', index + 1);
 				const body = input[index];
 				if (body === noNewlineMarker) {
 					const last = hunk.lines[hunk.lines.length - 1];
-					if (!last || last.noNewline) throw new DiffParseError('Marker without a preceding line', index + 1);
+					if (!last || last.noNewline) throw new DiffParseError('markerWithoutPrecedingLine', index + 1);
 					last.noNewline = true;
 				} else {
 					const prefix = body[0];
@@ -104,13 +138,9 @@ export function parseUnifiedDiff(text: string): DiffHunk[] {
 						newSeen += 1;
 						hunk.lines.push({ type: 'add', text: lineText });
 					} else {
-						throw new DiffParseError(
-							body.startsWith('@@') ? 'Hunk is shorter than its header declares' : 'Unknown line prefix in hunk',
-							index + 1,
-						);
+						throw new DiffParseError(body.startsWith('@@') ? 'hunkTooShort' : 'unknownLinePrefix', index + 1);
 					}
-					if (oldSeen > hunk.oldLines || newSeen > hunk.newLines)
-						throw new DiffParseError('Hunk is longer than its header declares', index + 1);
+					if (oldSeen > hunk.oldLines || newSeen > hunk.newLines) throw new DiffParseError('hunkTooLong', index + 1);
 				}
 				index += 1;
 			}
@@ -118,7 +148,7 @@ export function parseUnifiedDiff(text: string): DiffHunk[] {
 		} else if (fileHeader.test(raw)) {
 			index += 1;
 		} else {
-			throw new DiffParseError('Unexpected text outside a hunk', lineNumber);
+			throw new DiffParseError('unexpectedTextOutsideHunk', lineNumber);
 		}
 	}
 	return hunks;

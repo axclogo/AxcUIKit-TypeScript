@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { BaseTable, DataCrudTable, DataTable, DataTreeTable } from '../src/index.js';
+import { BaseTable, DataCrudTable, DataTreeTable } from '../src/index.js';
 afterEach(cleanup);
 type Row = { id: number };
 const columns = [{ key: 'id' }];
@@ -10,12 +10,8 @@ const throwsType = (fn: () => unknown, message: RegExp) => assert.throws(fn, { n
 test('invalid row keys, column widths and column keys fail with a TypeError that names the problem', () => {
 	const rows: Row[] = [{ id: 1 }, { id: 1 }];
 	throwsType(() => render(<BaseTable rows={rows} rowKey="id" columns={columns} />), /Duplicate rowKey at rows\[1\]: 1/);
-	throwsType(
-		() => render(<BaseTable rows={[{ id: 1 }]} rowKey={() => ({}) as never} columns={columns} />),
-		/rowKey at rows\[0\]/,
-	);
-	// @ts-expect-error A missing rowKey from an untyped consumer.
-	throwsType(() => render(<BaseTable rows={none} columns={columns} />), /rowKey is required/);
+	// @ts-expect-error rowKey is required.
+	void (<BaseTable rows={none} columns={columns} />);
 	throwsType(
 		() => render(<BaseTable rows={none} rowKey="id" columns={[{ key: 'a' }, { key: 'a' }]} />),
 		/duplicate column key: a/,
@@ -49,34 +45,22 @@ test('invalid row keys, column widths and column keys fail with a TypeError that
 		/finite and positive/,
 	);
 });
-test('typed columns reject unregistered types, missing date formatters and mismatched values', () => {
-	const typed = (type: string, value: unknown, extra: object = {}) => (
-		<DataTable rows={[{ id: 1, value }]} rowKey="id" columns={[{ key: 'value', type }]} {...extra} />
-	);
-	throwsType(() => render(typed('money', 1)), /Unregistered column type: money/);
-	throwsType(() => render(typed('date', '2024-01-01')), /Missing formatter for date/);
-	throwsType(() => render(typed('datetime', '2024-01-01')), /Missing formatter for datetime/);
-	throwsType(() => render(typed('boolean', 'yes')), /value must contain a boolean/);
-	throwsType(() => render(typed('number', '1')), /value must contain a number/);
-});
-test('typed columns format values, treat null as empty, and use registered types and formatters', () => {
+test('host renderers own typed presentation, including false, zero and missing values', () => {
 	const v = render(
-		<DataTable
+		<BaseTable
 			rowKey="id"
 			rows={[
 				{ id: 1, n: 0, b: false, j: { a: 1 }, d: '2024-01-01', m: 5, empty: null },
 				{ id: 2, n: -3, b: true, j: [1], d: '2024-02-02', m: 7 },
 			]}
 			columns={[
-				{ key: 'n', type: 'number' },
-				{ key: 'b', type: 'boolean' },
-				{ key: 'j', type: 'json' },
-				{ key: 'd', type: 'date' },
-				{ key: 'm', type: 'money' },
+				{ key: 'n', render: ({ value }) => String(value) },
+				{ key: 'b', render: ({ value }) => (value ? '是' : '否') },
+				{ key: 'j', render: ({ value }) => JSON.stringify(value) },
+				{ key: 'd', render: ({ value }) => 'D:' + String(value) },
+				{ key: 'm', render: ({ value }) => '¥' + String(value) },
 				{ key: 'empty' },
 			]}
-			formatters={{ date: (value) => 'D:' + String(value) }}
-			types={{ money: (value) => '¥' + String(value) }}
 		/>,
 	);
 	for (const text of ['0', '-3', '否', '是', '{"a":1}', '[1]', 'D:2024-01-01', '¥7'])
@@ -169,17 +153,15 @@ test('tree expansion: uncontrolled defaults, explicit keys, and controlled keys 
 	host.rerender(<DataTreeTable {...props} expandedRowKeys={[1, 2]} />);
 	assert.deepEqual(cells(host).filter(Boolean), ['1', '2', '3', '4']);
 });
-test('tree configuration conflicts and malformed nodes throw TypeErrors', () => {
+test('malformed tree nodes throw TypeErrors; expansion conflicts are typed', () => {
 	type Node = { id: number; kids?: Node[] };
 	const props = { nodes: [{ id: 1 }] as Node[], rowKey: 'id' as const, childrenKey: 'kids' as const, columns };
 	const twins: Node[] = [{ id: 1 }, { id: 1 }];
 	const nested: Node[] = [{ id: 1, kids: [{ id: 2, kids: [{ id: 1 }] }] }];
 	// @ts-expect-error Default keys cannot be combined with defaultExpandAll.
-	const both = <DataTreeTable {...props} defaultExpandAll defaultExpandedRowKeys={[1]} />;
-	throwsType(() => render(both), /Conflicting/);
+	void (<DataTreeTable {...props} defaultExpandAll defaultExpandedRowKeys={[1]} />);
 	// @ts-expect-error Controlled keys cannot be combined with default keys.
-	const mixed = <DataTreeTable {...props} expandedRowKeys={[]} defaultExpandedRowKeys={[]} />;
-	throwsType(() => render(mixed), /Conflicting/);
+	void (<DataTreeTable {...props} expandedRowKeys={[]} defaultExpandedRowKeys={[]} />);
 	throwsType(() => render(<DataTreeTable {...props} nodes={twins} />), /Duplicate rowKey at rows\[1\]: 1/);
 	throwsType(() => render(<DataTreeTable {...props} nodes={nested} />), /Duplicate tree rowKey: 1/);
 	// @ts-expect-error A children value that is not an array.
@@ -190,8 +172,6 @@ test('virtualized tables take a numeric height and render only a window of a lon
 	const rows = Array.from({ length: 2000 }, (_, id) => ({ id }));
 	const v = render(<BaseTable rows={rows} rowKey="id" columns={columns} virtualized height={240} />);
 	assert.ok(v.getAllByRole('gridcell').length < 200);
-	throwsType(
-		() => render(<BaseTable rows={rows} rowKey="id" columns={columns} virtualized />),
-		/virtualized requires a numeric height/,
-	);
+	// @ts-expect-error A virtualized body needs a pixel height or fillHeight.
+	void (<BaseTable rows={rows} rowKey="id" columns={columns} virtualized />);
 });

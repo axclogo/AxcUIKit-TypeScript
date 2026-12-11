@@ -4,11 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { Dialog, useAsyncAction } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import type { ActionContent, TableAction, TableBatchContext } from './types.js';
-/** Icon-only actions need an icon to show. Throws TypeError naming the action. */
-export function checkActions(actions: readonly TableAction<never>[] | undefined) {
-	const invalid = actions?.find((action) => action.iconOnly && action.icon === undefined);
-	if (invalid) throw new TypeError('iconOnly action requires icon: ' + invalid.key);
-}
 function content<T>(part: ActionContent<T>, item: T) {
 	return typeof part === 'function' ? part(item) : part;
 }
@@ -37,7 +32,8 @@ function ActionButton<T>({
 			disabled={disabled}
 			onClick={action.confirm === undefined ? execute : () => setConfirming(true)}
 		>
-			{!action.iconOnly && label}
+			{/* Semi renders an icon-only button only when children are null or undefined, never for `false`. */}
+			{action.iconOnly ? undefined : label}
 		</Button>
 	);
 	if (action.iconOnly) button = <Tooltip content={name}>{button}</Tooltip>;
@@ -46,7 +42,7 @@ function ActionButton<T>({
 		<>
 			{button}
 			<Dialog
-				visible={confirming}
+				open={confirming}
 				title={content(action.confirmTitle, item) ?? text.confirm}
 				okType={action.type === 'danger' ? 'danger' : 'primary'}
 				onOk={() => run(() => action.onClick(item))}
@@ -98,7 +94,7 @@ function OverflowMenu<T>({
 				<Button size="small" theme="borderless" type="tertiary" icon={<IconMore />} aria-label={text.more} />
 			</Dropdown>
 			<Dialog
-				visible={confirming !== undefined}
+				open={confirming !== undefined}
 				title={confirming && (content(confirming.confirmTitle, item) ?? text.confirm)}
 				okType={confirming?.type === 'danger' ? 'danger' : 'primary'}
 				// A failure goes to onError (or a toast) through run and keeps the dialog open.
@@ -178,8 +174,6 @@ export function BatchBar<Row>({
 	context: TableBatchContext<Row>;
 	onError?: (error: unknown) => void;
 }) {
-	if (actions?.length && !onError) throw new TypeError('batchActions require onActionError');
-	checkActions(actions);
 	return actions?.length && context.selectedCount ? (
 		<Space wrap className="axc-table-batch">
 			<Typography.Text type="tertiary">

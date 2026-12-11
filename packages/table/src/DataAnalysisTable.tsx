@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { forwardRef, useId, useMemo, useState } from 'react';
 import { Button, Cascader, Input, InputGroup, Select, Space, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { IconFilter, IconSearch, IconSetting, IconColorPalette } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './refresh-button.js';
 import { TableBody } from './BaseTable.js';
-import { cellFormatter } from './DataTable.js';
+import { TableFrame, nativeFrameProps, sizingProps } from './TableFrame.js';
 import { ColumnSettings } from './column-settings.js';
 import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { ConditionDialog, conditionCatalog } from './analysis-dialogs.js';
@@ -17,8 +17,12 @@ const densities = ['compact', 'normal', 'spacious'] as const;
 const allFields = 'scope:all',
 	groupValue = (group: string) => 'group:' + group;
 /** Compose a controlled analysis view. Invalid field catalogs, duplicate keys and invalid widths throw TypeError. */
-export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<Row>) {
+export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row extends object>(
+	p: DataAnalysisTableProps<Row>,
+	ref: React.ForwardedRef<HTMLDivElement>,
+) {
 	const { config, fields, columns, onConfigChange: emit } = p;
+	const labelId = useId();
 	const [dialog, open] = useState<'filters' | 'columns' | 'colors'>(),
 		[term, setTerm] = useState(config.keyword),
 		[previous, setPrevious] = useState(config.keyword);
@@ -58,7 +62,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		.filter((k) => visible.includes(k))
 		.map((k) => {
 			const c = display.get(k)!;
-			return { ...c, render: cellFormatter(c, p) };
+			return c;
 		});
 	const sortables = fields.filter((f) => f.sortable),
 		colors = fields.filter((f) => f.colorable || f.conditionable);
@@ -114,8 +118,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 	const search = (
 		<Input
 			size="small"
-			// Semi sizes inputs, also inside InputGroup, through their own width style.
-			style={{ width: 200, minWidth: 0, flex: '1 1 200px' }}
+			className="axc-table-search"
 			prefix={<IconSearch />}
 			showClear
 			aria-label={p.searchPlaceholder ?? text.search}
@@ -136,9 +139,34 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 		)?.color;
 	const filtered = config.condition !== null;
 	return (
-		<section
-			className={['axc-table-analysis', p.fillHeight && 'axc-table-fill', p.className].filter(Boolean).join(' ')}
-			style={p.fillHeight ? { height: '100%', minHeight: 0, ...p.style } : p.style}
+		<TableFrame
+			{...nativeFrameProps(p, [
+				'fields',
+				'config',
+				'onConfigChange',
+				'batchActions',
+				'savedViewTabs',
+				'title',
+				'summary',
+				'toolbarStart',
+				'toolbarEnd',
+				'notice',
+				'defaultColumnKeys',
+				'searchPlaceholder',
+				'searchMode',
+				'sortControl',
+				'features',
+				'colorPalette',
+				'matchColorRule',
+				'onSearch',
+				'onRefresh',
+				'pagination',
+			])}
+			ref={ref}
+			className={['axc-table-analysis', p.className].filter(Boolean).join(' ')}
+			fillHeight={p.fillHeight}
+			style={p.style}
+			frameProps={p.frameProps}
 		>
 			{(p.title || p.summary) && (
 				<div className="axc-table-header">
@@ -154,16 +182,15 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 			<div className="axc-table-tools">
 				<Space wrap spacing={8} className="axc-table-tools-group">
 					{p.toolbarStart}
-					{p.searchBefore}
-					{p.enableSearch !== false && (
+					{p.features?.search !== false && (
 						<>
 							{searchables.length > 0 ? (
-								<InputGroup size="small" style={{ width: 320, maxWidth: '100%', flexWrap: 'nowrap' }}>
+								<InputGroup size="small" className="axc-table-search-group">
 									<Cascader
 										size="small"
 										filterTreeNode
 										aria-label={text.searchScope}
-										style={{ width: 120, flexShrink: 0 }}
+										className="axc-table-search-scope"
 										treeData={scopeTree}
 										value={scope}
 										// A single-choice Cascader passes the label path; only the field label is shown.
@@ -182,7 +209,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							)}
 						</>
 					)}
-					{p.enableAdvancedFilter !== false && options.length > 0 && (
+					{p.features?.advancedFilter !== false && options.length > 0 && (
 						<Button
 							size="small"
 							icon={<IconFilter />}
@@ -193,27 +220,34 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							{text.filters}
 						</Button>
 					)}
-					{p.enableSort !== false &&
+					{p.features?.sort !== false &&
 						sortables.length > 0 &&
 						(p.sortControl === 'separate' ? (
 							<Space wrap spacing={4}>
+								<span id={labelId + '-sort'} hidden>
+									{text.sort}
+								</span>
 								<Select
 									size="small"
 									showClear
 									filter
 									placeholder={text.sort}
-									aria-label={text.sort}
-									style={{ width: 132 }}
+									aria-labelledby={labelId + '-sort'}
+									inputProps={{ 'aria-labelledby': labelId + '-sort' }}
+									className="axc-table-sort-field"
 									optionList={sortables.map((field) => ({ value: field.name, label: field.label }))}
 									value={primary?.field}
 									onChange={(field) =>
 										sort(field === undefined ? undefined : String(field), primary?.direction ?? 'asc')
 									}
 								/>
+								<span id={labelId + '-direction'} hidden>
+									{text.sortDirection}
+								</span>
 								<Select
 									size="small"
-									aria-label={text.sort}
-									style={{ width: 96 }}
+									aria-labelledby={labelId + '-direction'}
+									className="axc-table-sort-direction"
 									optionList={[
 										{ value: 'asc', label: text.asc },
 										{ value: 'desc', label: text.desc },
@@ -230,7 +264,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 								filterTreeNode
 								placeholder={text.sort}
 								aria-label={text.sort}
-								style={{ width: 132 }}
+								className="axc-table-sort-field"
 								value={primary ? [primary.field, primary.direction] : undefined}
 								treeData={sortables.map((f) => ({
 									value: f.name,
@@ -248,17 +282,19 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 						))}
 				</Space>
 				<Space wrap spacing={8} className="axc-table-tools-group">
-					{p.enableRowHeight !== false && (
+					{p.features?.density !== false && (
 						<Select
 							size="small"
 							insetLabel={text.density}
-							style={{ width: 120, flexShrink: 0 }}
-							value={config.rowHeight}
+							insetLabelId={labelId + '-density'}
+							aria-labelledby={labelId + '-density'}
+							className="axc-table-density"
+							value={config.density}
 							optionList={densities.map((d) => ({ value: d, label: text[d] }))}
-							onChange={(v) => emit({ ...config, rowHeight: v as TableDensity })}
+							onChange={(v) => emit({ ...config, density: v as TableDensity })}
 						/>
 					)}
-					{p.enableColumnSettings !== false && (
+					{p.features?.columnSettings !== false && (
 						<Tooltip content={text.columns}>
 							<Button
 								size="small"
@@ -270,7 +306,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							/>
 						</Tooltip>
 					)}
-					{p.enableColorRules !== false && colors.length > 0 && (
+					{p.features?.colorRules !== false && colors.length > 0 && (
 						<Tooltip content={text.colors}>
 							<Button
 								size="small"
@@ -282,11 +318,8 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 							/>
 						</Tooltip>
 					)}
-					{p.toolbarLeft}
-					{p.onRefresh && (
-						<RefreshButton onRefresh={p.onRefresh} loading={p.refreshLoading} onError={p.onActionError} />
-					)}
-					{p.toolbarRight}
+					{p.onRefresh && <RefreshButton onRefresh={p.onRefresh} loading={p.loading} onError={p.onActionError} />}
+					{p.toolbarEnd}
 				</Space>
 			</div>
 			{p.notice}
@@ -294,7 +327,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				rows={p.rows}
 				rowKey={p.rowKey}
 				columns={rendered}
-				density={config.rowHeight}
+				density={config.density}
 				actions={p.actions}
 				actionOverflow={p.actionOverflow}
 				actionColumnTitle={p.actionColumnTitle}
@@ -303,15 +336,13 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				selection={p.selection}
 				selectionActions={p.batchActions}
 				loading={p.loading}
-				emptyDescription={p.emptyDescription}
-				fillHeight={p.fillHeight}
+				empty={p.empty}
+				{...sizingProps(p)}
 				rowHeight={p.rowHeight}
-				virtualized={p.virtualized}
-				height={p.height}
 				onRowClick={p.onRowClick}
 				rowClassName={p.rowClassName}
 				rowStyle={p.rowStyle}
-				className={p.tableClassName}
+				className={undefined}
 				columnSizing={{
 					widths: config.columns.widths,
 					onResizeEnd: (_k, _w, widths) => setColumns({ widths: { ...config.columns.widths, ...widths } }),
@@ -338,7 +369,7 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 				/>
 			)}
 			{dialog === 'columns' && (
-				<Dialog visible title={text.columns} onClose={() => open(undefined)}>
+				<Dialog open title={text.columns} onClose={() => open(undefined)}>
 					<Space className="axc-table-column-tools">
 						<Button size="small" onClick={() => setColumns({ visible: all })}>
 							{text.allColumns}
@@ -363,6 +394,6 @@ export function DataAnalysisTable<Row extends object>(p: DataAnalysisTableProps<
 					/>
 				</Dialog>
 			)}
-		</section>
+		</TableFrame>
 	);
-}
+}) as <Row extends object>(p: DataAnalysisTableProps<Row> & { ref?: React.Ref<HTMLDivElement> }) => React.ReactElement;

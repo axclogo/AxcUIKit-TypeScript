@@ -1,9 +1,11 @@
 import {
+	forwardRef,
 	isValidElement,
 	memo,
 	useMemo,
 	type ComponentProps,
 	type ComponentType,
+	type HTMLAttributes,
 	type ReactElement,
 	type ReactNode,
 } from 'react';
@@ -18,23 +20,26 @@ export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
 /** Language extensions by fence name (for example `json`), or a resolver called with the fence name. Keep results stable across renders. */
 export type ChatMarkdownLanguages =
 	Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
-/** Props of a link component given to `ChatMarkdownProps.Link`. `href` passes `safeHref` for Link, or the registered protocol boundary for protocolLinks. */
-export interface ChatProtocolLinkProps {
+/**
+ * Props of every link component: `Link` (the href has passed `safeHref`) and each `protocolLinks` component (the raw
+ * href of its registered protocol, which the component validates).
+ */
+export interface ChatLinkProps {
+	/** Link target. `Link` receives a `safeHref`-allowed URL; a protocol component receives the raw href and must validate it. */
 	href: string;
+	/** Rendered link content from the Markdown source. */
 	children: ReactNode;
 }
 /** Components keyed by lowercase custom protocol (without colon). */
-export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
-/** Props of a Markdown link component. */
-export type ChatMarkdownLinkProps = ChatProtocolLinkProps;
-/** Props of `ChatMarkdown`. */
-export interface ChatMarkdownProps {
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatLinkProps>>>;
+/** Props of `ChatMarkdown`. Native div attributes and `ref` apply to the root element. */
+export interface ChatMarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 	/** Markdown source. Raw HTML is shown as text; math is not supported. */
 	text: string;
 	/** True while `text` is still growing: the last block is repaired with `remend` and Mermaid shows its source. */
 	streaming?: boolean;
 	/** Link component. The default is a Semi `Typography.Text` link that opens in a new tab with `rel="noopener noreferrer"`. */
-	Link?: ComponentType<ChatMarkdownLinkProps>;
+	Link?: ComponentType<ChatLinkProps>;
 	/** Components keyed by lowercase custom protocol (without colon). Reject unknown entities or permissions by returning children. Never emit an unchecked href. Unsafe browser protocols and malformed URLs are never dispatched. Keep the map stable. */
 	protocolLinks?: ChatProtocolLinks;
 	/** Language extensions for code fences. Without a match the code is plain monospace. */
@@ -42,7 +47,7 @@ export interface ChatMarkdownProps {
 }
 type Components = NonNullable<ComponentProps<typeof MarkdownRender>['components']>;
 const Semi = MarkdownRender.defaultComponents;
-const DefaultLink = ({ href, children }: ChatMarkdownLinkProps) => (
+const DefaultLink = ({ href, children }: ChatLinkProps) => (
 	<Typography.Text link={{ href, target: '_blank', rel: 'noopener noreferrer' }}>{children}</Typography.Text>
 );
 interface MdNode {
@@ -62,7 +67,7 @@ const resolveLanguage = (languages: ChatMarkdownLanguages | undefined, name: str
 	typeof languages === 'function' ? languages(name) : languages?.[name];
 /** Semi MarkdownRender components, with safe links, CodeBlock fences, Mermaid diagrams and unpaginated tables. */
 function createComponents(
-	Link: ComponentType<ChatMarkdownLinkProps>,
+	Link: ComponentType<ChatLinkProps>,
 	languages: ChatMarkdownLanguages | undefined,
 	pending: boolean,
 	protocolLinks: ChatMarkdownProps['protocolLinks'],
@@ -84,7 +89,7 @@ function createComponents(
 		},
 		img: ({ alt }: { alt?: string }) => <>{alt}</>,
 		input: ({ checked }: { checked?: boolean }) => (
-			<Checkbox checked={checked} disabled style={{ display: 'inline-flex', marginInlineEnd: 4 }} />
+			<Checkbox checked={checked} disabled className="axc-chat-md-checkbox" />
 		),
 		table: ({ children }: { children?: ReactNode }) => (
 			<div className="axc-chat-md-table">
@@ -120,7 +125,7 @@ function createComponents(
 interface BlockProps {
 	text: string;
 	pending: boolean;
-	Link: ComponentType<ChatMarkdownLinkProps>;
+	Link: ComponentType<ChatLinkProps>;
 	languages: ChatMarkdownLanguages | undefined;
 	protocolLinks: ChatMarkdownProps['protocolLinks'];
 	repair: boolean;
@@ -150,18 +155,15 @@ const Block = memo(function Block({ text, pending, Link, languages, protocolLink
  * shown as text, images show their alt text, math is not supported. Links render only for `safeHref`-allowed
  * URLs unless a custom protocol component is explicitly registered. Code fences use `CodeBlock`; closed `mermaid` fences render as diagrams.
  */
-export function ChatMarkdown({
-	text,
-	streaming = false,
-	Link = DefaultLink,
-	languages,
-	protocolLinks,
-}: ChatMarkdownProps) {
+export const ChatMarkdown = forwardRef<HTMLDivElement, ChatMarkdownProps>(function ChatMarkdown(
+	{ text, streaming = false, Link = DefaultLink, languages, protocolLinks, className, style, ...htmlProps },
+	ref,
+) {
 	const blocks = useMemo(() => splitBlocks(text), [text]);
 	// Definitions render nothing, so every block can carry all of them and resolve references across blocks.
 	const definitions = useMemo(() => linkDefinitions(text).join('\n'), [text]);
 	return (
-		<div style={{ minWidth: 0 }}>
+		<div {...htmlProps} ref={ref} className={['axc-chat-markdown', className].filter(Boolean).join(' ')} style={style}>
 			{blocks.map((block, index) => {
 				const last = index === blocks.length - 1;
 				return (
@@ -182,4 +184,4 @@ export function ChatMarkdown({
 			})}
 		</div>
 	);
-}
+});

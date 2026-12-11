@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { UIKitError } from '@axclogo/uikit/shared';
 import { normalizeRelationGraph, RelationGraphDataError, relationGraphRelationKey } from '../src/core/index.js';
 import { relationGraphElementStates } from '../src/core/selection.js';
 test('relation identity includes direction, boundary lengths and relation type', () => {
@@ -17,33 +18,50 @@ test('relation identity includes direction, boundary lengths and relation type',
 test('malformed records and tables report the failing path', () => {
 	const row = { id: 'a', name: 'Alpha', related_id: null, relation_type: null };
 	const cols = Object.keys(row);
-	const fixtures: [unknown, string][] = [
-		['[', '$'],
-		[null, '$'],
-		[{ columns: cols, rows: [], extra: true }, '$'],
-		[{ columns: 0, rows: [] }, '$'],
-		[{ columns: cols, rows: 3 }, '$'],
-		[[null], 'rows[0]'],
-		[[{ ...row, id: Infinity }], 'rows[0].id'],
-		[[{ ...row, name: ' ' }], 'rows[0].name'],
-		[[{ ...row, color: 'red' }], 'rows[0].color'],
-		[[{ ...row, relation_type: 'edge' }], 'rows[0].relation_type'],
-		[{ columns: [...cols, 'id'], rows: [] }, 'columns'],
-		[{ columns: [...cols, 3], rows: [] }, 'columns'],
-		[{ columns: cols, rows: [0] }, 'rows[0]'],
-		[{ columns: cols, rows: [[]] }, 'rows[0]'],
+	const fixtures: [unknown, (string | number)[]][] = [
+		['[', []],
+		[null, []],
+		[{ columns: cols, rows: [], extra: true }, []],
+		[{ columns: 0, rows: [] }, []],
+		[{ columns: cols, rows: 3 }, []],
+		[[null], ['rows', 0]],
+		[[{ ...row, id: Infinity }], ['rows', 0, 'id']],
+		[[{ ...row, name: ' ' }], ['rows', 0, 'name']],
+		[[{ ...row, color: 'red' }], ['rows', 0, 'color']],
+		[[{ ...row, relation_type: 'edge' }], ['rows', 0, 'relation_type']],
+		[{ columns: [...cols, 'id'], rows: [] }, ['columns']],
+		[{ columns: [...cols, 3], rows: [] }, ['columns']],
+		[{ columns: [...cols, ''], rows: [] }, ['columns']],
+		[{ columns: ['id', 'name', 'relation_type'], rows: [] }, ['columns']],
+		[{ columns: cols, rows: [0] }, ['rows', 0]],
+		[{ columns: cols, rows: [[]] }, ['rows', 0]],
+		[[{ ...row, id: null }], ['rows', 0, 'id']],
+		[[{ ...row, name: 1 }], ['rows', 0, 'name']],
+		[[{ ...row, related_id: 'b', relation_type: null }], ['rows', 0, 'relation_type']],
+		[[{ ...row, related_id: null, relation_type: 'link' }], ['rows', 0, 'relation_type']],
+		[
+			[row, { ...row, name: 'Other' }],
+			['rows', 1],
+		],
 		[
 			[
 				{ ...row, color: '#ffffff' },
 				{ ...row, color: '#000000' },
 			],
-			'rows[1]',
+			['rows', 1],
 		],
 	];
 	for (const [input, path] of fixtures)
 		assert.throws(
 			() => normalizeRelationGraph(input),
-			(e) => e instanceof RelationGraphDataError && e.path === path,
+			(e) =>
+				e instanceof RelationGraphDataError &&
+				e instanceof UIKitError &&
+				e.path === e.issues[0].path &&
+				e.path.length === path.length &&
+				e.path.every((part, index) => part === path[index]) &&
+				typeof e.code === 'string' &&
+				Array.isArray(e.path),
 		);
 	const node = (id: string) => ({ ...row, id });
 	const edge = (id: string, related_id: string, relation_type: string) => ({ ...row, id, related_id, relation_type });
@@ -56,13 +74,13 @@ test('malformed records and tables report the failing path', () => {
 		edge('a', 'a', 'z'),
 		edge('b', 'c', 'y'),
 	]);
-	assert.equal(model.nodes[0].color, '#ffffff');
+	assert.equal(model.nodes.find((node) => node.id === 'a')?.color, '#ffffff');
 	assert.deepEqual(
 		model.relations.map((e) => [e.source, e.target, e.type]),
 		[
-			['a', 'a', 'z'],
-			['a', 'b', 'x'],
 			['a', 'b', 'y'],
+			['a', 'b', 'x'],
+			['a', 'a', 'z'],
 			['b', 'c', 'y'],
 		],
 	);
@@ -76,6 +94,44 @@ test('malformed records and tables report the failing path', () => {
 		['inactive'],
 	);
 });
+test('unexpected JSON parser failures are not converted into data issues', () => {
+	const original = JSON.parse;
+	JSON.parse = () => {
+		throw new RangeError('parser failed');
+	};
+	try {
+		assert.throws(() => normalizeRelationGraph('[]'), /parser failed/);
+	} finally {
+		JSON.parse = original;
+	}
+});
+
+test('additional SQL columns keep their values and declaration order on nodes and relations', () => {
+	const model = normalizeRelationGraph({
+		columns: ['owner', 'relation_type', 'name', 'weight', 'related_id', 'id'],
+		rows: [
+			['Ada', 'cites', 'Source', 0, 'b', 'a'],
+			['Grace', null, 'Target', 2, null, 'b'],
+		],
+	});
+	assert.deepEqual(
+		model.nodes.map((node) => node.id),
+		['a', 'b'],
+	);
+	assert.deepEqual(model.nodes[0].data, { owner: 'Ada', weight: 0 });
+	assert.deepEqual(model.relations[0].data, { owner: 'Ada', weight: 0 });
+	assert.deepEqual(model.relations[0].source, 'a');
+	assert.deepEqual(model.relations[0].target, 'b');
+	assert.throws(
+		() => normalizeRelationGraph([{ id: 'a', name: 'A', related_id: 'gone', relation_type: 'link' }]),
+		(error: unknown) =>
+			error instanceof RelationGraphDataError &&
+			error.code === 'undeclaredTarget' &&
+			error.params?.target === 'gone' &&
+			error.path.join('.') === 'rows.0.related_id',
+	);
+});
+
 test('ids, names and relation types are kept exactly as provided', () => {
 	const model = normalizeRelationGraph([
 		{ id: ' a ', name: ' Alpha ', related_id: null, relation_type: null },

@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { createRef } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LogViewer } from '../src/index.js';
 import { installGeometry, type Geometry } from '../../list/tests/geometry.js';
 let geometry: Geometry;
+// Semi 2.79's Toast and Tooltip still call ReactDOM.render and findDOMNode. Keep every other error visible.
+const reportError = console.error;
+before(() => {
+	console.error = (message?: unknown, ...args: unknown[]) => {
+		if (
+			typeof message === 'string' &&
+			(/ReactDOM\.render is no longer supported/.test(message) || /findDOMNode is deprecated/.test(message))
+		)
+			return;
+		reportError(message, ...args);
+	};
+});
+after(() => {
+	console.error = reportError;
+});
 beforeEach(() => {
 	geometry = installGeometry({ viewport: 200, itemHeight: () => 20 });
 });
@@ -51,12 +67,12 @@ test('text and lines inputs render numbered rows', async () => {
 	view.rerender(<LogViewer lines={['x']} height={200} title={<strong>服务日志</strong>} />);
 	assert.equal(view.container.querySelector('.axc-log-viewer-title')?.textContent, '服务日志');
 });
-test('conflicting or invalid configuration throws TypeError', () => {
-	quiet(() => {
-		assert.throws(() => render(<LogViewer text="a" lines={['a']} />), TypeError);
-		assert.throws(() => render(<LogViewer text="a" height={100} autoGrow />), TypeError);
-		assert.throws(() => render(<LogViewer text="a" maxLines={-1} />), TypeError);
-	});
+test('sources and sizing modes are exclusive in the types; an invalid maxLines throws', () => {
+	// @ts-expect-error -- text and lines are exclusive
+	void (<LogViewer text="a" lines={['a']} />);
+	// @ts-expect-error -- height and autoGrow are exclusive
+	void (<LogViewer text="a" height={100} autoGrow />);
+	quiet(() => assert.throws(() => render(<LogViewer text="a" maxLines={-1} />), TypeError));
 });
 test('empty input shows the empty state and an empty copy', async () => {
 	const written = stubClipboard();
@@ -206,14 +222,42 @@ test('height, autoGrow and fill-parent sizing', async () => {
 	await settle();
 	assert.equal(body(view).style.height, '100px');
 	assert.equal(root(view).style.height, '');
+	assert.equal(body(view).style.maxHeight, '');
 	view.rerender(<LogViewer lines={many(100)} autoGrow maxHeight={150} />);
-	assert.equal(body(view).style.height, '150px');
+	assert.equal(body(view).style.height, '2000px');
+	assert.equal(body(view).style.maxHeight, '150px');
+	view.rerender(<LogViewer lines={many(100)} autoGrow maxHeight="40vh" />);
+	assert.equal(body(view).style.height, '2000px');
+	assert.equal(body(view).style.maxHeight, '40vh');
 	view.rerender(<LogViewer lines={many(100)} autoGrow maxLines={5} />);
 	assert.equal(body(view).style.height, '120px');
 	view.rerender(<LogViewer lines={many(5)} height={240} />);
 	assert.equal(root(view).style.height, '240px');
 	view.rerender(<LogViewer lines={many(5)} />);
-	assert.equal(root(view).style.height, '100%');
+	assert.equal(root(view).style.height, '');
+});
+
+test('root props, styles and ref pass through', async () => {
+	const ref = createRef<HTMLDivElement>();
+	const view = render(
+		<LogViewer
+			ref={ref}
+			lines={['a']}
+			height={200}
+			className="extra"
+			id="log-viewer"
+			data-host="log"
+			style={{ width: 320 }}
+		/>,
+	);
+	await settle();
+	const root = view.container.querySelector<HTMLElement>('.axc-log-viewer')!;
+	assert.equal(ref.current, root);
+	assert.equal(root.id, 'log-viewer');
+	assert.equal(root.dataset.host, 'log');
+	assert.equal(root.style.width, '320px');
+	assert.equal(root.style.height, '200px');
+	assert.ok(root.classList.contains('extra'));
 });
 
 test('copy reads the latest retained log after streamed data replaces the previous lines', async () => {

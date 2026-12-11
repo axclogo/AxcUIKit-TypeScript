@@ -4,17 +4,17 @@
 
 ```ts
 
+import { ComponentPropsWithoutRef } from 'react';
+import { CSSProperties } from 'react';
 import { Extension } from '@codemirror/state';
-import { JSX as JSX_2 } from 'react';
+import { ForwardRefExoticComponent } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
 export interface DiffHunk {
-    // (undocumented)
     lines: DiffLine[];
-    // (undocumented)
     newLines: number;
     newStart: number;
-    // (undocumented)
     oldLines: number;
     oldStart: number;
 }
@@ -22,9 +22,7 @@ export interface DiffHunk {
 // @public
 export interface DiffLine {
     noNewline?: true;
-    // (undocumented)
     text: string;
-    // (undocumented)
     type: DiffLineType;
 }
 
@@ -35,16 +33,25 @@ export function diffLines(before: string, after: string, context?: number): Diff
 export type DiffLineType = 'context' | 'add' | 'remove';
 
 // @public
-export class DiffParseError extends Error {
-    constructor(message: string, line: number);
+export class DiffParseError extends UIKitError {
+    constructor(code: DiffParseIssueCode, line: number);
+    readonly issues: readonly DiffParseIssue[];
     readonly line: number;
 }
 
 // @public
+export type DiffParseIssue = Issue<DiffParseIssueCode> & {
+    params: {
+        line: number;
+    };
+};
+
+// @public
+export type DiffParseIssueCode = 'malformedHunkHeader' | 'hunkTooShort' | 'markerWithoutPrecedingLine' | 'unknownLinePrefix' | 'hunkTooLong' | 'unexpectedTextOutsideHunk';
+
+// @public
 export interface DiffStats {
-    // (undocumented)
     added: number;
-    // (undocumented)
     removed: number;
 }
 
@@ -55,29 +62,62 @@ export function diffStats(hunks: readonly DiffHunk[]): DiffStats;
 export type DiffView = 'unified' | 'split';
 
 // @public
-export function DiffViewer(props: DiffViewerProps): JSX_2.Element;
+export const DiffViewer: ForwardRefExoticComponent<DiffViewerProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export interface DiffViewerProps {
-    after?: string;
-    before?: string;
-    binary?: boolean;
-    // (undocumented)
+export interface DiffViewerBaseProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onCopy'> {
     className?: string;
-    hunks?: readonly DiffHunk[];
     label?: string;
     language?: Extension;
     maxHeight?: number | string;
     onCopy?: (text: string) => unknown;
     onViewChange?: (view: DiffView) => void;
     stats?: DiffStats;
+    style?: CSSProperties;
     truncated?: boolean;
     view?: DiffView;
-    wordWrap?: boolean;
+    wrap?: boolean;
 }
 
 // @public
+export type DiffViewerContent = {
+    before: string;
+    after: string;
+    hunks?: never;
+    binary?: false;
+} | {
+    hunks: readonly DiffHunk[];
+    before?: never;
+    after?: never;
+    binary?: false;
+} | {
+    binary: true;
+    before?: never;
+    after?: never;
+    hunks?: never;
+};
+
+// @public
+export type DiffViewerProps = DiffViewerBaseProps & DiffViewerContent;
+
+// @public
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
 export function parseUnifiedDiff(text: string): DiffHunk[];
+
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 // (No @packageDocumentation comment for this package)
 

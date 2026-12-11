@@ -1,9 +1,10 @@
+import './setup.js';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import {
-	JsonObjectEditor,
-	ParamObjectEditor,
+	JsonEditor,
+	JsonTreeEditor,
 	jsonSchemaToField,
 	type JsonContent,
 	type JsonField,
@@ -11,7 +12,9 @@ import {
 } from '../src';
 import { button, change, input, mode } from './helpers';
 
-afterEach(cleanup);
+afterEach(async () => {
+	await act(async () => cleanup());
+});
 
 test('schema numeric constraints render beside fields and report out-of-range drafts', async () => {
 	const changes: JsonValue[] = [];
@@ -20,7 +23,7 @@ test('schema numeric constraints render beside fields and report out-of-range dr
 		properties: { importance: { type: 'number', minimum: 0, maximum: 1 } },
 	});
 	render(
-		<ParamObjectEditor value={{ importance: 0.5 }} rootField={rootField} onChange={(value) => changes.push(value)} />,
+		<JsonTreeEditor value={{ importance: 0.5 }} rootField={rootField} onChange={(value) => changes.push(value)} />,
 	);
 	const constraint = screen.getByText('≥ 0、≤ 1');
 	const control = input('importance');
@@ -50,8 +53,10 @@ test('schema numeric constraints render beside fields and report out-of-range dr
 
 test('array length constraints report invalid drafts while preserving complete JSON edits', async () => {
 	const changes: JsonValue[] = [];
-	const fields: JsonField[] = [{ name: 'ranges', type: 'array', minItems: 2, maxItems: 2, items: { type: 'string' } }];
-	render(<ParamObjectEditor value={{ ranges: [] }} fields={fields} onChange={(value) => changes.push(value)} />);
+	const fields: JsonField[] = [
+		{ name: 'ranges', dataType: 'array', minItems: 2, maxItems: 2, items: { dataType: 'string' } },
+	];
+	render(<JsonTreeEditor value={{ ranges: [] }} fields={fields} onChange={(value) => changes.push(value)} />);
 	const line = () => button('收起 · ranges').closest<HTMLElement>('.axc-json-line')!;
 	const constraint = () => within(line()).getByText('≥ 2 项、≤ 2 项');
 	assert.equal(constraint().getAttribute('aria-invalid'), 'true');
@@ -87,9 +92,7 @@ test('nested array item constraints use the item field and clear after correctio
 			},
 		},
 	});
-	render(
-		<ParamObjectEditor value={{ ranges: [[1]] }} rootField={rootField} onChange={(value) => changes.push(value)} />,
-	);
+	render(<JsonTreeEditor value={{ ranges: [[1]] }} rootField={rootField} onChange={(value) => changes.push(value)} />);
 	const line = () => screen.getByText('≥ 2 项、≤ 2 项').closest<HTMLElement>('.axc-json-line')!;
 	assert.ok(within(line()).getByText('≥ 2 项、≤ 2 项'));
 	assert.equal(line().hasAttribute('data-invalid'), true);
@@ -102,10 +105,10 @@ test('nested array item constraints use the item field and clear after correctio
 
 test('absent arrays show constraints without being invalid until explicitly added', () => {
 	render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{}}
 			onChange={() => {}}
-			fields={[{ name: 'ranges', type: 'array', minItems: 1, maxItems: 2, items: { type: 'string' } }]}
+			fields={[{ name: 'ranges', dataType: 'array', minItems: 1, maxItems: 2, items: { dataType: 'string' } }]}
 		/>,
 	);
 	const line = () => screen.getByText('ranges').closest<HTMLElement>('.axc-json-line')!;
@@ -118,9 +121,9 @@ test('absent arrays show constraints without being invalid until explicitly adde
 test('root constraints report invalid values without blocking source mode for valid JSON', () => {
 	const changes: JsonContent[] = [];
 	render(
-		<JsonObjectEditor
+		<JsonEditor
 			content={{ kind: 'value', value: 0 }}
-			rootField={{ type: 'number', minimum: 1 }}
+			rootField={{ dataType: 'number', minimum: 1 }}
 			onChange={(content) => changes.push(content)}
 		/>,
 	);
@@ -132,10 +135,10 @@ test('root constraints report invalid values without blocking source mode for va
 
 test('collapsed advanced sections count constraint violations and clear after correction', () => {
 	render(
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={{ score: 0 }}
 			onChange={() => {}}
-			fields={[{ name: 'score', type: 'number', minimum: 1, advanced: true }]}
+			fields={[{ name: 'score', dataType: 'number', minimum: 1, advanced: true }]}
 		/>,
 	);
 	const title = () => screen.getByText('高级配置（1）');

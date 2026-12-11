@@ -1,6 +1,6 @@
-import type { AxcExpectedType, AxcIssue, AxcIssueCode, AxcIssueParams } from '../issues.js';
+import type { ConditionExpectedType, ConditionIssue, ConditionIssueCode, ConditionIssueParams } from '../issues.js';
 /** Inputs available to the assist prompt template. JSON values are pre-serialized. */
-export interface AxcAssistPromptContext {
+export interface AssistPromptContext {
 	/** JSON of the enabled field catalog. */
 	fields: string;
 	maxLevels: number;
@@ -41,7 +41,7 @@ export const operators: Record<string, string> = {
 	'array.containsAny': '任一项包含任一词',
 	'array.containsAll': '任一项包含全部词',
 };
-const types: Record<AxcExpectedType, string> = {
+const types: Record<ConditionExpectedType, string> = {
 	object: '对象',
 	array: '列表',
 	string: '文本',
@@ -51,7 +51,9 @@ const types: Record<AxcExpectedType, string> = {
 };
 /** Message per issue code. Every code in `protocol/issue-codes.json` has one. */
 const issues: {
-	[C in AxcIssueCode]: (params: C extends keyof AxcIssueParams ? AxcIssueParams[C] : undefined) => string;
+	[C in ConditionIssueCode]: (
+		params: C extends keyof ConditionIssueParams ? ConditionIssueParams[C] : undefined,
+	) => string;
 } = {
 	type: ({ expected }) => `必须是${types[expected]}`,
 	unknownKey: ({ key }) => `未知属性“${key}”`,
@@ -73,7 +75,7 @@ const issues: {
 	regex: () => '不是有效的正则表达式',
 };
 /** Renders one issue as a Chinese message. The issue's `code` and `params` stay the source of truth. */
-export function formatIssue(issue: AxcIssue): string {
+export function formatIssue(issue: ConditionIssue): string {
 	return (issues[issue.code] as (params: unknown) => string)(issue.params);
 }
 /** The four ways a group combines its children; each pairs a `combinator` with `not`. */
@@ -142,7 +144,7 @@ export const ui = {
 	simulationShortCircuit: (position: number) => `在第 ${position} 个子条件处停止`,
 };
 /** Prompt for generating a plain condition. */
-export const conditionAssistPrompt = (c: AxcAssistPromptContext): string =>
+export const conditionAssistPrompt = (c: AssistPromptContext): string =>
 	[
 		'根据用户需求生成配置，仅返回符合 JSON Schema 的 JSON 对象，不要 Markdown 代码围栏。',
 		'字段、操作符和值必须来自目录；无法表达需求时如实说明，不得伪造字段或用近似条件冒充等价条件。',

@@ -22,7 +22,7 @@ const initial: AnalysisConfig = {
 	condition: null,
 	sorters: [],
 	columns: { order: [], visible: ['id'], widths: {}, fixed: {} },
-	rowHeight: 'normal',
+	density: 'normal',
 	colorRules: [],
 };
 function setup() {
@@ -67,6 +67,8 @@ function setup() {
 		});
 	}
 	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
+	// Each control of the rule form is named after what it sets.
+	for (const name of ['字段', '运算符', '颜色']) assert.ok(within(dialog()).getByRole('combobox', { name }));
 	return { view, click, marked, updates, dialog, pick, selects };
 }
 test('add a rule on a hidden nested field, see rows tinted, then delete it', async () => {
@@ -74,14 +76,14 @@ test('add a rule on a hidden nested field, see rows tinted, then delete it', asy
 	assert.ok(within(dialog()).getByText('暂无规则'));
 	await pick(0, 'Title');
 	fireEvent.change(within(dialog()).getByRole('textbox'), { target: { value: 'First' } });
-	await pick(-1, '绿');
+	await pick(-1, '成功');
 	click('添加');
-	assert.ok(within(dialog()).getByText('Title 等于 First 绿'));
+	assert.ok(within(dialog()).getByText('Title 等于 First 成功'));
 	click('确定');
 	// The dialog finishes its confirm before the user can open it again.
 	await act(async () => {});
-	assert.deepEqual(marked(), [['1', 'green']]);
-	assert.equal(updates[0].colorRules[0].name, 'Title 等于 First 绿');
+	assert.deepEqual(marked(), [['1', 'success']]);
+	assert.equal(updates[0].colorRules[0].name, 'Title 等于 First 成功');
 	assert.equal(view.container.querySelectorAll('tr[data-axc-row]').length, 2);
 	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	fireEvent.click(screen.getByLabelText(/删除 Title/));
@@ -105,22 +107,22 @@ test('cancel discards edits; typed values and operators follow the field, first 
 		['等于', '不等于'],
 	);
 	await act(async () => fireEvent.click(screen.getAllByRole('option')[0]));
-	await add('Count', { text: '0' }, '橙');
-	await add('Enabled', { option: '否' }, '蓝');
-	await add('Code', { option: 'Open' }, '蓝');
-	await add('Date', { text: '2026-01-02' }, '蓝');
+	await add('Count', { text: '0' }, '警告');
+	await add('Enabled', { option: '否' }, '主要');
+	await add('Code', { option: 'Open' }, '主要');
+	await add('Date', { text: '2026-01-02' }, '主要');
 	click('确定');
 	const values = updates.at(-1)!.colorRules.map((r) => {
 		const rule = r.condition.rules[0];
 		return 'rules' in rule ? undefined : rule.value;
 	});
 	assert.deepEqual(values, [0, false, 2, '2026-01-02']);
-	assert.deepEqual(marked(), [['1', 'orange']]);
+	assert.deepEqual(marked(), [['1', 'warning']]);
 	fireEvent.click(screen.getByRole('button', { name: '填色规则' }));
 	fireEvent.click(screen.getByLabelText(/删除 Count/));
 	click('取消');
 	assert.equal(updates.length, 1);
-	assert.deepEqual(marked(), [['1', 'orange']]);
+	assert.deepEqual(marked(), [['1', 'warning']]);
 });
 test('host palette colors tint rows and appear in the rule editor', async () => {
 	const custom: AnalysisConfig = {
@@ -152,14 +154,14 @@ test('host palette colors tint rows and appear in the rule editor', async () => 
 	fireEvent.click(v.getByRole('button', { name: '填色规则' }));
 	const swatch = screen.getByRole('dialog').querySelector<HTMLElement>('.axc-table-swatch')!;
 	assert.equal(swatch.style.background, 'var(--semi-color-primary)');
-	fireEvent.click(screen.getByRole('button', { name: /^(cancel|取消)$/ }));
+	fireEvent.click(screen.getByRole('button', { name: '取消' }));
 });
 
 test('a host color matcher can normalize business values without changing rule storage', () => {
 	const custom: AnalysisConfig = {
 		...initial,
 		colorRules: [
-			{ id: 'business', name: 'Business', condition: { combinator: 'and', not: false, rules: [] }, color: 'blue' },
+			{ id: 'business', name: 'Business', condition: { combinator: 'and', not: false, rules: [] }, color: 'primary' },
 		],
 	};
 	const v = render(
@@ -176,7 +178,7 @@ test('a host color matcher can normalize business values without changing rule s
 	const marked = Array.from(v.container.querySelectorAll<HTMLElement>('[data-axc-cell]'))
 		.filter((cell) => cell.dataset.color)
 		.map((cell) => [cell.textContent, cell.dataset.color]);
-	assert.deepEqual(marked, [['2', 'blue']]);
+	assert.deepEqual(marked, [['2', 'primary']]);
 });
 
 test('color palettes reject duplicate names and rules reject unknown colors', () => {
@@ -189,7 +191,7 @@ test('color palettes reject duplicate names and rules reject unknown colors', ()
 		onConfigChange: () => {},
 	};
 	assert.throws(
-		() => render(<DataAnalysisTable {...props} colorPalette={[{ value: 'red', label: 'Red' }]} />),
+		() => render(<DataAnalysisTable {...props} colorPalette={[{ value: 'danger', label: 'Danger' }]} />),
 		/duplicate analysis color/,
 	);
 	assert.throws(

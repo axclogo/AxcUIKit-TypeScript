@@ -1,73 +1,101 @@
-import type { AxcPath } from './issues.js';
-import type { AxcConditionCatalog, AxcConditionValue } from './types.js';
+import type { IssuePath } from './issues.js';
+import type { ConditionCatalog, ConditionValue } from './types.js';
 
 /** One record offered to the condition simulator. `id` must be non-empty and unique within the list. */
-export interface AxcConditionSample {
+export interface ConditionSample {
+	/** Non-empty identifier controlled by `selectedSampleId`. */
 	id: string;
+	/** Visible sample picker label. */
 	label: string;
+	/** Record passed unchanged to the evaluator. */
 	record: Record<string, unknown>;
 }
 
 /** An evaluated condition group in an `@axclogo/eval` simulation trace. */
-export interface AxcConditionGroupTrace {
+export interface ConditionGroupTrace {
+	/** Group node discriminator. */
 	kind: 'group';
-	path: AxcPath;
+	/** Path of this group within the condition value. */
+	path: IssuePath;
+	/** Logical combination used before negation. */
 	combinator: 'and' | 'or';
+	/** Whether the group result was negated. */
 	negated: boolean;
+	/** Result before applying negation. */
 	rawMatched: boolean;
+	/** Final result after applying negation. */
 	matched: boolean;
+	/** Zero-based child index where evaluation stopped, if short-circuited. */
 	shortCircuitAt?: number;
-	children: AxcConditionTrace[];
+	/** Executed or skipped child nodes in rule order. */
+	children: ConditionTrace[];
 }
 
 /** An evaluated leaf rule in an `@axclogo/eval` simulation trace. */
-export interface AxcConditionRuleTrace {
+export interface ConditionRuleTrace {
+	/** Rule node discriminator. */
 	kind: 'rule';
-	path: AxcPath;
+	/** Path of this rule within the condition value. */
+	path: IssuePath;
+	/** Catalog field evaluated by the rule. */
 	field: string;
+	/** Operator applied to the field. */
 	operator: string;
+	/** Result returned by the evaluator for this rule. */
 	matched: boolean;
 }
 
 /** A node that normal short-circuit execution did not evaluate. */
-export interface AxcConditionSkippedTrace {
+export interface ConditionSkippedTrace {
+	/** Skipped node discriminator. */
 	kind: 'skipped';
-	path: AxcPath;
+	/** Path of the node that was not evaluated. */
+	path: IssuePath;
+	/** Parent short-circuit condition that skipped this node. */
 	reason: 'andShortCircuit' | 'orShortCircuit';
 }
 
 /** One node in the exact execution trace returned by `@axclogo/eval`. */
-export type AxcConditionTrace = AxcConditionGroupTrace | AxcConditionRuleTrace | AxcConditionSkippedTrace;
+export type ConditionTrace = ConditionGroupTrace | ConditionRuleTrace | ConditionSkippedTrace;
 
 /** An evaluated rule whose result contributed to the root result. */
-export interface AxcDecisiveRule {
-	path: AxcPath;
+export interface DecisiveRule {
+	/** Path of the rule that contributed to the root result. */
+	path: IssuePath;
+	/** Result of the decisive rule. */
 	matched: boolean;
 }
 
 /** Result returned by `@axclogo/eval`'s `simulateCondition`. */
-export interface AxcConditionSimulation {
+export interface ConditionSimulation {
+	/** Final root result. */
 	matched: boolean;
-	trace: AxcConditionTrace;
-	decisiveRules: AxcDecisiveRule[];
+	/** Exact execution tree, including short-circuited nodes. */
+	trace: ConditionTrace;
+	/** Rules that contributed to the final result. */
+	decisiveRules: DecisiveRule[];
 }
 
 /** Optional evidence snapshot emitted by `@axclogo/eval` for one simulation. */
-export interface AxcConditionEvidence {
+export interface ConditionEvidence {
+	/** Evaluator-assigned snapshot identifier. */
 	snapshotId: string;
+	/** Evidence kind discriminator. */
 	kind: 'condition';
+	/** Record used for the simulation. */
 	input: Record<string, unknown>;
-	outcome: { status: 'succeeded'; result: AxcConditionSimulation } | { status: 'failed'; error: unknown };
+	/** Successful simulation result or the evaluator's original failure. */
+	outcome: { status: 'done'; result: ConditionSimulation } | { status: 'failed'; error: unknown };
 }
 
 /**
  * Structural type of `@axclogo/eval`'s `simulateCondition` export. It validates and evaluates one record,
  * returning the real execution trace. It throws the evaluator's structured error for invalid inputs.
  */
-export type AxcConditionSimulationExecutor = (
-	condition: AxcConditionValue,
-	catalog: AxcConditionCatalog,
+export type ConditionSimulationExecutor = (
+	condition: ConditionValue,
+	catalog: ConditionCatalog,
 	record: Record<string, unknown>,
 	allowEmpty: boolean,
-	evidenceCallback?: (evidence: AxcConditionEvidence) => void,
-) => AxcConditionSimulation;
+	evidenceCallback?: (evidence: ConditionEvidence) => void,
+) => ConditionSimulation;

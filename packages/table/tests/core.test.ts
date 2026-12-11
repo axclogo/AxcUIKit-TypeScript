@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { indexRows, togglePageSelection } from '../src/core/selection.js';
+import { indexRows, readRowKey, togglePageSelection } from '../src/core/selection.js';
 
 test('page selection preserves hidden keys, identity and order', () => {
 	const first = ['hidden', '1'];
@@ -9,16 +9,20 @@ test('page selection preserves hidden keys, identity and order', () => {
 	assert.deepEqual(togglePageSelection(first, page, false), ['hidden']);
 	assert.deepEqual(first, ['hidden', '1']);
 });
+test('row keys resolve through properties and accessors without coercion', () => {
+	assert.equal(readRowKey({ id: 1 }, 'id'), 1);
+	assert.equal(
+		readRowKey({ id: '1' }, (row) => row.id),
+		'1',
+	);
+});
 test('row identity is explicit and unique across the current dataset', () => {
 	const rows = [{ id: '1' }, { id: 1 }];
-	// @ts-expect-error A missing key is invalid even when the dataset is empty.
-	assert.throws(() => indexRows([]), /rowKey is required/);
+	// @ts-expect-error rowKey is required.
+	void (() => indexRows([]));
 	assert.deepEqual([...indexRows(rows, 'id').values()], rows);
+	assert.deepEqual(indexRows<{ id: string }>([], 'id'), new Map());
 	assert.throws(() => indexRows(rows, () => 'same'), /Duplicate rowKey/);
-	for (const value of [undefined, {}]) {
-		// @ts-expect-error Invalid key returned by an untyped consumer.
-		assert.throws(() => indexRows(rows, () => value), TypeError);
-	}
 });
 
 import { columnWidths, cellValue, matchesColorCondition } from '../src/core/columns.js';

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
+import { createRef } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { VirtualList } from '../src/index.js';
+import { VirtualList, type KeyProps } from '../src/index.js';
 import { installGeometry, type Geometry } from './geometry.js';
 type Row = { id: number; text: string };
 const rows = (count: number, from = 0): Row[] =>
@@ -123,23 +124,33 @@ test('restoreKey with follow restores a bottom position to the new bottom and op
 	await settle();
 	assert.equal(geometry.top(el), 1300);
 });
-test('scroll container takes role and aria props, ids work as keys and getKey overrides them', async () => {
+test('scroll container takes role and aria props, and root props and ref pass through', async () => {
+	const ref = createRef<HTMLDivElement>();
+	const keyProps: KeyProps<string> = { getKey: (item) => item };
 	const view = render(
 		<VirtualList
+			{...keyProps}
 			items={['x', 'y']}
-			getKey={(item) => item}
 			renderItem={(item) => <span>{item}</span>}
 			role="log"
 			aria-live="polite"
 			aria-label="消息"
 			className="extra"
+			id="virtual-list"
+			data-host="list"
 			style={{ width: 300 }}
+			ref={ref}
 		/>,
 	);
 	await settle();
 	const el = screen.getByRole('log', { name: '消息' });
+	const root = view.container.querySelector<HTMLElement>('.axc-virtual-list')!;
 	assert.equal(el.getAttribute('aria-live'), 'polite');
-	assert.ok(view.container.querySelector('.extra'));
+	assert.equal(ref.current, root);
+	assert.equal(root.id, 'virtual-list');
+	assert.equal(root.dataset.host, 'list');
+	assert.equal(root.style.width, '300px');
+	assert.ok(root.classList.contains('extra'));
 	assert.ok(screen.getByText('y'));
 });
 

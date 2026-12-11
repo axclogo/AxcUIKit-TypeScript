@@ -1,3 +1,8 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
 .axc-group {
 	container-type: inline-size;
 	display: flex;
@@ -5,9 +10,9 @@
 	gap: 8px;
 	min-width: 0;
 	padding: 12px;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
+	border: 1px solid var(--axc-condition-border-color, var(--semi-color-border));
+	border-radius: var(--axc-condition-radius, var(--semi-border-radius-large));
+	background: var(--axc-condition-background, var(--semi-color-bg-1));
 }
 .axc-subgroup {
 	min-width: 0;
@@ -16,7 +21,7 @@
 .axc-subgroup > .axc-group {
 	container-type: inline-size;
 	border-radius: var(--semi-border-radius-medium);
-	border-inline-start-width: 2px;
+	border-inline-start-width: calc(1px * 2);
 	background: var(--semi-color-bg-0);
 }
 .axc-toolbar {
@@ -82,9 +87,15 @@
 	gap: 8px;
 	margin-top: 8px;
 	padding: 12px;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-condition-border-color, var(--semi-color-border));
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-bg-1);
+	background: var(--axc-condition-background, var(--semi-color-bg-1));
+}
+.axc-assist-model {
+	display: block;
+}
+.axc-assist-model > * {
+	width: 100%;
 }
 .axc-sample {
 	flex: 1 1 220px;

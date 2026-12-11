@@ -1,9 +1,13 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The package has no public style variables: hosts adjust it through the component's Semi props.
+ */
 .axc-dialog-body {
 	container: axc-dialog / inline-size;
 	overflow-wrap: anywhere;
 	max-height: 60vh;
 	overflow-y: auto;
-	padding: 8px 0 4px;
+	padding: 8px 4px;
 }
 .axc-form-field {
 	min-width: 0;

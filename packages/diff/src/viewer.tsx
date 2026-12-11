@@ -1,5 +1,5 @@
 import { semiHighlight } from '@axclogo/uikit/code-editor';
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties } from 'react';
 import { Radio, RadioGroup, Tag, Typography } from '@douyinfe/semi-ui';
 import { CopyButton } from '@axclogo/uikit/feedback';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
@@ -13,16 +13,33 @@ import { diffTheme } from './theme.js';
 /** Layout of the viewer. */
 export type DiffView = 'unified' | 'split';
 
-/** Props of {@link DiffViewer}. Pass `before` and `after` together, or `hunks`, or (with `binary`) neither. */
-export interface DiffViewerProps {
-	/** Text before the change. Requires `after`. */
-	before?: string;
-	/** Text after the change. Requires `before`. */
-	after?: string;
-	/** Hunks of a unified diff. Cannot be combined with `before` or `after`. */
-	hunks?: readonly DiffHunk[];
-	/** Marks a binary file: only a notice is shown, so no content may be given. */
-	binary?: boolean;
+/** Props of `DiffViewer`. Native div attributes are applied to its root element. */
+/** What the viewer compares: two texts, parsed unified-diff hunks, or a binary file with only a notice. */
+export type DiffViewerContent =
+	| {
+			/** Text before the change. */
+			before: string;
+			/** Text after the change. */
+			after: string;
+			hunks?: never;
+			binary?: false;
+	  }
+	| {
+			/** Hunks of a unified diff. */
+			hunks: readonly DiffHunk[];
+			before?: never;
+			after?: never;
+			binary?: false;
+	  }
+	| {
+			/** Marks a binary file: only a notice is shown. */
+			binary: true;
+			before?: never;
+			after?: never;
+			hunks?: never;
+	  };
+/** Presentation props shared by every kind of diff content. */
+export interface DiffViewerBaseProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onCopy'> {
 	/** Shows the truncated-diff notice; the given content is still displayed. */
 	truncated?: boolean;
 	/** Layout. Default `unified`. */
@@ -37,34 +54,29 @@ export interface DiffViewerProps {
 	 */
 	language?: Extension;
 	/** Wrap long lines to the available width. Default false. */
-	wordWrap?: boolean;
+	wrap?: boolean;
 	/** Accessible name of the diff. Default is the Chinese word for diff. */
 	label?: string;
 	/** Maximum height in pixels or CSS length; longer diffs scroll. */
 	maxHeight?: number | string;
 	/** Replaces the clipboard write of the copy button. */
 	onCopy?: (text: string) => unknown;
+	/** Additional class name for the root element. */
 	className?: string;
+	/** Additional root styles. */
+	style?: CSSProperties;
 }
 
+/** Props of {@link DiffViewer}: presentation props plus exactly one kind of content. */
+export type DiffViewerProps = DiffViewerBaseProps & DiffViewerContent;
 const views: readonly DiffView[] = ['unified', 'split'];
 
-/** Chooses the compared texts and the text to copy; throws for invalid combinations of inputs. */
-function resolveContent({ before, after, hunks, binary }: DiffViewerProps) {
-	const hasText = before !== undefined || after !== undefined;
-	if (binary) {
-		if (hasText || hunks) throw new TypeError('DiffViewer: binary cannot be combined with before, after or hunks');
-		return undefined;
-	}
-	if (hunks) {
-		if (hasText) throw new TypeError('DiffViewer: pass either before and after, or hunks, not both');
-		return { ...documentsFromHunks(hunks), copy: hunksToText(hunks), lines: false };
-	}
-	if (before === undefined || after === undefined)
-		throw new TypeError('DiffViewer: pass both before and after, or hunks');
-	return { before, after, copy: after, lines: true };
+/** Chooses the compared texts and the text to copy. Binary content has neither. */
+function resolveContent(content: DiffViewerContent) {
+	if (content.binary) return undefined;
+	if (content.hunks) return { ...documentsFromHunks(content.hunks), copy: hunksToText(content.hunks), lines: false };
+	return { before: content.before, after: content.after, copy: content.after, lines: true };
 }
-
 function dimension(value: number | string | undefined) {
 	return typeof value === 'number' ? `${value}px` : value;
 }
@@ -79,28 +91,34 @@ function dimension(value: number | string | undefined) {
  *
  * The header shows `stats`, the truncated and binary notices, the layout switch (when `onViewChange` is given) and
  * the copy button. Colors come from Semi tokens, so the host's `body[theme-mode]` switch applies without a rerender.
- *
- * @throws {TypeError} When both text and hunks are given, when only one of `before` and `after` is given, when
- * nothing is given without `binary`, or when `binary` is combined with content.
+ * The forwarded ref identifies the root frame. `DiffViewerContent` makes texts, hunks and binary mutually exclusive.
  */
-export function DiffViewer(props: DiffViewerProps) {
+export const DiffViewer = forwardRef<HTMLDivElement, DiffViewerProps>(function DiffViewer(props, ref) {
 	const {
+		before,
+		after,
+		hunks,
 		binary,
 		truncated,
 		view = 'unified',
 		onViewChange,
 		stats,
 		language,
-		wordWrap = false,
+		wrap = false,
 		label = text.diff,
+		maxHeight,
+		onCopy,
+		className,
+		style,
+		...htmlProps
 	} = props;
 	const content = resolveContent(props);
 	const host = useRef<HTMLDivElement>(null);
-	const before = content?.before;
-	const after = content?.after;
+	const beforeText = content?.before;
+	const afterText = content?.after;
 	const lines = content?.lines;
 	useEffect(() => {
-		if (!host.current || before === undefined || after === undefined) return;
+		if (!host.current || beforeText === undefined || afterText === undefined) return;
 		const common: Extension[] = [
 			EditorState.readOnly.of(true),
 			EditorView.editable.of(false),
@@ -108,13 +126,13 @@ export function DiffViewer(props: DiffViewerProps) {
 			diffTheme,
 			semiHighlight,
 			...(lines ? [lineNumbers()] : []),
-			...(wordWrap ? [EditorView.lineWrapping] : []),
+			...(wrap ? [EditorView.lineWrapping] : []),
 			...(language ? [language] : []),
 		];
 		if (view === 'split') {
 			const merge = new MergeView({
-				a: { doc: before, extensions: common },
-				b: { doc: after, extensions: common },
+				a: { doc: beforeText, extensions: common },
+				b: { doc: afterText, extensions: common },
 				parent: host.current,
 				gutter: true,
 				highlightChanges: true,
@@ -124,15 +142,15 @@ export function DiffViewer(props: DiffViewerProps) {
 		const editor = new EditorView({
 			parent: host.current,
 			state: EditorState.create({
-				doc: after,
-				extensions: [...common, unifiedMergeView({ original: before, mergeControls: false, gutter: true })],
+				doc: afterText,
+				extensions: [...common, unifiedMergeView({ original: beforeText, mergeControls: false, gutter: true })],
 			}),
 		});
 		return () => editor.destroy();
-	}, [before, after, lines, language, wordWrap, view, label]);
+	}, [beforeText, afterText, lines, language, wrap, view, label]);
 	const copy = content?.copy;
 	return (
-		<div className={['axc-diff', props.className].filter(Boolean).join(' ')}>
+		<div {...htmlProps} ref={ref} className={['axc-diff', className].filter(Boolean).join(' ')} style={style}>
 			<div className="axc-diff-header">
 				<div className="axc-diff-notices">
 					{stats && (
@@ -168,10 +186,10 @@ export function DiffViewer(props: DiffViewerProps) {
 							))}
 						</RadioGroup>
 					)}
-					{copy !== undefined && <CopyButton text={copy} onCopy={props.onCopy} />}
+					{copy !== undefined && <CopyButton text={copy} onCopy={onCopy} />}
 				</div>
 			</div>
-			{content && <div ref={host} className="axc-diff-body" style={{ maxHeight: dimension(props.maxHeight) }} />}
+			{content && <div ref={host} className="axc-diff-body" style={{ maxHeight: dimension(maxHeight) }} />}
 		</div>
 	);
-}
+});

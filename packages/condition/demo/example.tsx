@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, RadioGroup, Radio, TextArea, Typography } from '@douyinfe/semi-ui';
 import {
-	AxcCondition,
-	AxcConditionAssist,
-	type AxcAssistRequest,
-	type AxcAssistTransport,
-	type AxcConditionValue,
+	ConditionEditor,
+	ConditionAssist,
+	type AssistRequest,
+	type AssistTransport,
+	type ConditionValue,
 	type ConditionField,
 } from '../src/index.js';
 import { PluginExample } from '../../decision-plugins/demo/example.js';
@@ -20,7 +20,7 @@ const fields: ConditionField[] = [
 	{ name: 'published', label: '发布时间', dataType: 'datetime' },
 ];
 // A mix of types, a nested group and one unfinished rule, so the demo shows validation marks too.
-const initial: AxcConditionValue = {
+const initial: ConditionValue = {
 	combinator: 'and',
 	not: false,
 	rules: [
@@ -63,12 +63,12 @@ export function ConditionExample() {
 function FixedCondition() {
 	const [assisted, setAssisted] = useState(true);
 	const [condition, setCondition] = useState(initial);
-	const [request, setRequest] = useState<AxcAssistRequest | null>(null);
+	const [request, setRequest] = useState<AssistRequest | null>(null);
 	const [response, setResponse] = useState('');
 	const [error, setError] = useState('');
 	const waiting = useRef<((value: unknown) => void) | null>(null);
 	// The demo only exchanges the protocol: the user pastes a response; nothing pretends a real model answered.
-	const assist: AxcAssistTransport = {
+	const assist: AssistTransport = {
 		models,
 		generate: (next, signal) =>
 			new Promise((resolve, reject) => {
@@ -109,9 +109,9 @@ function FixedCondition() {
 				AI 辅助生成
 			</Checkbox>
 			{assisted ? (
-				<AxcConditionAssist fields={fields} value={condition} onChange={setCondition} assist={assist} />
+				<ConditionAssist fields={fields} value={condition} onChange={setCondition} assist={assist} />
 			) : (
-				<AxcCondition fields={fields} value={condition} onChange={setCondition} />
+				<ConditionEditor fields={fields} value={condition} onChange={setCondition} />
 			)}
 			{request && (
 				<section className="protocol">

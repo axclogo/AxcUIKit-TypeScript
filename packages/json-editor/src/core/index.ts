@@ -1,3 +1,5 @@
+/** @packageDocumentation React-free JSON parsing, schema conversion and shared issue contracts. */
+export { UIKitError, type Issue, type IssuePath } from '@axclogo/uikit/shared';
 export { JsonConfigurationError, JsonValidationError } from './errors.js';
 export { parseJsonContent, parseJsonValue } from './parse.js';
 export type {
@@ -9,7 +11,6 @@ export type {
 	JsonIssue,
 	JsonIssueCode,
 	JsonObject,
-	JsonPath,
 	JsonValue,
 	JsonValueType,
 } from './types.js';

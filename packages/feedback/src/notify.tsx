@@ -6,6 +6,7 @@ import { text } from './core/locales/index.js';
 const duration = { success: 2, info: 3, warning: 4, error: 5 } as const;
 /** A button inside a toast, such as undo or retry. */
 export interface NotifyAction {
+	/** Button label in Chinese, such as undo or retry. Keep it to a short verb. */
 	text: string;
 	/**
 	 * Runs on click. The toast closes once it succeeds; while a returned promise is pending the button loads.

@@ -4,8 +4,8 @@ export const threadText = {
 	empty: '暂无消息',
 	aborted: '已中止',
 	failed: '生成失败',
-	messageStatus: { streaming: '生成中', error: '出错' },
-	status: { pending: '等待中', running: '进行中', done: '已完成', error: '失败', aborted: '已中止' },
+	messageStatus: { streaming: '生成中', failed: '出错' },
+	status: { pending: '等待中', running: '进行中', done: '已完成', failed: '失败', aborted: '已中止' },
 	reasoning: '思考过程',
 	reasoningRunning: '思考中',
 	toolGroup: (count: number) => `调用 ${count} 个工具`,
@@ -29,6 +29,7 @@ export const threadText = {
 	editInput: '编辑消息',
 	cancel: '取消',
 	tool: '工具：',
+	reason: '原因',
 	reasonPlaceholder: '原因（可选）',
 	approve: '批准',
 	reject: '拒绝',
@@ -38,6 +39,7 @@ export const threadText = {
 	remaining: (seconds: number) =>
 		seconds >= 60 ? `${Math.floor(seconds / 60)} 分 ${String(seconds % 60).padStart(2, '0')} 秒` : `${seconds} 秒`,
 	needsYou: '需要你处理',
+	answer: '回答',
 	answerPlaceholder: '输入回答',
 	answerSend: '发送',
 } as const;

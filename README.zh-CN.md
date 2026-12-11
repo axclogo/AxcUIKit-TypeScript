@@ -10,6 +10,7 @@
 
 | 模块                                                            | 功能                                                                                                         | 导入                              |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| [Shared](./packages/shared/README.md)                           | 解析器与校验器共用的语言无关结构化错误类型。                                                                 | `@axclogo/uikit/shared`           |
 | [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器与条件编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。                     | `@axclogo/uikit/condition`        |
 | [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。 | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                              | `@axclogo/uikit/decision-plugins` |
@@ -45,15 +46,45 @@ npm install @axclogo/uikit react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyi
 需要严格控制升级时请固定 npm 版本，例如 `npm install @axclogo/uikit@0.8.0`。包内自带 TypeScript 类型。
 `@axclogo/uikit` 不提供根入口，必须使用下表中的显式子路径，避免未使用的编辑器或 CodeMirror 进入应用包。
 
-| 用途                       | 导入路径                                |
-| -------------------------- | --------------------------------------- |
-| Condition React 组件与契约 | `@axclogo/uikit/condition`              |
-| 无 React 的条件解析        | `@axclogo/uikit/condition/core`         |
-| Condition 样式             | `@axclogo/uikit/condition/styles.css`   |
-| JSON Editor React 组件     | `@axclogo/uikit/json-editor`            |
-| 无 React 的 JSON 解析      | `@axclogo/uikit/json-editor/core`       |
-| JSON Editor 样式           | `@axclogo/uikit/json-editor/styles.css` |
-| 可选 CodeMirror 源码控件   | `@axclogo/uikit/json-editor/codemirror` |
+| 用途                       | 导入路径                                     |
+| -------------------------- | -------------------------------------------- |
+| 共享结构化错误             | `@axclogo/uikit/shared`                      |
+| Condition React 组件与契约 | `@axclogo/uikit/condition`                   |
+| 无 React 的条件解析        | `@axclogo/uikit/condition/core`              |
+| Condition 样式             | `@axclogo/uikit/condition/styles.css`        |
+| JSON Editor React 组件     | `@axclogo/uikit/json-editor`                 |
+| 无 React 的 JSON 解析      | `@axclogo/uikit/json-editor/core`            |
+| JSON Editor 样式           | `@axclogo/uikit/json-editor/styles.css`      |
+| 可选 CodeMirror 源码控件   | `@axclogo/uikit/json-editor/codemirror`      |
+| 表格组件与契约             | `@axclogo/uikit/table`                       |
+| 无 React 的表格工具        | `@axclogo/uikit/table/core`                  |
+| 表格样式                   | `@axclogo/uikit/table/styles.css`            |
+| 无图引擎的工作区与解析器   | `@axclogo/uikit/graph`                       |
+| 无 React 的关系解析器      | `@axclogo/uikit/graph/core`                  |
+| G6 关系图                  | `@axclogo/uikit/graph/relation`              |
+| React Flow 图工作台        | `@axclogo/uikit/graph/workbench`             |
+| 图样式                     | `@axclogo/uikit/graph/styles.css`            |
+| 浮层 Esc 与焦点仲裁        | `@axclogo/uikit/overlay`                     |
+| 抽屉                       | `@axclogo/uikit/drawer`                      |
+| 抽屉样式                   | `@axclogo/uikit/drawer/styles.css`           |
+| 代码编辑器                 | `@axclogo/uikit/code-editor`                 |
+| 代码编辑器样式             | `@axclogo/uikit/code-editor/styles.css`      |
+| 弹窗、表单、提示与复制     | `@axclogo/uikit/feedback`                    |
+| Feedback 样式              | `@axclogo/uikit/feedback/styles.css`         |
+| 决策插件                   | `@axclogo/uikit/decision-plugins`            |
+| 决策插件样式               | `@axclogo/uikit/decision-plugins/styles.css` |
+| 虚拟与可排序列表           | `@axclogo/uikit/list`                        |
+| 列表样式                   | `@axclogo/uikit/list/styles.css`             |
+| 差异查看器与解析器         | `@axclogo/uikit/diff`                        |
+| 无 React 的差异解析器      | `@axclogo/uikit/diff/core`                   |
+| 差异样式                   | `@axclogo/uikit/diff/styles.css`             |
+| 日志查看器与解析器         | `@axclogo/uikit/log-viewer`                  |
+| 无 React 的日志解析器      | `@axclogo/uikit/log-viewer/core`             |
+| 日志样式                   | `@axclogo/uikit/log-viewer/styles.css`       |
+| 对话线程、输入框与队列     | `@axclogo/uikit/chat`                        |
+| 无 React 的对话协议        | `@axclogo/uikit/chat/core`                   |
+| Chat Markdown 渲染器       | `@axclogo/uikit/chat/markdown`               |
+| Chat 样式                  | `@axclogo/uikit/chat/styles.css`             |
 
 只有测试尚未发布的提交时才从 Git 安装。必须固定 tag 或 commit，因为 Git 安装会执行仓库构建：
 
@@ -69,10 +100,10 @@ Condition 使用受控状态。在应用入口或组件包中导入一次样式�
 import { useState } from 'react';
 import { Button } from '@douyinfe/semi-ui';
 import {
-	AxcCondition,
+	ConditionEditor,
 	emptyCondition,
 	parseCondition,
-	type AxcConditionValue,
+	type ConditionValue,
 	type ConditionField,
 } from '@axclogo/uikit/condition';
 import '@axclogo/uikit/condition/styles.css';
@@ -82,11 +113,11 @@ const fields: ConditionField[] = [
 	{ name: 'price', label: '价格', dataType: 'number' },
 ];
 
-export function FilterEditor({ onSave }: { onSave: (value: AxcConditionValue) => void }) {
+export function FilterEditor({ onSave }: { onSave: (value: ConditionValue) => void }) {
 	const [value, setValue] = useState(emptyCondition);
 	return (
 		<>
-			<AxcCondition fields={fields} value={value} onChange={setValue} />
+			<ConditionEditor fields={fields} value={value} onChange={setValue} />
 			<Button onClick={() => onSave(parseCondition(value, { fields }))}>保存</Button>
 		</>
 	);
@@ -97,12 +128,12 @@ JSON Editor 同样使用受控状态，并支持任意 JSON 根值：
 
 ```tsx
 import { useState } from 'react';
-import { JsonObjectEditor, type JsonContent } from '@axclogo/uikit/json-editor';
+import { JsonEditor, type JsonContent } from '@axclogo/uikit/json-editor';
 import '@axclogo/uikit/json-editor/styles.css';
 
 export function SettingsEditor() {
 	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: { enabled: true } });
-	return <JsonObjectEditor content={content} onChange={setContent} />;
+	return <JsonEditor content={content} onChange={setContent} />;
 }
 ```
 
@@ -113,14 +144,31 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 - 编辑器接收受控数据，通过回调传出值。数据存储、执行、联网和鉴权由宿主应用负责；可选模拟组件只调用应用传入的执行器函数。
 - 核心模块独立于 React，负责解析、校验并提供可本地化的结构化错误。
-- 控件均为 Semi UI 组件，只通过公开 props 定制。模块样式只用 Semi token 布局自身的类。
+- 控件均为 Semi UI 组件，只通过公开 props 定制。组件外观由 UIKit 负责，宿主只能通过少量公开样式变量和 Semi 主题做小范围调整。
 - 各模块维护自己的公开 API、测试和文档。数据契约见组件指南。
 
 [仓库架构](./docs/architecture.md) · [发包流程](./docs/releasing.md) · [贡献规则](https://github.com/axclogo/AxcUIKit-TypeScript/blob/main/AGENTS.md) · [更新记录](./CHANGELOG.md)
 
+## 宿主定制
+
+组件的设计由 UIKit 负责。宿主只能做下面几类小调整，不支持整体改造：
+
+- **主题。** 颜色、字体和深色模式跟随宿主的 Semi 主题（`body[theme-mode="dark"]`）。
+- **样式变量。** 每个组件只开放一小组 `--axc-<组件>-*` 变量，例如 `--axc-table-radius`、`--axc-table-header-compact-height`、`--axc-chat-user-bubble-background`、`--axc-graph-node-width`，覆盖外框圆角、边框色、背景色、强调色和少数关键尺寸。可以设在组件、任意祖先或 `:root` 上。完整清单见 [`scripts/style-contract.mjs`](./scripts/style-contract.mjs) 和各组件文档的 "Style variables" 一节。包内类名和其余样式值属于内部实现，任何版本都可能变化，覆盖它们不受支持。
+- **属性。** 渲染组件的根节点接受 `className`、`style` 和原生 HTML 属性，并转发 ref（或 `CodeEditorHandle` 这类类型化句柄），用于布局和集成。包装组件透传底层公开 props：`tableProps`（Semi Table）、Dialog（Semi Modal）、Drawer（Semi SideSheet）、`FormDialog.formProps`（Semi Form 布局）、GraphWorkbench（React Flow），以及 RelationGraph 视图的 G6 `style`。Dialog 和 Drawer 沿用 Semi：`className` 在浮层外层，`style` 在面板上。
+
+```css
+.reports-page {
+	--axc-table-radius: 4px;
+	--axc-table-header-compact-height: 32px;
+}
+```
+
+类型化的 props 按原样信任：非法组合由 TypeScript 拒绝，组件不在运行时重复校验，也不为误用兜底。只有解析入口处的未知数据（`parseCondition`、`parseJsonValue`、`parseChatMessages`、关系图数据、unified diff）才做校验。
+
 ## 开发
 
-使用 Node.js 22.18 或更新版本。运行 `npm ci` 安装并构建，运行 `npm run verify` 检查格式、类型、架构边界、Lint、未使用代码、React 18 测试、公开 API 和打包体积。运行 `npm run dev` 可在 [localhost:5178](http://127.0.0.1:5178) 打开统一组件示例页。可直接进入 [Table 示例](http://127.0.0.1:5178/#table) 拖动列、切换显隐和设置行颜色，也可切换到 Condition、JSON Editor 和 Graph。
+使用 Node.js 22.18 或更新版本。运行 `npm ci` 安装并构建，运行 `npm run verify` 检查格式、类型、架构边界、Lint、未使用代码、React 18 测试、公开 API 和打包体积。执行 `npx playwright install chromium` 后，`npm run test:browser` 在真实浏览器中检查输入框、图画布和宿主样式变量。运行 `npm run dev` 可在 [localhost:5178](http://127.0.0.1:5178) 打开统一组件示例页。可直接进入 [Table 示例](http://127.0.0.1:5178/#table) 拖动列、切换显隐和设置行颜色，也可切换到 Condition、JSON Editor 和 Graph。
 
 [MIT 许可证](./LICENSE)
 
@@ -128,7 +176,7 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 0.7.0 新增平面表、树表、分析表和 CRUD 表。组件从 `@axclogo/uikit/table` 导入，同时引入 `@axclogo/uikit/table/styles.css`。每张表都要提供稳定的 `rowKey`。使用分析表高级筛选时，还需引入 `@axclogo/uikit/condition/styles.css`。[表格用法和示例](./packages/table/README.md)
 
-仅解析关系数据可使用 `@axclogo/uikit/graph/core`。关系图从 `@axclogo/uikit/graph/relation` 导入，需要安装 `@antv/g6@5.1.1`。工作台从 `@axclogo/uikit/graph/workbench` 导入，需要安装 `@xyflow/react@12.11.1` 和 `@dagrejs/dagre@3.1.4`，并引入 `@xyflow/react/dist/style.css`。每个入口只引用自己的图引擎，只用关系图时不需要装 React Flow 和 Dagre。`@axclogo/uikit/graph` 只有不依赖图引擎的工作区布局组件。都要引入 `@axclogo/uikit/graph/styles.css`。[图组件用法和示例](./packages/graph/README.md)
+仅解析关系数据可使用 `@axclogo/uikit/graph/core`。关系图从 `@axclogo/uikit/graph/relation` 导入，需要安装 `@antv/g6@^5.1.1`。工作台从 `@axclogo/uikit/graph/workbench` 导入，需要安装 `@xyflow/react@12.11.1` 和 `@dagrejs/dagre@3.1.4`，并引入 `@xyflow/react/dist/style.css`。每个入口只引用自己的图引擎，只用关系图时不需要装 React Flow 和 Dagre。`@axclogo/uikit/graph` 只有不依赖图引擎的工作区布局组件。都要引入 `@axclogo/uikit/graph/styles.css`。[图组件用法和示例](./packages/graph/README.md)
 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
@@ -136,4 +184,4 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 完整聊天草稿、带会话及版本检查的替换与排队消息取回见 [Chat 接入契约](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall)。Semi 2.79 开发模式 StrictMode 的 Portal 限制及已验证的显隐方式见 [Feedback 文档](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals)。
 
-宿主接入还包含 `@axclogo/uikit/testing` 虚拟列表几何测试辅助入口、命名多选聊天提示、输入栏名称/占位文字、发送者名称显示控制和文档级 Markdown 引用解析。对应验收命令为 `npm run verify`、`npm run test:relation-build` 与 `npm run test:composer-browser`。
+宿主接入检查覆盖命名多选聊天提示、输入栏名称/占位文字、发送者名称显示控制和文档级 Markdown 引用解析。对应验收命令为 `npm run verify`、`npm run test:relation-build` 与 `npm run test:composer-browser`。仅用于 DOM 测试环境的几何辅助保留在仓库测试目录，不随生产包发布。

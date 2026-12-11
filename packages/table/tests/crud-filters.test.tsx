@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { DataCrudTable } from '../src/index.js';
-import type { CrudFilter, CrudMove } from '../src/index.js';
+import type { CrudFilter, TableDrop } from '../src/index.js';
 afterEach(cleanup);
 const base = { rowKey: 'id' as const, rows: [{ id: 1 }, { id: 2 }, { id: 3 }], columns: [{ key: 'id' }] };
 /** Controlled host that records every filter value change. */
@@ -107,7 +107,8 @@ test('the boolean filter offers 全部, 是 and 否 and removes the key for 全�
 test('number range writes either bound, keeps the other and drops the key when both are empty', () => {
 	const seen: Record<string, unknown>[] = [];
 	const v = render(<Host seen={seen} filters={[{ type: 'numberRange', key: 'age', label: '年龄' }]} />);
-	const [min, max] = v.getAllByRole('spinbutton');
+	const min = v.getByRole('spinbutton', { name: '年龄 最小值' });
+	const max = v.getByRole('spinbutton', { name: '年龄 最大值' });
 	fireEvent.change(min, { target: { value: '3' } });
 	fireEvent.change(max, { target: { value: '9' } });
 	fireEvent.change(min, { target: { value: '' } });
@@ -240,8 +241,8 @@ test('toolbar slots, refresh and primary actions render, and refresh without a p
 	const v = render(
 		<DataCrudTable
 			{...base}
-			primaryActions={<button>新建</button>}
-			toolbarRight={<span>右侧</span>}
+			toolbarStart={<button>新建</button>}
+			toolbarEnd={<span>右侧</span>}
 			onRefresh={() => void refreshes++}
 		/>,
 	);
@@ -251,7 +252,7 @@ test('toolbar slots, refresh and primary actions render, and refresh without a p
 	fireEvent.click(refresh);
 	fireEvent.click(refresh);
 	assert.equal(refreshes, 2);
-	v.rerender(<DataCrudTable {...base} onRefresh={() => {}} refreshLoading />);
+	v.rerender(<DataCrudTable {...base} onRefresh={() => {}} loading />);
 	assert.equal(v.getByRole('button', { name: /刷新/ }).hasAttribute('disabled'), true);
 });
 test('header, notice, toolbar and pagination labels compose without changing table behavior', () => {
@@ -260,7 +261,7 @@ test('header, notice, toolbar and pagination labels compose without changing tab
 			{...base}
 			title="任务"
 			summary="三个"
-			toolbarLeft={<span>左侧</span>}
+			toolbarStart={<span>左侧</span>}
 			notice={<span>提示</span>}
 			keyword=""
 			onSearch={() => {}}
@@ -301,13 +302,17 @@ test('drag sort reports the final index, ignores no-op and inside drops, and hon
 	const v = render(
 		<DataCrudTable
 			{...base}
-			dragSort={{
-				canDrop: (m: CrudMove<{ id: number }>) => {
-					asked.push(m.nextIndex);
-					return m.nextIndex !== 2;
+			rowDragDrop={{
+				canDrop: (m: TableDrop<{ id: number }>) => {
+					const nextIndex =
+						m.target.rowIndex + Number(m.position === 'after') - Number(m.drag.rowIndex < m.target.rowIndex);
+					asked.push(nextIndex);
+					return nextIndex !== 2;
 				},
-				onMove: (m) => {
-					moves.push([m.position, m.drag.rowIndex, m.nextIndex]);
+				onDrop: (m) => {
+					const nextIndex =
+						m.target.rowIndex + Number(m.position === 'after') - Number(m.drag.rowIndex < m.target.rowIndex);
+					moves.push([m.position, m.drag.rowIndex, nextIndex]);
 				},
 			}}
 		/>,

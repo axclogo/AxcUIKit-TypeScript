@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
 import { StrictMode, createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ChatComposer, type ChatComposerHandle, type ChatComposerProps, type ChatSendPayload } from '../src/index.js';
+import {
+	ChatComposer,
+	type ChatComposerHandle,
+	type ChatComposerProps,
+	type ChatSendMode,
+	type ChatSendPayload,
+} from '../src/index.js';
 import { composerText } from '../src/core/locales/composer.js';
 import { accepts } from '../src/composer/files.js';
 afterEach(cleanup);
@@ -38,7 +44,7 @@ test('invalid configuration throws TypeError', () => {
 		TypeError,
 	);
 	assert.throws(
-		() => render(<ChatComposer threadId="t" running={false} sendModes={['send', 'enqueue']} onSend={async () => 0} />),
+		() => render(<ChatComposer threadId="t" running={false} sendModes={['send', 'queue']} onSend={async () => 0} />),
 		TypeError,
 	);
 	assert.throws(
@@ -47,8 +53,8 @@ test('invalid configuration throws TypeError', () => {
 				<ChatComposer
 					threadId="t"
 					running={false}
-					sendModes={['send', 'enqueue']}
-					defaultSendMode="insert"
+					sendModes={['send', 'queue']}
+					defaultSendMode={'invalid' as ChatSendMode}
 					onSend={async () => 0}
 				/>,
 			),
@@ -118,22 +124,19 @@ test('the stop button shows only while running with onStop', async () => {
 	rerender({ running: true, onStop: undefined });
 	assert.ok(!screen.queryByRole('button', { name: composerText.stop }));
 });
-test('several modes: the primary runs the default and the menu offers the others', async () => {
-	const { sent, type } = setup({ sendModes: ['send', 'enqueue', 'priority', 'insert'], defaultSendMode: 'enqueue' });
+test('several modes: the primary runs the default and the menu offers the other mode', async () => {
+	const { sent, type } = setup({ sendModes: ['send', 'queue'], defaultSendMode: 'queue' });
 	type('x');
-	fireEvent.click(screen.getByRole('button', { name: composerText.modes.enqueue }));
+	fireEvent.click(screen.getByRole('button', { name: composerText.modes.queue }));
 	await flush();
-	assert.equal(sent[0].mode, 'enqueue');
+	assert.equal(sent[0].mode, 'queue');
 	type('y');
 	fireEvent.click(screen.getByRole('button', { name: composerText.moreModes }));
 	await flush();
-	assert.deepEqual(
-		['send', 'priority', 'insert'].map((mode) => Boolean(screen.queryByText(composerText.modes[mode as 'send']))),
-		[true, true, true],
-	);
-	fireEvent.click(screen.getByText(composerText.modes.insert));
+	assert.ok(screen.getByText(composerText.modes.send));
+	fireEvent.click(screen.getByText(composerText.modes.send));
 	await flush();
-	assert.equal(sent[1].mode, 'insert');
+	assert.equal(sent[1].mode, 'send');
 	assert.equal(sent[1].text, 'y');
 });
 test('a rejected send keeps the draft, shows the error and reuses the request id', async () => {
@@ -149,11 +152,15 @@ test('a rejected send keeps the draft, shows the error and reuses the request id
 	fireEvent.click(sendButton());
 	await flush();
 	assert.equal(box().value, 'hello');
-	await waitFor(() => assert.ok(screen.getByText('网络错误')));
+	await waitFor(() => assert.equal(screen.getByRole('status').textContent, '网络错误'));
+	assert.ok(box().getAttribute('aria-describedby')?.includes(screen.getByRole('status').id));
+	assert.ok(sendButton().getAttribute('aria-describedby')?.includes(screen.getByRole('status').id));
 	fireEvent.click(sendButton());
 	await flush();
 	type('hello!');
-	await waitFor(() => assert.ok(!screen.queryByText('网络错误'), 'Editing clears the previous send error'));
+	await waitFor(() =>
+		assert.equal(screen.getByRole('status').textContent, '', 'Editing clears the previous send error'),
+	);
 	fireEvent.click(sendButton());
 	await flush();
 	assert.equal(ids[0], ids[1]);
@@ -178,24 +185,27 @@ test('a non-Error rejection is shown as text', async () => {
 	type('a');
 	fireEvent.click(sendButton());
 	await flush();
-	await waitFor(() => assert.ok(screen.getByText('boom')));
+	await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'boom'));
 });
 test('disabledReason disables the composer and explains in a tooltip', async () => {
 	const { box } = setup({ disabledReason: '没有权限' });
 	assert.equal(box().disabled, true);
 	assert.equal(sendButton().closest('button')?.disabled, true);
 	fireEvent.mouseEnter(sendButton().closest('span') as HTMLElement);
-	await waitFor(() => assert.ok(screen.getByText('没有权限')));
+	await waitFor(() => assert.equal(screen.getByRole('tooltip').textContent, '没有权限'));
 });
-test('the input is disabled while sending and focus returns once enabled again', async () => {
+test('the input is read-only while sending and focus returns once editing is enabled again', async () => {
 	let finish: () => void = () => undefined;
 	const { box, type } = setup({ onSend: () => new Promise((resolve) => (finish = () => resolve(0))) });
 	type('x');
 	fireEvent.click(sendButton());
 	await flush();
-	assert.equal(box().disabled, true);
+	assert.equal(box().readOnly, true);
+	assert.equal(box().getAttribute('aria-busy'), 'true');
+	assert.equal(document.querySelector('.axc-chat-composer')?.getAttribute('aria-busy'), 'true');
 	await act(async () => finish());
-	assert.equal(box().disabled, false);
+	assert.equal(box().readOnly, false);
+	assert.equal(box().hasAttribute('aria-busy'), false);
 	assert.equal(document.activeElement, box());
 });
 test('focus waits for disabledReason to clear', async () => {
@@ -233,7 +243,7 @@ test('an in-flight send never touches another thread after a switch', async () =
 	type('two');
 	await act(async () => finish());
 	assert.equal(box().value, 'two');
-	assert.equal(box().disabled, false);
+	assert.equal(box().readOnly, false);
 	rerender({ threadId: 't1', onSend: props.onSend });
 	assert.equal(box().value, '', 'the finished send cleared its own draft');
 });
@@ -405,7 +415,7 @@ test('cancel aborts the upload and keeps the draft without an error mark', async
 	assert.equal(sent.length, 0);
 	assert.equal(box().value, 't');
 	assert.ok(!view.container.querySelector('.semi-tag[class*="-red"]'));
-	assert.equal(box().disabled, false);
+	assert.equal(box().readOnly, false);
 });
 test('an upload that ignores the abort signal still cancels', async () => {
 	let finish: () => void = () => undefined;
@@ -521,7 +531,7 @@ test('the handle sets and inserts text, keeps attachments and focuses the input'
 	const ref = createRef<ChatComposerHandle>();
 	render(
 		<ChatComposer
-			ref={ref}
+			handleRef={ref}
 			threadId="t1"
 			running={false}
 			sendModes={['send']}
@@ -573,8 +583,7 @@ test('the input has an accessible name and a placeholder, both replaceable; its 
 	const box = screen.getByRole('textbox', { name: composerText.inputLabel });
 	assert.equal(box.getAttribute('placeholder'), composerText.placeholder);
 	const wrapper = box.closest<HTMLElement>('.semi-input-textarea-wrapper')!;
-	assert.equal(wrapper.style.backgroundColor, 'transparent');
-	assert.equal(wrapper.style.borderStyle, 'none');
+	assert.equal(wrapper.classList.contains('axc-chat-composer-input'), true);
 	rerender({ placeholder: '问点什么', inputLabel: '提问' });
 	assert.equal(screen.getByRole('textbox', { name: '提问' }).getAttribute('placeholder'), '问点什么');
 });

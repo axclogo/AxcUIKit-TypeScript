@@ -7,39 +7,48 @@ import {
 	GraphWorkspacePanelSection,
 	GraphWorkspaceInspectorSection,
 } from './workspace.js';
-import { Button, Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
-import { AxcCondition } from '@axclogo/uikit/condition';
+import { Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
 import { text } from './core/locales/index.js';
 import { GraphAlert, GraphBusy } from './notice.js';
 import type {
-	ControlConditionNodeEditorProps,
+	GraphNodeEditorProps,
 	GraphWorkbenchProps,
 	GraphWorkbenchNodeData,
 	GraphNodeShellProps,
-	GraphWorkbenchRightSidebarToolbarProps,
 } from './workbench-types.js';
 
 function useCanvas() {
 	const [state, set] = useState<{ module?: typeof CanvasModule; error?: string }>({});
+	const [attempt, setAttempt] = useState(0);
 	useEffect(() => {
 		let active = true;
 		void import('./flow-canvas.js').then(
 			(module) => {
 				if (active) set({ module });
 			},
-			(e: unknown) => {
-				if (active) set({ error: e instanceof Error ? e.message : String(e) });
+			(error: unknown) => {
+				if (active) set({ error: error instanceof Error ? error.message || error.name : String(error) });
 			},
 		);
 		return () => {
 			active = false;
 		};
-	}, []);
-	return state;
+	}, [attempt]);
+	return {
+		...state,
+		retry: () => {
+			set({});
+			setAttempt((value) => value + 1);
+		},
+	};
 }
-/** Render a controlled React Flow canvas. Invalid layout options throw TypeError; rendering and topology errors are visible in the canvas. */
+
+/**
+ * Render a controlled React Flow canvas. Typed props are trusted; layout and engine failures are shown in the
+ * canvas and keep the host's data unchanged.
+ */
 export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphWorkbenchProps<T>) {
-	const { module, error } = useCanvas();
+	const { module, error, retry } = useCanvas();
 	const panels = (side: 'left' | 'right') => {
 		const palette = p.palette !== undefined && (p.palettePlacement ?? 'left') === side,
 			inspect = p.inspector !== undefined && (p.inspectorPlacement ?? 'left') === side;
@@ -64,68 +73,66 @@ export function GraphWorkbench<T extends GraphWorkbenchNodeData = GraphWorkbench
 			className={p.className}
 			leftSidebar={panels('left')}
 			rightSidebar={panels('right')}
-			rightSidebarSize={p.rightSidebarSize}
+			sidebarSize={p.sidebarSize}
 			toolbar={
 				<GraphWorkspaceToolbar title={p.title ?? text.graph}>
-					<Tag>{text[p.mode ?? 'edit']}</Tag>
+					<Tag>{p.readOnly ? text.readOnly : text.edit}</Tag>
 					{p.toolbar}
 				</GraphWorkspaceToolbar>
 			}
 		>
 			<GraphWorkspaceCanvas>
-				{error !== undefined ? <GraphAlert>{error}</GraphAlert> : module ? <module.FlowCanvas {...p} /> : <GraphBusy />}
+				{error !== undefined ? (
+					<GraphAlert title={text.loadFailed} detail={error} onRetry={retry} />
+				) : module ? (
+					<module.FlowCanvas {...p} />
+				) : (
+					<GraphBusy />
+				)}
 			</GraphWorkspaceCanvas>
 		</GraphWorkspace>
 	);
 }
-/** Render the standard node view and connection handles inside a React Flow node. */
+
+/** Render the standard node view and direction-aware connection handles inside a React Flow node. */
 export function GraphNodeShell<T extends GraphWorkbenchNodeData = GraphWorkbenchNodeData>(p: GraphNodeShellProps<T>) {
-	const { module, error } = useCanvas();
-	return error !== undefined ? <GraphAlert>{error}</GraphAlert> : module ? <module.NodeShell {...p} /> : null;
+	const { module, error, retry } = useCanvas();
+	return error !== undefined ? (
+		<GraphAlert title={text.loadFailed} detail={error} onRetry={retry} />
+	) : module ? (
+		<module.NodeShell {...p} />
+	) : null;
 }
-/** Display host-owned sidebar commands in declaration order. */
-export function GraphWorkbenchRightSidebarToolbar({ items }: GraphWorkbenchRightSidebarToolbarProps) {
-	return (
-		<div className="axc-graph-sidebar-actions">
-			{items.map((i) => (
-				<Button key={i.key} size="small" onClick={i.onClick}>
-					{i.label}
-				</Button>
-			))}
-		</div>
-	);
-}
-/** Edit a controlled condition and optional default switch. The condition editor emits intermediate drafts. */
-export function ControlConditionNodeEditor({
-	fields,
-	rule,
-	isDefault = false,
-	showDefaultSwitch = true,
-	maxLevels = 6,
+
+/**
+ * Compose a host editor with an optional default-case switch without depending on a business editor package.
+ * Native attributes, `className` and `style` are forwarded to the root `section`.
+ */
+export function GraphNodeEditor<T>({
+	value,
 	onChange,
-}: ControlConditionNodeEditorProps) {
+	renderEditor,
+	title,
+	isDefault = false,
+	showDefaultSwitch = false,
+	defaultLabel = text.defaultEditor,
+	...html
+}: GraphNodeEditorProps<T>) {
+	const hideEditor = showDefaultSwitch && isDefault;
 	return (
-		<GraphWorkspaceInspectorSection title={text.condition}>
+		<GraphWorkspaceInspectorSection {...html} title={title}>
 			{showDefaultSwitch && (
 				<Space>
 					<Switch
 						size="small"
-						aria-label={text.defaultRule}
+						aria-label={typeof defaultLabel === 'string' ? defaultLabel : text.defaultEditor}
 						checked={isDefault}
-						onChange={(v) => onChange({ rule, isDefault: v })}
+						onChange={(next) => onChange({ value, isDefault: next })}
 					/>
-					<Typography.Text>{text.defaultRule}</Typography.Text>
+					<Typography.Text>{defaultLabel}</Typography.Text>
 				</Space>
 			)}
-			{(!showDefaultSwitch || !isDefault) && (
-				<AxcCondition
-					fields={fields}
-					value={rule}
-					maxLevels={maxLevels}
-					allowEmpty
-					onChange={(rule) => onChange(showDefaultSwitch ? { rule, isDefault } : { rule })}
-				/>
-			)}
+			{!hideEditor && renderEditor(value, (next) => onChange({ value: next, isDefault }))}
 		</GraphWorkspaceInspectorSection>
 	);
 }

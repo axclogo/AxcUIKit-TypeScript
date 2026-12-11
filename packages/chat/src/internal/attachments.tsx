@@ -33,8 +33,8 @@ export function AttachmentList(props: {
 				<Hint key={item.key} content={item.error ?? item.name} className="axc-chat-attachment">
 					<Tag
 						size="large"
-						style={{ maxWidth: '100%' }}
-						aria-label={item.name}
+						className="axc-chat-attachment-tag"
+						aria-label={item.error === undefined ? item.name : `${item.name}: ${item.error}`}
 						tabIndex={onRemove === undefined ? 0 : undefined}
 						color={item.error ? 'red' : 'white'}
 						type="light"

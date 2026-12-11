@@ -1,22 +1,23 @@
+import type { IssuePath } from '@axclogo/uikit/shared';
 import { JsonConfigurationError } from './errors.js';
-import type { JsonField, JsonFieldDefinition, JsonPath } from './types.js';
+import type { JsonField, JsonFieldDefinition } from './types.js';
 
 function checkFields(
 	field: JsonFieldDefinition | undefined,
 	hasFileInput: boolean,
-	path: JsonPath = [],
+	path: IssuePath = [],
 	property = false,
 ) {
 	if (!field) return;
 	if (field.advanced !== undefined && !property)
-		throw new JsonConfigurationError([{ code: 'invalid_advanced_field', path, params: { prop: 'advanced' } }]);
-	if (field.type === 'file' && !hasFileInput)
-		throw new JsonConfigurationError([{ code: 'missing_file_input', path, params: { prop: 'renderFileInput' } }]);
+		throw new JsonConfigurationError([{ code: 'invalidAdvancedField', path, params: { prop: 'advanced' } }]);
+	if (field.dataType === 'file' && !hasFileInput)
+		throw new JsonConfigurationError([{ code: 'missingFileInput', path, params: { prop: 'renderFileInput' } }]);
 	const names = new Set<string>();
 	for (const child of field.fields ?? []) {
 		const location = [...path, 'fields', child.name];
 		if (names.has(child.name))
-			throw new JsonConfigurationError([{ code: 'duplicate_field', path: location, params: { name: child.name } }]);
+			throw new JsonConfigurationError([{ code: 'duplicateField', path: location, params: { name: child.name } }]);
 		names.add(child.name);
 		checkFields(child, hasFileInput, location, true);
 	}

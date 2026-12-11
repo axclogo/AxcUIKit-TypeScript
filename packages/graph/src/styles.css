@@ -1,13 +1,22 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
 .axc-graph {
-	height: calc(100vh - 380px);
-	min-height: 480px;
+	height: var(--axc-graph-height, auto);
+	min-height: var(--axc-graph-min-height, 480px);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
+	border: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
+	border-radius: var(--axc-graph-radius, var(--semi-border-radius-large));
 	color: var(--semi-color-text-0);
-	background: var(--semi-color-bg-1);
+	background: var(--axc-graph-background, var(--semi-color-bg-1));
+}
+.axc-graph:focus-visible {
+	outline: 2px solid var(--semi-color-primary);
+	outline-offset: 2px;
 }
 .axc-graph-main {
 	display: grid;
@@ -22,24 +31,31 @@
 	grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
 }
 .axc-graph-main[data-left='true'][data-right='true'] {
-	grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 420px);
+	grid-template-columns:
+		minmax(0, 460px) minmax(0, 1fr)
+		minmax(0, 420px);
+}
+.axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-left='true'] {
+	grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
 }
 .axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-right='true'] {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
 }
 .axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-left='true'][data-right='true'] {
-	grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 280px);
+	grid-template-columns:
+		minmax(0, 280px) minmax(0, 1fr)
+		minmax(0, 280px);
 }
 .axc-graph-main > aside {
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	overflow: auto;
-	border-inline-start: 1px solid var(--semi-color-border);
+	border-inline-start: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
 }
 .axc-graph-main > aside:first-child {
 	border-inline-start: 0;
-	border-inline-end: 1px solid var(--semi-color-border);
+	border-inline-end: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
 }
 .axc-graph-canvas {
 	position: relative;
@@ -52,15 +68,16 @@
 	min-height: 48px;
 	box-sizing: border-box;
 	padding: 8px 12px;
-	background: var(--semi-color-bg-0);
+	background: var(--axc-graph-header-background, var(--semi-color-bg-0));
 	display: flex;
 	gap: 8px;
 	align-items: center;
 	flex-wrap: wrap;
-	border-bottom: 1px solid var(--semi-color-border);
+	border-bottom: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
 }
 .axc-graph-toolbar .axc-graph-search {
 	width: 220px;
+	max-width: 100%;
 }
 .axc-graph-panel {
 	display: flex;
@@ -87,11 +104,7 @@
 }
 .axc-graph-section {
 	padding-bottom: 16px;
-	border-bottom: 1px solid var(--semi-color-border);
-}
-.axc-graph-sidebar-actions {
-	display: grid;
-	gap: 8px;
+	border-bottom: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
 }
 @media (max-width: 1180px) {
 	.axc-graph-main[data-left='true'] {
@@ -101,13 +114,20 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, min(32%, 360px));
 	}
 	.axc-graph-main[data-left='true'][data-right='true'] {
-		grid-template-columns: minmax(0, min(32%, 400px)) minmax(0, 1fr) minmax(0, min(32%, 360px));
+		grid-template-columns:
+			minmax(0, min(32%, 400px)) minmax(0, 1fr)
+			minmax(0, min(32%, 360px));
+	}
+	.axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-left='true'] {
+		grid-template-columns: minmax(0, min(28%, 240px)) minmax(0, 1fr);
 	}
 	.axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-right='true'] {
 		grid-template-columns: minmax(0, 1fr) minmax(0, min(28%, 240px));
 	}
 	.axc-graph[data-sidebar-size='compact'] .axc-graph-main[data-left='true'][data-right='true'] {
-		grid-template-columns: minmax(0, min(32%, 400px)) minmax(0, 1fr) minmax(0, min(28%, 240px));
+		grid-template-columns:
+			minmax(0, min(28%, 240px)) minmax(0, 1fr)
+			minmax(0, min(28%, 240px));
 	}
 }
 .axc-graph-mount {
@@ -121,10 +141,34 @@
 .axc-graph-notice {
 	position: relative;
 	width: fit-content;
+	max-width: calc(100% - 2 * 12px);
+	box-sizing: border-box;
 	margin: 12px;
 	padding: 8px 12px;
 	border-radius: var(--semi-border-radius-medium);
 	background: var(--semi-color-bg-0);
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	flex-wrap: wrap;
+}
+.axc-graph-notice-content {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.axc-graph-notice details code {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.axc-graph-busy {
+	align-items: center;
+}
+.axc-graph .react-flow:focus-visible {
+	outline: 2px solid var(--semi-color-primary);
+	outline-offset: -2px;
 }
 .axc-graph .react-flow {
 	--xy-background-color: transparent;
@@ -141,25 +185,32 @@
 	--xy-minimap-background-color: var(--semi-color-bg-0);
 	--xy-minimap-mask-background-color: var(--semi-color-fill-1);
 	--xy-minimap-node-background-color: var(--semi-color-fill-2);
-	--xy-controls-button-background-color: var(--semi-color-bg-2);
-	--xy-controls-button-background-color-hover: var(--semi-color-fill-0);
-	--xy-controls-button-color: var(--semi-color-text-0);
-	--xy-controls-button-color-hover: var(--semi-color-text-0);
-	--xy-controls-button-border-color: var(--semi-color-border);
 	--xy-node-color: var(--semi-color-text-0);
 	--xy-node-background-color: var(--semi-color-bg-0);
 	--xy-node-border: 1px solid var(--semi-color-border);
 }
+.axc-graph-flow-controls {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--semi-color-border);
+	border-radius: var(--semi-border-radius-medium);
+	background: var(--semi-color-bg-0);
+}
+.axc-graph-control {
+	min-width: 32px;
+	min-height: 32px;
+}
 .axc-graph-node {
 	box-sizing: border-box;
-	width: 218px;
+	width: var(--axc-graph-node-width, 218px);
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	border: 1px solid var(--semi-color-border);
-	border-inline-start: 4px solid var(--semi-color-primary);
+	border: 1px solid var(--axc-graph-border-color, var(--semi-color-border));
+	border-inline-start: 4px solid var(--axc-graph-node-accent, var(--semi-color-primary));
 	background: var(--semi-color-bg-0);
-	border-radius: var(--semi-border-radius-medium);
+	border-radius: var(--axc-graph-node-radius, var(--semi-border-radius-medium));
 	padding: 12px;
 	color: var(--semi-color-text-0);
 	text-align: start;
@@ -170,48 +221,57 @@
 	padding: 0;
 	background: transparent;
 }
-.axc-graph-node[data-selected='true'] {
-	outline: 2px solid var(--semi-color-primary);
+.axc-graph-node .react-flow__handle {
+	z-index: 1;
 }
-.axc-graph-node [data-tone='blue'] dd {
+.axc-graph-node[data-selected='true'] {
+	outline: 2px solid var(--axc-graph-node-accent, var(--semi-color-primary));
+	outline-offset: 2px;
+}
+.axc-graph-node[data-tone='primary'] {
+	--axc-graph-node-accent: var(--semi-color-primary);
+}
+.axc-graph-node [data-tone='primary'] dd {
 	color: var(--semi-color-primary);
 }
-.axc-graph-node[data-tone='green'] {
-	border-inline-start-color: var(--semi-color-success);
-	outline-color: var(--semi-color-success);
+.axc-graph-node[data-tone='info'] {
+	--axc-graph-node-accent: var(--semi-color-info);
 }
-.axc-graph-node [data-tone='green'] dd {
+.axc-graph-node [data-tone='info'] dd {
+	color: var(--semi-color-info);
+}
+.axc-graph-node[data-tone='success'] {
+	--axc-graph-node-accent: var(--semi-color-success);
+}
+.axc-graph-node [data-tone='success'] dd {
 	color: var(--semi-color-success);
 }
-.axc-graph-node[data-tone='red'] {
-	border-inline-start-color: var(--semi-color-danger);
-	outline-color: var(--semi-color-danger);
+.axc-graph-node[data-tone='danger'] {
+	--axc-graph-node-accent: var(--semi-color-danger);
 }
-.axc-graph-node [data-tone='red'] dd {
+.axc-graph-node [data-tone='danger'] dd {
 	color: var(--semi-color-danger);
 }
-.axc-graph-node[data-tone='grey'] {
-	border-inline-start-color: var(--semi-color-text-2);
-	outline-color: var(--semi-color-text-2);
+.axc-graph-node[data-tone='neutral'] {
+	--axc-graph-node-accent: var(--semi-color-text-2);
 }
-.axc-graph-node [data-tone='grey'] dd {
+.axc-graph-node [data-tone='neutral'] dd {
 	color: var(--semi-color-text-2);
 }
-.axc-graph-node[data-tone='orange'] {
-	border-inline-start-color: var(--semi-color-warning);
-	outline-color: var(--semi-color-warning);
+.axc-graph-node[data-tone='warning'] {
+	--axc-graph-node-accent: var(--semi-color-warning);
 }
-.axc-graph-node [data-tone='orange'] dd {
+.axc-graph-node [data-tone='warning'] dd {
 	color: var(--semi-color-warning);
 }
 .axc-graph-node[data-size='wide'] {
-	width: 300px;
+	--axc-graph-node-width: 300px;
 }
 .axc-graph-node[data-size='compact'] {
-	width: 268px;
+	--axc-graph-node-width: 180px;
 }
 .axc-graph-node[data-size='hub'] {
-	width: 318px;
+	--axc-graph-node-width: 318px;
 }
 .axc-graph-node header,
 .axc-graph-node dl > div {
@@ -229,7 +289,73 @@
 }
 .axc-graph-node dd {
 	margin: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	min-width: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	transition: color 120ms ease-out;
+}
+.axc-graph-badges {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+.axc-graph-badge {
+	max-width: 100%;
+	box-sizing: border-box;
+	padding: 0 6px;
+	border-radius: var(--semi-border-radius-small);
+	background: var(--axc-graph-badge-fill, var(--semi-color-fill-0));
+	color: var(--axc-graph-badge-text, var(--semi-color-text-2));
+	font-size: 12px;
+	line-height: 20px;
+	overflow-wrap: anywhere;
+}
+.axc-graph-badge[data-tone='primary'] {
+	--axc-graph-badge-fill: var(--semi-color-primary-light-default);
+	--axc-graph-badge-text: var(--semi-color-primary);
+}
+.axc-graph-badge[data-tone='info'] {
+	--axc-graph-badge-fill: var(--semi-color-info-light-default);
+	--axc-graph-badge-text: var(--semi-color-info);
+}
+.axc-graph-badge[data-tone='success'] {
+	--axc-graph-badge-fill: var(--semi-color-success-light-default);
+	--axc-graph-badge-text: var(--semi-color-success);
+}
+.axc-graph-badge[data-tone='warning'] {
+	--axc-graph-badge-fill: var(--semi-color-warning-light-default);
+	--axc-graph-badge-text: var(--semi-color-warning);
+}
+.axc-graph-badge[data-tone='danger'] {
+	--axc-graph-badge-fill: var(--semi-color-danger-light-default);
+	--axc-graph-badge-text: var(--semi-color-danger);
+}
+.axc-graph-legend-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-inline-end: 4px;
+	border-radius: 50%;
+	background: var(--axc-graph-legend-color, var(--semi-color-text-2));
+}
+.axc-graph-legend-dot[data-tone='primary'] {
+	--axc-graph-legend-color: var(--semi-color-primary);
+}
+.axc-graph-legend-dot[data-tone='info'] {
+	--axc-graph-legend-color: var(--semi-color-info);
+}
+.axc-graph-legend-dot[data-tone='success'] {
+	--axc-graph-legend-color: var(--semi-color-success);
+}
+.axc-graph-legend-dot[data-tone='warning'] {
+	--axc-graph-legend-color: var(--semi-color-warning);
+}
+.axc-graph-legend-dot[data-tone='danger'] {
+	--axc-graph-legend-color: var(--semi-color-danger);
+}
+@media (pointer: coarse) {
+	.axc-graph-control {
+		min-width: 44px;
+		min-height: 44px;
+	}
 }

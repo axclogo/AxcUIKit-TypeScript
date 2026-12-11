@@ -171,7 +171,7 @@ test('statuses and attachment counts show as tags', () => {
 	assert.ok(screen.getByText('1' + queueText.attachments));
 	assert.equal(screen.queryAllByText(queueText.status.pending).length, 0);
 });
-test('custom statuses use host labels and only explicitly declared capabilities', async () => {
+test('terminal statuses use host labels and only explicitly declared capabilities', async () => {
 	const aborted: ChatQueueItem = {
 		id: 'aborted',
 		text: '被中止的任务',
@@ -191,10 +191,10 @@ test('custom statuses use host labels and only explicitly declared capabilities'
 	await flush();
 	assert.deepEqual(actions.calls, [['retry', aborted.id]]);
 });
-test('undeclared custom statuses stay read-only and show their raw status when no label is supplied', () => {
-	const custom: ChatQueueItem = { id: 'custom', text: '自定义状态', mode: 'queue', status: 'paused' };
+test('undeclared terminal statuses stay read-only and show their built-in label', () => {
+	const custom: ChatQueueItem = { id: 'custom', text: '自定义状态', mode: 'queue', status: 'done' };
 	renderQueue(<ChatQueue items={[custom]} actions={all()} />);
-	assert.ok(screen.getByText('paused'));
+	assert.ok(screen.getByText(queueText.status.done));
 	assert.equal(within(row(custom.text)).queryAllByRole('button').length, 0);
 	assert.equal(screen.queryByRole('button', { name: queueText.move + ' ' + custom.text }), null);
 });

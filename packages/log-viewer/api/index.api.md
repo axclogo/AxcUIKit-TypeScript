@@ -4,49 +4,64 @@
 
 ```ts
 
-import { JSX as JSX_2 } from 'react';
+import { ComponentPropsWithoutRef } from 'react';
+import { CSSProperties } from 'react';
+import { ForwardRefExoticComponent } from 'react';
 import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
 export type AnsiColor = 'black' | 'red' | 'green' | 'yellow' | 'blue' | 'magenta' | 'cyan' | 'white' | 'brightBlack' | 'brightRed' | 'brightGreen' | 'brightYellow' | 'brightBlue' | 'brightMagenta' | 'brightCyan' | 'brightWhite';
 
 // @public
 export interface AnsiSpan {
-    // (undocumented)
     bg?: AnsiColor;
-    // (undocumented)
     bold?: true;
-    // (undocumented)
     fg?: AnsiColor;
-    // (undocumented)
     text: string;
 }
 
 // @public
-export function LogViewer(props: LogViewerProps): JSX_2.Element;
+export const LogViewer: ForwardRefExoticComponent<LogViewerProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export interface LogViewerProps {
+export interface LogViewerBaseProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'title'> {
     ansi?: boolean;
-    autoGrow?: boolean;
-    // (undocumented)
     className?: string;
     downloadName?: string;
     follow?: boolean;
-    height?: number | string;
     label?: string;
-    lines?: readonly string[];
-    maxHeight?: number;
+    maxHeight?: number | string;
     maxLines?: number;
     onWrapChange?: (wrap: boolean) => void;
-    text?: string;
+    style?: CSSProperties;
     title?: ReactNode;
     wrap?: boolean;
 }
 
 // @public
+export type LogViewerProps = LogViewerBaseProps & LogViewerSource & LogViewerSizing;
+
+// @public
+export type LogViewerSizing = {
+    height?: number | string;
+    autoGrow?: false;
+} | {
+    autoGrow: true;
+    height?: never;
+};
+
+// @public
+export type LogViewerSource = {
+    text?: string;
+    lines?: never;
+} | {
+    lines: readonly string[];
+    text?: never;
+};
+
+// @public
 export interface TrimmedLines {
-    // (undocumented)
     lines: string[];
     omitted: number;
 }

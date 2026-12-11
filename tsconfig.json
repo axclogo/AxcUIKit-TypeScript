@@ -13,6 +13,7 @@
 		"noUnusedParameters": true,
 		"types": ["node", "react", "react-dom"],
 		"paths": {
+			"@axclogo/uikit/shared": ["./packages/shared/src/index.ts"],
 			"@axclogo/uikit/condition": ["./packages/condition/src/index.ts"],
 			"@axclogo/uikit/overlay": ["./packages/overlay/src/index.ts"],
 			"@axclogo/uikit/feedback": ["./packages/feedback/src/index.ts"],
@@ -24,5 +25,13 @@
 			"@axclogo/uikit/json-editor/codemirror": ["./packages/json-editor/src/codemirror.tsx"]
 		}
 	},
-	"include": ["packages/*/src", "packages/*/tests", "packages/*/demo", "demo", "tests/setup", "tests/browser"]
+	"include": [
+		"packages/*/src",
+		"packages/*/tests",
+		"packages/*/demo",
+		"demo",
+		"tests/setup",
+		"tests/helpers",
+		"tests/browser"
+	]
 }

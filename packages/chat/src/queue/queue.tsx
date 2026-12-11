@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { forwardRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, Input, List, Popconfirm, Popover, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import {
 	IconArrowDown,
@@ -15,7 +15,7 @@ import {
 } from '@douyinfe/semi-icons';
 import { SortableList } from '@axclogo/uikit/list';
 import { notify, useAsyncAction, useImeSafeEnter } from '@axclogo/uikit/feedback';
-import type { ChatQueueActionName, ChatQueueItem } from '../core/index.js';
+import type { ChatQueueActionName, ChatQueueItem, ChatQueueStatus } from '../core/index.js';
 import { queueText } from '../core/locales/composer.js';
 import { Hint } from '../internal/hint.js';
 /** Callbacks of {@link ChatQueue}. A control shows only when its callback is given. A rejection shows as an error toast. */
@@ -33,12 +33,12 @@ export interface ChatQueueActions {
 	/** Adds a button to turn a queued item into an insert. Disabled for items with attachments. */
 	steer?: (id: string) => unknown;
 }
-/** Props of {@link ChatQueue}. */
-export interface ChatQueueProps {
+/** Props of {@link ChatQueue}. Native div attributes and `ref` apply to the root element. */
+export interface ChatQueueProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 	/** Queued and insert items. Renders nothing when empty. */
 	items: readonly ChatQueueItem[];
+	/** Row callbacks. Pass `{}` for a read-only queue; each omitted callback hides its control. */
 	actions: ChatQueueActions;
-	className?: string;
 }
 async function run(task: () => unknown): Promise<boolean> {
 	try {
@@ -49,8 +49,11 @@ async function run(task: () => unknown): Promise<boolean> {
 		return false;
 	}
 }
-const builtInStatuses = new Set(['pending', 'accepted', 'running', 'failed']);
-/** Host declarations override legacy defaults, but never callbacks, structural steer limits or the running lock. */
+const builtInStatuses = new Set<ChatQueueStatus>(['pending', 'accepted', 'running', 'failed']);
+/**
+ * Whether an item offers an action. A declared capability wins over the built-in status defaults, but never over a
+ * missing callback, the queue-mode steer limit or the running lock.
+ */
 function canAct(item: ChatQueueItem, action: ChatQueueActionName): boolean {
 	if (item.status === 'running') return false;
 	const steerAllowed = item.mode === 'queue';
@@ -63,10 +66,7 @@ function canAct(item: ChatQueueItem, action: ChatQueueActionName): boolean {
 	return true;
 }
 function statusText(item: ChatQueueItem): string {
-	if (item.statusLabel !== undefined) return item.statusLabel;
-	return Object.hasOwn(queueText.status, item.status)
-		? queueText.status[item.status as keyof typeof queueText.status]
-		: item.status;
+	return item.statusLabel ?? queueText.status[item.status];
 }
 function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<boolean>; onCancel: () => void }) {
 	const { item, onSave, onCancel } = props;
@@ -89,6 +89,7 @@ function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<
 				size="small"
 				autoFocus
 				value={value}
+				aria-label={queueText.edit}
 				disabled={busy}
 				onChange={setValue}
 				{...ime}
@@ -150,10 +151,13 @@ function RecallAction(props: { item: ChatQueueItem; recall: (item: ChatQueueItem
  * set-next buttons). Items can be edited inline (Enter saves unless an input method is composing, Escape
  * cancels), removed after confirmation, retried when failed (the error shows in a tooltip) and steered
  * into an insert. Steering is disabled with an explanation for items that have attachments. Hosts may supply a
- * custom `status`/`statusLabel` and per-item `capabilities`; undeclared capabilities keep the built-in defaults,
- * custom statuses expose no actions until declared, and running items never expose item actions.
+ * `statusLabel` and per-item `capabilities`; undeclared capabilities keep the built-in defaults, terminal
+ * statuses expose no actions until declared, and running items never expose item actions.
  */
-export function ChatQueue({ items, actions, className }: ChatQueueProps) {
+export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function ChatQueue(
+	{ items, actions, className, style, tabIndex, ...htmlProps },
+	ref,
+) {
 	const [editing, setEditing] = useState<string>();
 	const [open, setOpen] = useState(false);
 	const groups = [
@@ -184,9 +188,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 				) : (
 					<>
 						<span className="axc-chat-queue-order">{index + 1}</span>
-						<Typography.Text className="axc-chat-queue-text" ellipsis={{ showTooltip: true }}>
-							{item.text}
-						</Typography.Text>
+						<Typography.Text className="axc-chat-queue-text">{item.text}</Typography.Text>
 						{count > 0 && (
 							<Tag size="small" prefixIcon={<IconPaperclip />}>
 								{count + queueText.attachments}
@@ -314,10 +316,16 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 			position="top"
 			showArrow={false}
 			spacing={8}
-			style={{ borderRadius: 'var(--semi-border-radius-large)' }}
+			contentClassName="axc-chat-queue-popover-content"
 			onClickOutSide={() => setOpen(false)}
 		>
-			<div className={'axc-chat-queue' + (className ? ' ' + className : '')} tabIndex={-1}>
+			<div
+				{...htmlProps}
+				ref={ref}
+				className={['axc-chat-queue', className].filter(Boolean).join(' ')}
+				style={style}
+				tabIndex={tabIndex ?? -1}
+			>
 				<span className="axc-chat-queue-icon">
 					<IconClock />
 				</span>
@@ -325,7 +333,7 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 					<Typography.Text type="tertiary" size="small">
 						{queueText.summary(queued, items.length - queued)}
 					</Typography.Text>
-					<Typography.Text ellipsis={{ showTooltip: true }}>{next.text}</Typography.Text>
+					<Typography.Text>{next.text}</Typography.Text>
 				</div>
 				<Space wrap spacing={4} className="axc-chat-queue-quick">
 					{nextCount > 0 && (
@@ -357,4 +365,4 @@ export function ChatQueue({ items, actions, className }: ChatQueueProps) {
 			</div>
 		</Popover>
 	);
-}
+});

@@ -1,10 +1,12 @@
+import './setup.js';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { UIKitError } from '@axclogo/uikit/shared';
 import {
 	JsonConfigurationError,
-	JsonObjectEditor,
+	JsonEditor,
 	jsonSchemaToField,
 	type JsonContent,
 	type JsonField,
@@ -12,10 +14,12 @@ import {
 	type JsonValue,
 } from '../src';
 import { change, input } from './helpers';
-afterEach(cleanup);
+afterEach(async () => {
+	await act(async () => cleanup());
+});
 const fields: JsonField[] = [
 	{ name: 'title', label: '标题' },
-	{ name: 'timeout', label: '超时', type: 'number', advanced: true, required: true },
+	{ name: 'timeout', label: '超时', dataType: 'number', advanced: true, required: true },
 	{ name: 'note', label: '备注', advanced: true },
 	{
 		name: 'owner',
@@ -40,7 +44,7 @@ function Host({
 	const [content, setContent] = useState<JsonContent>({ kind: 'value', value });
 	return (
 		<>
-			<JsonObjectEditor fields={items} content={content} onChange={setContent} {...props} />
+			<JsonEditor fields={items} content={content} onChange={setContent} {...props} />
 			<output data-testid="out">{content.kind === 'value' ? JSON.stringify(content.value) : content.text}</output>
 		</>
 	);
@@ -115,26 +119,25 @@ function issues(render_: () => unknown) {
 	try {
 		render_();
 	} catch (error) {
-		assert.ok(error instanceof TypeError && error instanceof JsonConfigurationError);
+		assert.ok(error instanceof UIKitError && error instanceof JsonConfigurationError);
 		return error.issues;
 	}
 	assert.fail('expected a TypeError');
 }
 const rejected = (rootField: JsonFieldDefinition) =>
-	issues(() =>
-		render(<JsonObjectEditor rootField={rootField} content={{ kind: 'value', value: {} }} onChange={() => {}} />),
-	);
-test('advanced outside an object property throws a structured TypeError', () => {
+	issues(() => render(<JsonEditor rootField={rootField} content={{ kind: 'value', value: {} }} onChange={() => {}} />));
+test('advanced outside an object property throws a structured UIKitError', (context) => {
+	context.mock.method(console, 'error', () => {});
 	const params = { prop: 'advanced' };
-	assert.deepEqual(rejected({ advanced: true }), [{ code: 'invalid_advanced_field', path: [], params }]);
-	assert.deepEqual(rejected({ type: 'array', items: { advanced: true } }), [
-		{ code: 'invalid_advanced_field', path: ['items'], params },
+	assert.deepEqual(rejected({ advanced: true }), [{ code: 'invalidAdvancedField', path: [], params }]);
+	assert.deepEqual(rejected({ dataType: 'array', items: { advanced: true } }), [
+		{ code: 'invalidAdvancedField', path: ['items'], params },
 	]);
 	assert.deepEqual(rejected({ additionalProperties: { advanced: false } }), [
-		{ code: 'invalid_advanced_field', path: ['additionalProperties'], params },
+		{ code: 'invalidAdvancedField', path: ['additionalProperties'], params },
 	]);
 	assert.deepEqual(rejected({ fields: [{ name: 'a', items: { advanced: true } }] }), [
-		{ code: 'invalid_advanced_field', path: ['fields', 'a', 'items'], params },
+		{ code: 'invalidAdvancedField', path: ['fields', 'a', 'items'], params },
 	]);
 });
 test('schema conversion never emits advanced', () => {

@@ -67,7 +67,7 @@ test('header and composerTop slots render around the list', async () => {
 	await renderThread({
 		messages: many(1),
 		slots: { header: <div>顶部</div>, composerTop: <div>输入上方</div> },
-		onSend: async () => undefined,
+		composer: { onSend: async () => undefined },
 	});
 	assert.ok(screen.getByText('顶部'));
 	assert.ok(screen.getByText('输入上方'));
@@ -77,16 +77,18 @@ test('without onSend there is no composer; the queue shows above the composer', 
 	const view = await renderThread({ messages: many(1) });
 	assert.ok(!document.querySelector('.axc-chat-composer'));
 	await view.update({
-		onSend: async () => undefined,
-		queue: [{ id: 'q1', text: '排队的消息', mode: 'queue', status: 'pending' }],
-		queueActions: { remove: () => undefined },
+		composer: { onSend: async () => undefined },
+		queue: {
+			items: [{ id: 'q1', text: '排队的消息', mode: 'queue', status: 'pending' }],
+			actions: { remove: () => undefined },
+		},
 	});
 	const queue = screen.getByText('排队的消息');
 	const composer = document.querySelector('.axc-chat-composer')!;
 	assert.ok(queue.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING);
 	fireEvent.click(screen.getByRole('button', { name: queueText.expand }));
 	assert.ok(screen.getByRole('button', { name: '删除' }));
-	await view.update({ onSend: async () => undefined, queue: [] });
+	await view.update({ composer: { onSend: async () => undefined }, queue: { items: [] } });
 	assert.ok(!screen.queryByText('排队的消息'));
 });
 test('thousands of messages render only a window', async () => {
@@ -146,17 +148,18 @@ test('custom parts need renderPart', async () => {
 	);
 	await renderThread({
 		messages: [custom],
-		renderPart: (part, owner) => <div>{`图表 ${part.kind} ${JSON.stringify(part.data)} ${owner.id}`}</div>,
+		renderers: {
+			renderPart: (part, owner) => <div>{`图表 ${part.kind} ${JSON.stringify(part.data)} ${owner.id}`}</div>,
+		},
 	});
 	assert.ok(screen.getByText('图表 chart {"n":1} c1'));
 	assert.deepEqual(actors.length, 3);
 	await act(async () => undefined);
 });
-test('ChatThread passes composerRef and slots.composerTools to its composer', async () => {
+test('ChatThread passes composer.handleRef and slots.composerTools to its composer', async () => {
 	const ref = createRef<ChatComposerHandle>();
 	await renderThread({
-		onSend: async () => undefined,
-		composerRef: ref,
+		composer: { handleRef: ref, running: false, sendModes: ['send'], onSend: async () => undefined },
 		slots: { composerTools: <span>模型选择</span> },
 	});
 	act(() => ref.current!.setText('你好'));

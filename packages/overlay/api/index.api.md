@@ -4,13 +4,30 @@
 
 ```ts
 
+import type { ComponentProps } from 'react';
+import { ImagePreview as ImagePreview_2 } from '@douyinfe/semi-ui';
 import { JSX as JSX_2 } from 'react';
 import { ReactNode } from 'react';
 
 // @public
-export function OverlayDepthProvider(input: {
+export function ImagePreview(input: ImagePreviewProps): JSX_2.Element;
+
+// @public
+export interface ImagePreviewProps extends Omit<ComponentProps<typeof ImagePreview_2>, 'visible' | 'defaultVisible' | 'onVisibleChange' | 'closeOnEsc' | 'onClose'> {
+    closeOnEsc?: boolean;
+    onClose: () => void;
+    open?: boolean;
+    previewTitle?: ReactNode;
+    src?: string | string[];
+}
+
+// @public
+export function OverlayDepthProvider(input: OverlayDepthProviderProps): JSX_2.Element;
+
+// @public
+export interface OverlayDepthProviderProps {
     children?: ReactNode;
-}): JSX_2.Element;
+}
 
 // @public
 export interface OverlayEscape {
@@ -18,7 +35,14 @@ export interface OverlayEscape {
 }
 
 // @public
-export function useOverlayEscape(active: boolean, closeOnEsc: boolean, onClose: () => void): OverlayEscape;
+export function useOverlayEscape(input: UseOverlayEscapeOptions): OverlayEscape;
+
+// @public
+export interface UseOverlayEscapeOptions {
+    active: boolean;
+    closeOnEsc?: boolean;
+    onClose: () => void;
+}
 
 // (No @packageDocumentation comment for this package)
 

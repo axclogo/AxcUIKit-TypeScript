@@ -1,4 +1,5 @@
 import type { JsonFieldDefinition, JsonObject, JsonValue, JsonValueType } from '../core/index.js';
+import { jsonEqual } from '../core/equal.js';
 
 type DraftValue =
 	| { type: 'array' | 'object'; children: Node[] }
@@ -22,20 +23,14 @@ export interface Node {
 
 let lastId = 0;
 
+export function newId(): number {
+	return ++lastId;
+}
+
 export function equal(left: JsonValue, right: JsonValue): boolean {
 	if (Object.is(left, right)) return true;
-	if (Array.isArray(left)) {
-		return (
-			Array.isArray(right) && left.length === right.length && left.every((value, index) => equal(value, right[index]))
-		);
-	}
-	if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object' || Array.isArray(right))
-		return false;
-	const keys = Object.keys(left);
-	return (
-		keys.length === Object.keys(right).length &&
-		keys.every((key) => Object.hasOwn(right, key) && equal(left[key], right[key]))
-	);
+	if (left === 0 && right === 0) return false;
+	return jsonEqual(left, right);
 }
 
 const initialValues = { string: '', number: 0, boolean: false, null: null, array: [], object: {} };
@@ -56,7 +51,7 @@ export function toDraft(value: JsonValue): DraftValue {
 }
 
 export function newNode(key: string | undefined, value: JsonValue): Node {
-	return { id: ++lastId, key, draft: toDraft(value), expanded: true };
+	return { id: newId(), key, draft: toDraft(value), expanded: true };
 }
 
 function fromValue(key: string, value: JsonValue): Node {
@@ -232,11 +227,20 @@ export function commit(node: Node) {
 export function declaredType(field: JsonFieldDefinition): JsonValueType {
 	return field.multiple
 		? 'array'
-		: field.type === 'file'
+		: field.dataType === 'file'
 			? 'string'
-			: (field.type ?? (field.fields ? 'object' : field.items ? 'array' : 'string'));
+			: (field.dataType ?? (field.fields ? 'object' : field.items ? 'array' : 'string'));
 }
 
+/**
+ * Value type an option field emits: `array` for multiple selection, otherwise the JSON type all option values
+ * share. Mixed option types have no single type and return undefined, so the row shows the selected value's type.
+ */
+export function optionValueType(field: JsonFieldDefinition & { options: readonly { value: JsonValue }[] }) {
+	if (field.multiple) return 'array';
+	const types = new Set(field.options.map((option) => toDraft(option.value).type));
+	return types.size === 1 ? [...types][0] : undefined;
+}
 export function newFieldValue(field: JsonFieldDefinition) {
 	return field.default === undefined ? initialValue(declaredType(field)) : field.default;
 }

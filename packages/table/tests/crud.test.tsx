@@ -1,6 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, render, cleanup, fireEvent, within } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { Toast } from '@douyinfe/semi-ui';
 import { DataCrudTable } from '../src/index.js';
 afterEach(cleanup);
 const props = { rowKey: 'id' as const, rows: [{ id: 1 }], columns: [{ key: 'id' }] };
@@ -14,26 +15,33 @@ function pending<T>() {
 	});
 	return { promise, resolve, reject };
 }
-test('duplicate and incomplete filter declarations fail visibly', () => {
+test('duplicate filter declarations fail visibly', () => {
 	const f = { type: 'select' as const, key: 'tag', label: 'Tag', options: [{ label: 'First', value: 1 }] };
 	assert.throws(() => render(<DataCrudTable {...props} filters={[f, f]} />), /Duplicate filter key/);
-	assert.throws(() => render(<DataCrudTable {...props} filters={[{ ...f, options: [] }]} />), /requires options/);
 });
-test('CRUD rejects unsupported and incomplete filters and batch action configuration', () => {
+test('CRUD filter types are checked by TypeScript; action failures without a handler become error toasts', async () => {
 	// @ts-expect-error Unsupported filter declaration.
-	assert.throws(() => render(<DataCrudTable {...props} filters={[{ type: 'tree', key: 'x', label: 'X' }]} />), {
-		name: 'TypeError',
-		message: /filter type/,
-	});
+	void (<DataCrudTable {...props} filters={[{ type: 'tree', key: 'x', label: 'X' }]} />);
 	// @ts-expect-error Missing custom renderer.
-	assert.throws(() => render(<DataCrudTable {...props} filters={[{ type: 'custom', key: 'x', label: 'X' }]} />), {
-		name: 'TypeError',
-		message: /render/,
-	});
-	assert.throws(
-		() => render(<DataCrudTable {...props} batchActions={[{ key: 'go', label: 'Go', onClick: () => {} }]} />),
-		{ name: 'TypeError', message: /onActionError/ },
-	);
+	void (<DataCrudTable {...props} filters={[{ type: 'custom', key: 'x', label: 'X' }]} />);
+	const shown: unknown[] = [];
+	const original = Toast.error;
+	Toast.error = (options) => {
+		shown.push(typeof options === 'string' ? options : options.content);
+		return '';
+	};
+	try {
+		const view = render(
+			<DataCrudTable
+				{...props}
+				actions={[{ key: 'go', label: 'Go', onClick: () => Promise.reject(new Error('失败了')) }]}
+			/>,
+		);
+		fireEvent.click(view.getByRole('button', { name: 'Go' }));
+		await waitFor(() => assert.deepEqual(shown, ['失败了']));
+	} finally {
+		Toast.error = original;
+	}
 });
 test('search submits the trimmed keyword with the current filter values, and reset clears before notifying', () => {
 	const events: unknown[] = [];
@@ -139,7 +147,7 @@ test('a confirmed action runs only after the user approves', async () => {
 	fireEvent.click(v.getByRole('button', { name: 'Delete' }));
 	assert.equal(writes, 0);
 	await act(async () => {
-		fireEvent.click(await v.findByRole('button', { name: /^(confirm|确定)$/ }));
+		fireEvent.click(await v.findByRole('button', { name: '确定' }));
 	});
 	assert.equal(writes, 1);
 });
@@ -215,18 +223,11 @@ test('icon-only actions keep their label as accessible name, and require an icon
 	const button = v.getByRole('button', { name: 'Delete' });
 	assert.equal(button.textContent, '');
 	assert.ok(within(button).getByTestId('trash'));
+	// Semi's square icon-only layout, which the action column width is estimated for.
+	assert.ok(button.classList.contains('semi-button-with-icon-only'));
 	v.unmount();
-	assert.throws(
-		() =>
-			render(
-				<DataCrudTable
-					{...props}
-					onActionError={() => {}}
-					actions={[{ key: 'drop', label: 'Delete', iconOnly: true, onClick: () => {} }]}
-				/>,
-			),
-		/iconOnly action requires icon: drop/,
-	);
+	// @ts-expect-error An icon-only action needs an icon.
+	void (<DataCrudTable {...props} actions={[{ key: 'drop', label: 'Delete', iconOnly: true, onClick: () => {} }]} />);
 });
 test('actions beyond the overflow limit open from a more menu', () => {
 	const v = render(

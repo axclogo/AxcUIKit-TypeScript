@@ -237,7 +237,7 @@ export function ChatExample() {
 			type: 'tool',
 			toolCallId: 'check_auth',
 			toolName: 'check_auth',
-			status: 'error',
+			status: 'failed',
 			args: { module: 'auth' },
 			error: '认证模块缺少迁移脚本',
 			durationMs: 1800,
@@ -300,7 +300,7 @@ export function ChatExample() {
 			],
 		}));
 		part({ id: 'err', type: 'error', message: '连接中断，剩余步骤未执行', retryable: true });
-		emit(id, { type: 'message.finish', messageId: m, status: 'error' });
+		emit(id, { type: 'message.finish', messageId: m, status: 'failed' });
 		// A second assistant actor replies once the first one has finished.
 		emit(id, {
 			type: 'message.upsert',
@@ -345,7 +345,7 @@ export function ChatExample() {
 					{
 						id: payload.requestId,
 						text: payload.text,
-						mode: payload.mode === 'insert' ? 'insert' : 'queue',
+						mode: 'queue',
 						status: 'pending',
 						attachments: payload.attachments.length > 0 ? payload.attachments : undefined,
 					},
@@ -416,25 +416,21 @@ export function ChatExample() {
 			</Space>
 			<div style={{ width: '100%', height: 960 }}>
 				<ChatThread
-					languages={languages}
-					loadArtifact={loadReport}
 					threadId={threadId}
 					messages={state.messages}
 					actors={actors}
 					prompts={state.prompts}
-					queue={state.queue}
-					running={state.running}
-					composerRef={composer}
-					sendModes={['send', 'enqueue', 'insert']}
-					defaultSendMode="send"
 					slots={{
 						composerTools: (
 							<Space spacing={8}>
+								<span id="chat-demo-model" hidden>
+									模型
+								</span>
 								<Select
 									size="small"
 									value={model}
 									onChange={(value) => setModel(String(value))}
-									aria-label="模型"
+									aria-labelledby="chat-demo-model"
 									optionList={[
 										{ value: 'fast', label: '快速模型' },
 										{ value: 'deep', label: '深度推理' },
@@ -481,56 +477,69 @@ export function ChatExample() {
 							</div>
 						),
 					}}
-					toolLabel={(name) =>
-						({ read_config: '读取配置', check_auth: '检查认证', check_billing: '检查计费' })[name] ?? name
-					}
-					accept="image/*,.pdf,.txt"
-					onSend={send}
-					onStop={() => aborts.current.get(threadId)?.abort()}
-					upload={upload}
-					onRespond={respond}
-					renderPromptDetail={(prompt) =>
-						prompt.id === 'approve-1' ? (
-							<DiffViewer before={diff.before} after={diff.after} view="unified" stats={{ added: 3, removed: 2 }} />
-						) : undefined
-					}
-					onRetry={() => {
-						notify.info('已重试');
+					composer={{
+						running: state.running,
+						handleRef: composer,
+						sendModes: ['send', 'queue'],
+						defaultSendMode: 'send',
+						accept: 'image/*,.pdf,.txt',
+						onSend: send,
+						onStop: () => aborts.current.get(threadId)?.abort(),
+						upload,
 					}}
-					onRegenerate={() => {
-						notify.info('正在重新生成');
+					renderers={{
+						languages,
+						loadArtifact: loadReport,
+						toolLabel: (name) =>
+							({ read_config: '读取配置', check_auth: '检查认证', check_billing: '检查计费' })[name] ?? name,
+						renderPromptDetail: (prompt) =>
+							prompt.id === 'approve-1' ? (
+								<DiffViewer before={diff.before} after={diff.after} view="unified" stats={{ added: 3, removed: 2 }} />
+							) : undefined,
 					}}
-					onPreviewEdit={(message) => {
-						const later =
-							state.messages.length - state.messages.findIndex((candidate) => candidate.id === message.id) - 1;
-						return `将丢弃该消息之后的 ${later} 条消息，并基于新内容重新生成。`;
+					actions={{
+						onRespond: respond,
+						onRetry: () => {
+							notify.info('已重试');
+						},
+						onRegenerate: () => {
+							notify.info('正在重新生成');
+						},
+						onPreviewEdit: (message) => {
+							const later =
+								state.messages.length - state.messages.findIndex((candidate) => candidate.id === message.id) - 1;
+							return `将丢弃该消息之后的 ${later} 条消息，并基于新内容重新生成。`;
+						},
+						onEdit: (message, text) => {
+							patch(threadId, (current) => ({
+								messages: [
+									...current.messages.slice(
+										0,
+										current.messages.findIndex((candidate) => candidate.id === message.id),
+									),
+									userMessage(message.id, text),
+								],
+							}));
+							notify.success('已重新发送');
+						},
+						onFork: () => notify.success('已创建分支'),
+						onFeedback: (_, value) => notify.success(value === 'good' ? '感谢反馈' : '已记录问题'),
 					}}
-					onEdit={(message, text) => {
-						patch(threadId, (current) => ({
-							messages: [
-								...current.messages.slice(
-									0,
-									current.messages.findIndex((candidate) => candidate.id === message.id),
-								),
-								userMessage(message.id, text),
-							],
-						}));
-						notify.success('已重新发送');
-					}}
-					onFork={() => notify.success('已创建分支')}
-					onFeedback={(_, value) => notify.success(value === 'good' ? '感谢反馈' : '已记录问题')}
-					queueActions={{
-						reorder: (ids) =>
-							patch(threadId, (current) => {
-								const first = current.queue.findIndex((item) => ids.includes(item.id));
-								const rest = current.queue.filter((item) => !ids.includes(item.id));
-								const moved = ids.map((id) => current.queue.find((item) => item.id === id)!);
-								return { queue: [...rest.slice(0, first), ...moved, ...rest.slice(first)] };
-							}),
-						edit: (id, text) => queueEdit(id, (item) => ({ ...item, text })),
-						remove: (id) => patch(threadId, (current) => ({ queue: current.queue.filter((item) => item.id !== id) })),
-						retry: (id) => queueEdit(id, (item) => ({ ...item, status: 'pending', error: undefined })),
-						steer: (id) => queueEdit(id, (item) => ({ ...item, mode: 'insert' })),
+					queue={{
+						items: state.queue,
+						actions: {
+							reorder: (ids) =>
+								patch(threadId, (current) => {
+									const first = current.queue.findIndex((item) => ids.includes(item.id));
+									const rest = current.queue.filter((item) => !ids.includes(item.id));
+									const moved = ids.map((id) => current.queue.find((item) => item.id === id)!);
+									return { queue: [...rest.slice(0, first), ...moved, ...rest.slice(first)] };
+								}),
+							edit: (id, text) => queueEdit(id, (item) => ({ ...item, text })),
+							remove: (id) => patch(threadId, (current) => ({ queue: current.queue.filter((item) => item.id !== id) })),
+							retry: (id) => queueEdit(id, (item) => ({ ...item, status: 'pending', error: undefined })),
+							steer: (id) => queueEdit(id, (item) => ({ ...item, mode: 'insert' })),
+						},
 					}}
 				/>
 			</div>

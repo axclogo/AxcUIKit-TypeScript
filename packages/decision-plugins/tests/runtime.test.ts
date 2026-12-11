@@ -3,12 +3,12 @@ import { test } from 'node:test';
 import {
 	newPluginPlan,
 	pluginFields,
-	registerDecisionPlugins,
+	indexDecisionPlugins,
 	runPluginDecision,
 	type DecisionPlugin,
 	type PluginEvaluation,
 	type PluginEvaluator,
-	type PluginJson,
+	type JsonValue,
 	type PluginReply,
 } from '../src/index.js';
 import { httpRequest, javascript, requiredText, validateHttp } from '../src/execute.js';
@@ -50,24 +50,53 @@ function run(
 	p: DecisionPlugin | undefined,
 	e: PluginEvaluator,
 	signal = new AbortController().signal,
-	sample?: PluginJson,
+	sample?: JsonValue,
 ) {
 	const base = newPluginPlan(p ?? plugin());
 	return runPluginDecision({
 		plan: p ? base : { ...base, plugin: 'missing' },
 		catalog,
 		record: { minimum: 5 },
-		plugins: registerDecisionPlugins(p ? [p] : []),
+		plugins: indexDecisionPlugins(p ? [p] : []),
 		evaluator: e,
 		signal,
 		sampleOutput: sample === undefined ? undefined : { value: sample },
 	});
 }
-test('registerDecisionPlugins rejects blank and duplicate identifiers', () => {
-	assert.throws(() => registerDecisionPlugins([plugin({ id: '  ' })]), /Invalid or duplicate plugin ID/);
-	assert.throws(() => registerDecisionPlugins([plugin(), plugin()]), /duplicate plugin ID: p/);
-	assert.equal(registerDecisionPlugins([]).size, 0);
+test('indexDecisionPlugins rejects blank and duplicate identifiers', () => {
+	assert.throws(() => indexDecisionPlugins([plugin({ id: '  ' })]), /Invalid or duplicate plugin id/);
+	assert.throws(() => indexDecisionPlugins([plugin(), plugin()]), /duplicate plugin id: p/);
+	assert.equal(indexDecisionPlugins([]).size, 0);
 });
+test('the Eval boundary receives values and ok while UIKit keeps options and done', async () => {
+	const publicCatalog = {
+		fields: [{ name: 'kind', label: 'Kind', dataType: 'enum' as const, options: [{ value: 'a', label: 'A' }] }],
+	};
+	const seen: unknown[] = [];
+	const e = evaluator((reply) => {
+		seen.push(reply);
+		return { status: 'decided', requestId: 'r1', pre: null, matched: true, outputs: {}, post: simulation };
+	});
+	const original = e.value.evaluatePlugin;
+	e.value.evaluatePlugin = (plan, catalog, record, reply, evidence) => {
+		const field = catalog.fields[0] as unknown as Record<string, unknown>;
+		assert.equal(Object.hasOwn(field, 'options'), false);
+		assert.deepEqual(field.values, publicCatalog.fields[0].options);
+		return original(plan, catalog, record, reply, evidence);
+	};
+	const result = await runPluginDecision({
+		plan: newPluginPlan(plugin()),
+		catalog: publicCatalog,
+		record: { kind: 'a' },
+		plugins: indexDecisionPlugins([plugin()]),
+		evaluator: e.value,
+		signal: new AbortController().signal,
+	});
+	assert.equal(result.status, 'decided');
+	assert.equal((seen[0] as { status: string }).status, 'ok');
+	assert.equal(Object.hasOwn(publicCatalog.fields[0], 'values'), false);
+});
+
 test('a missing, invalid or unavailable plugin is reported to Eval as a failed reply', async () => {
 	const cases: [DecisionPlugin | undefined, string][] = [
 		[undefined, 'Plugin is not enabled: missing'],

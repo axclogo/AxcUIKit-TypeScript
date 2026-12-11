@@ -1,47 +1,67 @@
 import {
+	forwardRef,
 	useId,
 	useLayoutEffect,
 	useRef,
 	useState,
+	type ComponentPropsWithoutRef,
+	type CSSProperties,
 	type DragEvent,
+	type ForwardedRef,
 	type Key,
 	type KeyboardEvent,
+	type ReactElement,
 	type ReactNode,
+	type RefAttributes,
 } from 'react';
 import { Button, List } from '@douyinfe/semi-ui';
 import { IconHandle } from '@douyinfe/semi-icons';
 import { text } from './core/locales/index.js';
+import type { KeyProps } from './types.js';
+
 type Drop = { key: Key; after: boolean };
-type KeyProps<T> = [T] extends [{ id: Key }]
-	? { /** Stable key of an item. Defaults to `item.id`. */ getKey?: (item: T) => Key }
-	: { /** Stable key of an item. */ getKey: (item: T) => Key };
-/** Props of {@link SortableList}. */
-export type SortableListProps<T> = KeyProps<T> & {
-	items: readonly T[];
-	/** Renders the content beside the drag handle. */
-	renderItem: (item: T, index: number) => ReactNode;
-	/** Accessible name of the list. */
-	label: string;
-	/** Accessible name of an item's handle, for example a move label with the item name. Default is the Chinese word for move followed by the key. */
-	handleLabel?: (item: T, index: number) => string;
-	/** Called with the old and new index after a drag or ArrowUp/ArrowDown on a handle. */
-	onMove?: (from: number, to: number) => void;
-	/** Called with the item keys in their new order after a move. */
-	onReorder?: (keys: Key[]) => void;
-	/** Return false to hide an item's handle and reject it as a drag source or drop target. */
-	canReorder?: (item: T, index: number) => boolean;
-	className?: string;
-};
-/**
- * Vertical list on Semi `List` whose items move by dragging their handle or by pressing ArrowUp/ArrowDown
- * on it. Keyboard moves keep focus on the moved item's handle. Moves past either end are ignored.
- * The host owns the order: apply `onMove` or `onReorder` and pass the new `items`.
- */
-export function SortableList<T>(props: SortableListProps<T>) {
-	const { items, renderItem, label, handleLabel, onMove, onReorder } = props;
+
+/** Props of `SortableList`. Native div attributes are applied to its root element. */
+export type SortableListProps<T> = KeyProps<T> &
+	Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onMove'> & {
+		/** Items in their current order. */
+		items: readonly T[];
+		/** Renders the content beside the drag handle. */
+		renderItem: (item: T, index: number) => ReactNode;
+		/** Accessible name of the list. */
+		label: string;
+		/** Accessible name of an item's handle, for example a move label with the item name. Default is the Chinese word for move followed by the key. */
+		handleLabel?: (item: T, index: number) => string;
+		/** Called with the old and new index after a drag or ArrowUp/ArrowDown on a handle. */
+		onMove?: (from: number, to: number) => void;
+		/** Called with the item keys in their new order after a move. */
+		onReorder?: (keys: Key[]) => void;
+		/** Return false to hide an item's handle and reject it as a drag source or drop target. */
+		canReorder?: (item: T, index: number) => boolean;
+		/** Additional class name for the root element. */
+		className?: string;
+		/** Additional root styles. */
+		style?: CSSProperties;
+	};
+
+function SortableListRender<T>(props: SortableListProps<T>, ref: ForwardedRef<HTMLDivElement>) {
+	const {
+		items,
+		renderItem,
+		label,
+		handleLabel,
+		onMove,
+		onReorder,
+		canReorder,
+		getKey,
+		className,
+		style,
+		onDragLeave,
+		...htmlProps
+	} = props;
 	const id = useId();
-	const keyOf = (item: T): Key => (props.getKey ? props.getKey(item) : (item as { id: Key }).id);
-	const allowed = (item: T, index: number) => (props.canReorder ? props.canReorder(item, index) : true);
+	const keyOf = (item: T, index: number): Key => (getKey ? getKey(item, index) : (item as { id: Key }).id);
+	const allowed = (item: T, index: number) => (canReorder ? canReorder(item, index) : true);
 	const [source, setSource] = useState<Key>();
 	const [drop, setDrop] = useState<Drop>();
 	const root = useRef<HTMLDivElement>(null);
@@ -72,19 +92,22 @@ export function SortableList<T>(props: SortableListProps<T>) {
 	}
 	return (
 		<div
-			ref={root}
-			className={'axc-sortable-list' + (props.className ? ' ' + props.className : '')}
+			{...htmlProps}
+			ref={ref}
+			className={['axc-sortable-list', className].filter(Boolean).join(' ')}
+			style={style}
 			aria-label={label}
 			role="group"
-			onDragLeave={(e) => {
-				if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(undefined);
+			onDragLeave={(event) => {
+				onDragLeave?.(event);
+				if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrop(undefined);
 			}}
 		>
 			<List
 				size="small"
 				dataSource={[...items]}
 				renderItem={(item, index) => {
-					const key = keyOf(item);
+					const key = keyOf(item, index);
 					return (
 						<List.Item key={key}>
 							<div
@@ -101,7 +124,9 @@ export function SortableList<T>(props: SortableListProps<T>) {
 									if (source === undefined) return;
 									event.preventDefault();
 									if (source !== key) {
-										const from = items.findIndex((candidate) => keyOf(candidate) === source);
+										const from = items.findIndex(
+											(candidate, candidateIndex) => keyOf(candidate, candidateIndex) === source,
+										);
 										move(from, index + Number(after(event)) - Number(from < index));
 									}
 									end();
@@ -141,3 +166,12 @@ export function SortableList<T>(props: SortableListProps<T>) {
 		</div>
 	);
 }
+
+/**
+ * Vertical list on Semi `List` whose items move by dragging their handle or by pressing ArrowUp/ArrowDown on it.
+ * Keyboard moves keep focus on the moved item's handle. Moves past either end are ignored. The host owns the order:
+ * apply `onMove` or `onReorder` and pass the new `items`. The forwarded ref identifies the root frame.
+ */
+export const SortableList = forwardRef(SortableListRender) as <T>(
+	props: SortableListProps<T> & RefAttributes<HTMLDivElement>,
+) => ReactElement;

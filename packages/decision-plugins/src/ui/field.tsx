@@ -25,17 +25,22 @@ export function Field({
 }
 /**
  * Show a validation message in a tooltip without adding height; the wrapper stays mounted so focus survives.
- * `label` names a Semi Select inside, which ignores aria-label.
+ * With `label`, `children` receives the id of a hidden element holding it, so a Semi Select, which ignores
+ * aria-label, names itself with `aria-labelledby`.
  */
-export function Hint({ message, label, children }: { message?: string; label?: string; children: ReactNode }) {
+export function Hint(
+	props: { message?: string } & (
+		{ label: string; children: (labelId: string) => ReactNode } | { label?: undefined; children: ReactNode }
+	),
+) {
+	const { message } = props;
+	const labelId = useId();
 	const [hovered, setHovered] = useState(false);
 	const [focused, setFocused] = useState(false);
 	return (
 		<Tooltip content={message} trigger="custom" visible={!!message && (hovered || focused)}>
 			<div
 				className="axc-plugin-hint"
-				role={label ? 'group' : undefined}
-				aria-label={label}
 				tabIndex={-1}
 				onMouseEnter={() => setHovered(true)}
 				onMouseLeave={() => setHovered(false)}
@@ -44,7 +49,16 @@ export function Hint({ message, label, children }: { message?: string; label?: s
 					if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
 				}}
 			>
-				{children}
+				{props.label === undefined ? (
+					props.children
+				) : (
+					<>
+						<span id={labelId} hidden>
+							{props.label}
+						</span>
+						{props.children(labelId)}
+					</>
+				)}
 			</div>
 		</Tooltip>
 	);

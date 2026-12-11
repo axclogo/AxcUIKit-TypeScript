@@ -7,20 +7,25 @@ interface LayoutNode {
 	height: number;
 	position: Point;
 }
-export function layoutOptions(options: GraphWorkbenchLayoutOptions) {
+/** React Flow's default `snapGrid` (12.11.1 store default), used when `snapToGrid` is set without a grid. */
+const REACT_FLOW_SNAP_GRID: readonly [number, number] = [15, 15];
+/**
+ * Resolve layout defaults and the grid that computed positions snap to. The grid follows React Flow's own
+ * `snapToGrid`/`snapGrid` props so automatic layout and dragging land on the same points.
+ */
+export function layoutOptions(
+	options: GraphWorkbenchLayoutOptions,
+	snapToGrid = false,
+	snapGrid: readonly [number, number] = REACT_FLOW_SNAP_GRID,
+) {
 	const result = {
 		direction: options.direction ?? 'right',
 		nodeWidth: options.nodeWidth ?? 268,
 		nodeHeight: options.nodeHeight ?? 136,
 		columnGap: options.columnGap ?? 144,
 		rowGap: options.rowGap ?? 40,
-		snapToGrid: options.snapToGrid ?? true,
+		snapGrid: snapToGrid ? snapGrid : undefined,
 	};
-	if (!['right', 'down'].includes(result.direction))
-		throw new TypeError('Unknown layout.direction: ' + result.direction);
-	for (const k of ['nodeWidth', 'nodeHeight', 'columnGap', 'rowGap'] as const)
-		if (!Number.isFinite(result[k]) || result[k] < (k.endsWith('Gap') ? 0 : Number.MIN_VALUE))
-			throw new TypeError('Invalid layout.' + k + ': ' + result[k]);
 	return result;
 }
 export function layoutNodes(
@@ -46,11 +51,15 @@ export function layoutNodes(
 	}
 	layout(g);
 	const positions = new Map<string, Point>();
+	const grid = o.snapGrid;
 	for (const n of nodes) {
 		const p = g.node(n.id),
 			x = p.x - n.width / 2,
 			y = p.y - n.height / 2;
-		positions.set(n.id, o.snapToGrid ? { x: Math.round(x / 8) * 8, y: Math.round(y / 8) * 8 } : { x, y });
+		positions.set(
+			n.id,
+			grid ? { x: Math.round(x / grid[0]) * grid[0], y: Math.round(y / grid[1]) * grid[1] } : { x, y },
+		);
 	}
 	return positions;
 }

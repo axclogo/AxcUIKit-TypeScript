@@ -1,28 +1,37 @@
-import type { AxcConditionCatalog, AxcConditionValue, ConditionField, ConditionOperator } from './types.js';
+import type { ConditionCatalog, ConditionValue, ConditionField, ConditionOperator } from './types.js';
 import { REGEX_OPERATORS, operatorsFor } from './operators.js';
 import { checkCatalog, sameType, valueType } from './catalog.js';
 import { timestamp, validDate } from './date-time.js';
-import { checkObject, collect, ensureValid, isObject, type AxcIssue, type AxcPath, type Report } from './issues.js';
+import {
+	checkObject,
+	collect,
+	ensureValid,
+	isObject,
+	type ConditionIssue,
+	type IssuePath,
+	type Report,
+} from './issues.js';
 
-export interface AxcConditionOptions {
+/** Validation options that cannot be inferred from a condition value. */
+export interface ConditionOptions {
 	/** Accept a root group with no rules. Nested groups must never be empty. Default false. */
 	allowEmpty?: boolean;
 }
 
 /** An empty root group. It is a valid draft for the editor but fails validation unless `allowEmpty` is set. */
-export const emptyCondition = (): AxcConditionValue => ({ combinator: 'and', not: false, rules: [] });
+export const emptyCondition = (): ConditionValue => ({ combinator: 'and', not: false, rules: [] });
 
 /** True when the field accepts only field references for operators that take a value. */
 export const fieldRefOnly = (field: ConditionField, operator: ConditionOperator) =>
 	operator.valueShape !== 'none' && field.valueSources?.length === 1 && field.valueSources[0] === 'field';
 
-function checkItem(item: unknown, field: ConditionField, operator: ConditionOperator, path: AxcPath, report: Report) {
+function checkItem(item: unknown, field: ConditionField, operator: ConditionOperator, path: IssuePath, report: Report) {
 	const expected = valueType(field);
 	if (typeof item !== expected || (typeof item === 'number' && !Number.isFinite(item)))
 		return (report({ code: 'type', path, params: { expected } }), false);
 	if (typeof item !== 'string') return true;
 	if (!item.trim()) return (report({ code: 'required', path }), false);
-	if (field.values !== undefined && !field.values.some((option) => !option.disabled && option.value === item))
+	if (field.options !== undefined && !field.options.some((option) => !option.disabled && option.value === item))
 		return (report({ code: 'option', path, params: { value: item } }), false);
 	if (field.dataType === 'date' && !validDate(item)) return (report({ code: 'date', path }), false);
 	if (field.dataType === 'datetime' && !Number.isFinite(timestamp(item)))
@@ -37,7 +46,13 @@ function checkItem(item: unknown, field: ConditionField, operator: ConditionOper
 	return true;
 }
 
-function checkValue(value: unknown, field: ConditionField, operator: ConditionOperator, path: AxcPath, report: Report) {
+function checkValue(
+	value: unknown,
+	field: ConditionField,
+	operator: ConditionOperator,
+	path: IssuePath,
+	report: Report,
+) {
 	const shape = operator.valueShape;
 	if (shape === 'none') {
 		if (value !== null) report({ code: 'type', path, params: { expected: 'null' } });
@@ -70,13 +85,13 @@ function checkValue(value: unknown, field: ConditionField, operator: ConditionOp
  */
 export function validateCondition(
 	value: unknown,
-	catalog: AxcConditionCatalog,
-	options: AxcConditionOptions = {},
-): AxcIssue[] {
+	catalog: ConditionCatalog,
+	options: ConditionOptions = {},
+): ConditionIssue[] {
 	const maxLevels = checkCatalog(catalog);
 	const fields = new Map(catalog.fields.map((field) => [field.name, field]));
 	const [issues, report] = collect();
-	const rule = (node: unknown, path: AxcPath) => {
+	const rule = (node: unknown, path: IssuePath) => {
 		if (!checkObject(node, ['field', 'operator', 'value', 'valueSource'], path, report)) return;
 		const field = typeof node.field === 'string' ? fields.get(node.field) : undefined;
 		if (!field || field.disabled)
@@ -100,7 +115,7 @@ export function validateCondition(
 		if (!target || target.disabled || !sameType(field, target))
 			report({ code: 'fieldRefInvalid', path: [...path, 'value'] });
 	};
-	const group = (node: unknown, depth: number, path: AxcPath) => {
+	const group = (node: unknown, depth: number, path: IssuePath) => {
 		if (!checkObject(node, ['combinator', 'not', 'rules'], path, report)) return;
 		if (depth > maxLevels) return report({ code: 'tooDeep', path, params: { max: maxLevels } });
 		if (node.combinator !== 'and' && node.combinator !== 'or')
@@ -122,14 +137,10 @@ export function validateCondition(
 }
 
 /**
- * The only way external data (storage, API, model output) should become an `AxcConditionValue`.
- * Returns `value` unchanged when valid; otherwise throws `AxcValidationError` with every issue.
- * The editor allows incomplete drafts, so hosts must call this before saving.
+ * Parses external data and returns the original typed value. Invalid input throws
+ * `ConditionValidationError` with every issue; a broken catalog throws `TypeError`.
+ * Call this before saving editor drafts.
  */
-export function parseCondition(
-	value: unknown,
-	catalog: AxcConditionCatalog,
-	options?: AxcConditionOptions,
-): AxcConditionValue {
+export function parseCondition(value: unknown, catalog: ConditionCatalog, options?: ConditionOptions): ConditionValue {
 	return ensureValid(value, validateCondition(value, catalog, options));
 }

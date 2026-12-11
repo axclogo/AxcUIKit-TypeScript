@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { SortableList } from '../src/index.js';
 afterEach(cleanup);
 type Item = { id: string };
@@ -87,6 +87,28 @@ test('drag events without a source and leaving the list are ignored', () => {
 	fireEvent.dragLeave(screen.getByRole('group', { name: '列' }), { relatedTarget: document.body });
 	assert.deepEqual(orders, []);
 });
+test('root props, styles and ref pass through', () => {
+	const ref = createRef<HTMLDivElement>();
+	const view = render(
+		<SortableList
+			ref={ref}
+			items={[{ id: 'a' }, { id: 'b' }]}
+			label="列"
+			renderItem={(item) => item.id}
+			className="extra"
+			id="sortable-list"
+			data-host="sortable"
+			style={{ width: 280 }}
+		/>,
+	);
+	const root = view.container.querySelector<HTMLElement>('.axc-sortable-list')!;
+	assert.equal(ref.current, root);
+	assert.equal(root.id, 'sortable-list');
+	assert.equal(root.dataset.host, 'sortable');
+	assert.equal(root.style.width, '280px');
+	assert.ok(root.classList.contains('extra'));
+});
+
 test('a list without a handle label names handles by key and getKey works for items without id', () => {
 	render(<SortableList items={['x', 'y']} getKey={(item) => item} label="列" renderItem={(item) => item} />);
 	assert.ok(screen.getByRole('button', { name: '移动 y' }));

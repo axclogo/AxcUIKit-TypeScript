@@ -1,8 +1,10 @@
 import { createContext, useContext, useReducer, type ComponentType } from 'react';
-import type { ChatMarkdownLanguages, ChatProtocolLinkProps, ChatProtocolLinks } from '@axclogo/uikit/chat/markdown';
+import type { ChatLinkProps, ChatMarkdownLanguages, ChatProtocolLinks } from '@axclogo/uikit/chat/markdown';
 import type { ChatActor, ChatArtifactRef, ChatMessage, ChatPart, ChatPrompt } from '../core/index.js';
-/** Props of the link component of the thread. `href` has already passed `safeHref`. */
-export type ChatLinkProps = ChatProtocolLinkProps;
+/** Renders one custom message part. The host owns the returned UI and its behavior. */
+export type ChatPartRenderer = (part: Extract<ChatPart, { type: 'custom' }>, message: ChatMessage) => React.ReactNode;
+/** Renders additional detail inside an approval prompt. */
+export type ChatPromptDetailRenderer = (prompt: ChatPrompt) => React.ReactNode;
 /** Callbacks and settings shared by the parts of one thread. */
 export interface ThreadContext {
 	threadId: string;
@@ -10,8 +12,8 @@ export interface ThreadContext {
 	Link: ComponentType<ChatLinkProps>;
 	toolLabel?: (name: string) => string;
 	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
-	renderPart?: (part: Extract<ChatPart, { type: 'custom' }>, message: ChatMessage) => React.ReactNode;
-	renderPromptDetail?: (prompt: ChatPrompt) => React.ReactNode;
+	renderPart?: ChatPartRenderer;
+	renderPromptDetail?: ChatPromptDetailRenderer;
 	languages?: ChatMarkdownLanguages;
 	/** Custom protocol components for Markdown only; see ChatMarkdownProps.protocolLinks. */
 	protocolLinks?: ChatProtocolLinks;

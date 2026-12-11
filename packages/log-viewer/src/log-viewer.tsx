@@ -1,14 +1,21 @@
-import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react';
+import {
+	forwardRef,
+	useCallback,
+	useMemo,
+	type ComponentPropsWithoutRef,
+	type CSSProperties,
+	type ReactNode,
+} from 'react';
 import { Button, Space, Switch, Tooltip } from '@douyinfe/semi-ui';
 import { IconDownload } from '@douyinfe/semi-icons';
 import { VirtualList } from '@axclogo/uikit/list';
 import { CopyButton } from '@axclogo/uikit/feedback';
 import { parseAnsi, splitLines, trimLines, type AnsiColor, type AnsiSpan } from './core/index.js';
 import { text } from './core/locales/index.js';
-/** Height in pixels of one log line. */
+
+/** Height in pixels of one unwrapped log line; the stylesheet uses the same fixed line height for virtualization. */
 const LINE_HEIGHT = 20;
-/** Default `maxHeight` in pixels of an `autoGrow` viewer. */
-const DEFAULT_MAX_HEIGHT = 400;
+/** ANSI foreground and background colors from the Semi palette, readable in light and dark mode. */
 const palette: Record<AnsiColor, [string, string]> = {
 	black: ['var(--semi-color-text-2)', 'rgba(var(--semi-grey-5), 0.3)'],
 	red: ['rgba(var(--semi-red-6), 1)', 'rgba(var(--semi-red-5), 0.3)'],
@@ -27,13 +34,34 @@ const palette: Record<AnsiColor, [string, string]> = {
 	brightCyan: ['rgba(var(--semi-cyan-4), 1)', 'rgba(var(--semi-cyan-3), 0.4)'],
 	brightWhite: ['var(--semi-color-text-0)', 'rgba(var(--semi-grey-2), 0.6)'],
 };
-/** Props of {@link LogViewer}. Pass `text` or `lines`, and `height` or `autoGrow`, not both. */
-export interface LogViewerProps {
-	/** Log text; split on line breaks. */
-	text?: string;
-	/** Log lines. */
-	lines?: readonly string[];
-	/** Keep the last line in view while new lines arrive. Scrolling up pauses; the follow button over the list resumes. */
+
+/** The log source: one text split on line breaks, or lines. Omit both for an empty log. */
+export type LogViewerSource =
+	| {
+			/** Log text; split on line breaks. */
+			text?: string;
+			lines?: never;
+	  }
+	| {
+			/** Log lines. */
+			lines: readonly string[];
+			text?: never;
+	  };
+/** The viewer height: fixed, grown with the content, or filling the parent when neither is given. */
+export type LogViewerSizing =
+	| {
+			/** Fixed height. Without `height` and `autoGrow` the viewer fills its parent. */
+			height?: number | string;
+			autoGrow?: false;
+	  }
+	| {
+			/** Grow with the content up to `maxHeight`. */
+			autoGrow: true;
+			height?: never;
+	  };
+/** Presentation props of `LogViewer`. Native div attributes are applied to its root element. */
+export interface LogViewerBaseProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'title'> {
+	/** Keep the last line in view while new lines arrive. Scrolling up pauses; the follow button resumes. */
 	follow?: boolean;
 	/** Wrap long lines. Without it each line is one row and long lines scroll horizontally. */
 	wrap?: boolean;
@@ -45,18 +73,20 @@ export interface LogViewerProps {
 	maxLines?: number;
 	/** File name of the download button. The button is shown only when given. */
 	downloadName?: string;
-	/** Fixed height. Without `height` and `autoGrow` the viewer fills its parent. */
-	height?: number | string;
-	/** Grow with the content up to `maxHeight`. */
-	autoGrow?: boolean;
-	/** Largest height in pixels of an `autoGrow` viewer. Default 400. */
-	maxHeight?: number;
+	/** Largest height in pixels or a CSS length of an `autoGrow` viewer. Default 400px. */
+	maxHeight?: number | string;
 	/** Accessible name of the log. */
 	label?: string;
 	/** Content at the start of the header bar, such as a title or line count. */
 	title?: ReactNode;
+	/** Additional class name for the root element. */
 	className?: string;
+	/** Additional root styles, merged after the `height` prop. */
+	style?: CSSProperties;
 }
+/** Props of `LogViewer`: presentation props, one log source and one sizing mode. */
+export type LogViewerProps = LogViewerBaseProps & LogViewerSource & LogViewerSizing;
+
 /** Pairs each span with its character offset in the line, a stable key within one line. */
 function offsets(spans: AnsiSpan[]) {
 	let at = 0;
@@ -66,19 +96,35 @@ function offsets(spans: AnsiSpan[]) {
 		return entry;
 	});
 }
+
 /**
  * Read-only, virtualized log viewer with line numbers, ANSI colors, follow mode, wrapping, copy and download.
  * Copy and download use the visible text without ANSI escape sequences (raw lines when `ansi` is false).
+ * The forwarded ref identifies the root frame.
  *
  * @throws {TypeError} If both `text` and `lines` are given, if both `height` and `autoGrow` are given, or if
  * `maxLines` is not a non-negative integer.
  */
-export function LogViewer(props: LogViewerProps) {
-	const { follow, wrap, onWrapChange, ansi = true, maxLines, downloadName, height, autoGrow, label } = props;
-	if (props.text !== undefined && props.lines !== undefined) throw new TypeError('Pass text or lines, not both');
-	if (height !== undefined && autoGrow) throw new TypeError('Pass height or autoGrow, not both');
-	const { text: source, lines: given } = props;
-	const all = useMemo(() => (given ? [...given] : splitLines(source ?? '')), [given, source]);
+export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function LogViewer(props, ref) {
+	const {
+		text: sourceText,
+		lines: givenLines,
+		follow,
+		wrap,
+		onWrapChange,
+		ansi = true,
+		maxLines,
+		maxHeight,
+		downloadName,
+		height,
+		autoGrow,
+		label,
+		title,
+		className,
+		style,
+		...htmlProps
+	} = props;
+	const all = useMemo(() => (givenLines ? [...givenLines] : splitLines(sourceText ?? '')), [givenLines, sourceText]);
 	const { lines, omitted } = useMemo(
 		() => (maxLines === undefined ? { lines: all, omitted: 0 } : trimLines(all, maxLines)),
 		[all, maxLines],
@@ -101,21 +147,22 @@ export function LogViewer(props: LogViewerProps) {
 		link.click();
 		URL.revokeObjectURL(url);
 	}
-	const frame: CSSProperties = autoGrow
+	const frame: CSSProperties | undefined = autoGrow
 		? {
-				height: Math.min(
-					Math.max(lines.length, 1) * LINE_HEIGHT + (omitted ? LINE_HEIGHT : 0),
-					props.maxHeight ?? DEFAULT_MAX_HEIGHT,
-				),
+				height: Math.max(lines.length, 1) * LINE_HEIGHT + (omitted ? LINE_HEIGHT : 0),
+				maxHeight,
 			}
-		: {};
+		: undefined;
 	return (
 		<div
-			className={'axc-log-viewer' + (props.className ? ' ' + props.className : '')}
-			style={{ height: autoGrow ? undefined : (height ?? '100%') }}
+			{...htmlProps}
+			ref={ref}
+			className={['axc-log-viewer', className].filter(Boolean).join(' ')}
+			data-auto-grow={autoGrow ? '' : undefined}
+			style={{ ...(height !== undefined && !autoGrow ? { height } : {}), ...style }}
 		>
 			<div className="axc-log-viewer-toolbar">
-				<div className="axc-log-viewer-title">{props.title}</div>
+				<div className="axc-log-viewer-title">{title}</div>
 				<Space spacing={8} className="axc-log-viewer-actions">
 					{onWrapChange && (
 						<Space spacing={4}>
@@ -138,14 +185,13 @@ export function LogViewer(props: LogViewerProps) {
 					)}
 				</Space>
 			</div>
-			<div className="axc-log-viewer-body" style={frame}>
+			<div className="axc-log-viewer-body" data-auto-grow={autoGrow ? '' : undefined} style={frame}>
 				{omitted > 0 && <div className="axc-log-viewer-notice">{text.omitted(omitted)}</div>}
 				{lines.length === 0 ? (
 					<div className="axc-log-viewer-empty">{text.empty}</div>
 				) : (
 					<VirtualList
 						className="axc-log-viewer-list"
-						style={{ height: 'auto' }}
 						items={lines}
 						// Absolute line numbers stay stable when maxLines drops lines from the top.
 						getKey={lineKey}
@@ -182,4 +228,4 @@ export function LogViewer(props: LogViewerProps) {
 			</div>
 		</div>
 	);
-}
+});

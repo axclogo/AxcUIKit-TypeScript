@@ -4,13 +4,27 @@
 
 ```ts
 
+import type { CSSProperties } from 'react';
+import type { EdgeData } from '@antv/g6';
+import type { Graph } from '@antv/g6';
 import { JSX as JSX_2 } from 'react';
+import type { NodeData } from '@antv/g6';
 import type { ReactNode } from 'react';
+import type { Ref } from 'react';
 
 // @public
 export function RelationGraph(p: RelationGraphProps): JSX_2.Element;
 
-// @public (undocumented)
+// @public
+export type RelationGraphId = string | number;
+
+// @public
+export type RelationGraphInput = readonly RelationGraphRecord[] | string | {
+    columns: readonly string[];
+    rows: readonly (readonly unknown[])[];
+};
+
+// @public
 export type RelationGraphLayout = {
     type: 'force';
     chargeStrength?: number;
@@ -30,111 +44,125 @@ export type RelationGraphLayout = {
     rankGap?: number;
 };
 
-// @public (undocumented)
+// @public
+export interface RelationGraphNode {
+    color?: string;
+    data: Record<string, unknown>;
+    id: string;
+    name: string;
+}
+
+// @public
 export type RelationGraphNodeShape = 'card' | 'circle' | 'diamond' | 'hexagon' | 'rect';
 
-// @public (undocumented)
+// @public
 export interface RelationGraphNodeView {
-    // (undocumented)
     color?: string;
-    // (undocumented)
     fill?: string;
-    // (undocumented)
     highlight?: boolean;
-    // (undocumented)
     iconText?: string;
-    // (undocumented)
     labelAlign?: 'left' | 'center';
-    // (undocumented)
     labelMaxLines?: number;
-    // (undocumented)
     labelPlacement?: 'center' | 'bottom';
-    // (undocumented)
     ribbon?: {
         text: string;
         background: string;
         foreground: string;
     };
-    // (undocumented)
     shape?: RelationGraphNodeShape;
-    // (undocumented)
     size?: number | [number, number];
-    // (undocumented)
+    style?: NonNullable<NodeData['style']>;
     subtitle?: string;
-    // (undocumented)
     tone?: RelationGraphTone;
 }
 
-// @public (undocumented)
+// @public
 export interface RelationGraphProps {
-    // (undocumented)
     className?: string;
-    // Warning: (ae-forgotten-export) The symbol "RelationGraphInput" needs to be exported by the entry point relation.d.ts
-    //
-    // (undocumented)
     data: RelationGraphInput;
-    // (undocumented)
     empty?: ReactNode;
-    // (undocumented)
     fitViewMinZoom?: number;
-    // (undocumented)
+    graphRef?: Ref<Graph | null>;
     inspector?: ReactNode;
-    // (undocumented)
-    inspectorSize?: 'default' | 'compact';
-    // (undocumented)
     inspectorTitle?: ReactNode;
-    // (undocumented)
     layout?: RelationGraphLayout;
-    // (undocumented)
     nodeDraggable?: boolean;
-    // Warning: (ae-forgotten-export) The symbol "RelationGraphSelection" needs to be exported by the entry point relation.d.ts
-    //
-    // (undocumented)
+    onGraphReady?: (graph: Graph) => void;
     onSelectionChange?: (selection: RelationGraphSelection | null) => void;
-    // Warning: (ae-forgotten-export) The symbol "RelationGraphNode" needs to be exported by the entry point relation.d.ts
-    //
-    // (undocumented)
     resolveNodeView?: (node: RelationGraphNode) => RelationGraphNodeView | undefined;
-    // Warning: (ae-forgotten-export) The symbol "RelationGraphRelation" needs to be exported by the entry point relation.d.ts
-    //
-    // (undocumented)
     resolveRelationView?: (relation: RelationGraphRelation) => RelationGraphRelationView | undefined;
-    // (undocumented)
     searchPlaceholder?: string;
-    // (undocumented)
     selected: RelationGraphSelection | null;
-    // (undocumented)
     selectionMode?: 'node' | 'node-and-relation';
-    // (undocumented)
     showToolbar?: boolean;
-    // (undocumented)
+    sidebarSize?: 'default' | 'compact';
     straightEdges?: boolean;
-    // (undocumented)
+    style?: CSSProperties;
     title?: ReactNode;
-    // (undocumented)
     toolbar?: ReactNode;
-    // (undocumented)
+    visual?: RelationGraphVisualOptions;
     zoomRange?: readonly [min: number, max: number];
 }
 
-// @public (undocumented)
+// @public
+export type RelationGraphRecord = {
+    id: RelationGraphId;
+    name: string;
+    color?: string | null;
+    [key: string]: unknown;
+} & ({
+    related_id: RelationGraphId;
+    relation_type: string;
+} | {
+    related_id: null;
+    relation_type: null;
+});
+
+// @public
+export interface RelationGraphRelation {
+    data: Record<string, unknown>;
+    key: string;
+    source: string;
+    target: string;
+    type: string;
+}
+
+// @public
 export interface RelationGraphRelationView {
-    // (undocumented)
     color?: string;
-    // (undocumented)
     dashed?: boolean;
-    // (undocumented)
     directed?: boolean;
-    // (undocumented)
     label?: string;
-    // (undocumented)
+    style?: NonNullable<EdgeData['style']>;
     tone?: RelationGraphTone;
-    // (undocumented)
     width?: number;
 }
 
-// @public (undocumented)
-export type RelationGraphTone = 'blue' | 'cyan' | 'green' | 'orange' | 'purple' | 'red' | 'grey';
+// @public
+export type RelationGraphSelection = {
+    id: string;
+    type: 'node';
+} | {
+    key: string;
+    source: string;
+    target: string;
+    relationType: string;
+    type: 'relation';
+};
+
+// @public
+export type RelationGraphTone = 'primary' | 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+
+// @public
+export interface RelationGraphVisualOptions {
+    animationDuration?: number;
+    cardRadius?: number;
+    cardSize?: readonly [number, number];
+    nodeFontSize?: number;
+    padding?: number;
+    parallelEdgeDistance?: number;
+    relationFontSize?: number;
+}
 
 // (No @packageDocumentation comment for this package)
 

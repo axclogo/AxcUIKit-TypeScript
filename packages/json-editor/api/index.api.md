@@ -4,34 +4,39 @@
 
 ```ts
 
-import { JSX as JSX_2 } from 'react';
+import { ComponentPropsWithoutRef } from 'react';
+import { ForwardRefExoticComponent } from 'react';
 import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
 export interface FileInputProps {
-    // (undocumented)
     describedBy?: string;
-    // (undocumented)
     disabled?: boolean;
-    // (undocumented)
     label: string;
-    // (undocumented)
     onChange: (reference: string) => void;
-    path?: JsonPath;
-    // (undocumented)
+    path?: IssuePath;
     readOnly?: boolean;
-    // (undocumented)
     value: string | undefined;
 }
 
 // @public
-export class JsonConfigurationError extends TypeError {
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export class JsonConfigurationError extends UIKitError {
     constructor(issues: readonly JsonIssue[]);
-    // (undocumented)
     readonly issues: readonly JsonIssue[];
 }
 
-// @public (undocumented)
+// @public
 export type JsonContent = {
     kind: 'value';
     value: JsonValue;
@@ -40,9 +45,26 @@ export type JsonContent = {
     text: string;
 };
 
-// @public (undocumented)
+// @public
+export const JsonEditor: ForwardRefExoticComponent<JsonEditorProps & RefAttributes<HTMLDivElement>>;
+
+// @public
+export type JsonEditorMode = 'params' | 'json';
+
+// @public
+export interface JsonEditorProps extends Omit<JsonTreeEditorProps, 'value' | 'onChange' | 'content'> {
+    content: JsonContent;
+    defaultMode?: JsonEditorMode;
+    jsonHeight?: number | string;
+    jsonPlaceholder?: string;
+    mode?: JsonEditorMode;
+    onChange: (content: JsonContent) => void;
+    onModeChange?: (mode: JsonEditorMode) => void;
+    onValidValueChange?: (value: JsonValue, content: JsonContent) => void;
+}
+
+// @public
 export interface JsonField extends JsonFieldDefinition {
-    // (undocumented)
     name: string;
 }
 
@@ -50,134 +72,75 @@ export interface JsonField extends JsonFieldDefinition {
 export interface JsonFieldDefinition {
     additionalProperties?: boolean | JsonFieldDefinition;
     advanced?: boolean;
-    // (undocumented)
+    dataType?: JsonFieldType;
     default?: JsonValue;
-    // (undocumented)
     description?: string;
-    // (undocumented)
     fields?: readonly JsonField[];
-    // (undocumented)
     format?: 'date' | 'date-time';
-    // (undocumented)
     items?: JsonFieldDefinition;
-    // (undocumented)
     label?: string;
     maximum?: number;
     maxItems?: number;
     minimum?: number;
     minItems?: number;
-    // (undocumented)
     multiline?: boolean;
-    // (undocumented)
     multiple?: boolean;
-    // (undocumented)
     options?: readonly JsonFieldOption[];
     required?: boolean;
-    // (undocumented)
-    type?: JsonFieldType;
 }
 
-// @public (undocumented)
+// @public
 export interface JsonFieldOption {
-    // (undocumented)
     label?: string;
-    // (undocumented)
     value: JsonValue;
 }
 
-// @public (undocumented)
+// @public
 export type JsonFieldType = JsonValueType | 'file';
 
-// @public (undocumented)
-export interface JsonIssue {
-    // (undocumented)
-    code: JsonIssueCode;
-    // (undocumented)
-    params: Readonly<Record<string, string | number>>;
-    // (undocumented)
-    path: JsonPath;
-}
+// @public
+export type JsonIssue = Issue<JsonIssueCode>;
 
-// @public (undocumented)
-export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'invalid_advanced_field' | 'missing_file_input';
+// @public
+export type JsonIssueCode = 'invalidJson' | 'invalidValue' | 'invalidSchema' | 'unsupportedSchemaKeyword' | 'unsupportedSchemaValue' | 'duplicateField' | 'invalidAdvancedField' | 'missingFileInput';
 
-// @public (undocumented)
+// @public
 export type JsonObject = {
     [key: string]: JsonValue;
 };
 
 // @public
-export function JsonObjectEditor(input: JsonObjectEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export type JsonObjectEditorMode = 'params' | 'json';
-
-// @public (undocumented)
-export interface JsonObjectEditorProps extends Omit<ParamObjectEditorProps, 'value' | 'onChange'> {
-    // (undocumented)
-    content: JsonContent;
-    // (undocumented)
-    defaultMode?: JsonObjectEditorMode;
-    // (undocumented)
-    jsonHeight?: number | string;
-    // (undocumented)
-    jsonPlaceholder?: string;
-    // (undocumented)
-    mode?: JsonObjectEditorMode;
-    // (undocumented)
-    onChange: (content: JsonContent) => void;
-    // (undocumented)
-    onModeChange?: (mode: JsonObjectEditorMode) => void;
-    // (undocumented)
-    onValidValueChange?: (value: JsonValue, content: JsonContent) => void;
-}
-
-// @public (undocumented)
-export type JsonPath = readonly (string | number)[];
-
-// @public
 export function jsonSchemaToField(schema: unknown): JsonFieldDefinition;
 
 // @public
-export class JsonValidationError extends Error {
-    constructor(issues: readonly JsonIssue[]);
-    // (undocumented)
-    readonly issues: readonly JsonIssue[];
-}
-
-// @public (undocumented)
-export type JsonValue = null | boolean | number | string | JsonObject | JsonValue[];
-
-// @public (undocumented)
-export type JsonValueType = 'string' | 'number' | 'boolean' | 'null' | 'object' | 'array';
+export const JsonTreeEditor: ForwardRefExoticComponent<JsonTreeEditorProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export function ParamObjectEditor(input: ParamObjectEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface ParamObjectEditorProps {
-    // (undocumented)
+export interface JsonTreeEditorProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'> {
     allowExtraParams?: boolean;
-    // (undocumented)
-    className?: string;
-    // (undocumented)
     disabled?: boolean;
-    // (undocumented)
     emptyLabel?: string;
-    // (undocumented)
     extraLabel?: string;
-    // (undocumented)
     fields?: readonly JsonField[];
     getFileName?: (reference: string) => string;
-    // (undocumented)
     onChange: (value: JsonValue) => void;
-    // (undocumented)
     readOnly?: boolean;
     renderFileInput?: RenderFileInput;
     rootField?: JsonFieldDefinition;
-    // (undocumented)
     value: JsonValue;
 }
+
+// @public
+export class JsonValidationError extends UIKitError {
+    constructor(issues: readonly JsonIssue[]);
+    readonly issues: readonly JsonIssue[];
+}
+
+// @public
+export type JsonValue = null | boolean | number | string | JsonObject | JsonValue[];
+
+// @public
+export type JsonValueType = 'string' | 'number' | 'boolean' | 'null' | 'object' | 'array';
 
 // @public
 export function parseJsonContent(content: JsonContent): JsonValue;
@@ -185,9 +148,13 @@ export function parseJsonContent(content: JsonContent): JsonValue;
 // @public
 export function parseJsonValue(value: unknown): JsonValue;
 
-// @public (undocumented)
+// @public
 export type RenderFileInput = (props: FileInputProps) => ReactNode;
 
-// (No @packageDocumentation comment for this package)
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 ```

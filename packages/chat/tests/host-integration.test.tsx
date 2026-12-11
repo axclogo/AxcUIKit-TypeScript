@@ -3,16 +3,13 @@ import { test } from 'node:test';
 import { createRef } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ChatComposerHandle, ChatPart, ChatPrompt } from '../src/index.js';
-import { parseChatMessages } from '../src/core/index.js';
+import { ChatValidationError, parseChatMessages } from '../src/core/index.js';
 import { actors, message, renderThread, settle, text, tool, withGeometry } from './thread-helpers.js';
 withGeometry(100);
 test('composer label and placeholder are forwarded; external drafts stay with their thread', async () => {
 	const ref = createRef<ChatComposerHandle>();
 	const view = await renderThread({
-		onSend: async () => undefined,
-		composerRef: ref,
-		placeholder: '继续对话',
-		inputLabel: '对话草稿',
+		composer: { onSend: async () => undefined, handleRef: ref, placeholder: '继续对话', inputLabel: '对话草稿' },
 	});
 	const box = () => screen.getByRole('textbox', { name: '对话草稿' }) as HTMLTextAreaElement;
 	assert.equal(box().placeholder, '继续对话');
@@ -22,18 +19,19 @@ test('composer label and placeholder are forwarded; external drafts stay with th
 	act(() => ref.current!.setText('第二条'));
 	await view.update({ threadId: 't1' });
 	assert.equal(box().value, '第一条');
-	await view.update({ inputLabel: undefined });
+	await view.update({ composer: { inputLabel: undefined } });
 	assert.ok(screen.getByRole('textbox', { name: '消息' }));
 	const wrapper = screen.getByRole('textbox').parentElement!;
-	assert.match(wrapper.style.border, /^none/);
-	assert.equal(wrapper.style.backgroundColor, 'transparent');
+	assert.equal(wrapper.classList.contains('axc-chat-composer-input'), true);
 });
 test('Escape cancels inline editing but composing Escape and legacy IME keys do not', async () => {
 	let edits = 0;
 	await renderThread({
 		messages: [message('m', [text('p', '原文')], { actions: { edit: true } })],
-		onEdit: () => {
-			edits++;
+		actions: {
+			onEdit: () => {
+				edits++;
+			},
 		},
 	});
 	fireEvent.click(screen.getByRole('button', { name: '编辑' }));
@@ -66,10 +64,15 @@ test('name visibility defaults to visible, inherits the actor and allows a messa
 	const hidden = message('m', [], { showName: false });
 	await view.update({ messages: [hidden] });
 	assert.equal(screen.queryByText('助手甲'), null);
-	assert.equal(parseChatMessages([hidden]).messages?.[0], hidden);
-	assert.deepEqual(parseChatMessages([{ ...hidden, showName: 'no' }]).issues, [
-		{ code: 'type', path: 'messages[0].showName' },
-	]);
+	assert.equal(parseChatMessages([hidden])[0], hidden);
+	assert.throws(
+		() => parseChatMessages([{ ...hidden, showName: 'no' }]),
+		(error: unknown) =>
+			error instanceof ChatValidationError &&
+			error.issues.length === 1 &&
+			error.issues[0].code === 'type' &&
+			Array.isArray(error.issues[0].path),
+	);
 });
 test('all rendered part roots have ids, including grouped tools, and tool labels expose original names', async () => {
 	const parts: ChatPart[] = [
@@ -84,8 +87,7 @@ test('all rendered part roots have ids, including grouped tools, and tool labels
 	];
 	await renderThread({
 		messages: [message('m', parts)],
-		renderPart: () => <span>自定义</span>,
-		toolLabel: () => '显示工具',
+		renderers: { renderPart: () => <span>自定义</span>, toolLabel: () => '显示工具' },
 	});
 	fireEvent.click(screen.getByRole('button', { name: /2.*工具|工具.*2/ }));
 	await settle();
@@ -110,11 +112,13 @@ test('named confirmation regions return the host-defined choice and wait while a
 	let resolve!: () => void;
 	const view = await renderThread({
 		prompts: [prompt],
-		onRespond: (...args) => {
-			calls.push(args);
-			return new Promise<void>((r) => {
-				resolve = r;
-			});
+		actions: {
+			onRespond: (...args) => {
+				calls.push(args);
+				return new Promise<void>((r) => {
+					resolve = r;
+				});
+			},
 		},
 	});
 	const region = screen.getByRole('region', { name: '运行权限' });
@@ -129,7 +133,7 @@ test('named confirmation regions return the host-defined choice and wait while a
 test('collapsed tool groups preserve original names on surfaced tool labels', async () => {
 	await renderThread({
 		messages: [message('m', [tool('running', 'running'), tool('done', 'done')])],
-		toolLabel: () => '调用工具',
+		renderers: { toolLabel: () => '调用工具' },
 	});
 	fireEvent.mouseEnter(screen.getByText('调用工具').closest('span')!);
 	await settle();

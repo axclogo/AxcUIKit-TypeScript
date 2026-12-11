@@ -9,61 +9,30 @@ export function applyChatEvent(messages: readonly ChatMessage[], event: ChatEven
 
 // @public
 export interface ChatActor {
-    // (undocumented)
     avatar?: string;
-    // (undocumented)
     color?: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     name: string;
     showName?: boolean;
 }
 
 // @public
-export interface ChatApprovalOption {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
-}
-
-// @public
 export interface ChatArtifactRef {
-    // (undocumented)
     downloadUrl?: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     kind: string;
-    // (undocumented)
     size?: number;
-    // (undocumented)
     title: string;
-    // (undocumented)
     viewUrl?: string;
 }
 
 // @public
 export interface ChatAttachment {
-    // (undocumented)
     contentType: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     name: string;
-    // (undocumented)
     size?: number;
-    // (undocumented)
     url: string;
-}
-
-// @public
-export interface ChatChoiceOption {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
 }
 
 // @public
@@ -86,27 +55,21 @@ export type ChatEvent = {
 } | {
     type: 'message.finish';
     messageId: string;
-    status: 'done' | 'aborted' | 'error';
+    status: 'done' | 'aborted' | 'failed';
     error?: string;
 };
 
 // @public
-export class ChatEventError extends Error {
-    constructor(code: ChatEventErrorCode, message: string);
-    // (undocumented)
+export class ChatEventError extends UIKitError {
+    constructor(code: ChatEventErrorCode, message: string, path?: IssuePath, params?: Readonly<Record<string, unknown>>);
     readonly code: ChatEventErrorCode;
 }
 
 // @public
-export type ChatEventErrorCode = 'unknown_message' | 'unknown_part' | 'invalid_delta';
+export type ChatEventErrorCode = 'unknownMessage' | 'unknownPart' | 'invalidDelta';
 
 // @public
-export interface ChatIssue {
-    // (undocumented)
-    code: ChatIssueCode;
-    // (undocumented)
-    path: string;
-}
+export type ChatIssue = Issue<ChatIssueCode>;
 
 // @public
 export type ChatIssueCode =
@@ -115,7 +78,7 @@ export type ChatIssueCode =
 /** A required field is missing. */
 | 'required'
 /** The object has a key the contract does not define. */
-| 'unknown_key'
+| 'unknownKey'
 /** The value is not one of the allowed literals. */
 | 'enum'
 /** The value is not an ISO 8601 timestamp with a time zone. */
@@ -123,58 +86,34 @@ export type ChatIssueCode =
 /** A number is negative, fractional where an integer is required, or not finite. */
 | 'range'
 /** An id repeats among messages or among the parts of one message. */
-| 'duplicate_id';
+| 'duplicateId';
 
 // @public
 export interface ChatMessage {
-    // (undocumented)
     actions?: ChatMessageActions;
-    // (undocumented)
     actorId: string;
-    // (undocumented)
     attachments?: ChatAttachment[];
-    // (undocumented)
     createdAt: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     parts: ChatPart[];
-    // (undocumented)
     role: ChatRole;
     showName?: boolean;
-    // (undocumented)
     status: ChatMessageStatus;
-    // (undocumented)
     usage?: ChatUsage;
 }
 
 // @public
 export interface ChatMessageActions {
-    // (undocumented)
     copy?: boolean;
-    // (undocumented)
     edit?: boolean;
-    // (undocumented)
     feedback?: boolean;
-    // (undocumented)
     fork?: boolean;
-    // (undocumented)
     regenerate?: boolean;
-    // (undocumented)
     retry?: boolean;
 }
 
 // @public
-export type ChatMessageStatus = 'pending' | 'streaming' | 'done' | 'error' | 'aborted';
-
-// @public
-export type ChatParseResult = {
-    messages: ChatMessage[];
-    issues?: undefined;
-} | {
-    issues: ChatIssue[];
-    messages?: undefined;
-};
+export type ChatMessageStatus = 'pending' | 'streaming' | 'done' | 'failed' | 'aborted';
 
 // @public
 export type ChatPart = {
@@ -224,9 +163,9 @@ export type ChatPart = {
 };
 
 // @public
-export type ChatPartStatus = 'pending' | 'running' | 'done' | 'error' | 'aborted';
+export type ChatPartStatus = 'pending' | 'running' | 'done' | 'failed' | 'aborted';
 
-// @public (undocumented)
+// @public
 export type ChatPrompt = ChatPromptDeadline & ({
     id: string;
     type: 'approval';
@@ -234,14 +173,14 @@ export type ChatPrompt = ChatPromptDeadline & ({
     toolName: string;
     args?: unknown;
     risk?: string;
-    approveOptions?: ChatApprovalOption[];
+    approveOptions?: ChoiceOption[];
     allowReason: boolean;
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;
     type: 'choice';
     title: string;
-    options: ChatChoiceOption[];
+    options: ChoiceOption[];
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;
@@ -269,7 +208,7 @@ export type ChatQueueItem = {
     id: string;
     text: string;
     mode: 'queue' | 'insert';
-    status: string;
+    status: ChatQueueStatus;
     statusLabel?: string;
     capabilities?: ChatQueueCapabilities;
     error?: string;
@@ -277,19 +216,31 @@ export type ChatQueueItem = {
 };
 
 // @public
+export type ChatQueueStatus = 'pending' | 'accepted' | 'running' | 'done' | 'failed' | 'aborted';
+
+// @public
 export type ChatRole = 'user' | 'assistant' | 'system';
 
 // @public
-export type ChatSendMode = 'send' | 'enqueue' | 'priority' | 'insert';
+export type ChatSendMode = 'send' | 'queue';
 
 // @public
 export interface ChatUsage {
-    // (undocumented)
     cachedTokens?: number;
-    // (undocumented)
     inputTokens: number;
-    // (undocumented)
     outputTokens: number;
+}
+
+// @public
+export class ChatValidationError extends UIKitError {
+    constructor(issues: readonly ChatIssue[]);
+    readonly issues: readonly ChatIssue[];
+}
+
+// @public
+export interface ChoiceOption {
+    id: string;
+    label: string;
 }
 
 // @public
@@ -302,10 +253,26 @@ export function formatTokens(count: number): string;
 export function formatUsage(usage: ChatUsage): string;
 
 // @public
-export function parseChatMessages(input: unknown): ChatParseResult;
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export function parseChatMessages(input: unknown): ChatMessage[];
 
 // @public
 export function safeHref(href: string): string | undefined;
+
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 // (No @packageDocumentation comment for this package)
 

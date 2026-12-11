@@ -1,25 +1,44 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+	forwardRef,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ComponentPropsWithoutRef,
+	type ForwardedRef,
+	type ReactNode,
+	type RefAttributes,
+} from 'react';
 import { Button, Cascader, TextArea, Typography } from '@douyinfe/semi-ui';
 import { ui } from '../core/locales/index.js';
-import type { AxcAssistRequest, AxcModelOption, AxcAssistResult, AxcAssistTransport } from '../core/types.js';
-import { AxcValidationError, type AxcIssue } from '../core/issues.js';
+import type { AssistRequest, ModelOption, AssistResult, AssistTransport } from '../core/types.js';
+import { ConditionValidationError, type ConditionIssue } from '../core/issues.js';
 import { messages } from './Hint.js';
 
-export interface AxcAssistActionProps<T> {
-	transport: AxcAssistTransport;
+/** Props for the reusable model-request, candidate-preview and adoption panel. */
+export interface AssistActionProps<T> extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onChange'> {
+	/** Host model access and cancellation signal provider. */
+	transport: AssistTransport;
 	/** Anything whose change makes an in-flight request or candidate stale. */
 	current: unknown;
+	/** Disables generation without hiding the panel. */
 	disabled?: boolean;
+	/** Visible label on the closed assistant button. */
 	label: string;
-	build: (model: string, requirement: string) => AxcAssistRequest;
-	parse: (value: unknown) => AxcAssistResult<T>;
-	validate: (value: T) => AxcIssue[];
+	/** Builds one host request from the selected model and entered requirement. */
+	build: (model: string, requirement: string) => AssistRequest;
+	/** Returns a candidate or throws `ConditionValidationError` with structured issues. */
+	parse: (value: unknown) => AssistResult<T>;
+	/** Validates an edited candidate and blocks adoption while issues remain. */
+	validate: (value: T) => ConditionIssue[];
+	/** Renders the editable candidate preview. */
 	preview: (value: T, onChange: (value: T) => void) => ReactNode;
+	/** Commits the candidate only after explicit user adoption. */
 	onApply: (value: T) => void;
 }
 
 /** Provider → model tree; a model without provider sits at the top level. */
-function modelTree(models: AxcModelOption[]) {
+function modelTree(models: ModelOption[]) {
 	const tree: { value: string; label: string; children?: { value: string; label: string }[] }[] = [];
 	for (const model of models) {
 		if (!model.provider) {
@@ -33,29 +52,35 @@ function modelTree(models: AxcModelOption[]) {
 	}
 	return tree;
 }
-type Failure = { message: string } | { issues: AxcIssue[] };
+type Failure = { message: string } | { issues: readonly ConditionIssue[] };
 
 /**
  * Runs at most one request and holds at most one unapplied candidate. A request is discarded when
  * cancelled, when `current` or `disabled` changes, or on unmount; late results are ignored.
  */
-export function AxcAssistAction<T>({
-	transport,
-	current,
-	disabled,
-	label,
-	build,
-	parse,
-	validate,
-	preview,
-	onApply,
-}: AxcAssistActionProps<T>) {
+export const AssistAction = forwardRef(function AssistAction<T>(
+	{
+		transport,
+		current,
+		disabled,
+		label,
+		build,
+		parse,
+		validate,
+		preview,
+		onApply,
+		className,
+		style,
+		...htmlProps
+	}: AssistActionProps<T>,
+	ref: ForwardedRef<HTMLDivElement>,
+) {
 	const [open, setOpen] = useState(false);
 	const [model, setModel] = useState<string | null>(null);
 	const [requirement, setRequirement] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState<Failure | null>(null);
-	const [candidate, setCandidate] = useState<AxcAssistResult<T> | null>(null);
+	const [candidate, setCandidate] = useState<AssistResult<T> | null>(null);
 	const active = useRef<AbortController | null>(null);
 	const cancel = () => {
 		active.current?.abort();
@@ -83,7 +108,7 @@ export function AxcAssistAction<T>({
 		} catch (reason) {
 			if (!controller.signal.aborted)
 				setFailure(
-					reason instanceof AxcValidationError
+					reason instanceof ConditionValidationError
 						? { issues: reason.issues }
 						: { message: reason instanceof Error ? reason.message : String(reason) },
 				);
@@ -96,7 +121,7 @@ export function AxcAssistAction<T>({
 	};
 	const candidateIssues = candidate ? validate(candidate.value) : [];
 	return (
-		<div className="axc-assist">
+		<div {...htmlProps} ref={ref} className={['axc-assist', className].filter(Boolean).join(' ')} style={style}>
 			<Button
 				size="small"
 				theme="borderless"
@@ -113,11 +138,11 @@ export function AxcAssistAction<T>({
 			</Button>
 			{open && (
 				<div className="axc-panel">
-					<span role="group" aria-label={ui.assistModel}>
+					<span className="axc-assist-model">
 						<Cascader
 							size="small"
+							aria-label={ui.assistModel}
 							filterTreeNode
-							style={{ width: '100%' }}
 							disabled={busy || disabled}
 							placeholder={ui.chooseModel}
 							treeData={tree}
@@ -125,15 +150,14 @@ export function AxcAssistAction<T>({
 							onChange={(next) => setModel(String(Array.isArray(next) ? next[next.length - 1] : next))}
 						/>
 					</span>
-					<span role="group" aria-label={ui.requirement}>
-						<TextArea
-							value={requirement}
-							disabled={busy || disabled}
-							rows={3}
-							placeholder={ui.requirementPlaceholder}
-							onChange={setRequirement}
-						/>
-					</span>
+					<TextArea
+						aria-label={ui.requirement}
+						value={requirement}
+						disabled={busy || disabled}
+						rows={3}
+						placeholder={ui.requirementPlaceholder}
+						onChange={setRequirement}
+					/>
 					<div className="axc-toolbar">
 						<Button size="small" theme="borderless" type="primary" disabled={!ready} onClick={() => void generate()}>
 							{ui.generate}
@@ -183,4 +207,4 @@ export function AxcAssistAction<T>({
 			)}
 		</div>
 	);
-}
+}) as <T>(props: AssistActionProps<T> & RefAttributes<HTMLDivElement>) => ReactNode;

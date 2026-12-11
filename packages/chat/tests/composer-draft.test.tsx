@@ -26,12 +26,13 @@ function setup(overrides: Partial<ChatComposerProps> = {}) {
 		onSend: async (p) => void sent.push(p),
 		...overrides,
 	};
-	const view = render(<ChatComposer {...props} ref={ref} />);
+	const view = render(<ChatComposer {...props} handleRef={ref} />);
 	return {
 		ref,
 		sent,
 		view,
-		update: (changes: Partial<ChatComposerProps>) => view.rerender(<ChatComposer {...props} {...changes} ref={ref} />),
+		update: (changes: Partial<ChatComposerProps>) =>
+			view.rerender(<ChatComposer {...props} {...changes} handleRef={ref} />),
 	};
 }
 const content = (handle: ChatComposerHandle) => {
@@ -70,7 +71,7 @@ test('complete drafts are atomic, detached, thread scoped and render removable u
 	assert.equal(box().value, 'two');
 	assert.equal(ref.current!.getDraft().attachments.length, 1);
 });
-test('failed sending keeps the complete draft and retry id, including uploads completed before a thread switch', async () => {
+test('failed sending keeps the complete draft and retry id, including uploads done before a thread switch', async () => {
 	let fail = true;
 	let uploads = 0;
 	const local = new File(['data'], 'local.txt');
@@ -110,10 +111,10 @@ for (const failure of [false, true])
 		await send();
 		await act(async () => (failure ? old.reject(new Error('old failure')) : old.resolve(undefined)));
 		assert.equal(box().value, 'new');
-		assert.equal(box().disabled, true);
+		assert.equal(box().readOnly, true);
 		assert.ok(!screen.queryByText('old failure'));
 		await act(async () => next.reject(new Error('new failure')));
-		assert.equal(box().disabled, false);
+		assert.equal(box().readOnly, false);
 		assert.equal(box().value, 'new');
 		assert.deepEqual(ref.current!.getDraft().attachments, [image]);
 	});
@@ -159,7 +160,7 @@ for (const failure of [false, true])
 			act(() => void ref.current!.setDraft({ text: 'new', attachments: [remote] }));
 			assert.equal(signal?.aborted, true);
 			assert.deepEqual(revoked, ['blob:local']);
-			assert.equal(box().disabled, false);
+			assert.equal(box().readOnly, false);
 			await act(async () => (failure ? old.reject(new Error('stale')) : old.resolve(remote)));
 			assert.equal(sent.length, 0);
 			assert.equal(box().value, 'new');
@@ -184,9 +185,9 @@ test('restored drafts retain IME safety and Tab reaches actual send controls', a
 		fireEvent.compositionEnd(box());
 	});
 	assert.equal(sent.length, 0);
-	await act(async () => user.tab());
+	await user.tab();
 	assert.ok(document.activeElement === screen.getByRole('button', { name: '发送' }));
-	await act(async () => user.tab({ shift: true }));
+	await user.tab({ shift: true });
 	assert.ok(document.activeElement === box());
 	await send();
 	assert.equal(sent.length, 1);

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createRef } from 'react';
 import type React from 'react';
 import userEvent from '@testing-library/user-event';
 import { Button, Form, Input, Toast } from '@douyinfe/semi-ui';
-import { CopyButton, Dialog, FormDialog, notify, useAsyncAction, useImeSafeEnter } from '../src/index.js';
+import { CopyButton, Dialog, FormDialog, FormRow, notify, useAsyncAction, useImeSafeEnter } from '../src/index.js';
 afterEach(() => {
 	cleanup();
 	Toast.destroyAll();
@@ -55,7 +56,7 @@ test('Dialog closes after a successful onOk, shows loading, and honors width pre
 	let closed = 0;
 	const view = render(
 		<Dialog
-			visible
+			open
 			title="标题"
 			width="large"
 			onOk={() => new Promise<void>((resolve) => (finish = resolve))}
@@ -66,13 +67,13 @@ test('Dialog closes after a successful onOk, shows loading, and honors width pre
 	);
 	assert.equal(modalWidth(), '800px');
 	view.rerender(
-		<Dialog visible title="标题" width="medium" onClose={() => {}}>
+		<Dialog open title="标题" width="medium" onClose={() => {}}>
 			内容
 		</Dialog>,
 	);
 	assert.equal(modalWidth(), '640px');
 	view.rerender(
-		<Dialog visible title="标题" onOk={() => new Promise<void>((r) => (finish = r))} onClose={() => closed++}>
+		<Dialog open title="标题" onOk={() => new Promise<void>((r) => (finish = r))} onClose={() => closed++}>
 			内容
 		</Dialog>,
 	);
@@ -84,12 +85,41 @@ test('Dialog closes after a successful onOk, shows loading, and honors width pre
 	assert.equal(closed, 1);
 });
 
+test('Dialog accepts custom widths and honors closeOnEsc and maskClosable', () => {
+	let closed = 0;
+	const view = render(
+		<Dialog
+			open
+			title="标题"
+			width="70%"
+			closeOnEsc={false}
+			maskClosable={false}
+			className="host-dialog"
+			style={{ color: 'red' }}
+			onClose={() => closed++}
+		>
+			内容
+		</Dialog>,
+	);
+	assert.equal(modalWidth(), '70%');
+	assert.ok(document.querySelector('.host-dialog'));
+	fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+	fireEvent.click(document.querySelector('.semi-modal-mask')!);
+	assert.equal(closed, 0);
+	view.rerender(
+		<Dialog open title="标题" width={555} onClose={() => closed++}>
+			内容
+		</Dialog>,
+	);
+	assert.equal(modalWidth(), '555px');
+});
+
 test('Dialog stays open and reports a rejected onOk with an error toast; false keeps it silently open', async () => {
 	let closed = 0;
 	let outcome: 'reject' | 'false' = 'reject';
 	render(
 		<Dialog
-			visible
+			open
 			title="标题"
 			onOk={() => (outcome === 'reject' ? Promise.reject(new Error('保存失败')) : false)}
 			onClose={() => closed++}
@@ -115,7 +145,7 @@ test('Dialog stays open and reports a rejected onOk with an error toast; false k
 
 test('Dialog disables the confirm button with okDisabled', () => {
 	render(
-		<Dialog visible title="标题" okDisabled onClose={() => {}}>
+		<Dialog open title="标题" okDisabled onClose={() => {}}>
 			内容
 		</Dialog>,
 	);
@@ -127,17 +157,17 @@ test('FormDialog lays out rows, sizes the dialog by the widest row and submits v
 	let closed = 0;
 	const view = render(
 		<FormDialog<{ title: string; owner?: string }>
-			visible
+			open
 			title="新建"
 			initValues={{ owner: '林溪' }}
 			onSubmit={(values) => void submitted.push(values)}
 			onClose={() => closed++}
 		>
-			<FormDialog.Row>
+			<FormRow>
 				<Form.Input field="owner" label="负责人" />
 				<Form.Input field="score" label="评分" />
 				<Form.Input field="kind" label="分类" />
-			</FormDialog.Row>
+			</FormRow>
 			<Form.Input field="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} />
 		</FormDialog>,
 	);
@@ -157,7 +187,7 @@ test('FormDialog lays out rows, sizes the dialog by the widest row and submits v
 		assert.equal(title().closest('.semi-input-wrapper')?.classList.contains('semi-input-wrapper-error'), true),
 	);
 	assert.equal(screen.queryByRole('tooltip'), null, 'no tooltip is open before hover or focus');
-	assert.equal(document.querySelector('.semi-form-field-error-message'), null, 'no visible message row is added');
+	assert.equal(document.querySelector('.semi-form-field-error-message'), null, 'no open message row is added');
 	assert.equal(document.getElementById(title().getAttribute('aria-errormessage')!)?.textContent, '请输入标题');
 	assert.equal(field().getBoundingClientRect().height, height);
 	// Semi opens a hover tooltip after a short delay.
@@ -174,17 +204,17 @@ test('FormDialog lays out rows, sizes the dialog by the widest row and submits v
 	await waitFor(() => assert.equal(closed, 1));
 	assert.deepEqual(submitted, [{ owner: '林溪', title: '文档' }]);
 	view.rerender(
-		<FormDialog visible title="新建" onSubmit={() => {}} onClose={() => {}}>
+		<FormDialog open title="新建" onSubmit={() => {}} onClose={() => {}}>
 			<Form.Input field="a" label="A" />
 		</FormDialog>,
 	);
 	assert.equal(modalWidth(), '480px');
 	view.rerender(
-		<FormDialog visible title="新建" width="medium" onSubmit={() => {}} onClose={() => {}}>
-			<FormDialog.Row>
+		<FormDialog open title="新建" width="medium" onSubmit={() => {}} onClose={() => {}}>
+			<FormRow>
 				<Form.Input field="a" label="A" />
 				<Form.Input field="b" label="B" />
-			</FormDialog.Row>
+			</FormRow>
 		</FormDialog>,
 	);
 	assert.equal(modalWidth(), '640px');
@@ -192,11 +222,11 @@ test('FormDialog lays out rows, sizes the dialog by the widest row and submits v
 
 test('FormDialog reports a rejected onSubmit and rejects rows with the wrong number of fields', async () => {
 	render(
-		<FormDialog visible title="新建" onSubmit={() => Promise.reject(new Error('提交失败'))} onClose={() => {}}>
-			<FormDialog.Row>
+		<FormDialog open title="新建" onSubmit={() => Promise.reject(new Error('提交失败'))} onClose={() => {}}>
+			<FormRow>
 				<Form.Input field="a" label="A" />
 				<Form.Input field="b" label="B" />
-			</FormDialog.Row>
+			</FormRow>
 		</FormDialog>,
 	);
 	assert.deepEqual(
@@ -216,10 +246,10 @@ test('FormDialog reports a rejected onSubmit and rejects rows with the wrong num
 		assert.throws(
 			() =>
 				render(
-					<FormDialog visible title="x" onSubmit={() => {}} onClose={() => {}}>
-						<FormDialog.Row>
+					<FormDialog open title="x" onSubmit={() => {}} onClose={() => {}}>
+						<FormRow>
 							<Form.Input field="a" />
-						</FormDialog.Row>
+						</FormRow>
 					</FormDialog>,
 				),
 			/2 or 3 fields/,
@@ -231,7 +261,7 @@ test('FormDialog reports a rejected onSubmit and rejects rows with the wrong num
 test('Dialog without onOk closes on confirm and reports a non-Error rejection as text', async () => {
 	let closed = 0;
 	const view = render(
-		<Dialog visible title="标题" onClose={() => closed++}>
+		<Dialog open title="标题" onClose={() => closed++}>
 			内容
 		</Dialog>,
 	);
@@ -239,7 +269,7 @@ test('Dialog without onOk closes on confirm and reports a non-Error rejection as
 	await flush();
 	assert.equal(closed, 1);
 	view.rerender(
-		<Dialog visible title="标题" onOk={() => Promise.reject('磁盘已满')} onClose={() => closed++}>
+		<Dialog open title="标题" onOk={() => Promise.reject('磁盘已满')} onClose={() => closed++}>
 			内容
 		</Dialog>,
 	);
@@ -252,16 +282,16 @@ test('Dialog without onOk closes on confirm and reports a non-Error rejection as
 	);
 	assert.equal(closed, 1);
 });
-test('Dialog closes from the mask-less cancel button and hides content when not visible', () => {
+test('Dialog closes from the mask-less cancel button and hides content when not open', () => {
 	let closed = 0;
 	const view = render(
-		<Dialog visible={false} title="标题" onClose={() => closed++}>
+		<Dialog open={false} title="标题" onClose={() => closed++}>
 			内容
 		</Dialog>,
 	);
 	assert.equal(screen.queryByText('内容'), null);
 	view.rerender(
-		<Dialog visible title="标题" onClose={() => closed++}>
+		<Dialog open title="标题" onClose={() => closed++}>
 			内容
 		</Dialog>,
 	);
@@ -272,7 +302,7 @@ test('FormDialog decorates label objects, required flags, natural-width controls
 	const submitted: unknown[] = [];
 	render(
 		<FormDialog<{ name: string; flag: boolean; note: string; plain: string; code: string }>
-			visible
+			open
 			title="编辑"
 			initValues={{ flag: true }}
 			onSubmit={(values) => void submitted.push(values)}
@@ -324,11 +354,11 @@ test('FormDialog decorates label objects, required flags, natural-width controls
 });
 test('FormDialog shows the tooltip on focus, accepts two-column rows and renders nothing when hidden', async () => {
 	const view = render(
-		<FormDialog visible title="新建" onSubmit={() => {}} onClose={() => {}}>
-			<FormDialog.Row>
+		<FormDialog open title="新建" onSubmit={() => {}} onClose={() => {}}>
+			<FormRow>
 				<Form.Input field="a" label="A" rules={[{ required: true, message: '请填写 A' }]} />
 				<Form.Input field="b" label="B" />
-			</FormDialog.Row>
+			</FormRow>
 		</FormDialog>,
 	);
 	assert.equal(modalWidth(), '640px');
@@ -344,7 +374,7 @@ test('FormDialog shows the tooltip on focus, accepts two-column rows and renders
 	assert.ok(within(screen.getByRole('tooltip')).getByText('请填写 A'));
 	fireEvent.blur(input);
 	view.rerender(
-		<FormDialog visible={false} title="新建" onSubmit={() => {}} onClose={() => {}}>
+		<FormDialog open={false} title="新建" onSubmit={() => {}} onClose={() => {}}>
 			<Form.Input field="a" label="A" />
 		</FormDialog>,
 	);
@@ -357,13 +387,13 @@ test('FormDialog rejects a row with more than three fields and supports okDisabl
 		assert.throws(
 			() =>
 				render(
-					<FormDialog visible title="x" onSubmit={() => {}} onClose={() => {}}>
-						<FormDialog.Row>
+					<FormDialog open title="x" onSubmit={() => {}} onClose={() => {}}>
+						<FormRow>
 							<Form.Input field="a" />
 							<Form.Input field="b" />
 							<Form.Input field="c" />
 							<Form.Input field="d" />
-						</FormDialog.Row>
+						</FormRow>
 					</FormDialog>,
 				),
 			/received 4/,
@@ -373,7 +403,7 @@ test('FormDialog rejects a row with more than three fields and supports okDisabl
 	}
 	cleanup();
 	render(
-		<FormDialog visible title="x" okDisabled onSubmit={() => {}} onClose={() => {}}>
+		<FormDialog open title="x" okDisabled onSubmit={() => {}} onClose={() => {}}>
 			<Form.Input field="a" />
 		</FormDialog>,
 	);
@@ -381,10 +411,13 @@ test('FormDialog rejects a row with more than three fields and supports okDisabl
 });
 
 test('Dialog takes a danger confirm button and custom button texts', () => {
-	render(<Dialog visible title="删除" okType="danger" okText="删除" cancelText="保留" onClose={() => {}} />);
+	render(<Dialog open title="删除" okType="danger" okText="删除" cancelText="保留" onClose={() => {}} />);
 	assert.ok(document.querySelector('.semi-button-danger'));
 	assert.ok(screen.getByText('删除', { selector: '.semi-button-content' }));
 	assert.ok(screen.getByText('保留'));
+	// The accessible names follow the visible texts instead of Semi's English "confirm" and "cancel".
+	assert.ok(screen.getByRole('button', { name: '删除' }));
+	assert.ok(screen.getByRole('button', { name: '保留' }));
 });
 /** Replace one Toast method while `run` executes and return the contents shown. */
 async function toasts(kind: 'success' | 'error', run: () => Promise<void>) {
@@ -412,6 +445,33 @@ test('CopyButton writes to the clipboard and reports success', async () => {
 	assert.deepEqual(written, ['abc']);
 	assert.deepEqual(shown, ['已复制']);
 });
+test('CopyButton forwards className, style, native props and its ref while composing click handlers', async () => {
+	const ref = createRef<React.ElementRef<typeof CopyButton>>();
+	let clicked = 0;
+	const shown = await toasts('success', async () => {
+		render(
+			<CopyButton
+				ref={ref}
+				text="abc"
+				label="复制代码"
+				className="host-copy"
+				style={{ color: 'red' }}
+				data-testid="copy"
+				onClick={() => clicked++}
+				onCopy={() => {}}
+			/>,
+		);
+		fireEvent.click(screen.getByTestId('copy'));
+		await flush();
+	});
+	assert.ok(ref.current instanceof Button);
+	const button = screen.getByTestId('copy');
+	assert.equal(button.className.includes('host-copy'), true);
+	assert.equal(button.style.color, 'red');
+	assert.equal(clicked, 1);
+	assert.deepEqual(shown, ['已复制']);
+});
+
 test('CopyButton onCopy replaces the clipboard write and failures are reported', async () => {
 	const received: string[] = [];
 	const ok = await toasts('success', async () => {
@@ -514,7 +574,7 @@ test('notify.error shows the string form of a thrown non-Error value', async () 
 test('a closeOnly Dialog shows one 关闭 button that closes it, or a custom close text', () => {
 	let closed = 0;
 	const view = render(
-		<Dialog visible closeOnly title="版本说明" onClose={() => (closed += 1)}>
+		<Dialog open closeOnly title="版本说明" onClose={() => (closed += 1)}>
 			内容
 		</Dialog>,
 	);
@@ -523,7 +583,7 @@ test('a closeOnly Dialog shows one 关闭 button that closes it, or a custom clo
 	click('关闭');
 	assert.equal(closed, 1);
 	view.rerender(
-		<Dialog visible closeOnly closeText="知道了" title="版本说明" onClose={() => (closed += 1)}>
+		<Dialog open closeOnly closeText="知道了" title="版本说明" onClose={() => (closed += 1)}>
 			内容
 		</Dialog>,
 	);
@@ -585,7 +645,7 @@ for (const invalid of [false, true])
 	test(`FormDialog tabs through actual controls in both directions (${invalid ? 'invalid' : 'valid'})`, async () => {
 		const user = userEvent.setup();
 		render(
-			<FormDialog visible title="焦点检查" onSubmit={() => false} onClose={() => {}}>
+			<FormDialog open title="焦点检查" onSubmit={() => false} onClose={() => {}}>
 				<Button size="small">起点</Button>
 				<Form.Input
 					field="title"
@@ -611,33 +671,82 @@ for (const invalid of [false, true])
 		const end = screen.getByRole('button', { name: '终点' });
 		const wrapper = input.closest<HTMLElement>('.axc-form-field')!;
 		if (invalid) {
-			await act(async () => user.click(screen.getByText('确定').closest('button')!));
+			await user.click(screen.getByText('确定').closest('button')!);
 			await waitFor(() => assert.equal(input.getAttribute('aria-invalid'), 'true'));
 			assert.equal(input.getAttribute('aria-errormessage'), 'document-title-errormessage');
 			assert.equal(document.getElementById('document-title-errormessage')?.textContent, '请输入标题');
 		}
 		assert.equal(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent, '标题说明');
 		for (const field of document.querySelectorAll<HTMLElement>('.axc-form-field')) assert.equal(field.tabIndex, -1);
-		await act(async () => user.click(start));
+		await user.click(start);
 		for (const target of [input, suffix, select, toggle, note, end]) {
-			await act(async () => user.tab());
+			await user.tab();
 			assert.equal(document.activeElement, target);
 			if (invalid && (target === input || target === suffix))
 				await waitFor(() => assert.ok(within(screen.getByRole('tooltip')).getByText('请输入标题')));
 		}
 		for (const target of [note, toggle, select, suffix, input, start]) {
-			await act(async () => user.tab({ shift: true }));
+			await user.tab({ shift: true });
 			assert.equal(document.activeElement, target);
 		}
 		await waitFor(() => assert.equal(screen.queryByRole('tooltip'), null));
 		if (invalid) {
-			await act(async () => user.hover(wrapper));
+			await user.hover(wrapper);
 			await waitFor(() => assert.ok(within(screen.getByRole('tooltip')).getByText('请输入标题')));
-			await act(async () => user.unhover(wrapper));
+			await user.unhover(wrapper);
 			await waitFor(() => assert.equal(screen.queryByRole('tooltip'), null));
-			await act(async () => user.click(input));
-			await act(async () => user.type(input, '文档'));
+			await user.click(input);
+			await user.type(input, '文档');
 			await waitFor(() => assert.equal(document.getElementById('document-title-errormessage'), null));
 			assert.equal(document.activeElement, input, 'clearing validation preserves the focused input');
 		}
 	});
+test('Dialog scopes className to the wrapper, styles the panel and passes other Semi Modal props through', () => {
+	render(
+		<Dialog
+			open
+			title="详情"
+			className="host-dialog"
+			style={{ borderRadius: 2 }}
+			modalContentClass="host-panel"
+			footer={<span>自定义底栏</span>}
+			onClose={() => {}}
+		>
+			正文
+		</Dialog>,
+	);
+	const wrapper = document.querySelector<HTMLElement>('.host-dialog')!;
+	const panel = document.querySelector<HTMLElement>('.semi-modal')!;
+	assert.ok(wrapper.contains(panel), 'the class scopes the whole dialog subtree');
+	assert.equal(panel.style.borderRadius, '2px');
+	assert.ok(document.querySelector('.host-panel'));
+	assert.ok(screen.getByText('自定义底栏'));
+	assert.equal(screen.queryByText('确定'), null, 'a host footer replaces the default buttons');
+});
+test('FormDialog forwards dialog props and Semi Form layout props; FormRow forwards native attributes', () => {
+	render(
+		<FormDialog
+			open
+			title="编辑"
+			className="host-form-dialog"
+			okText="保存"
+			formProps={{ labelWidth: 120 }}
+			onClose={() => {}}
+			onSubmit={() => {}}
+		>
+			<FormRow className="host-row" data-row="1" style={{ columnGap: 4 }}>
+				<Form.Input field="a" label="甲" />
+				<Form.Input field="b" label="乙" />
+			</FormRow>
+		</FormDialog>,
+	);
+	assert.ok(document.querySelector('.host-form-dialog'));
+	assert.ok(screen.getByText('保存'));
+	const label = screen.getByText('甲').closest<HTMLElement>('label')!;
+	assert.equal(label.style.width, '120px');
+	const row = document.querySelector<HTMLElement>('.host-row')!;
+	assert.ok(row.classList.contains('axc-form-row'));
+	assert.equal(row.dataset.row, '1');
+	assert.equal(row.style.columnGap, '4px');
+	assert.match(row.style.gridTemplateColumns, /repeat\(2/);
+});

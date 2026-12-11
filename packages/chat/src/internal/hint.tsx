@@ -10,7 +10,12 @@ export function Hint(props: { content?: ReactNode; open?: boolean; children: Rea
 	const [hovered, setHovered] = useState(false);
 	const [focused, setFocused] = useState(false);
 	return (
-		<Tooltip content={content} trigger="custom" visible={Boolean(content) && (open ?? (hovered || focused))}>
+		<Tooltip
+			content={content}
+			trigger="custom"
+			motion={false}
+			visible={Boolean(content) && (open ?? (hovered || focused))}
+		>
 			<span
 				className={className}
 				tabIndex={-1}

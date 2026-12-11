@@ -17,13 +17,12 @@ const theme: RelationGraphTheme = {
 	text: '#111',
 	textMuted: '#666',
 	tones: {
-		blue: { fill: '#e8f3ff', stroke: '#1677ff' },
-		cyan: { fill: '#c2eff0', stroke: '#038698' },
-		green: { fill: '#e8f8f2', stroke: '#00a870' },
-		orange: { fill: '#fff3e0', stroke: '#ff8800' },
-		purple: { fill: '#efcaf0', stroke: '#871e9e' },
-		red: { fill: '#fff0f0', stroke: '#f93920' },
-		grey: { fill: '#eef0f2', stroke: '#6b7078' },
+		primary: { fill: '#e8f3ff', stroke: '#1677ff' },
+		info: { fill: '#e8f3ff', stroke: '#1677ff' },
+		success: { fill: '#e8f8f2', stroke: '#00a870' },
+		warning: { fill: '#fff3e0', stroke: '#ff8800' },
+		danger: { fill: '#fff0f0', stroke: '#f93920' },
+		neutral: { fill: '#eef0f2', stroke: '#6b7078' },
 	},
 };
 
@@ -31,10 +30,10 @@ test('keeps record IDs outside G6 global element ID namespace', () => {
 	const data = relationGraphToG6Data(
 		{
 			nodes: [
-				{ id: 'same', name: 'Node' },
-				{ id: 'target', name: 'Target' },
+				{ id: 'same', name: 'Node', data: {} },
+				{ id: 'target', name: 'Target', data: {} },
 			],
-			relations: [{ key: 'same', source: 'same', target: 'target', type: 'link' }],
+			relations: [{ key: 'same', source: 'same', target: 'target', type: 'link', data: {} }],
 		},
 		{ theme },
 	);
@@ -48,20 +47,20 @@ test('applies view resolvers without changing topology data', () => {
 	const data = relationGraphToG6Data(
 		{
 			nodes: [
-				{ id: 'first', name: 'A' },
-				{ id: 'second', name: 'B' },
+				{ id: 'first', name: 'A', data: {} },
+				{ id: 'second', name: 'B', data: {} },
 			],
-			relations: [{ key: 'edge', source: 'first', target: 'second', type: 'link' }],
+			relations: [{ key: 'edge', source: 'first', target: 'second', type: 'link', data: {} }],
 		},
 		{
 			theme,
-			resolveNodeView: (node) => ({ shape: node.id === 'first' ? 'rect' : 'circle', tone: 'green' }),
+			resolveNodeView: (node) => ({ shape: node.id === 'first' ? 'rect' : 'circle', tone: 'success' }),
 			resolveRelationView: () => ({
 				color: '#db2777',
 				dashed: true,
 				directed: false,
 				label: 'Edge label',
-				tone: 'orange',
+				tone: 'warning',
 			}),
 		},
 	);
@@ -76,7 +75,7 @@ test('applies view resolvers without changing topology data', () => {
 test('renders left-aligned card labels with a ribbon', () => {
 	const data = relationGraphToG6Data(
 		{
-			nodes: [{ id: 'item', name: 'Title' }],
+			nodes: [{ id: 'item', name: 'Title', data: {} }],
 			relations: [],
 		},
 		{
@@ -105,18 +104,18 @@ test('keeps directed edges by default and applies extended theme tones', () => {
 	const data = relationGraphToG6Data(
 		{
 			nodes: [
-				{ id: 'source', name: 'Source' },
-				{ id: 'target', name: 'Target' },
+				{ id: 'source', name: 'Source', data: {} },
+				{ id: 'target', name: 'Target', data: {} },
 			],
-			relations: [{ key: 'relation', source: 'source', target: 'target', type: 'link' }],
+			relations: [{ key: 'relation', source: 'source', target: 'target', type: 'link', data: {} }],
 		},
 		{
 			theme,
-			resolveNodeView: (node) => ({ tone: node.id === 'source' ? 'cyan' : 'purple' }),
+			resolveNodeView: (node) => ({ tone: node.id === 'source' ? 'info' : 'neutral' }),
 		},
 	);
-	assert.equal(data.nodes?.[0]?.style?.stroke, '#038698');
-	assert.equal(data.nodes?.[1]?.style?.stroke, '#871e9e');
+	assert.equal(data.nodes?.[0]?.style?.stroke, '#1677ff');
+	assert.equal(data.nodes?.[1]?.style?.stroke, '#6b7078');
 	assert.equal(data.edges?.[0]?.style?.endArrow, true);
 });
 
@@ -124,8 +123,8 @@ test('renders optional record colors and centered labels', () => {
 	const data = relationGraphToG6Data(
 		{
 			nodes: [
-				{ id: 'first', name: 'ABCDEFGHIJ', color: '#2563EB' },
-				{ id: 'default', name: 'Default' },
+				{ id: 'first', name: 'ABCDEFGHIJ', color: '#2563EB', data: {} },
+				{ id: 'default', name: 'Default', data: {} },
 			],
 			relations: [],
 		},
@@ -141,7 +140,7 @@ test('renders optional record colors and centered labels', () => {
 });
 
 test('bottom labels stay centered below the node instead of overlapping it', () => {
-	const data = relationGraphToG6Data({ nodes: [{ id: 'a', name: 'Below' }], relations: [] }, { theme });
+	const data = relationGraphToG6Data({ nodes: [{ id: 'a', name: 'Below', data: {} }], relations: [] }, { theme });
 	const style = data.nodes?.[0]?.style;
 	assert.equal(style?.labelPlacement, 'bottom');
 	assert.equal(style?.labelTextAlign, 'center');
@@ -151,7 +150,7 @@ test('keeps the complete centered node label across all wrapped lines', () => {
 	const name = 'A long label with emoji 🌳 across multiple lines';
 	const data = relationGraphToG6Data(
 		{
-			nodes: [{ id: 'long-name', name }],
+			nodes: [{ id: 'long-name', name, data: {} }],
 			relations: [],
 		},
 		{ theme, resolveNodeView: () => ({ labelPlacement: 'center' }) },
@@ -166,8 +165,8 @@ test('limits relation labels to a single ellipsized line within the edge', () =>
 	const data = relationGraphToG6Data(
 		{
 			nodes: [
-				{ id: 'source', name: 'Source' },
-				{ id: 'target', name: 'Target' },
+				{ id: 'source', name: 'Source', data: {} },
+				{ id: 'target', name: 'Target', data: {} },
 			],
 			relations: [
 				{
@@ -175,6 +174,7 @@ test('limits relation labels to a single ellipsized line within the edge', () =>
 					source: 'source',
 					target: 'target',
 					type: 'A long relation label that exceeds the available edge width',
+					data: {},
 				},
 			],
 		},
@@ -203,7 +203,7 @@ test('uses repeated size-aware collisions for force layouts', () => {
 test('uses the width of tuple-sized nodes for centered labels', () => {
 	const data = relationGraphToG6Data(
 		{
-			nodes: [{ id: 'first', name: 'A' }],
+			nodes: [{ id: 'first', name: 'A', data: {} }],
 			relations: [],
 		},
 		{ theme, resolveNodeView: () => ({ labelPlacement: 'center', size: [120, 80] }) },
@@ -211,10 +211,27 @@ test('uses the width of tuple-sized nodes for centered labels', () => {
 	assert.equal(data.nodes?.[0]?.style?.labelMaxWidth, 102);
 });
 
+test('applies host visual geometry and font sizes', () => {
+	const data = relationGraphToG6Data(
+		{
+			nodes: [{ id: 'a', name: 'A', data: {} }],
+			relations: [{ key: 'e', source: 'a', target: 'a', type: 'link', data: {} }],
+		},
+		{
+			theme,
+			visual: { cardSize: [320, 96], nodeFontSize: 15, relationFontSize: 13 },
+			resolveNodeView: () => ({ shape: 'card' }),
+		},
+	);
+	assert.deepEqual(data.nodes?.[0]?.style?.size, [320, 96]);
+	assert.equal(data.nodes?.[0]?.style?.labelFontSize, 15);
+	assert.equal(data.edges?.[0]?.style?.labelFontSize, 13);
+});
+
 test('renders card nodes with configurable content lines and a corner badge', () => {
 	const data = relationGraphToG6Data(
 		{
-			nodes: [{ id: 'item', name: 'Title' }],
+			nodes: [{ id: 'item', name: 'Title', data: {} }],
 			relations: [],
 		},
 		{
@@ -224,7 +241,7 @@ test('renders card nodes with configurable content lines and a corner badge', ()
 				subtitle: 'First line\nSecond line\nThird line',
 				labelMaxLines: 4,
 				iconText: 'X',
-				tone: 'orange',
+				tone: 'warning',
 				highlight: true,
 				size: [280, 104],
 			}),
@@ -233,7 +250,6 @@ test('renders card nodes with configurable content lines and a corner badge', ()
 	const style = data.nodes?.[0]?.style;
 	assert.equal(data.nodes?.[0]?.type, RELATION_GRAPH_CARD_NODE_TYPE);
 	assert.deepEqual(style?.size, [280, 104]);
-	assert.equal(style?.radius, 8);
 	assert.equal(style?.fill, '#fff');
 	assert.equal(style?.stroke, '#ff8800');
 	assert.equal(style?.labelText, 'Title\nFirst line\nSecond line\nThird line');
@@ -242,6 +258,69 @@ test('renders card nodes with configurable content lines and a corner badge', ()
 	assert.equal((style as Record<string, unknown>)?.cornerText, 'X');
 	assert.equal(style?.halo, true);
 });
+test('visual.cardRadius sets the card corner radius and a node view style overrides it', () => {
+	const model = {
+		nodes: [
+			{ id: 'plain', name: 'Plain', data: {} },
+			{ id: 'styled', name: 'Styled', data: {} },
+		],
+		relations: [],
+	};
+	const data = relationGraphToG6Data(model, {
+		theme,
+		visual: { cardRadius: 0 },
+		resolveNodeView: (node) =>
+			node.id === 'plain' ? { shape: 'card' } : { shape: 'card', style: { radius: 20, stroke: '#abcdef' } },
+	});
+	const [plain, styled] = data.nodes;
+	assert.equal(plain.style?.radius, 0);
+	assert.deepEqual(plain.style?.size, [220, 64]);
+	assert.equal(styled.style?.radius, 20);
+	assert.equal(styled.style?.stroke, '#abcdef');
+	assert.equal(styled.style?.fill, '#fff');
+	assert.equal(styled.style?.labelText, 'Styled');
+	assert.equal(
+		relationGraphToG6Data(model, { theme, visual: { cardRadius: 14 }, resolveNodeView: () => ({ shape: 'card' }) })
+			.nodes[1].style?.radius,
+		14,
+	);
+});
+
+test('host G6 styles are merged last over computed node and relation styles', () => {
+	const data = relationGraphToG6Data(
+		{
+			nodes: [
+				{ id: 'source', name: 'Source', data: {} },
+				{ id: 'target', name: 'Target', data: {} },
+			],
+			relations: [{ key: 'link', source: 'source', target: 'target', type: 'link', data: {} }],
+		},
+		{
+			theme,
+			resolveNodeView: (node) =>
+				node.id === 'source'
+					? { tone: 'success', style: { lineWidth: 6, labelFill: '#123456', shadowBlur: 4 } }
+					: undefined,
+			resolveRelationView: () => ({
+				dashed: true,
+				style: { lineDash: [2, 2], endArrow: false, labelText: 'override' },
+			}),
+		},
+	);
+	const [source, target] = data.nodes;
+	assert.equal(source.style?.lineWidth, 6);
+	assert.equal(source.style?.labelFill, '#123456');
+	assert.equal(source.style?.shadowBlur, 4);
+	assert.equal(source.style?.fill, '#e8f8f2');
+	assert.equal(source.style?.stroke, '#00a870');
+	assert.equal(target.style?.lineWidth, 2);
+	const edge = data.edges[0].style;
+	assert.deepEqual(edge?.lineDash, [2, 2]);
+	assert.equal(edge?.endArrow, false);
+	assert.equal(edge?.labelText, 'override');
+	assert.equal(edge?.stroke, '#6b7078');
+});
+
 test('fitting keeps small graphs at natural size and large graphs above the minimum zoom', async () => {
 	const zoomTo: number[] = [];
 	const viewport = (fitted: number): Parameters<typeof fitRelationGraphView>[0] => {

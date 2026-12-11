@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
-import { useState } from 'react';
+import { after, afterEach, before, test } from 'node:test';
+import { createRef, useState } from 'react';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { DiffViewer, diffLines, diffStats, parseUnifiedDiff, type DiffView } from '../src/index.js';
 import { documentsFromHunks, hunksToText } from '../src/documents.js';
 
+// Semi 2.79's Toast and Tooltip still call ReactDOM.render and findDOMNode. Keep every other error visible.
+const reportError = console.error;
+before(() => {
+	console.error = (message?: unknown, ...args: unknown[]) => {
+		if (
+			typeof message === 'string' &&
+			(/ReactDOM\.render is no longer supported/.test(message) || /findDOMNode is deprecated/.test(message))
+		)
+			return;
+		reportError(message, ...args);
+	};
+});
+after(() => {
+	console.error = reportError;
+});
 afterEach(cleanup);
 
 /** Text of the unified view: every `.cm-line`, including the deleted-chunk lines. */
@@ -132,21 +147,17 @@ test('copy writes the after text, or the unified diff text for hunks', async () 
 	await waitFor(() => assert.equal(copied[1], hunksToText(hunks)));
 });
 
-test('invalid input combinations throw TypeError', () => {
-	const silence = console.error;
-	console.error = () => undefined;
-	try {
-		const hunks = diffLines('a', 'b');
-		assert.throws(() => render(<DiffViewer />), TypeError);
-		assert.throws(() => render(<DiffViewer before="a" />), TypeError);
-		assert.throws(() => render(<DiffViewer after="a" />), TypeError);
-		assert.throws(() => render(<DiffViewer before="a" after="b" hunks={hunks} />), TypeError);
-		assert.throws(() => render(<DiffViewer after="b" hunks={hunks} />), TypeError);
-		assert.throws(() => render(<DiffViewer binary before="a" after="b" />), TypeError);
-		assert.throws(() => render(<DiffViewer binary hunks={hunks} />), TypeError);
-	} finally {
-		console.error = silence;
-	}
+test('content kinds are mutually exclusive at the type level', () => {
+	const hunks = diffLines('a', 'b');
+	// @ts-expect-error -- content is required
+	void (<DiffViewer />);
+	// @ts-expect-error -- before needs after
+	void (<DiffViewer before="a" />);
+	// @ts-expect-error -- texts and hunks are exclusive
+	void (<DiffViewer before="a" after="b" hunks={hunks} />);
+	// @ts-expect-error -- binary takes no content
+	void (<DiffViewer binary before="a" after="b" />);
+	assert.ok(<DiffViewer binary />);
 });
 
 test('the language extension is applied to the content, and changed texts update the view', () => {
@@ -176,11 +187,28 @@ test('the theme reads Semi tokens only and keeps working when the host switches 
 	assert.ok(view.container.querySelector('.cm-deletedLine'));
 });
 
-test('maxHeight accepts numbers and CSS lengths', () => {
-	const view = render(<DiffViewer before="a" after="b" maxHeight={120} className="extra" />);
+test('maxHeight accepts numbers and CSS lengths, and root props and ref pass through', () => {
+	const ref = createRef<HTMLDivElement>();
+	const view = render(
+		<DiffViewer
+			ref={ref}
+			before="a"
+			after="b"
+			maxHeight={120}
+			className="extra"
+			id="diff-viewer"
+			data-host="diff"
+			style={{ width: 320 }}
+		/>,
+	);
+	const root = view.container.querySelector<HTMLElement>('.axc-diff')!;
 	const body = view.container.querySelector<HTMLElement>('.axc-diff-body')!;
 	assert.equal(body.style.maxHeight, '120px');
-	assert.ok(view.container.querySelector('.axc-diff.extra'));
+	assert.equal(ref.current, root);
+	assert.equal(root.id, 'diff-viewer');
+	assert.equal(root.dataset.host, 'diff');
+	assert.equal(root.style.width, '320px');
+	assert.ok(root.classList.contains('extra'));
 	view.rerender(<DiffViewer before="a" after="b" maxHeight="50vh" />);
 	assert.equal(body.style.maxHeight, '50vh');
 });
@@ -195,7 +223,7 @@ for (const layout of ['unified', 'split'] as const) {
 		['旧', '新'],
 	]) {
 		test(`${layout} preserves text boundaries ${JSON.stringify([before, after])}`, () => {
-			const view = render(<DiffViewer before={before} after={after} view={layout} wordWrap />);
+			const view = render(<DiffViewer before={before} after={after} view={layout} wrap />);
 			const editors = [...view.container.querySelectorAll<HTMLElement>('.cm-editor')].map((node) =>
 				EditorView.findFromDOM(node)!,
 			);
@@ -203,7 +231,7 @@ for (const layout of ['unified', 'split'] as const) {
 			if (layout === 'split') assert.equal(editors[0].state.doc.toString(), before);
 			assert.ok(classes(view.container, '.cm-changedLine, .cm-deletedLine') > 0);
 			assert.ok(editors.every((editor) => editor.lineWrapping));
-			view.rerender(<DiffViewer before={before} after={after} view={layout} wordWrap={false} />);
+			view.rerender(<DiffViewer before={before} after={after} view={layout} wrap={false} />);
 			assert.equal(
 				EditorView.findFromDOM(view.container.querySelector<HTMLElement>('.cm-editor')!)!.lineWrapping,
 				false,

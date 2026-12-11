@@ -1,6 +1,6 @@
 import { DatePicker, Input, Select, Switch, TextArea, Typography } from '@douyinfe/semi-ui';
 import { useContext, useId } from 'react';
-import type { JsonFieldDefinition, JsonFieldOption, JsonPath, JsonValue } from '../core/index.js';
+import type { JsonFieldDefinition, JsonFieldOption, IssuePath, JsonValue } from '../core/index.js';
 import { words } from '../core/locales/index.js';
 import { Hint } from './Hint.js';
 import { FileInputContext } from './context.js';
@@ -55,10 +55,12 @@ function OptionsEditor({
 	const message = issue ? words.constraintIssues[issue.code](issue.limit) : undefined;
 	const shared = {
 		'aria-labelledby': labelId,
+		// A filterable Semi select renders a search input that it does not label itself.
+		inputProps: { 'aria-labelledby': labelId },
 		'aria-describedby': describedBy,
 		size: 'small',
 		filter: true,
-		style: { width: '100%' },
+		className: 'axc-json-control',
 		disabled: access.disabled || access.readOnly,
 		optionList: choices,
 		placeholder: fieldPlaceholder(field) ?? words.choose,
@@ -73,30 +75,20 @@ function OptionsEditor({
 			{label}
 		</span>
 	);
-	if (field.multiple) {
-		return (
-			<Hint message={message}>
-				{name}
-				<Select
-					{...shared}
-					multiple
-					maxTagCount={3}
-					showClear
-					value={values}
-					onChange={(next) => onChange((next as string[]).map((id) => options[Number(id)].value))}
-				/>
-			</Hint>
-		);
-	}
 	return (
 		<Hint message={message}>
 			{name}
 			<Select
 				{...shared}
-				showClear={removable}
-				value={values[0]}
-				onChange={(id) => onChange(id === undefined || id === '' ? undefined : options[Number(id as string)].value)}
-				onClear={() => onChange(undefined)}
+				multiple={field.multiple || undefined}
+				maxTagCount={field.multiple ? 3 : undefined}
+				showClear={field.multiple || removable}
+				value={field.multiple ? values : values[0]}
+				onChange={(next) => {
+					if (field.multiple) onChange((next as string[]).map((id) => options[Number(id)].value));
+					else onChange(next === undefined || next === '' ? undefined : options[Number(next as string)].value);
+				}}
+				onClear={field.multiple ? undefined : () => onChange(undefined)}
 			/>
 		</Hint>
 	);
@@ -131,12 +123,12 @@ export function ValueEditor({
 	access: Editability;
 	onDraft: (draft: Node['draft']) => void;
 	onRemove?: () => void;
-	path: JsonPath | undefined;
+	path: IssuePath | undefined;
 }) {
 	const files = useContext(FileInputContext);
 	const { draft } = node;
 	const locked = access.disabled || access.readOnly;
-	if (field?.type === 'file' && draft.type === 'string') {
+	if (field?.dataType === 'file' && draft.type === 'string') {
 		if (access.readOnly)
 			return present ? (
 				<Typography.Text>{files.getName ? files.getName(draft.text) : draft.text}</Typography.Text>
@@ -169,7 +161,6 @@ export function ValueEditor({
 		'aria-label': label,
 		'aria-describedby': describedBy,
 		size: 'small',
-		style: { width: '100%' },
 	} as const;
 	if (draft.type === 'boolean') {
 		return (

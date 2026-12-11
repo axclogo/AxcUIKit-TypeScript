@@ -6,5 +6,15 @@ export type {
 	RelationGraphNodeView,
 	RelationGraphProps,
 	RelationGraphRelationView,
+	RelationGraphVisualOptions,
 	RelationGraphTone,
 } from './types.js';
+// Data types referenced by RelationGraphProps, including the record types that RelationGraphInput references.
+export type {
+	RelationGraphId,
+	RelationGraphInput,
+	RelationGraphNode,
+	RelationGraphRecord,
+	RelationGraphRelation,
+	RelationGraphSelection,
+} from './core/index.js';

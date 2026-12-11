@@ -5,7 +5,7 @@ import {
 	conditionSchema,
 	operatorsFor,
 	validateCondition,
-	type AxcConditionCatalog,
+	type ConditionCatalog,
 	type ConditionField,
 	type ConditionOperator,
 } from '../src/core/index.js';
@@ -23,7 +23,7 @@ const fields: ConditionField[] = [
 		name: 'kind',
 		label: 'Kind',
 		dataType: 'enum',
-		values: [
+		options: [
 			{ value: 'a', label: 'A' },
 			{ value: 'b', label: 'B', disabled: true },
 		],
@@ -32,7 +32,7 @@ const fields: ConditionField[] = [
 		name: 'tags',
 		label: 'Tags',
 		dataType: 'array',
-		values: [
+		options: [
 			{ value: 'x', label: 'X' },
 			{ value: 'y', label: 'Y' },
 		],
@@ -42,7 +42,7 @@ const fields: ConditionField[] = [
 	{ name: 'refOnly', label: 'Ref only', dataType: 'number', valueSources: ['field'] },
 	{ name: 'off', label: 'Off', disabled: true },
 ];
-const catalog: AxcConditionCatalog = { fields, maxLevels: 3 };
+const catalog: ConditionCatalog = { fields, maxLevels: 3 };
 const group = (...rules: unknown[]) => ({ combinator: 'or', not: true, rules });
 
 function sample(field: ConditionField, operator: ConditionOperator): unknown {
@@ -52,8 +52,8 @@ function sample(field: ConditionField, operator: ConditionOperator): unknown {
 		date: ['2024-01-01', '2024-01-02'],
 		datetime: ['2024-01-01T00:00:00Z', '2024-01-02T00:00:00Z'],
 	};
-	const items = field.values
-		? field.values.filter((option) => !option.disabled).map((option) => option.value)
+	const items = field.options
+		? field.options.filter((option) => !option.disabled).map((option) => option.value)
 		: (one[field.dataType ?? ''] ?? ['p', 'q']);
 	if (operator.valueShape === 'none') return null;
 	if (operator.valueShape === 'scalar') return items[0];
@@ -139,6 +139,6 @@ test('empty catalogs produce a valid schema that accepts nothing', () => {
 	const schema = conditionSchema({ fields: [] });
 	assert.ok(ajv.compile(schema));
 	assert.equal(ajv.validate(schema, group({ field: 'a', operator: '=', value: 'a' })), false);
-	const noOptions = { fields: [{ name: 'k', label: 'K', dataType: 'enum' as const, values: [] }] };
+	const noOptions = { fields: [{ name: 'k', label: 'K', dataType: 'enum' as const, options: [] }] };
 	assert.equal(ajv.validate(conditionSchema(noOptions), group({ field: 'k', operator: '=', value: '' })), false);
 });

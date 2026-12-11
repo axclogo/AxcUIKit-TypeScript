@@ -10,6 +10,7 @@ import {
 	createRelationGraphOptions,
 	fitRelationGraphView,
 	readTheme,
+	relationGraphViewportAnimation,
 } from '../src/relation/g6-options.js';
 import { loadRuntime } from '../src/relation/g6-runtime.js';
 const theme: RelationGraphTheme = {
@@ -20,13 +21,12 @@ const theme: RelationGraphTheme = {
 	text: '#111',
 	textMuted: '#666',
 	tones: {
-		blue: { fill: '#e8f3ff', stroke: '#1677ff' },
-		cyan: { fill: '#c2eff0', stroke: '#038698' },
-		green: { fill: '#e8f8f2', stroke: '#00a870' },
-		orange: { fill: '#fff3e0', stroke: '#ff8800' },
-		purple: { fill: '#efcaf0', stroke: '#871e9e' },
-		red: { fill: '#fff0f0', stroke: '#f93920' },
-		grey: { fill: '#eef0f2', stroke: '#6b7078' },
+		primary: { fill: '#e8f3ff', stroke: '#1677ff' },
+		info: { fill: '#e8f3ff', stroke: '#1677ff' },
+		success: { fill: '#e8f8f2', stroke: '#00a870' },
+		warning: { fill: '#fff3e0', stroke: '#ff8800' },
+		danger: { fill: '#fff0f0', stroke: '#f93920' },
+		neutral: { fill: '#eef0f2', stroke: '#6b7078' },
 	},
 };
 const model = normalizeRelationGraph([
@@ -64,8 +64,8 @@ test('readTheme maps Semi variables to canvas colors, collapsing whitespace', ()
 		'color-text-0': '#111',
 		'color-text-2': '#666',
 		'color-success': '#0a0',
-		'cyan-1': '1,\n 2,3',
-		'purple-5': '9,8,7',
+		'color-info-light-default': '#eef7ff',
+		'color-info': '#1677ff',
 	};
 	for (const [k, v] of Object.entries(vars)) el.style.setProperty('--semi-' + k, v);
 	const t = readTheme(el);
@@ -73,10 +73,10 @@ test('readTheme maps Semi variables to canvas colors, collapsing whitespace', ()
 	assert.equal(t.primary, '#1677ff');
 	assert.equal(t.primarySoft, '#e8f3ff');
 	assert.equal(t.textMuted, '#666');
-	assert.equal(t.tones.green.stroke, '#0a0');
-	assert.equal(t.tones.cyan.fill, 'rgb(1, 2,3)');
-	assert.equal(t.tones.purple.stroke, 'rgb(9,8,7)');
-	assert.equal(t.tones.blue.fill, '#e8f3ff');
+	assert.equal(t.tones.success.stroke, '#0a0');
+	assert.equal(t.tones.info.fill, '#eef7ff');
+	assert.equal(t.tones.info.stroke, '#1677ff');
+	assert.equal(t.tones.primary.fill, '#e8f3ff');
 	el.remove();
 });
 test('options: dragging and parallel-edge bundling follow the flags', () => {
@@ -154,6 +154,18 @@ test('fitting a graph without a minimum zoom only caps enlargement', async () =>
 		},
 	});
 	assert.deepEqual(calls, []);
+});
+test('viewport animation uses the host duration whatever the system motion setting', () => {
+	const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+	Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+	try {
+		assert.deepEqual(relationGraphViewportAnimation(), { duration: 180 });
+		assert.deepEqual(relationGraphViewportAnimation(320), { duration: 320 });
+		assert.deepEqual(relationGraphViewportAnimation(0), { duration: 0 });
+	} finally {
+		if (descriptor) Object.defineProperty(globalThis, 'matchMedia', descriptor);
+		else Reflect.deleteProperty(globalThis, 'matchMedia');
+	}
 });
 test('the runtime registers the card node once and reuses it', async () => {
 	const first = await loadRuntime();

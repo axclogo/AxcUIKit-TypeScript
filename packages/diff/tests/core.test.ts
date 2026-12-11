@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DiffParseError, diffLines, diffStats, parseUnifiedDiff, type DiffHunk } from '../src/core/index.js';
+import { UIKitError } from '@axclogo/uikit/shared';
+import {
+	DiffParseError,
+	diffLines,
+	diffStats,
+	parseUnifiedDiff,
+	type DiffHunk,
+	type DiffParseIssueCode,
+} from '../src/core/index.js';
 
 /** Applies hunks to the old text and returns the new lines (verifies a diff is a correct edit script). */
 function apply(before: string[], hunks: DiffHunk[]): string[] {
@@ -313,14 +321,15 @@ test('parseUnifiedDiff: "\\ No newline at end of file" marks the preceding line'
 	assert.equal(parseUnifiedDiff('@@ -1 +1 @@\n-a\n+b\n\\ No newline at end of file\n@@ -5 +5 @@\n-c\n+d').length, 2);
 });
 
-function fails(text: string, line: number, pattern?: RegExp): void {
+function fails(text: string, line: number, code: DiffParseIssueCode, pattern?: RegExp): void {
 	assert.throws(
 		() => parseUnifiedDiff(text),
 		(error: unknown) => {
 			assert.ok(error instanceof DiffParseError);
-			assert.ok(error instanceof Error);
+			assert.ok(error instanceof UIKitError);
 			assert.equal(error.name, 'DiffParseError');
 			assert.equal(error.line, line);
+			assert.deepEqual(error.issues, [{ code, path: [line - 1], params: { line } }]);
 			assert.match(error.message, new RegExp(`^Line ${line}: `));
 			if (pattern) assert.match(error.message, pattern);
 			return true;
@@ -328,16 +337,21 @@ function fails(text: string, line: number, pattern?: RegExp): void {
 	);
 }
 
-test('parseUnifiedDiff: malformed input throws DiffParseError with line number', () => {
-	fails('hello', 1, /outside a hunk/);
-	fails('--- a\n@@ -1 +1\n-a\n+b', 2, /Malformed hunk header/);
-	fails('@@ -a +1 @@', 1, /Malformed/);
-	fails('@@ -1,2 +1,2 @@\n a\n', 3, /shorter/);
-	fails('@@ -1,2 +1,2 @@\n a\n@@ -5 +5 @@\n-x', 3, /shorter/);
-	fails('@@ -1 +1 @@\n-a\n+b\n+c', 4, /outside a hunk/);
-	fails('@@ -1 +1 @@\n-a\n-b\n+c', 3, /longer/);
-	fails('@@ -1 +1 @@\n+a\n+b\n-c', 3, /longer/);
-	fails('@@ -1,2 +1,2 @@\n a\n\n b', 3, /Unknown line prefix/);
-	fails('@@ -1 +1 @@\n\\ No newline at end of file\n-a\n+b', 2, /Marker/);
-	fails('@@ -1 +1 @@\n-a\n\\ No newline at end of file\n\\ No newline at end of file\n+b', 4, /Marker/);
+test('parseUnifiedDiff: malformed input throws DiffParseError with structured camelCase issues', () => {
+	fails('hello', 1, 'unexpectedTextOutsideHunk', /outside a hunk/);
+	fails('--- a\n@@ -1 +1\n-a\n+b', 2, 'malformedHunkHeader', /Malformed hunk header/);
+	fails('@@ -a +1 @@', 1, 'malformedHunkHeader', /Malformed/);
+	fails('@@ -1,2 +1,2 @@\n a\n', 3, 'hunkTooShort', /shorter/);
+	fails('@@ -1,2 +1,2 @@\n a\n@@ -5 +5 @@\n-x', 3, 'hunkTooShort', /shorter/);
+	fails('@@ -1 +1 @@\n-a\n+b\n+c', 4, 'unexpectedTextOutsideHunk', /outside a hunk/);
+	fails('@@ -1 +1 @@\n-a\n-b\n+c', 3, 'hunkTooLong', /longer/);
+	fails('@@ -1 +1 @@\n+a\n+b\n-c', 3, 'hunkTooLong', /longer/);
+	fails('@@ -1,2 +1,2 @@\n a\n\n b', 3, 'unknownLinePrefix', /Unknown line prefix/);
+	fails('@@ -1 +1 @@\n\\ No newline at end of file\n-a\n+b', 2, 'markerWithoutPrecedingLine', /Marker/);
+	fails(
+		'@@ -1 +1 @@\n-a\n\\ No newline at end of file\n\\ No newline at end of file\n+b',
+		4,
+		'markerWithoutPrecedingLine',
+		/Marker/,
+	);
 });

@@ -29,58 +29,83 @@ import { relationGraphToG6Data, relationGraphToG6Layout } from './relation/g6-ad
 import type { RelationGraphProps, RelationGraphLayout } from './types.js';
 
 const force: RelationGraphLayout = { type: 'force' };
-function checkConfig(p: RelationGraphProps) {
-	const [min, max] = p.zoomRange ?? DEFAULT_ZOOM_RANGE;
-	if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min > max)
-		throw new TypeError('Invalid zoomRange: ' + min + ', ' + max);
-	if (
-		p.fitViewMinZoom !== undefined &&
-		(!Number.isFinite(p.fitViewMinZoom) || p.fitViewMinZoom < min || p.fitViewMinZoom > max)
-	)
-		throw new TypeError('fitViewMinZoom must be inside zoomRange');
-	const l = p.layout;
-	if (!l) return;
-	if (!['force', 'circular', 'concentric', 'dagre'].includes(l.type))
-		throw new TypeError('Unknown relation layout: ' + l.type);
-	if (l.type === 'dagre' && l.direction !== undefined && !['LR', 'TB'].includes(l.direction))
-		throw new TypeError('Invalid layout.direction: ' + l.direction);
-	for (const [k, v] of Object.entries(l)) {
-		if (
-			k !== 'type' &&
-			k !== 'direction' &&
-			v !== undefined &&
-			(!Number.isFinite(v) || (k !== 'chargeStrength' && Number(v) < 0))
-		)
-			throw new TypeError('Invalid layout.' + k + ': ' + v);
+function dataErrorMessage(error: RelationGraphDataError) {
+	const params = error.params ?? {};
+	switch (error.code) {
+		case 'invalidJson':
+			return text.invalidJson;
+		case 'inputType':
+			return text.invalidInput;
+		case 'missingColumns':
+			return text.missingColumns(String(params.columns));
+		case 'duplicateColumn':
+			return text.duplicateColumn;
+		case 'invalidColumnName':
+			return text.invalidColumnName;
+		case 'rowWidth':
+			return text.rowWidth(params.expected, params.actual);
+		case 'type':
+			return text.invalidFieldType;
+		case 'required':
+			return text.requiredField;
+		case 'invalidColor':
+			return text.invalidColor;
+		case 'conflictingNode':
+			return text.conflictingNode(String(params.id));
+		case 'relationTypeMismatch':
+			return text.relationTypeMismatch;
+		case 'duplicateRelation':
+			return text.duplicateRelation;
+		case 'undeclaredTarget':
+			return text.undeclaredTarget(String(params.target));
 	}
 }
 interface Session {
 	graph: Graph;
 	enqueue: (fn: () => Promise<void>) => void;
 	signature?: string;
+	rendered: boolean;
 	/** The theme mode whose colors the canvas currently uses. */
 	mode: string;
 }
 
 const DEFAULT_ZOOM_RANGE: readonly [number, number] = [0.25, 3];
+function publishGraph(p: RelationGraphProps, graph: Graph | null) {
+	const ref = p.graphRef;
+	if (typeof ref === 'function') ref(graph);
+	else if (ref) (ref as { current: Graph | null }).current = graph;
+	if (graph) p.onGraphReady?.(graph);
+}
 function watchThemeMode(listener: () => void) {
 	const observer = new MutationObserver(listener);
 	observer.observe(document.body, { attributes: true, attributeFilter: ['theme-mode'] });
 	return () => observer.disconnect();
 }
 const themeMode = () => document.body.getAttribute('theme-mode') ?? 'light';
-/** Display a controlled read-only relationship graph. Bad data is displayed in the canvas; invalid settings throw TypeError. */
+/**
+ * Display a controlled read-only relationship graph. Relation data is parsed at this boundary and data errors are shown
+ * in the canvas; typed settings are trusted as given.
+ */
 export function RelationGraph(p: RelationGraphProps) {
-	checkConfig(p);
 	const parsed = useMemo(() => {
 		try {
 			return { model: normalizeRelationGraph(p.data) };
 		} catch (e) {
 			if (!(e instanceof RelationGraphDataError)) throw e;
-			return { error: e.message };
+			return { error: dataErrorMessage(e) };
 		}
 	}, [p.data]);
-	const model = parsed.model;
+	const normalized = parsed.model;
+	let modelKey: string | undefined;
+	try {
+		modelKey = JSON.stringify(normalized);
+	} catch {
+		// Non-JSON host values remain valid data; they simply cannot reuse the previous model by signature.
+	}
+	const stableModel = useRef<{ key?: string; model?: typeof normalized }>({ key: modelKey, model: normalized });
+	if (modelKey === undefined || stableModel.current.key !== modelKey)
+		stableModel.current = { key: modelKey, model: normalized };
+	const model = stableModel.current.model;
 	const mount = useRef<HTMLDivElement>(null),
 		latest = useRef(p),
 		modelRef = useRef(model);
@@ -90,7 +115,8 @@ export function RelationGraph(p: RelationGraphProps) {
 		[error, setError] = useState<string>(),
 		[busy, setBusy] = useState(false),
 		[term, setTerm] = useState(''),
-		[miss, setMiss] = useState(false);
+		[miss, setMiss] = useState(false),
+		[retry, setRetry] = useState(0);
 	// A light/dark switch restyles the existing canvas from the new Semi tokens and keeps node positions.
 	const mode = useSyncExternalStore(watchThemeMode, themeMode);
 	const hasData = !!model?.nodes.length;
@@ -135,6 +161,7 @@ export function RelationGraph(p: RelationGraphProps) {
 						nodeDraggable: draggable,
 						straightEdges: straight,
 						theme: readTheme(el),
+						visual: latest.current.visual,
 					}),
 				);
 				graph = g;
@@ -156,6 +183,7 @@ export function RelationGraph(p: RelationGraphProps) {
 				observer.observe(el);
 				setSession({
 					graph: g,
+					rendered: false,
 					mode: themeMode(),
 					enqueue: (fn) => {
 						queue = queue
@@ -170,23 +198,51 @@ export function RelationGraph(p: RelationGraphProps) {
 		return () => {
 			stopped = true;
 			setSession(undefined);
+			if (graph) publishGraph(latest.current, null);
 			observer?.disconnect();
 			el.removeEventListener('pointerdown', down);
 			el.removeEventListener('pointermove', move);
 			void queue.then(() => graph?.destroy());
 		};
-	}, [hasData, min, max, draggable, straight]);
+	}, [hasData, min, max, draggable, straight, retry, p.visual?.padding, p.visual?.parallelEdgeDistance]);
 	const layout = p.layout ?? force,
 		signature = JSON.stringify([model?.nodes.map((n) => n.id), model?.relations.map((r) => r.key), layout]);
 	const { resolveNodeView, resolveRelationView, fitViewMinZoom } = p;
+	const resolvedViews = useMemo(() => {
+		if (!model) return {};
+		try {
+			const nodes = model.nodes.map((node) => resolveNodeView?.(node));
+			const relations = model.relations.map((relation) => resolveRelationView?.(relation));
+			return { nodes, relations, key: JSON.stringify([nodes, relations]) };
+		} catch (error) {
+			return { error: error instanceof Error ? error.message || error.name : String(error) };
+		}
+	}, [model, resolveNodeView, resolveRelationView]);
+	const views = useRef(resolvedViews);
+	views.current = resolvedViews;
 	useEffect(() => {
 		if (!session || !model || !mount.current) return;
 		const container = mount.current;
 		let stale = false;
 		session.enqueue(async () => {
 			if (stale) return;
+			const currentViews = views.current;
+			if (currentViews.error !== undefined) {
+				setError(currentViews.error);
+				setBusy(false);
+				return;
+			}
 			const theme = readTheme(container);
-			const data = relationGraphToG6Data(model, { theme, resolveNodeView, resolveRelationView });
+			const nodeViews = new Map(model.nodes.map((node, index) => [node.id, currentViews.nodes?.[index]]));
+			const relationViews = new Map(
+				model.relations.map((relation, index) => [relation.key, currentViews.relations?.[index]]),
+			);
+			const data = relationGraphToG6Data(model, {
+				theme,
+				resolveNodeView: (node) => nodeViews.get(node.id),
+				resolveRelationView: (relation) => relationViews.get(relation.key),
+				visual: latest.current.visual,
+			});
 			const g = session.graph,
 				changed = session.signature !== signature;
 			if (session.mode !== mode) {
@@ -197,6 +253,7 @@ export function RelationGraph(p: RelationGraphProps) {
 					nodeDraggable: draggable,
 					straightEdges: straight,
 					theme,
+					visual: latest.current.visual,
 				});
 				g.setNode(styles.node!);
 				g.setEdge(styles.edge!);
@@ -204,7 +261,7 @@ export function RelationGraph(p: RelationGraphProps) {
 			}
 			setError(undefined);
 			setBusy(true);
-			g.setLayout(relationGraphToG6Layout(layout));
+			g.setLayout(relationGraphToG6Layout(latest.current.layout ?? force));
 			if (!changed)
 				for (const n of data.nodes) {
 					const [x, y] = g.getElementPosition(n.id);
@@ -214,7 +271,13 @@ export function RelationGraph(p: RelationGraphProps) {
 			if (changed) {
 				await g.render();
 				session.signature = signature;
-				if (!stale) await fitRelationGraphView(g, fitViewMinZoom);
+				if (!stale) {
+					await fitRelationGraphView(g, fitViewMinZoom, latest.current.visual?.animationDuration);
+					if (!session.rendered) {
+						session.rendered = true;
+						publishGraph(latest.current, g);
+					}
+				}
 			} else await g.draw();
 			if (!stale) {
 				await applyRelationGraphSelection(g, model, latest.current.selected);
@@ -228,28 +291,45 @@ export function RelationGraph(p: RelationGraphProps) {
 		session,
 		model,
 		signature,
-		layout,
-		resolveNodeView,
-		resolveRelationView,
+		resolvedViews.key,
+		resolvedViews.error,
+		retry,
 		fitViewMinZoom,
 		mode,
 		min,
 		max,
 		draggable,
 		straight,
+		p.visual?.cardSize,
+		p.visual?.cardRadius,
+		p.visual?.nodeFontSize,
+		p.visual?.relationFontSize,
+		p.visual?.animationDuration,
+		p.visual?.padding,
+		p.visual?.parallelEdgeDistance,
 	]);
 	useEffect(() => {
 		if (!model || !session) return;
 		session.enqueue(() => applyRelationGraphSelection(session.graph, model, p.selected));
 	}, [session, model, p.selected]);
-	useEffect(() => {
-		if (!p.selected) return;
-		const clear = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') latest.current.onSelectionChange?.(null);
-		};
-		document.addEventListener('keydown', clear);
-		return () => document.removeEventListener('keydown', clear);
-	}, [p.selected]);
+	const canvasKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+		const target = event.target as HTMLElement | null;
+		if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+		if (event.key === 'Escape' && p.selected) {
+			event.stopPropagation();
+			latest.current.onSelectionChange?.(null);
+			return;
+		}
+		if (!session) return;
+		const animation = p.visual?.animationDuration;
+		if (event.key === '+' || event.key === '=') session.enqueue(() => session.graph.zoomBy(1.2, false));
+		else if (event.key === '-') session.enqueue(() => session.graph.zoomBy(0.8, false));
+		else if (event.key === '0' || event.key.toLowerCase() === 'f')
+			session.enqueue(() => fitRelationGraphView(session.graph, latest.current.fitViewMinZoom, animation));
+		else return;
+		event.preventDefault();
+	};
 	const search = () => {
 		const q = term.trim().toLowerCase();
 		if (!q) return;
@@ -268,7 +348,12 @@ export function RelationGraph(p: RelationGraphProps) {
 	return (
 		<GraphWorkspace
 			className={p.className}
-			rightSidebarSize={p.inspectorSize}
+			style={p.style}
+			tabIndex={0}
+			role="region"
+			aria-label={typeof p.title === 'string' ? p.title : text.graph}
+			onKeyDown={canvasKeys}
+			sidebarSize={p.sidebarSize}
 			rightSidebar={
 				p.inspector !== undefined ? (
 					<GraphWorkspacePanelSection grow title={p.inspectorTitle ?? text.inspector}>
@@ -309,7 +394,19 @@ export function RelationGraph(p: RelationGraphProps) {
 			<GraphWorkspaceCanvas>
 				<div className="axc-graph-mount" ref={mount} />
 				{parsed.error !== undefined || (hasData && error !== undefined) ? (
-					<GraphAlert>{parsed.error ?? error}</GraphAlert>
+					<GraphAlert
+						title={parsed.error !== undefined ? text.invalidData : text.renderFailed}
+						detail={parsed.error ?? error}
+						onRetry={
+							parsed.error === undefined && error !== undefined
+								? () => {
+										setError(undefined);
+										setBusy(true);
+										setRetry((value) => value + 1);
+									}
+								: undefined
+						}
+					/>
 				) : !hasData ? (
 					(p.empty ?? <Empty description={text.empty} />)
 				) : (
@@ -321,19 +418,29 @@ export function RelationGraph(p: RelationGraphProps) {
 							[
 								['zoomIn', <IconPlus key="zoomIn" />, () => session.graph.zoomBy(1.2, false)],
 								['zoomOut', <IconMinus key="zoomOut" />, () => session.graph.zoomBy(0.8, false)],
-								['fit', <IconExpand key="fit" />, () => fitRelationGraphView(session.graph, fitViewMinZoom)],
+								[
+									'fit',
+									<IconExpand key="fit" />,
+									() => fitRelationGraphView(session.graph, fitViewMinZoom, p.visual?.animationDuration),
+								],
 								[
 									'layout',
 									<IconRefresh key="layout" />,
 									async () => {
 										await session.graph.layout(relationGraphToG6Layout(layout));
-										await fitRelationGraphView(session.graph, fitViewMinZoom);
+										await fitRelationGraphView(session.graph, fitViewMinZoom, p.visual?.animationDuration);
 									},
 								],
 							] as const
 						).map(([name, icon, fn]) => (
 							<Tooltip key={name} content={text[name]}>
-								<Button size="small" icon={icon} aria-label={text[name]} onClick={() => session.enqueue(fn)} />
+								<Button
+									size="small"
+									className="axc-graph-control"
+									icon={icon}
+									aria-label={text[name]}
+									onClick={() => session.enqueue(fn)}
+								/>
 							</Tooltip>
 						))}
 					</ButtonGroup>

@@ -11,6 +11,7 @@ export interface Geometry {
 	/** Restores the original prototype descriptors after unmounting test components. */
 	restore: () => void;
 }
+
 /**
  * Gives the virtual list sizes: the scroll container (`.axc-virtual-list-scroll`) is `viewport` high and as
  * tall as its spacer, and each item (`[data-index]`) is `itemHeight(index)` high. Assigned scroll positions

@@ -1,14 +1,22 @@
-/* Layout only. The controls take their look from Semi. */
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
 .axc-log-viewer {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
+	height: 100%;
+	border: 1px solid var(--axc-log-viewer-border-color, var(--semi-color-border));
+	border-radius: var(--axc-log-viewer-radius, var(--semi-border-radius-large));
 	overflow: hidden;
-	background: var(--semi-color-bg-1);
+	background: var(--axc-log-viewer-background, var(--semi-color-bg-1));
 	color: var(--semi-color-text-0);
+}
+.axc-log-viewer[data-auto-grow] {
+	height: auto;
 }
 .axc-log-viewer-toolbar {
 	display: flex;
@@ -20,8 +28,8 @@
 	min-height: 40px;
 	box-sizing: border-box;
 	padding: 8px 12px;
-	background: var(--semi-color-bg-0);
-	border-bottom: 1px solid var(--semi-color-border);
+	background: var(--axc-log-viewer-header-background, var(--semi-color-bg-0));
+	border-bottom: 1px solid var(--axc-log-viewer-border-color, var(--semi-color-border));
 }
 .axc-log-viewer-title {
 	min-width: 0;
@@ -43,6 +51,9 @@
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 12px;
 }
+.axc-log-viewer-body[data-auto-grow] {
+	max-height: 400px;
+}
 .axc-log-viewer-notice,
 .axc-log-viewer-empty {
 	flex: none;
@@ -57,6 +68,7 @@
 .axc-log-viewer-list {
 	flex: 1;
 	min-height: 0;
+	height: auto;
 }
 .axc-log-viewer-line {
 	display: flex;
@@ -74,7 +86,7 @@
 	flex: none;
 	padding: 0 8px 0 12px;
 	background: var(--semi-color-fill-0);
-	border-right: 1px solid var(--semi-color-border);
+	border-right: 1px solid var(--axc-log-viewer-border-color, var(--semi-color-border));
 	text-align: right;
 	color: var(--semi-color-text-2);
 	font-variant-numeric: tabular-nums;
@@ -83,7 +95,6 @@
 .axc-log-viewer-text {
 	min-width: 0;
 }
-
 .axc-log-viewer-actions {
 	flex: none;
 	margin-inline-start: auto;

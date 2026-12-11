@@ -1,36 +1,46 @@
 /** Framework-free protocol entry: types, validation, JSON Schemas, prompts and Chinese messages. No React, DOM or network. */
+export type { Issue } from '@axclogo/uikit/shared';
+export { UIKitError } from '@axclogo/uikit/shared';
 export type {
-	AxcSchema,
+	ConditionSchema,
 	ConditionDataType,
 	ConditionValueShape,
 	ConditionOption,
 	ConditionOperator,
 	ConditionField,
 	ConditionFieldBase,
-	AxcRule,
-	AxcConditionValue,
-	AxcConditionCatalog,
-	AxcModelOption,
-	AxcAssistRequest,
-	AxcAssistTransport,
-	AxcAssistResult,
+	ConditionRule,
+	ConditionValue,
+	ConditionCatalog,
+	ModelOption,
+	AssistRequest,
+	AssistTransport,
+	AssistResult,
+	ConditionAssistRequestOptions,
 } from './types.js';
-export type { AxcPath, AxcIssue, AxcIssueCode, AxcIssueParams, AxcExpectedType } from './issues.js';
-export { AxcValidationError, formatPath } from './issues.js';
+export type {
+	IssuePath,
+	ConditionIssue,
+	ConditionIssueCode,
+	ConditionIssueParams,
+	ConditionExpectedType,
+} from './issues.js';
+export { ConditionValidationError, formatPath } from './issues.js';
 export { formatIssue } from './locales/index.js';
-export type { AxcConditionOptions } from './condition.js';
+export type { ConditionOptions } from './condition.js';
 export { emptyCondition, validateCondition, parseCondition } from './condition.js';
 export { conditionSchema } from './condition-schema.js';
 export type {
-	AxcConditionEvidence,
-	AxcConditionGroupTrace,
-	AxcConditionRuleTrace,
-	AxcConditionSample,
-	AxcConditionSimulation,
-	AxcConditionSimulationExecutor,
-	AxcConditionSkippedTrace,
-	AxcConditionTrace,
-	AxcDecisiveRule,
+	ConditionEvidence,
+	ConditionGroupTrace,
+	ConditionRuleTrace,
+	ConditionSample,
+	ConditionSimulation,
+	ConditionSimulationExecutor,
+	ConditionSkippedTrace,
+	ConditionTrace,
+	DecisiveRule,
 } from './simulation.js';
 export { operatorsFor } from './operators.js';
+export { conditionCatalogForEval } from './eval.js';
 export { conditionAssistRequest, parseConditionResult } from './assist.js';

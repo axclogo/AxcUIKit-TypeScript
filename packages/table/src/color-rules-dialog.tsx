@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, Empty, Input, Select, Typography } from '@douyinfe/semi-ui';
 import { Dialog, useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
@@ -7,7 +7,7 @@ import { text } from './core/locales/index.js';
 import type { AnalysisColorOption, AnalysisConfig, DataAnalysisField } from './types.js';
 type Rule = AnalysisConfig['colorRules'][number];
 type Color = Rule['color'];
-const palette = ['red', 'orange', 'green', 'blue', 'grey'] as const;
+const palette = ['danger', 'warning', 'success', 'primary', 'neutral'] as const;
 const operatorLabels = { '=': text.equal, '!=': text.notEqual, contains: text.contains } as const;
 type Operator = (typeof COLOR_OPERATORS)[number];
 export const defaultColorOptions: readonly AnalysisColorOption[] = palette.map((color) => ({
@@ -40,7 +40,7 @@ export function ColorsDialog({
 }) {
 	const colorOptions = [...defaultColorOptions, ...(colors ?? [])];
 	const [list, setList] = useState<readonly Rule[]>(rules);
-	const [draft, setDraft] = useState<Draft>({ operator: '=', value: '', color: 'red' });
+	const [draft, setDraft] = useState<Draft>({ operator: '=', value: '', color: 'danger' });
 	const field = fields.find((f) => f.name === draft.field);
 	const choices =
 		field?.dataType === 'boolean'
@@ -86,14 +86,29 @@ export function ColorsDialog({
 		setDraft({ ...draft, value: '' });
 	}
 	const valueKeys = useImeSafeEnter<HTMLInputElement>(() => ready && add());
+	const id = useId();
 	return (
-		<Dialog visible title={text.colorRuleTitle} width="large" onClose={onClose} onOk={() => onChange([...list])}>
+		<Dialog open title={text.colorRuleTitle} width="large" onClose={onClose} onOk={() => onChange([...list])}>
 			<div className="axc-table-color-editor">
 				<div className="axc-table-color-form">
+					{/* Semi Select ignores aria-label, so its controls name themselves after these hidden labels. */}
+					<span id={id + '-field'} hidden>
+						{text.field}
+					</span>
+					<span id={id + '-operator'} hidden>
+						{text.operator}
+					</span>
+					<span id={id + '-value'} hidden>
+						{text.value}
+					</span>
+					<span id={id + '-color'} hidden>
+						{text.color}
+					</span>
 					<Select
 						filter
-						style={{ width: 140 }}
-						aria-label={text.field}
+						className="axc-table-color-field"
+						aria-labelledby={id + '-field'}
+						inputProps={{ 'aria-labelledby': id + '-field' }}
 						placeholder={text.field}
 						optionList={fields.map((f) => ({ value: f.name, label: f.label }))}
 						value={draft.field}
@@ -101,8 +116,9 @@ export function ColorsDialog({
 					/>
 					<Select
 						filter
-						style={{ width: 110 }}
-						aria-label={text.operator}
+						className="axc-table-color-operator"
+						aria-labelledby={id + '-operator'}
+						inputProps={{ 'aria-labelledby': id + '-operator' }}
 						optionList={operators.map((o) => ({ value: o, label: operatorLabels[o] }))}
 						value={draft.operator}
 						onChange={(v) => setDraft({ ...draft, operator: v as Operator })}
@@ -111,7 +127,8 @@ export function ColorsDialog({
 						<Select
 							filter
 							className="axc-table-color-value"
-							aria-label={text.value}
+							aria-labelledby={id + '-value'}
+							inputProps={{ 'aria-labelledby': id + '-value' }}
 							placeholder={text.pleaseSelect}
 							optionList={choices}
 							value={draft.value === '' ? undefined : draft.value}
@@ -130,8 +147,9 @@ export function ColorsDialog({
 					)}
 					<Select
 						filter
-						style={{ width: 100 }}
-						aria-label={text.color}
+						className="axc-table-color-choice"
+						aria-labelledby={id + '-color'}
+						inputProps={{ 'aria-labelledby': id + '-color' }}
 						optionList={colorOptions}
 						value={draft.color}
 						onChange={(v) => setDraft({ ...draft, color: v as Color })}

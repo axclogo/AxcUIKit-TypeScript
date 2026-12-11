@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Dropdown, Empty, Radio, RadioGroup, Space, Switch, Tag, Tooltip, Typography } from '@douyinfe/semi-ui';
 import { notify } from '@axclogo/uikit/feedback';
 import { IconBolt, IconClose, IconMore, IconPlus, IconTickCircle } from '@douyinfe/semi-icons';
@@ -15,7 +15,6 @@ const nodesAtStart: GraphWorkbenchNode[] = ['起草', '复核', '发布'].map((t
 	data: {
 		view: {
 			title,
-			showStatus: false,
 			icon: i === 2 ? <IconTickCircle style={{ color: 'var(--semi-color-success)' }} /> : undefined,
 		},
 	},
@@ -28,14 +27,15 @@ const data = [
 	{ id: 'type', name: '排版规范', related_id: null, relation_type: null },
 ];
 const legend = [
-	['蓝色', 'blue'],
-	['绿色', 'green'],
-	['橙色', 'orange'],
+	['主要', 'primary'],
+	['成功', 'success'],
+	['警告', 'warning'],
 ] as const;
 export function GraphExample() {
 	const [tab, setTab] = useState<'relation' | 'workbench'>('relation');
 	const [selected, setSelected] = useState<RelationGraphSelection | null>(null);
 	const [nodes, setNodes] = useState(nodesAtStart);
+	const nextNodeId = useRef(nodesAtStart.length);
 	const [enabled, setEnabled] = useState<Record<string, boolean>>({});
 	const current = nodes.find((n) => n.selected);
 	const [edges, setEdges] = useState<GraphWorkbenchEdge[]>(edgesAtStart);
@@ -52,13 +52,17 @@ export function GraphExample() {
 					selected={selected}
 					onSelectionChange={setSelected}
 					layout={{ type: 'dagre', direction: 'LR' }}
+					resolveNodeView={(node) => ({
+						tone: node.id === 'color' ? 'success' : node.id === 'type' ? 'warning' : 'primary',
+					})}
 					toolbar={
 						<Space spacing={8}>
 							<Typography.Text type="tertiary" size="small">
 								图例
 							</Typography.Text>
-							{legend.map(([name, color]) => (
-								<Tag key={color} color={color}>
+							{legend.map(([name, tone]) => (
+								<Tag key={tone}>
+									<span className="axc-graph-legend-dot" data-tone={tone} aria-hidden="true" />
 									{name}
 								</Tag>
 							))}
@@ -76,16 +80,17 @@ export function GraphExample() {
 							<Button
 								size="small"
 								icon={<IconPlus />}
-								onClick={() =>
+								onClick={() => {
+									const id = String(nextNodeId.current++);
 									setNodes((list) => [
 										...list,
 										{
-											id: String(list.length),
+											id,
 											position: { x: list.length * 260, y: 0 },
-											data: { view: { title: '新节点 ' + (list.length + 1), showStatus: false } },
+											data: { view: { title: '新节点 ' + id } },
 										},
-									])
-								}
+									]);
+								}}
 							>
 								添加节点
 							</Button>

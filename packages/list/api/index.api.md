@@ -4,18 +4,27 @@
 
 ```ts
 
+import { ComponentPropsWithoutRef } from 'react';
 import { CSSProperties } from 'react';
-import { JSX as JSX_2 } from 'react';
 import { Key } from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
-export function SortableList<T>(props: SortableListProps<T>): JSX_2.Element;
+export type KeyProps<T> = [T] extends [{
+    id: Key;
+}] ? {
+    getKey?: (item: T, index: number) => Key;
+} : {
+    getKey: (item: T, index: number) => Key;
+};
 
-// Warning: (ae-forgotten-export) The symbol "KeyProps_2" needs to be exported by the entry point index.d.ts
-//
 // @public
-export type SortableListProps<T> = KeyProps_2<T> & {
+export const SortableList: <T>(props: SortableListProps<T> & RefAttributes<HTMLDivElement>) => ReactElement;
+
+// @public
+export type SortableListProps<T> = KeyProps<T> & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onMove'> & {
     items: readonly T[];
     renderItem: (item: T, index: number) => ReactNode;
     label: string;
@@ -24,15 +33,14 @@ export type SortableListProps<T> = KeyProps_2<T> & {
     onReorder?: (keys: Key[]) => void;
     canReorder?: (item: T, index: number) => boolean;
     className?: string;
+    style?: CSSProperties;
 };
 
 // @public
-export function VirtualList<T>(props: VirtualListProps<T>): JSX_2.Element;
+export const VirtualList: <T>(props: VirtualListProps<T> & RefAttributes<HTMLDivElement>) => ReactElement;
 
-// Warning: (ae-forgotten-export) The symbol "KeyProps" needs to be exported by the entry point index.d.ts
-//
 // @public
-export type VirtualListProps<T> = KeyProps<T> & {
+export type VirtualListProps<T> = KeyProps<T> & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'role' | 'aria-label' | 'aria-labelledby' | 'aria-live'> & {
     items: readonly T[];
     renderItem: (item: T, index: number) => ReactNode;
     estimateSize?: number;

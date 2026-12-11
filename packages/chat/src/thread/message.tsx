@@ -59,11 +59,7 @@ function MessageAttachments(props: { items: readonly ChatAttachment[] }) {
 				return (
 					<div key={item.id} className="axc-chat-file">
 						<IconFile />
-						{href === undefined ? (
-							<Typography.Text ellipsis={{ showTooltip: true }}>{label}</Typography.Text>
-						) : (
-							<Link href={href}>{label}</Link>
-						)}
+						{href === undefined ? <Typography.Text>{label}</Typography.Text> : <Link href={href}>{label}</Link>}
 					</div>
 				);
 			})}
@@ -149,7 +145,7 @@ export function MessageView(props: { message: ChatMessage; previous?: ChatMessag
 				)
 			)}
 			{message.attachments && message.attachments.length > 0 && <MessageAttachments items={message.attachments} />}
-			{message.status === 'error' && !hasError && <InlineError message={threadText.failed} />}
+			{message.status === 'failed' && !hasError && <InlineError message={threadText.failed} />}
 		</>
 	);
 	if (message.role === 'system')
@@ -185,9 +181,9 @@ export function MessageView(props: { message: ChatMessage; previous?: ChatMessag
 							{threadText.messageStatus.streaming}
 						</Tag>
 					)}
-					{message.status === 'error' && (
+					{message.status === 'failed' && (
 						<Tag size="small" color="red" type="light">
-							{threadText.messageStatus.error}
+							{threadText.messageStatus.failed}
 						</Tag>
 					)}
 					{message.status === 'aborted' && (

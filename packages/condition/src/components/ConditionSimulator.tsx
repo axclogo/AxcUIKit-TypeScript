@@ -1,56 +1,62 @@
-import { useState } from 'react';
-import type { AxcPath } from '../core/issues.js';
+import { forwardRef, useId, useState, type ComponentPropsWithoutRef } from 'react';
+import type { IssuePath } from '../core/issues.js';
 import { formatPath } from '../core/issues.js';
 import type {
-	AxcConditionEvidence,
-	AxcConditionSample,
-	AxcConditionSimulation,
-	AxcConditionSimulationExecutor,
-	AxcConditionTrace,
+	ConditionEvidence,
+	ConditionSample,
+	ConditionSimulation,
+	ConditionSimulationExecutor,
+	ConditionTrace,
 } from '../core/simulation.js';
-import type { AxcConditionCatalog, AxcConditionValue, AxcRule, ConditionField } from '../core/types.js';
+import type { ConditionCatalog, ConditionValue, ConditionRule, ConditionField } from '../core/types.js';
 import { operatorsFor } from '../core/operators.js';
 import { operatorLabel } from '../internal/condition-editor.js';
 import { Button, Select, Typography } from '@douyinfe/semi-ui';
 import { groupLogicLabel, ui } from '../core/locales/index.js';
+import { conditionCatalogForEval } from '../core/eval.js';
 
 /** Props for the sample-driven condition simulation panel. */
-export interface AxcConditionSimulatorProps extends AxcConditionCatalog {
-	value: AxcConditionValue;
-	samples: readonly AxcConditionSample[];
+export interface ConditionSimulatorProps
+	extends ConditionCatalog, Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onChange' | 'onError'> {
+	/** Controlled condition passed to the evaluator. */
+	value: ConditionValue;
+	/** Available records; IDs must be non-empty and unique. */
+	samples: readonly ConditionSample[];
+	/** Controlled selected sample ID, or `null` when none is selected. */
 	selectedSampleId: string | null;
 	/** Without it the sample picker is read-only. */
 	onSelectedSampleIdChange?: (id: string) => void;
 	/** Pass `simulateCondition` from `@axclogo/eval` directly. */
-	simulate: AxcConditionSimulationExecutor;
+	simulate: ConditionSimulationExecutor;
+	/** Passed to `simulate` to accept an empty root group. Default false. Changing it clears the shown result. */
 	allowEmpty?: boolean;
+	/** Disables the sample picker and the run button. A shown result stays visible. */
 	disabled?: boolean;
 	/** Receives the evaluator's opt-in evidence snapshot. Nothing is retained by UIKit. */
-	onEvidence?: (evidence: AxcConditionEvidence) => void;
+	onEvidence?: (evidence: ConditionEvidence) => void;
 	/** Called after a successful run. */
-	onResult?: (result: AxcConditionSimulation, sample: AxcConditionSample) => void;
+	onResult?: (result: ConditionSimulation, sample: ConditionSample) => void;
 	/** Receives the original value thrown by the evaluator. */
-	onError?: (error: unknown, sample: AxcConditionSample) => void;
+	onError?: (error: unknown, sample: ConditionSample) => void;
 }
 
 interface RunContext {
-	value: AxcConditionValue;
+	value: ConditionValue;
 	fields: ConditionField[];
 	maxLevels: number | undefined;
 	allowNot: boolean | undefined;
 	allowEmpty: boolean;
-	simulate: AxcConditionSimulationExecutor;
+	simulate: ConditionSimulationExecutor;
 	sampleId: string;
 	record: Record<string, unknown>;
 }
 
 type RunState =
-	| (RunContext & { status: 'succeeded'; result: AxcConditionSimulation })
-	| (RunContext & { status: 'failed'; error: unknown });
+	(RunContext & { status: 'done'; result: ConditionSimulation }) | (RunContext & { status: 'failed'; error: unknown });
 
-const pathKey = (path: AxcPath) => JSON.stringify(path);
+const pathKey = (path: IssuePath) => JSON.stringify(path);
 
-function checkSamples(samples: readonly AxcConditionSample[]) {
+function checkSamples(samples: readonly ConditionSample[]) {
 	const ids = new Set<string>();
 	for (const sample of samples) {
 		if (!sample.id) throw new TypeError('Condition simulation sample ids must not be empty');
@@ -60,9 +66,9 @@ function checkSamples(samples: readonly AxcConditionSample[]) {
 }
 
 function collectNodes(
-	value: AxcConditionValue,
-	target = new Map<string, AxcConditionValue | AxcRule>(),
-	path: AxcPath = [],
+	value: ConditionValue,
+	target = new Map<string, ConditionValue | ConditionRule>(),
+	path: IssuePath = [],
 ) {
 	target.set(pathKey(path), value);
 	value.rules.forEach((node, index) => {
@@ -73,7 +79,7 @@ function collectNodes(
 	return target;
 }
 
-function RuleDescription({ rule, fields }: { rule: AxcRule; fields: ConditionField[] }) {
+function RuleDescription({ rule, fields }: { rule: ConditionRule; fields: ConditionField[] }) {
 	const field = fields.find((item) => item.name === rule.field)!;
 	const operator = operatorsFor(field).find((item) => item.name === rule.operator)!;
 	return (
@@ -89,8 +95,8 @@ function TraceNode({
 	nodes,
 	fields,
 }: {
-	trace: AxcConditionTrace;
-	nodes: Map<string, AxcConditionValue | AxcRule>;
+	trace: ConditionTrace;
+	nodes: Map<string, ConditionValue | ConditionRule>;
 	fields: ConditionField[];
 }) {
 	const node = nodes.get(pathKey(trace.path))!;
@@ -108,7 +114,7 @@ function TraceNode({
 		return (
 			<li>
 				<Typography.Text type={outcome(trace.matched)}>
-					<code>{formatPath(trace.path)}</code> · <RuleDescription rule={node as AxcRule} fields={fields} /> ·{' '}
+					<code>{formatPath(trace.path)}</code> · <RuleDescription rule={node as ConditionRule} fields={fields} /> ·{' '}
 					{trace.matched ? ui.simulationPassed : ui.simulationBlocked}
 				</Typography.Text>
 			</li>
@@ -137,23 +143,28 @@ const errorText = (error: unknown) =>
  * Empty or duplicate sample ids throw `TypeError` during render. Evaluator failures are displayed and passed
  * unchanged to `onError`; exceptions from host callbacks are not intercepted.
  */
-export function AxcConditionSimulator({
-	value,
-	fields,
-	maxLevels,
-	allowNot,
-	samples,
-	selectedSampleId,
-	onSelectedSampleIdChange,
-	simulate,
-	allowEmpty = false,
-	disabled,
-	onEvidence,
-	onResult,
-	onError,
-}: AxcConditionSimulatorProps) {
+export const ConditionSimulator = forwardRef<HTMLDivElement, ConditionSimulatorProps>(function ConditionSimulator(
+	{
+		value,
+		samples,
+		selectedSampleId,
+		onSelectedSampleIdChange,
+		simulate,
+		allowEmpty = false,
+		disabled,
+		onEvidence,
+		onResult,
+		onError,
+		className,
+		style,
+		...htmlProps
+	}: ConditionSimulatorProps,
+	ref,
+) {
+	const { fields, maxLevels, allowNot, ...rootProps } = htmlProps;
 	checkSamples(samples);
 	const [run, setRun] = useState<RunState | null>(null);
+	const sampleLabelId = useId();
 	const sample = samples.find((item) => item.id === selectedSampleId);
 	const current =
 		run &&
@@ -185,24 +196,40 @@ export function AxcConditionSimulator({
 			sampleId: selected.id,
 			record: selected.record,
 		};
-		let result: AxcConditionSimulation;
+		let result: ConditionSimulation;
 		try {
-			result = simulate(value, { fields, maxLevels, allowNot }, selected.record, allowEmpty, onEvidence);
+			result = simulate(
+				value,
+				conditionCatalogForEval({ fields, maxLevels, allowNot }),
+				selected.record,
+				allowEmpty,
+				onEvidence,
+			);
 		} catch (error) {
 			setRun({ ...context, status: 'failed', error });
 			onError?.(error, selected);
 			return;
 		}
-		setRun({ ...context, status: 'succeeded', result });
+		setRun({ ...context, status: 'done', result });
 		onResult?.(result, selected);
 	};
-	const nodes = current?.status === 'succeeded' ? collectNodes(value) : null;
+	const nodes = current?.status === 'done' ? collectNodes(value) : null;
 	return (
-		<div className="axc-condition-simulator axc-panel">
+		<div
+			{...rootProps}
+			ref={ref}
+			className={['axc-condition-simulator', 'axc-panel', className].filter(Boolean).join(' ')}
+			style={style}
+		>
 			<div className="axc-toolbar">
-				<span className="axc-sample" role="group" aria-label={ui.simulationSample}>
+				<span className="axc-sample">
+					<span id={sampleLabelId} hidden>
+						{ui.simulationSample}
+					</span>
 					<Select
 						size="small"
+						aria-labelledby={sampleLabelId}
+						inputProps={{ 'aria-labelledby': sampleLabelId }}
 						filter
 						placeholder={ui.chooseSample}
 						value={selectedSampleId ?? undefined}
@@ -224,7 +251,7 @@ export function AxcConditionSimulator({
 			{current?.status === 'failed' && (
 				<Typography.Text type="danger">{ui.simulationFailed(errorText(current.error))}</Typography.Text>
 			)}
-			{current?.status === 'succeeded' && nodes && (
+			{current?.status === 'done' && nodes && (
 				<div className="axc-result">
 					<Typography.Text strong type={outcome(current.result.matched)}>
 						{current.result.matched ? ui.simulationMatched : ui.simulationNotMatched}
@@ -236,7 +263,7 @@ export function AxcConditionSimulator({
 								<li key={pathKey(decisive.path)}>
 									<Typography.Text type={outcome(decisive.matched)}>
 										<code>{formatPath(decisive.path)}</code> ·{' '}
-										<RuleDescription rule={nodes.get(pathKey(decisive.path)) as AxcRule} fields={fields} /> ·{' '}
+										<RuleDescription rule={nodes.get(pathKey(decisive.path)) as ConditionRule} fields={fields} /> ·{' '}
 										{decisive.matched ? ui.simulationPassed : ui.simulationBlocked}
 									</Typography.Text>
 								</li>
@@ -253,4 +280,4 @@ export function AxcConditionSimulator({
 			)}
 		</div>
 	);
-}
+});

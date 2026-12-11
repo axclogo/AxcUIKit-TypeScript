@@ -4,10 +4,12 @@
 
 ```ts
 
+import { ComponentPropsWithoutRef } from 'react';
 import { ComponentType } from 'react';
+import { CSSProperties } from 'react';
 import type { Extension } from '@uiw/react-codemirror';
 import { ForwardRefExoticComponent } from 'react';
-import { JSX as JSX_2 } from 'react';
+import { HTMLAttributes } from 'react';
 import { ReactNode } from 'react';
 import { Ref } from 'react';
 import { RefAttributes } from 'react';
@@ -17,23 +19,11 @@ export function applyChatEvent(messages: readonly ChatMessage[], event: ChatEven
 
 // @public
 export interface ChatActor {
-    // (undocumented)
     avatar?: string;
-    // (undocumented)
     color?: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     name: string;
     showName?: boolean;
-}
-
-// @public
-export interface ChatApprovalOption {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
 }
 
 // @public
@@ -41,57 +31,35 @@ export type ChatArtifactLoader = (artifact: ChatArtifactRef, signal: AbortSignal
 
 // @public
 export interface ChatArtifactRef {
-    // (undocumented)
     downloadUrl?: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     kind: string;
-    // (undocumented)
     size?: number;
-    // (undocumented)
     title: string;
-    // (undocumented)
     viewUrl?: string;
 }
 
 // @public
 export interface ChatAttachment {
-    // (undocumented)
     contentType: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     name: string;
-    // (undocumented)
     size?: number;
-    // (undocumented)
     url: string;
 }
 
 // @public
-export interface ChatChoiceOption {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
-}
-
-// @public
-export const ChatComposer: ForwardRefExoticComponent<ChatComposerProps & RefAttributes<ChatComposerHandle>>;
+export const ChatComposer: ForwardRefExoticComponent<ChatComposerProps & RefAttributes<HTMLDivElement>>;
 
 // @public
 export interface ChatComposerDraft {
     attachments: readonly (ChatAttachment | File)[];
-    // (undocumented)
     text: string;
 }
 
 // @public
 export interface ChatComposerDraftSnapshot extends ChatComposerDraft {
-    // (undocumented)
     revision: number;
-    // (undocumented)
     threadId: string;
 }
 
@@ -105,12 +73,11 @@ export interface ChatComposerHandle {
 }
 
 // @public
-export interface ChatComposerProps {
+export interface ChatComposerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     accept?: string;
-    // (undocumented)
-    className?: string;
     defaultSendMode?: ChatSendMode;
     disabledReason?: string;
+    handleRef?: Ref<ChatComposerHandle>;
     inputLabel?: string;
     onSend: (payload: ChatSendPayload) => Promise<unknown>;
     onStop?: () => void;
@@ -143,27 +110,21 @@ export type ChatEvent = {
 } | {
     type: 'message.finish';
     messageId: string;
-    status: 'done' | 'aborted' | 'error';
+    status: 'done' | 'aborted' | 'failed';
     error?: string;
 };
 
 // @public
-export class ChatEventError extends Error {
-    constructor(code: ChatEventErrorCode, message: string);
-    // (undocumented)
+export class ChatEventError extends UIKitError {
+    constructor(code: ChatEventErrorCode, message: string, path?: IssuePath, params?: Readonly<Record<string, unknown>>);
     readonly code: ChatEventErrorCode;
 }
 
 // @public
-export type ChatEventErrorCode = 'unknown_message' | 'unknown_part' | 'invalid_delta';
+export type ChatEventErrorCode = 'unknownMessage' | 'unknownPart' | 'invalidDelta';
 
 // @public
-export interface ChatIssue {
-    // (undocumented)
-    code: ChatIssueCode;
-    // (undocumented)
-    path: string;
-}
+export type ChatIssue = Issue<ChatIssueCode>;
 
 // @public
 export type ChatIssueCode =
@@ -172,7 +133,7 @@ export type ChatIssueCode =
 /** A required field is missing. */
 | 'required'
 /** The object has a key the contract does not define. */
-| 'unknown_key'
+| 'unknownKey'
 /** The value is not one of the allowed literals. */
 | 'enum'
 /** The value is not an ISO 8601 timestamp with a time zone. */
@@ -180,61 +141,55 @@ export type ChatIssueCode =
 /** A number is negative, fractional where an integer is required, or not finite. */
 | 'range'
 /** An id repeats among messages or among the parts of one message. */
-| 'duplicate_id';
+| 'duplicateId';
 
 // @public
-export type ChatLinkProps = ChatProtocolLinkProps;
+export interface ChatLinkProps {
+    children: ReactNode;
+    href: string;
+}
+
+// @public
+export type ChatMarkdownLanguage = NonNullable<CodeBlockProps['language']>;
+
+// @public
+export type ChatMarkdownLanguages = Readonly<Record<string, ChatMarkdownLanguage>> | ((name: string) => ChatMarkdownLanguage | undefined);
+
+// @public
+export interface ChatMarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    languages?: ChatMarkdownLanguages;
+    Link?: ComponentType<ChatLinkProps>;
+    protocolLinks?: ChatProtocolLinks;
+    streaming?: boolean;
+    text: string;
+}
 
 // @public
 export interface ChatMessage {
-    // (undocumented)
     actions?: ChatMessageActions;
-    // (undocumented)
     actorId: string;
-    // (undocumented)
     attachments?: ChatAttachment[];
-    // (undocumented)
     createdAt: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     parts: ChatPart[];
-    // (undocumented)
     role: ChatRole;
     showName?: boolean;
-    // (undocumented)
     status: ChatMessageStatus;
-    // (undocumented)
     usage?: ChatUsage;
 }
 
 // @public
 export interface ChatMessageActions {
-    // (undocumented)
     copy?: boolean;
-    // (undocumented)
     edit?: boolean;
-    // (undocumented)
     feedback?: boolean;
-    // (undocumented)
     fork?: boolean;
-    // (undocumented)
     regenerate?: boolean;
-    // (undocumented)
     retry?: boolean;
 }
 
 // @public
-export type ChatMessageStatus = 'pending' | 'streaming' | 'done' | 'error' | 'aborted';
-
-// @public
-export type ChatParseResult = {
-    messages: ChatMessage[];
-    issues?: undefined;
-} | {
-    issues: ChatIssue[];
-    messages?: undefined;
-};
+export type ChatMessageStatus = 'pending' | 'streaming' | 'done' | 'failed' | 'aborted';
 
 // @public
 export type ChatPart = {
@@ -284,9 +239,14 @@ export type ChatPart = {
 };
 
 // @public
-export type ChatPartStatus = 'pending' | 'running' | 'done' | 'error' | 'aborted';
+export type ChatPartRenderer = (part: Extract<ChatPart, {
+    type: 'custom';
+}>, message: ChatMessage) => React.ReactNode;
 
-// @public (undocumented)
+// @public
+export type ChatPartStatus = 'pending' | 'running' | 'done' | 'failed' | 'aborted';
+
+// @public
 export type ChatPrompt = ChatPromptDeadline & ({
     id: string;
     type: 'approval';
@@ -294,14 +254,14 @@ export type ChatPrompt = ChatPromptDeadline & ({
     toolName: string;
     args?: unknown;
     risk?: string;
-    approveOptions?: ChatApprovalOption[];
+    approveOptions?: ChoiceOption[];
     allowReason: boolean;
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;
     type: 'choice';
     title: string;
-    options: ChatChoiceOption[];
+    options: ChoiceOption[];
     status: 'pending' | 'answered' | 'expired';
 } | {
     id: string;
@@ -319,18 +279,13 @@ export interface ChatPromptDeadline {
 }
 
 // @public
-export interface ChatProtocolLinkProps {
-    // (undocumented)
-    children: ReactNode;
-    // (undocumented)
-    href: string;
-}
+export type ChatPromptDetailRenderer = (prompt: ChatPrompt) => React.ReactNode;
 
 // @public
-export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatProtocolLinkProps>>>;
+export type ChatProtocolLinks = Readonly<Record<string, ComponentType<ChatLinkProps>>>;
 
 // @public
-export function ChatQueue(input: ChatQueueProps): JSX_2.Element | null;
+export const ChatQueue: ForwardRefExoticComponent<ChatQueueProps & RefAttributes<HTMLDivElement>>;
 
 // @public
 export type ChatQueueActionName = 'reorder' | 'edit' | 'remove' | 'retry' | 'steer' | 'recall';
@@ -353,7 +308,7 @@ export type ChatQueueItem = {
     id: string;
     text: string;
     mode: 'queue' | 'insert';
-    status: string;
+    status: ChatQueueStatus;
     statusLabel?: string;
     capabilities?: ChatQueueCapabilities;
     error?: string;
@@ -361,13 +316,13 @@ export type ChatQueueItem = {
 };
 
 // @public
-export interface ChatQueueProps {
-    // (undocumented)
+export interface ChatQueueProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     actions: ChatQueueActions;
-    // (undocumented)
-    className?: string;
     items: readonly ChatQueueItem[];
 }
+
+// @public
+export type ChatQueueStatus = 'pending' | 'accepted' | 'running' | 'done' | 'failed' | 'aborted';
 
 // @public
 export type ChatRespondAnswer = {
@@ -387,7 +342,7 @@ export type ChatRespondAnswer = {
 export type ChatRole = 'user' | 'assistant' | 'system';
 
 // @public
-export type ChatSendMode = 'send' | 'enqueue' | 'priority' | 'insert';
+export type ChatSendMode = 'send' | 'queue';
 
 // @public
 export interface ChatSendPayload {
@@ -398,70 +353,93 @@ export interface ChatSendPayload {
 }
 
 // @public
-export function ChatThread(props: ChatThreadProps): JSX_2.Element;
+export const ChatThread: ForwardRefExoticComponent<ChatThreadProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export interface ChatThreadProps {
-    accept?: string;
+export interface ChatThreadActions {
+    onCopy?: (message: ChatMessage, text: string) => unknown;
+    onEdit?: (message: ChatMessage, text: string) => unknown;
+    onFeedback?: (message: ChatMessage, value: 'good' | 'bad') => unknown;
+    onFork?: (message: ChatMessage) => unknown;
+    onPreviewEdit?: (message: ChatMessage) => string | Promise<string>;
+    onRegenerate?: (message: ChatMessage) => unknown;
+    onRespond?: (promptId: string, answer: ChatRespondAnswer) => unknown;
+    onRetry?: (message: ChatMessage) => unknown;
+}
+
+// @public
+export type ChatThreadComposerProps = Omit<ChatComposerProps, 'threadId' | 'tools' | 'children'>;
+
+// @public
+export interface ChatThreadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    actions?: ChatThreadActions;
     actors: readonly ChatActor[];
-    // (undocumented)
-    className?: string;
-    composerRef?: Ref<ChatComposerHandle>;
-    defaultSendMode?: ChatSendMode;
-    disabledReason?: string;
+    composer?: ChatThreadComposerProps;
     height?: number | string;
-    // (undocumented)
-    inputLabel?: string;
-    // Warning: (ae-forgotten-export) The symbol "ChatMarkdownLanguages" needs to be exported by the entry point index.d.ts
+    messages: readonly ChatMessage[];
+    prompts?: readonly ChatPrompt[];
+    queue?: ChatThreadQueueProps;
+    renderers?: ChatThreadRenderers;
+    slots?: ChatThreadSlots;
+    threadId: string;
+}
+
+// @public
+export interface ChatThreadQueueProps {
+    actions?: ChatQueueActions;
+    items: readonly ChatQueueItem[];
+}
+
+// @public
+export interface ChatThreadRenderers {
     languages?: ChatMarkdownLanguages;
     Link?: ComponentType<ChatLinkProps>;
     loadArtifact?: ChatArtifactLoader;
-    messages: readonly ChatMessage[];
-    onCopy?: (message: ChatMessage, text: string) => unknown;
-    onEdit?: (message: ChatMessage, text: string) => unknown;
-    // (undocumented)
-    onFeedback?: (message: ChatMessage, value: 'good' | 'bad') => unknown;
-    // (undocumented)
-    onFork?: (message: ChatMessage) => unknown;
-    onPreviewEdit?: (message: ChatMessage) => string | Promise<string>;
-    // (undocumented)
-    onRegenerate?: (message: ChatMessage) => unknown;
-    onRespond?: (promptId: string, answer: ChatRespondAnswer) => unknown;
-    // (undocumented)
-    onRetry?: (message: ChatMessage) => unknown;
-    onSend?: (payload: ChatSendPayload) => Promise<unknown>;
-    // (undocumented)
-    onStop?: () => void;
-    placeholder?: string;
-    prompts?: readonly ChatPrompt[];
     protocolLinks?: ChatProtocolLinks;
-    queue?: readonly ChatQueueItem[];
-    queueActions?: ChatQueueActions;
-    // Warning: (ae-forgotten-export) The symbol "ThreadContext" needs to be exported by the entry point index.d.ts
-    renderPart?: ThreadContext['renderPart'];
-    renderPromptDetail?: ThreadContext['renderPromptDetail'];
-    running: boolean;
-    sendModes: readonly ChatSendMode[];
+    renderPart?: ChatPartRenderer;
+    renderPromptDetail?: ChatPromptDetailRenderer;
     showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
-    slots?: {
-        header?: ReactNode;
-        empty?: ReactNode;
-        composerTop?: ReactNode;
-        composerTools?: ReactNode;
-    };
-    threadId: string;
     toolLabel?: (name: string) => string;
-    upload?: (file: File, signal: AbortSignal) => Promise<ChatAttachment>;
+}
+
+// @public
+export interface ChatThreadSlots {
+    composerTools?: ReactNode;
+    composerTop?: ReactNode;
+    empty?: ReactNode;
+    header?: ReactNode;
 }
 
 // @public
 export interface ChatUsage {
-    // (undocumented)
     cachedTokens?: number;
-    // (undocumented)
     inputTokens: number;
-    // (undocumented)
     outputTokens: number;
+}
+
+// @public
+export class ChatValidationError extends UIKitError {
+    constructor(issues: readonly ChatIssue[]);
+    readonly issues: readonly ChatIssue[];
+}
+
+// @public
+export interface ChoiceOption {
+    id: string;
+    label: string;
+}
+
+// @public
+export interface CodeBlockProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onCopy'> {
+    className?: string;
+    code: string;
+    label?: string;
+    language?: Extension;
+    languageLabel?: string;
+    maxHeight?: number | string;
+    onCopy?: (code: string) => unknown;
+    style?: CSSProperties;
+    wrap?: boolean;
 }
 
 // @public
@@ -474,10 +452,26 @@ export function formatTokens(count: number): string;
 export function formatUsage(usage: ChatUsage): string;
 
 // @public
-export function parseChatMessages(input: unknown): ChatParseResult;
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export function parseChatMessages(input: unknown): ChatMessage[];
 
 // @public
 export function safeHref(href: string): string | undefined;
+
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 // (No @packageDocumentation comment for this package)
 

@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Extractor, ExtractorConfig } from '@microsoft/api-extractor';
@@ -28,6 +29,17 @@ try {
 		});
 		const result = Extractor.invoke(config, { localBuild, printApiReportDiff: true });
 		if (!result.succeeded) process.exitCode = 1;
+		const report = readFileSync(join(reportFolder, reportFileName + '.api.md'), 'utf8');
+		// Every public export and every member of an exported type is documented; API Extractor marks the gaps.
+		const undocumented = report.match(/\(undocumented\)/g)?.length ?? 0;
+		if (undocumented) {
+			console.error(`${subpath}: ${undocumented} public exports or members need English JSDoc`);
+			process.exitCode = 1;
+		}
+		if (/ae-forgotten-export|Warnings were encountered/.test(report)) {
+			console.error(`${subpath}: the API report contains API Extractor warnings`);
+			process.exitCode = 1;
+		}
 	}
 } finally {
 	await rm(reportTempFolder, { recursive: true, force: true });

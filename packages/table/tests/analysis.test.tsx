@@ -8,13 +8,13 @@ const config: AnalysisConfig = {
 	condition: null,
 	columns: { order: ['id'], visible: ['id'], widths: {}, fixed: {} },
 	sorters: [],
-	rowHeight: 'normal',
+	density: 'normal',
 	colorRules: [
 		{
 			id: 'r',
 			name: 'Rule',
 			condition: { combinator: 'and', not: false, rules: [{ field: 'hidden', operator: '=', value: 'ok' }] },
-			color: 'green',
+			color: 'success',
 		},
 	],
 };
@@ -48,7 +48,7 @@ test('filter-only fields drive conditions, sorting and color; search drafts comm
 			searchMode="submit"
 		/>,
 	);
-	assert.equal(tint(view, '1'), 'green');
+	assert.equal(tint(view, '1'), 'success');
 	press('筛选');
 	assert.ok(await screen.findByRole('dialog'));
 	press('取消');
@@ -87,11 +87,11 @@ test('change-mode search, sort, density, pagination and column settings follow c
 		fireEvent.click(await screen.findByText('升序'));
 	});
 	assert.deepEqual(updates.at(-1)?.sorters, [{ field: 'hidden', direction: 'asc' }]);
-	fireEvent.click(v.getAllByRole('combobox').find((box) => box.textContent?.includes('行高'))!);
+	fireEvent.click(v.getByRole('combobox', { name: '行高' }));
 	await act(async () => {
 		fireEvent.click(await screen.findByText('紧凑'));
 	});
-	assert.equal(updates.at(-1)?.rowHeight, 'compact');
+	assert.equal(updates.at(-1)?.density, 'compact');
 	assert.equal(v.container.querySelector('.axc-table')?.getAttribute('data-density'), 'normal');
 	assert.ok(v.getByText('共 20 条'));
 	fireEvent.click(v.getByRole('button', { name: /下一页|Next/i }));
@@ -131,12 +131,14 @@ test('analysis feature switches hide their controls without changing the configu
 			config={config}
 			onConfigChange={() => {}}
 			onSearch={() => {}}
-			enableSearch={false}
-			enableAdvancedFilter={false}
-			enableSort={false}
-			enableRowHeight={false}
-			enableColumnSettings={false}
-			enableColorRules={false}
+			features={{
+				search: false,
+				advancedFilter: false,
+				sort: false,
+				density: false,
+				columnSettings: false,
+				colorRules: false,
+			}}
 		/>,
 	);
 	assert.equal(v.queryByRole('textbox'), null);
@@ -145,7 +147,7 @@ test('analysis feature switches hide their controls without changing the configu
 	assert.equal(v.queryByRole('button', { name: '填色规则' }), null);
 	assert.equal(v.queryByText('排序字段'), null);
 	assert.equal(v.queryByText('行高'), null);
-	assert.equal(tint(v, '1'), 'green');
+	assert.equal(tint(v, '1'), 'success');
 });
 
 test('separate sort controls choose a field and direction through the controlled config', async () => {
@@ -161,7 +163,7 @@ test('separate sort controls choose a field and direction through the controlled
 			sortControl="separate"
 		/>,
 	);
-	const field = v.getAllByRole('combobox').find((box) => box.textContent?.includes('排序字段'))!;
+	const field = v.getByRole('combobox', { name: '排序字段' });
 	fireEvent.click(field);
 	await act(async () => {
 		fireEvent.click((await screen.findAllByRole('option')).find((option) => option.textContent === 'Hidden')!);
@@ -178,7 +180,7 @@ test('separate sort controls choose a field and direction through the controlled
 			sortControl="separate"
 		/>,
 	);
-	const direction = v.getAllByRole('combobox').find((box) => box.style.width === '96px')!;
+	const direction = v.getByRole('combobox', { name: '排序方向' });
 	fireEvent.click(direction);
 	await act(async () => {
 		fireEvent.click((await screen.findAllByRole('option')).find((option) => option.textContent === '降序')!);
@@ -199,9 +201,9 @@ test('analysis forwards presentation, empty, refresh and row context props', () 
 			onActionError={() => {}}
 			actions={[{ key: 'open', label: 'Open', onClick: () => {} }]}
 			actionColumnTitle="Commands"
-			emptyDescription="None"
+			empty="None"
 			onRefresh={() => {}}
-			refreshLoading
+			loading
 			rowClassName={({ row, rowIndex, selected }) => {
 				contexts.push([row.id, rowIndex, selected]);
 				return 'analysis-row';
@@ -222,7 +224,7 @@ test('analysis forwards presentation, empty, refresh and row context props', () 
 			fields={[]}
 			config={config}
 			onConfigChange={() => {}}
-			emptyDescription="None"
+			empty="None"
 		/>,
 	);
 	assert.ok(v.getByText('None'));
@@ -296,8 +298,8 @@ test('invalid field catalogs and column lists fail before an empty view renders'
 		assert.throws(() => render(node), { name: 'TypeError', message });
 	throws(<DataAnalysisTable {...props} fields={[f, f]} />, /field name/);
 	throws(<DataAnalysisTable {...props} fields={[{ ...f, dataType: 'enum' }]} />, /options/);
-	// @ts-expect-error External field catalog uses an unsupported type.
-	throws(<DataAnalysisTable {...props} fields={[{ ...f, dataType: 'map' }]} />, /dataType/);
+	// @ts-expect-error Unsupported field type.
+	void (<DataAnalysisTable {...props} fields={[{ ...f, dataType: 'map' }]} />);
 	throws(
 		<DataAnalysisTable
 			{...props}
@@ -477,11 +479,11 @@ test('the search scope picks a grouped or top-level searchable field and reaches
 		onConfigChange: (next: AnalysisConfig) => updates.push(next),
 		onSearch: (keyword: string, field?: string) => searches.push([keyword, field]),
 		toolbarStart: <span>开头</span>,
-		searchBefore: <span>搜索前</span>,
+		toolbarEnd: <span>末尾</span>,
 	};
 	const view = render(<DataAnalysisTable {...props} config={config} />);
 	assert.ok(view.getByText('开头'));
-	assert.ok(view.getByText('搜索前'));
+	assert.ok(view.getByText('末尾'));
 	fireEvent.click(view.getByText('全部字段'));
 	assert.equal(screen.queryByText('备注'), null, 'only searchable fields are offered');
 	fireEvent.click(await screen.findByText('人员'));

@@ -1,9 +1,13 @@
 import type { RelationGraphModel, RelationGraphSelection } from '../core/index.js';
+import type { RelationGraphProps } from '../types.js';
 import type { EdgeData, Graph, GraphOptions, NodeData } from '@antv/g6';
 import type { RelationGraphTheme } from './g6-adapter.js';
 import { RELATION_GRAPH_IDLE_STATE, relationGraphElementStates } from '../core/selection.js';
 
-const RELATION_GRAPH_VIEWPORT_ANIMATION = { duration: 180 };
+/** G6 viewport animation options for the host's duration in milliseconds (default 180; 0 moves at once). */
+export function relationGraphViewportAnimation(duration = 180) {
+	return { duration };
+}
 
 /** Read the canvas palette from the Semi CSS variables in effect at the element. */
 export function readTheme(el: HTMLElement): RelationGraphTheme {
@@ -14,11 +18,6 @@ export function readTheme(el: HTMLElement): RelationGraphTheme {
 			.replace(/\s+/g, ' ')
 			.trim();
 	const tone = (fill: string, stroke: string) => ({ fill: value(fill), stroke: value(stroke) });
-	// Semi palette variables hold bare "r,g,b" channels.
-	const palette = (fill: string, stroke: string) => ({
-		fill: `rgb(${value(fill)})`,
-		stroke: `rgb(${value(stroke)})`,
-	});
 	return {
 		background: value('color-bg-0'),
 		border: value('color-border'),
@@ -27,13 +26,12 @@ export function readTheme(el: HTMLElement): RelationGraphTheme {
 		text: value('color-text-0'),
 		textMuted: value('color-text-2'),
 		tones: {
-			blue: tone('color-primary-light-default', 'color-primary'),
-			cyan: palette('cyan-1', 'cyan-5'),
-			green: tone('color-success-light-default', 'color-success'),
-			orange: tone('color-warning-light-default', 'color-warning'),
-			purple: palette('purple-1', 'purple-5'),
-			red: tone('color-danger-light-default', 'color-danger'),
-			grey: tone('color-fill-0', 'color-text-2'),
+			primary: tone('color-primary-light-default', 'color-primary'),
+			info: tone('color-info-light-default', 'color-info'),
+			success: tone('color-success-light-default', 'color-success'),
+			warning: tone('color-warning-light-default', 'color-warning'),
+			danger: tone('color-danger-light-default', 'color-danger'),
+			neutral: tone('color-fill-0', 'color-text-2'),
 		},
 	};
 }
@@ -72,6 +70,8 @@ interface RelationGraphOptionsInput {
 	nodeDraggable: boolean;
 	straightEdges: boolean;
 	theme: RelationGraphTheme;
+	/** Canvas geometry and motion settings supplied by the host. */
+	visual?: RelationGraphProps['visual'];
 }
 
 export function createRelationGraphOptions({
@@ -81,12 +81,13 @@ export function createRelationGraphOptions({
 	nodeDraggable,
 	straightEdges,
 	theme,
+	visual,
 }: RelationGraphOptionsInput): GraphOptions {
 	return {
 		container,
 		autoResize: false,
 		animation: false,
-		padding: 48,
+		padding: visual?.padding ?? 48,
 		zoomRange: [minZoom, maxZoom],
 		theme: false,
 		behaviors: [
@@ -109,7 +110,7 @@ export function createRelationGraphOptions({
 					{
 						type: 'process-parallel-edges',
 						mode: 'bundle',
-						distance: 20,
+						distance: visual?.parallelEdgeDistance ?? 20,
 						loopMode: 'spread',
 					},
 				],
@@ -180,10 +181,15 @@ export async function applyRelationGraphSelection(
 }
 
 /** Fits the graph into the canvas without enlarging a small graph past its natural size. */
-export async function fitRelationGraphView(graph: Pick<Graph, 'fitView' | 'getZoom' | 'zoomTo'>, minimumZoom?: number) {
-	await graph.fitView({ when: 'always' }, RELATION_GRAPH_VIEWPORT_ANIMATION);
-	if (graph.getZoom() > 1) await graph.zoomTo(1, RELATION_GRAPH_VIEWPORT_ANIMATION);
+export async function fitRelationGraphView(
+	graph: Pick<Graph, 'fitView' | 'getZoom' | 'zoomTo'>,
+	minimumZoom?: number,
+	animationDuration?: number,
+) {
+	const animation = relationGraphViewportAnimation(animationDuration);
+	await graph.fitView({ when: 'always' }, animation);
+	if (graph.getZoom() > 1) await graph.zoomTo(1, animation);
 	if (minimumZoom !== undefined && graph.getZoom() < minimumZoom) {
-		await graph.zoomTo(minimumZoom, RELATION_GRAPH_VIEWPORT_ANIMATION);
+		await graph.zoomTo(minimumZoom, animation);
 	}
 }

@@ -4,8 +4,23 @@
 
 ```ts
 
-import { JSX as JSX_2 } from 'react';
+import { ComponentPropsWithoutRef } from 'react';
+import { ForwardRefExoticComponent } from 'react';
 import type { ReactNode } from 'react';
+import { RefAttributes } from 'react';
+
+// @public
+export interface AssistRequest {
+    model: string;
+    prompt: string;
+    response_schema: ConditionSchema;
+}
+
+// @public
+export interface AssistTransport {
+    generate: (request: AssistRequest, signal: AbortSignal) => Promise<unknown>;
+    models: ModelOption[];
+}
 
 // @public
 export function builtinDecisionPlugins(options?: {
@@ -14,245 +29,331 @@ export function builtinDecisionPlugins(options?: {
     script?: ResourceService;
 }): DecisionPlugin[];
 
-// @public (undocumented)
+// @public
+export interface ConditionCatalog {
+    allowNot?: boolean;
+    fields: ConditionField[];
+    maxLevels?: number;
+}
+
+// @public
+export type ConditionField = ConditionFieldBase & ({
+    dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object';
+    options?: never;
+} | {
+    dataType?: 'string' | 'enum' | 'array';
+    options?: ConditionOption[];
+});
+
+// @public
+export interface ConditionFieldBase {
+    description?: string;
+    disabled?: boolean;
+    label: string;
+    name: string;
+    operators?: ConditionOperator[];
+    valueSources?: Array<'value' | 'field'>;
+}
+
+// @public
+export interface ConditionGroupTrace {
+    children: ConditionTrace[];
+    combinator: 'and' | 'or';
+    kind: 'group';
+    matched: boolean;
+    negated: boolean;
+    path: IssuePath;
+    rawMatched: boolean;
+    shortCircuitAt?: number;
+}
+
+// @public
+export interface ConditionOperator {
+    label?: string;
+    name: string;
+    valueShape: ConditionValueShape;
+}
+
+// @public
+export interface ConditionOption {
+    disabled?: boolean;
+    label: string;
+    value: string;
+}
+
+// @public
+export interface ConditionRule {
+    field: string;
+    operator: string;
+    value: unknown;
+    valueSource?: 'field';
+}
+
+// @public
+export interface ConditionRuleTrace {
+    field: string;
+    kind: 'rule';
+    matched: boolean;
+    operator: string;
+    path: IssuePath;
+}
+
+// @public
+export type ConditionSchema = Record<string, unknown>;
+
+// @public
+export interface ConditionSimulation {
+    decisiveRules: DecisiveRule[];
+    matched: boolean;
+    trace: ConditionTrace;
+}
+
+// @public
+export interface ConditionSkippedTrace {
+    kind: 'skipped';
+    path: IssuePath;
+    reason: 'andShortCircuit' | 'orShortCircuit';
+}
+
+// @public
+export type ConditionTrace = ConditionGroupTrace | ConditionRuleTrace | ConditionSkippedTrace;
+
+// @public
+export interface ConditionValue {
+    combinator: 'and' | 'or';
+    not: boolean;
+    rules: Array<ConditionRule | ConditionValue>;
+}
+
+// @public
+export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
+
+// @public
 export interface DecisionPlugin {
-    // (undocumented)
-    execute: (call: PluginInvocation) => Promise<PluginJson>;
-    // (undocumented)
+    execute: (call: PluginInvocation) => Promise<JsonValue>;
     id: string;
-    // (undocumented)
-    initialConfig: () => PluginConfig;
-    // (undocumented)
+    initialConfig: () => JsonObject;
     label: string;
     renderEditor: (props: PluginEditorProps) => ReactNode;
-    // (undocumented)
     requireTest?: boolean;
-    // (undocumented)
     unavailable?: string;
-    // (undocumented)
-    validate: (config: PluginConfig) => void;
+    validate: (config: JsonObject) => void;
+}
+
+// @public
+export interface DecisiveRule {
+    matched: boolean;
+    path: IssuePath;
+}
+
+// @public
+export function httpRequest(input: PluginInvocation): Promise<JsonValue>;
+
+// @public
+export function indexDecisionPlugins(plugins: readonly DecisionPlugin[]): ReadonlyMap<string, DecisionPlugin>;
+
+// @public
+export const isIdentifier: (name: string) => boolean;
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export function javascript(input: PluginInvocation): Promise<JsonValue>;
+
+// @public
+export type JsonObject = {
+    [key: string]: JsonValue;
+};
+
+// @public
+export type JsonValue = null | boolean | number | string | JsonObject | JsonValue[];
+
+// @public
+export interface ModelOption {
+    id: string;
+    label: string;
+    provider?: string;
 }
 
 // @public
 export function newPluginPlan(plugin: DecisionPlugin): PluginPlan;
 
-// @public (undocumented)
-export type PluginConfig = {
-    [key: string]: PluginJson;
-};
+// @public
+export const PluginDecisionEditor: ForwardRefExoticComponent<PluginDecisionEditorProps & RefAttributes<HTMLElement>>;
 
 // @public
-export function PluginDecisionEditor(p: PluginDecisionEditorProps): JSX_2.Element;
-
-// @public (undocumented)
-export interface PluginDecisionEditorProps {
-    // Warning: (ae-forgotten-export) The symbol "AxcAssistTransport" needs to be exported by the entry point index.d.ts
-    //
-    // (undocumented)
-    assist?: AxcAssistTransport;
-    // Warning: (ae-forgotten-export) The symbol "AxcConditionCatalog" needs to be exported by the entry point index.d.ts
-    //
-    // (undocumented)
-    catalog: AxcConditionCatalog;
-    // (undocumented)
+export interface PluginDecisionEditorProps extends Omit<ComponentPropsWithoutRef<'section'>, 'children' | 'onChange'> {
+    assist?: AssistTransport;
+    catalog: ConditionCatalog;
     evaluator: PluginEvaluator;
-    // (undocumented)
     onChange: (plan: PluginPlan) => void;
-    // (undocumented)
     onEvidence?: (snapshot: PluginRunEvidence) => void;
-    // (undocumented)
     onSave?: (plan: PluginPlan) => void;
-    // (undocumented)
     plugins: readonly DecisionPlugin[];
-    // (undocumented)
     samples: readonly {
         id: string;
         label: string;
-        record: PluginConfig;
+        record: JsonObject;
     }[];
-    // (undocumented)
     value: PluginPlan;
 }
 
-// @public (undocumented)
+// @public
 export interface PluginEditorProps {
-    // (undocumented)
-    assist?: AxcAssistTransport;
-    // (undocumented)
-    config: PluginConfig;
-    // (undocumented)
+    assist?: AssistTransport;
+    config: JsonObject;
     inputs: Readonly<Record<string, string>>;
-    // (undocumented)
-    onChange: (config: PluginConfig) => void;
-    // (undocumented)
+    onChange: (config: JsonObject) => void;
     outputs: readonly PluginOutput[];
 }
 
-// @public (undocumented)
+// @public
 export type PluginEvaluation = {
     status: 'skipped';
-    pre: AxcConditionSimulation;
+    pre: ConditionSimulation;
 } | {
     status: 'needPlugin';
     requestId: string;
-    input: PluginConfig;
-    pre: AxcConditionSimulation | null;
+    input: JsonObject;
+    pre: ConditionSimulation | null;
 } | {
     status: 'decided';
     requestId: string;
-    pre: AxcConditionSimulation | null;
+    pre: ConditionSimulation | null;
     matched: boolean;
-    outputs: PluginConfig;
-    post: AxcConditionSimulation;
+    outputs: JsonObject;
+    post: ConditionSimulation;
 };
 
-// @public (undocumented)
+// @public
 export interface PluginEvaluator {
-    // (undocumented)
-    evaluatePlugin: (plan: PluginPlan, catalog: AxcConditionCatalog, record: PluginConfig, reply?: PluginReply, evidence?: (snapshot: PluginEvidence) => void) => PluginEvaluation;
-    // (undocumented)
-    pluginInput: (bindings: Record<string, string>, catalog: AxcConditionCatalog, record: PluginConfig) => PluginConfig;
-    // (undocumented)
-    projectPluginOutputs: (plugin: string, outputs: PluginOutput[], raw: PluginJson) => PluginConfig;
-    // (undocumented)
-    validatePlugin: (plan: PluginPlan, catalog: AxcConditionCatalog) => void;
+    evaluatePlugin: (plan: PluginPlan, catalog: ConditionCatalog, record: JsonObject, reply?: PluginReply, evidence?: (snapshot: PluginEvidence) => void) => PluginEvaluation;
+    pluginInput: (bindings: Record<string, string>, catalog: ConditionCatalog, record: JsonObject) => JsonObject;
+    projectPluginOutputs: (plugin: string, outputs: PluginOutput[], raw: JsonValue) => JsonObject;
+    validatePlugin: (plan: PluginPlan, catalog: ConditionCatalog) => void;
 }
 
-// @public (undocumented)
+// @public
 export interface PluginEvidence {
-    // (undocumented)
-    input: PluginConfig;
-    // (undocumented)
+    input: JsonObject;
     kind: 'plugin';
-    // (undocumented)
-    outcome: PluginConfig;
-    // (undocumented)
+    outcome: JsonObject;
     snapshotId: string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "ConditionField" needs to be exported by the entry point index.d.ts
-//
 // @public
 export function pluginFields(fields: ConditionField[], plan: PluginPlan): ConditionField[];
 
-// @public (undocumented)
+// @public
 export type PluginInvocation = {
-    config: PluginConfig;
-    input: PluginConfig;
+    config: JsonObject;
+    input: JsonObject;
     signal: AbortSignal;
 };
 
-// @public (undocumented)
-export type PluginJson = string | number | boolean | null | PluginJson[] | {
-    [key: string]: PluginJson;
-};
-
-// @public (undocumented)
+// @public
 export type PluginOutput = {
     key: string;
     path: string;
     type: 'string' | 'number' | 'boolean';
 };
 
-// @public (undocumented)
+// @public
+export type PluginParameter = {
+    key: string;
+    source: 'literal' | 'input';
+    value: string;
+};
+
+// @public
 export interface PluginPlan {
-    // (undocumented)
-    config: PluginConfig;
-    // (undocumented)
+    config: JsonObject;
     inputs: Record<string, string>;
-    // (undocumented)
     outputs: PluginOutput[];
-    // (undocumented)
     plugin: string;
-    // (undocumented)
-    postcondition: AxcConditionValue;
-    // Warning: (ae-forgotten-export) The symbol "AxcConditionValue" needs to be exported by the entry point index.d.ts
-    //
-    // (undocumented)
-    precondition: AxcConditionValue | null;
-    // (undocumented)
+    postcondition: ConditionValue;
+    precondition: ConditionValue | null;
     version: 1;
 }
 
-// @public (undocumented)
+// @public
 export type PluginReply = {
-    status: 'ok';
+    status: 'done';
     requestId: string;
-    result: PluginJson;
+    result: JsonValue;
 } | {
     status: 'failed';
     requestId: string;
-    error: PluginJson;
+    error: JsonValue;
 };
 
-// @public (undocumented)
+// @public
 export interface PluginResource {
-    // (undocumented)
     id: string;
-    // (undocumented)
     label: string;
-    // (undocumented)
     version: string;
 }
 
 // @public
 export interface PluginRunEvidence extends PluginEvidence {
-    // (undocumented)
     resultSource: 'plugin' | 'sample';
 }
 
 // @public
-export function PluginTextAssist(input: {
-    assist: AxcAssistTransport;
-    context: unknown;
-    value: string;
-    onApply: (text: string) => void;
-    target: string;
-}): JSX_2.Element;
+export const PluginTextAssist: ForwardRefExoticComponent<PluginTextAssistProps & RefAttributes<HTMLDivElement>>;
 
 // @public
-export function registerDecisionPlugins(plugins: readonly DecisionPlugin[]): ReadonlyMap<string, DecisionPlugin>;
+export interface PluginTextAssistProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+    assist: AssistTransport;
+    context: unknown;
+    onApply: (text: string) => void;
+    target: string;
+    value: string;
+}
 
-// @public (undocumented)
+// @public
+export function recordInputs(fields: readonly ConditionField[]): Record<string, string>;
+
+// @public
+export function requiredText(config: JsonObject, key: string): string;
+
+// @public
 export interface ResourceService {
-    // (undocumented)
     actions?: ReactNode;
-    // (undocumented)
     invoke?: (resource: {
         id: string;
         version: string;
-    }, call: PluginInvocation) => Promise<PluginJson>;
-    // (undocumented)
+    }, call: PluginInvocation) => Promise<JsonValue>;
     resources?: readonly PluginResource[];
 }
 
 // @public
 export function runPluginDecision(options: {
     plan: PluginPlan;
-    catalog: AxcConditionCatalog;
-    record: PluginConfig;
+    catalog: ConditionCatalog;
+    record: JsonObject;
     plugins: ReadonlyMap<string, DecisionPlugin>;
     evaluator: PluginEvaluator;
     signal: AbortSignal;
     onEvidence?: (snapshot: PluginRunEvidence) => void;
     sampleOutput?: {
-        value: PluginJson;
+        value: JsonValue;
     };
 }): Promise<{
     status: "skipped";
-    pre: AxcConditionSimulation;
+    pre: ConditionSimulation;
 } | {
     status: "decided";
     requestId: string;
-    pre: AxcConditionSimulation | null;
+    pre: ConditionSimulation | null;
     matched: boolean;
-    outputs: PluginConfig;
-    post: AxcConditionSimulation;
+    outputs: JsonObject;
+    post: ConditionSimulation;
 }>;
 
-// Warnings were encountered during analysis:
-//
-// dist/types/decision-plugins/src/types.d.ts:70:5 - (ae-forgotten-export) The symbol "AxcConditionSimulation" needs to be exported by the entry point index.d.ts
+// @public
+export function validateHttp(config: JsonObject): void;
 
 // (No @packageDocumentation comment for this package)
 

@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { pick } from './semi.js';
 import { Button } from '@douyinfe/semi-ui';
 import { builtinDecisionPlugins } from '../src/ui/presets.js';
-import type { PluginConfig, PluginInvocation, ResourceService } from '../src/types.js';
+import type { PluginInvocation, ResourceService } from '../src/types.js';
+import type { JsonObject } from '@axclogo/uikit/json-editor';
 
 afterEach(cleanup);
 const kinds = ['ai', 'model', 'script'] as const;
@@ -12,7 +13,7 @@ const resources = [
 	{ id: 'classifier', version: '1', label: 'Classifier' },
 	{ id: 'classifier', version: '2', label: 'Classifier' },
 ];
-const config: PluginConfig = { id: 'classifier', version: '1', prompt: 'Keep the original words.' };
+const config: JsonObject = { id: 'classifier', version: '1', prompt: 'Keep the original words.' };
 const call: PluginInvocation = { config, input: { title: 'Example', count: 0 }, signal: new AbortController().signal };
 function preset(kind: (typeof kinds)[number], service?: ResourceService) {
 	return builtinDecisionPlugins({ [kind]: service }).find((plugin) => plugin.id === kind)!;
@@ -69,7 +70,7 @@ test('AI preserves raw text and rejects a parsed JSON substitute', async () => {
 });
 
 function selectOf(root: HTMLElement, name: string) {
-	return within(root).getByRole('group', { name }).querySelector('.semi-select')!;
+	return within(root).getByRole('combobox', { name });
 }
 test('catalog refresh keeps the selected version, prompt and mounted editor while host actions stay usable', async () => {
 	let current = { ...config };
@@ -77,7 +78,7 @@ test('catalog refresh keeps the selected version, prompt and mounted editor whil
 	const actions = <Button onClick={() => uploads++}>上传资源</Button>;
 	const props = () => ({
 		config: current,
-		onChange: (next: PluginConfig) => {
+		onChange: (next: JsonObject) => {
 			current = next;
 		},
 		inputs: {},
@@ -91,7 +92,7 @@ test('catalog refresh keeps the selected version, prompt and mounted editor whil
 	view.rerender(initial.renderEditor(props()));
 	const prompt = view.getByRole('textbox', { name: '提示词' }) as HTMLTextAreaElement;
 	fireEvent.change(prompt, { target: { value: 'New prompt' } });
-	prompt.focus();
+	act(() => prompt.focus());
 	fireEvent.click(view.getByRole('button', { name: '上传资源' }));
 	assert.equal(uploads, 1);
 	const refreshed = preset('ai', {
@@ -139,7 +140,7 @@ test('HTTP controls preserve configuration while editing explicit query and head
 	let current = plugin.initialConfig();
 	const props = () => ({
 		config: current,
-		onChange: (next: PluginConfig) => {
+		onChange: (next: JsonObject) => {
 			current = next;
 		},
 		inputs: { amount: '$.amount' },
@@ -196,7 +197,7 @@ test('HTTP controls preserve configuration while editing explicit query and head
 });
 test('a stored JSON body opens in the JSON editor: source edits are kept as typed and invalid text shows its issue', async () => {
 	const plugin = builtinDecisionPlugins().find((p) => p.id === 'http')!;
-	let current: PluginConfig = {
+	let current: JsonObject = {
 		...plugin.initialConfig(),
 		method: 'POST',
 		url: 'https://example.test',
@@ -204,7 +205,7 @@ test('a stored JSON body opens in the JSON editor: source edits are kept as type
 	};
 	const props = () => ({
 		config: current,
-		onChange: (next: PluginConfig) => {
+		onChange: (next: JsonObject) => {
 			current = next;
 		},
 		inputs: { amount: 'amount' },

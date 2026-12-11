@@ -1,3 +1,7 @@
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The package has no public style variables: hosts adjust it through the component's Semi props.
+ */
 .axc-drawer .axc-drawer-title {
 	display: flex;
 	align-items: center;
@@ -24,7 +28,7 @@
 	overflow-wrap: anywhere;
 	line-height: 1.4;
 }
-@keyframes axc-drawer-slide-in {
+@keyframes axc-drawer-right-in {
 	from {
 		transform: translateX(100%);
 	}
@@ -32,12 +36,60 @@
 		transform: translateX(0);
 	}
 }
-@keyframes axc-drawer-slide-out {
+@keyframes axc-drawer-right-out {
 	from {
 		transform: translateX(0);
 	}
 	to {
 		transform: translateX(100%);
+	}
+}
+@keyframes axc-drawer-left-in {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(0);
+	}
+}
+@keyframes axc-drawer-left-out {
+	from {
+		transform: translateX(0);
+	}
+	to {
+		transform: translateX(-100%);
+	}
+}
+@keyframes axc-drawer-top-in {
+	from {
+		transform: translateY(-100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+@keyframes axc-drawer-top-out {
+	from {
+		transform: translateY(0);
+	}
+	to {
+		transform: translateY(-100%);
+	}
+}
+@keyframes axc-drawer-bottom-in {
+	from {
+		transform: translateY(100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+@keyframes axc-drawer-bottom-out {
+	from {
+		transform: translateY(0);
+	}
+	to {
+		transform: translateY(100%);
 	}
 }
 @keyframes axc-drawer-fade-in {

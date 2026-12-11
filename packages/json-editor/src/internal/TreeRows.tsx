@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import {
 	IconDelete,
 	IconInfoCircle,
@@ -7,7 +7,7 @@ import {
 	IconTreeTriangleRight,
 } from '@douyinfe/semi-icons';
 import { Button, Input, Select, Tooltip, Typography } from '@douyinfe/semi-ui';
-import type { JsonField, JsonFieldDefinition, JsonPath, JsonValueType } from '../core/index.js';
+import type { JsonField, JsonFieldDefinition, IssuePath, JsonValueType } from '../core/index.js';
 import { words } from '../core/locales/index.js';
 import { Hint } from './Hint.js';
 import { hasOptions, ValueEditor, type Editability } from './ValueEditor.js';
@@ -17,6 +17,8 @@ import {
 	initialValue,
 	newFieldValue,
 	newNode,
+	newId,
+	optionValueType,
 	toDraft,
 	validDraft,
 	constraintIssue,
@@ -76,7 +78,7 @@ interface RowProps {
 	fieldPresent?: boolean;
 	root?: boolean;
 	objectSettings?: ObjectSettings;
-	path?: JsonPath;
+	path?: IssuePath;
 }
 /** One aligned line (expander, name, type, value, actions) followed by the expanded children. */
 export function TreeRow({
@@ -117,7 +119,7 @@ export function TreeRow({
 	const options = hasOptions(field, draft, present);
 	const expandable = present && container !== undefined && !options;
 	// Option lists define the value, so a type picker only appears to repair values outside the declared type.
-	const canChooseType = !options && (!field?.type || (present && draft.type !== declaredType(field)));
+	const canChooseType = !options && (!field?.dataType || (present && draft.type !== declaredType(field)));
 	const settings = objectSettings ?? { scope: label };
 	const extrasAllowed = settings.allowExtraParams ?? field?.additionalProperties !== false;
 	const canAdd = expandable && !access.readOnly && (container.type === 'array' || extrasAllowed);
@@ -138,12 +140,20 @@ export function TreeRow({
 			: !present && field
 				? { label: words.add + ' · ' + label, run: () => replace({ draft: toDraft(newFieldValue(field)) }) }
 				: undefined;
-	const shownType = field?.type === 'file' || options ? undefined : present ? draft.type : field && declaredType(field);
+	// File fields hold a reference string but read as files; option fields show the type of the value they emit.
+	const shownType =
+		field?.dataType === 'file'
+			? words.fileType
+			: options
+				? words.types[present ? draft.type : (optionValueType(field) ?? declaredType(field))]
+				: present
+					? words.types[draft.type]
+					: field && words.types[declaredType(field)];
 	const name = root && field?.label === undefined ? words.root : label;
 	return (
 		<div className="axc-json-row">
 			<div className="axc-json-line" data-absent={!present || undefined} data-invalid={constraint ? '' : undefined}>
-				<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
+				<div className="axc-json-name" style={{ '--axc-json-depth': depth } as CSSProperties}>
 					{expandable ? (
 						<Tooltip content={node.expanded ? words.collapse : words.expand}>
 							<Button
@@ -212,8 +222,9 @@ export function TreeRow({
 							<Select
 								size="small"
 								filter
-								style={{ width: '100%' }}
+								className="axc-json-control"
 								aria-labelledby={typeLabelId}
+								inputProps={{ 'aria-labelledby': typeLabelId }}
 								disabled={access.disabled}
 								value={draft.type}
 								optionList={types.map((type) => ({ value: type, label: words.types[type] }))}
@@ -224,7 +235,7 @@ export function TreeRow({
 							/>
 						</>
 					) : (
-						shownType && <Typography.Text type="tertiary">{words.types[shownType]}</Typography.Text>
+						shownType && <Typography.Text type="tertiary">{shownType}</Typography.Text>
 					)}
 				</div>
 				<div className="axc-json-cell">
@@ -308,7 +319,7 @@ interface RowsProps {
 	depth: number;
 	onChange: (nodes: Node[]) => void;
 	onExpand: (nodes: Node[]) => void;
-	path: JsonPath | undefined;
+	path: IssuePath | undefined;
 }
 function ObjectRows({
 	nodes,
@@ -352,7 +363,7 @@ function ObjectRows({
 			const next = current
 				? nodes.flatMap((node) => (node === current ? (updated ? [updated] : []) : [node]))
 				: updated
-					? [...nodes, { ...updated, id: newNode(field.name, '').id, fieldName: field.name }]
+					? [...nodes, { ...updated, id: newId(), fieldName: field.name }]
 					: nodes;
 			if (onlyExpansion) onExpand(next);
 			else onChange(next);
@@ -380,7 +391,7 @@ function ObjectRows({
 					<>
 						<div className="axc-json-row">
 							<div className="axc-json-line axc-json-section">
-								<div className="axc-json-name" style={{ paddingInlineStart: 8 + depth * 20 }}>
+								<div className="axc-json-name" style={{ '--axc-json-depth': depth } as CSSProperties}>
 									<Button
 										theme="borderless"
 										type="tertiary"

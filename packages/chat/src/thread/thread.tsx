@@ -1,126 +1,132 @@
-import { useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+import { forwardRef, useMemo, useRef, useState, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
 import { Empty, Typography } from '@douyinfe/semi-ui';
 import { Dialog, notify } from '@axclogo/uikit/feedback';
 import { VirtualList } from '@axclogo/uikit/list';
-import type { ChatMarkdownLanguages, ChatProtocolLinks } from '@axclogo/uikit/chat/markdown';
-import type {
-	ChatActor,
-	ChatArtifactRef,
-	ChatMessage,
-	ChatPrompt,
-	ChatQueueItem,
-	ChatSendMode,
-	ChatAttachment,
-} from '../core/index.js';
+import type { ChatLinkProps, ChatMarkdownLanguages, ChatProtocolLinks } from '@axclogo/uikit/chat/markdown';
+import type { ChatActor, ChatArtifactRef, ChatMessage, ChatPrompt, ChatQueueItem } from '../core/index.js';
 import { threadText } from '../core/locales/thread.js';
-import { ChatComposer, type ChatComposerHandle, type ChatSendPayload } from '../composer/index.js';
+import { ChatComposer, type ChatComposerProps } from '../composer/index.js';
 import { ChatQueue, type ChatQueueActions } from '../queue/index.js';
 import { messageText } from './actions.js';
 import { ArtifactPreview, type ChatArtifactLoader } from './artifact-preview.js';
-import { Thread, type ChatLinkProps, type ChatRespondAnswer, type ThreadContext } from './context.js';
+import {
+	Thread,
+	type ChatPartRenderer,
+	type ChatPromptDetailRenderer,
+	type ChatRespondAnswer,
+	type ThreadContext,
+} from './context.js';
 import { MessageView } from './message.js';
 import { PromptCard } from './prompt.js';
-/** Props of {@link ChatThread}. */
-export interface ChatThreadProps {
+
+/** Composer configuration of a thread. The thread supplies `threadId` and `slots.composerTools`. */
+export type ChatThreadComposerProps = Omit<ChatComposerProps, 'threadId' | 'tools' | 'children'>;
+/** Queue configuration of a thread. */
+export interface ChatThreadQueueProps {
+	/** Queued and insert items shown above the composer. */
+	items: readonly ChatQueueItem[];
+	/** Queue callbacks. Omit for a read-only queue. */
+	actions?: ChatQueueActions;
+}
+/** Display customization shared by messages, prompts and Markdown. */
+export interface ChatThreadRenderers {
+	/** Renders `custom` parts. A `custom` part without it throws a `TypeError`. */
+	renderPart?: ChatPartRenderer;
+	/** Renders extra detail inside an approval card, for example a diff of the change. */
+	renderPromptDetail?: ChatPromptDetailRenderer;
+	/** Link component for Markdown and artifacts. Receives only `safeHref`-allowed URLs. */
+	Link?: ComponentType<ChatLinkProps>;
+	/** Custom protocol components for Markdown only. */
+	protocolLinks?: ChatProtocolLinks;
+	/** Display name of a tool. A part's own `title` wins. */
+	toolLabel?: (name: string) => string;
+	/** Whether a message shows its sender's name. Default: always. */
+	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
+	/** Language extensions for Markdown code fences, and `json` for arguments and output. Keep stable. */
+	languages?: ChatMarkdownLanguages;
+	/** Loads artifact text for the preview drawer. Without it artifact cards link to `viewUrl`. */
+	loadArtifact?: ChatArtifactLoader;
+}
+/** Host callbacks for prompts and message actions. */
+export interface ChatThreadActions {
+	/** Answers a prompt. Without it prompts are read-only. */
+	onRespond?: (promptId: string, answer: ChatRespondAnswer) => unknown;
+	/** Replaces the clipboard write of the copy action. */
+	onCopy?: (message: ChatMessage, text: string) => unknown;
+	/** Retries a failed message. */
+	onRetry?: (message: ChatMessage) => unknown;
+	/** Regenerates a message. */
+	onRegenerate?: (message: ChatMessage) => unknown;
+	/** Receives edited text after the user confirms. Without it there is no edit action. */
+	onEdit?: (message: ChatMessage, text: string) => unknown;
+	/** Describes what resending an edited message discards; shown in a danger dialog before `onEdit`. */
+	onPreviewEdit?: (message: ChatMessage) => string | Promise<string>;
+	/** Creates a branch from a message. */
+	onFork?: (message: ChatMessage) => unknown;
+	/** Records positive or negative feedback for a message. */
+	onFeedback?: (message: ChatMessage, value: 'good' | 'bad') => unknown;
+}
+/** Insertion points around the thread's own content. */
+export interface ChatThreadSlots {
+	/** Above the message list. */
+	header?: ReactNode;
+	/** Replaces the default empty state when there are no messages or prompts. */
+	empty?: ReactNode;
+	/** Between the message list and the queue/composer. */
+	composerTop?: ReactNode;
+	/** Host controls at the start of the composer input bar. */
+	composerTools?: ReactNode;
+}
+/** Props of {@link ChatThread}. Native div attributes and `ref` apply to the root element. */
+export interface ChatThreadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 	/** Identifies the conversation: scroll position and composer draft are kept per thread id. */
 	threadId: string;
 	/** Messages in order. Ids must be unique; they are the React keys. */
 	messages: readonly ChatMessage[];
-	/** Participants. Every `actorId` of a message must be among them, otherwise a `TypeError` is thrown. */
+	/** Participants. Every non-system message `actorId` must be among them. */
 	actors: readonly ChatActor[];
 	/** Pending requests, shown after the messages. */
 	prompts?: readonly ChatPrompt[];
-	/** Queued messages, shown above the composer. */
-	queue?: readonly ChatQueueItem[];
-	/** Whether the assistant is running. Shows the stop button when `onStop` is given. */
-	running: boolean;
-	/** Send modes of the composer, not empty. */
-	sendModes: readonly ChatSendMode[];
-	/** Mode of the primary send button and the submit key. Required, and one of `sendModes`, when there are several. */
-	defaultSendMode?: ChatSendMode;
-	/** Disables the composer and shows the reason in a tooltip. */
-	disabledReason?: string;
-	/**
-	 * Replaceable areas: above the list, instead of the default empty state, between the list and the composer,
-	 * and host controls at the start of the composer's input bar (for example a model picker).
-	 */
-	slots?: { header?: ReactNode; empty?: ReactNode; composerTop?: ReactNode; composerTools?: ReactNode };
-	/** Receives the composer's handle to read or conditionally replace complete drafts, edit text and focus the input. */
-	composerRef?: Ref<ChatComposerHandle>;
-	/** Renders `custom` parts. A `custom` part without it throws a `TypeError`. */
-	renderPart?: ThreadContext['renderPart'];
-	/** Renders extra detail inside an approval card, for example a diff of the change. */
-	renderPromptDetail?: ThreadContext['renderPromptDetail'];
-	/** Link component for Markdown and artifacts. Receives only `safeHref`-allowed URLs. Default: Semi link in a new tab. */
-	Link?: ComponentType<ChatLinkProps>;
-	/** Display name of a tool. Default: the tool name. A part's own `title` wins; the raw name shows in a tooltip on header hover or focus, and when a call is opened. */
-	toolLabel?: (name: string) => string;
-	/**
-	 * Whether a message shows its sender's name, given the message before it (for example `false` for consecutive
-	 * messages of one actor). Default: always. The avatar, time and status stay.
-	 */
-	showActorName?: (message: ChatMessage, previous: ChatMessage | undefined) => boolean;
-	/** Language extensions for Markdown code fences, and `json` for arguments and output. Keep stable. */
-	languages?: ChatMarkdownLanguages;
-	/** Custom protocol components for Markdown only; see ChatMarkdownProps.protocolLinks. */
-	protocolLinks?: ChatProtocolLinks;
-	/**
-	 * Loads the text of an artifact. When given, artifact cards show a preview button that opens a drawer with the text:
-	 * Markdown for `kind: 'markdown'`, code for other kinds. Without it the card links to `viewUrl`.
-	 */
-	loadArtifact?: ChatArtifactLoader;
-	/** Placeholder and accessible name of the composer input. */
-	placeholder?: string;
-	inputLabel?: string;
-	/** Accepted file types of the composer. */
-	accept?: string;
-	/** Sends a message. Without it the thread has no composer. A rejection keeps the draft and shows its message. */
-	onSend?: (payload: ChatSendPayload) => Promise<unknown>;
-	onStop?: () => void;
-	/** Uploads one attachment when sending. Without it the composer has no attachment entry. */
-	upload?: (file: File, signal: AbortSignal) => Promise<ChatAttachment>;
-	/** Answers a prompt. Without it prompts are read-only. A rejection shows a toast and keeps the prompt actionable. */
-	onRespond?: (promptId: string, answer: ChatRespondAnswer) => unknown;
-	/** Replaces the clipboard write of the copy action. */
-	onCopy?: (message: ChatMessage, text: string) => unknown;
-	onRetry?: (message: ChatMessage) => unknown;
-	onRegenerate?: (message: ChatMessage) => unknown;
-	/** Receives the edited text after the user confirms. Without it there is no edit action. */
-	onEdit?: (message: ChatMessage, text: string) => unknown;
-	/** Describes what resending an edited message discards. It is shown in a danger dialog before `onEdit` runs. */
-	onPreviewEdit?: (message: ChatMessage) => string | Promise<string>;
-	onFork?: (message: ChatMessage) => unknown;
-	onFeedback?: (message: ChatMessage, value: 'good' | 'bad') => unknown;
-	/** Callbacks of the queue. Without them the queue is read-only. */
-	queueActions?: ChatQueueActions;
+	/** Composer configuration. Omit to render no composer. */
+	composer?: ChatThreadComposerProps;
+	/** Queue configuration. Omit to render no queue. */
+	queue?: ChatThreadQueueProps;
+	/** Display customization for messages, prompts and Markdown. */
+	renderers?: ChatThreadRenderers;
+	/** Host callbacks for prompts and message actions. */
+	actions?: ChatThreadActions;
+	/** Insertion points around the thread's own content. */
+	slots?: ChatThreadSlots;
 	/** Height of the thread. Default: fills the parent. */
 	height?: number | string;
-	className?: string;
 }
+
 const rowKey = (row: Row) => row.key;
 const DefaultLink = ({ href, children }: ChatLinkProps) => (
 	<Typography.Text link={{ href, target: '_blank', rel: 'noopener noreferrer' }}>{children}</Typography.Text>
 );
 type Row =
 	{ key: string; message: ChatMessage; prompt?: undefined } | { key: string; prompt: ChatPrompt; message?: undefined };
+
 /** Throws for a configuration the thread cannot render. */
 function validate(props: ChatThreadProps, actors: ReadonlyMap<string, ChatActor>) {
 	for (const message of props.messages) {
 		if (message.role !== 'system' && !actors.has(message.actorId))
 			throw new TypeError(`ChatThread: message "${message.id}" refers to unknown actor "${message.actorId}"`);
-		if (!props.renderPart && message.parts.some((part) => part.type === 'custom'))
-			throw new TypeError(`ChatThread: message "${message.id}" has a custom part but renderPart is not set`);
+		if (!props.renderers?.renderPart && message.parts.some((part) => part.type === 'custom'))
+			throw new TypeError(`ChatThread: message "${message.id}" has a custom part but renderers.renderPart is not set`);
 	}
 }
+
 /**
  * Complete chat thread: virtualized message list that follows the bottom, prompts, queue and composer.
  * Messages render their parts (Markdown text, reasoning, tool calls grouped when consecutive, artifacts,
  * notices, errors, custom parts). The list keeps one scroll position per `threadId`.
- * Throws a `TypeError` for a `custom` part without `renderPart`, a message of an unknown actor, and the
- * configuration errors of {@link ChatComposer}.
+ * Throws a `TypeError` for a `custom` part without `renderers.renderPart`, a message of an unknown actor,
+ * and the configuration errors of {@link ChatComposer}.
  */
-export function ChatThread(props: ChatThreadProps) {
-	const { messages, prompts = [], queue, slots, threadId } = props;
+export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(function ChatThread(props, ref) {
+	const { messages, prompts = [], queue, slots, threadId, className, style, height, ...htmlProps } = props;
 	const actors = useMemo(() => new Map(props.actors.map((actor) => [actor.id, actor])), [props.actors]);
 	validate(props, actors);
 	const toggles = useRef(new Map<string, boolean>());
@@ -141,7 +147,9 @@ export function ChatThread(props: ChatThreadProps) {
 		],
 		[messages, prompts],
 	);
-	const { onEdit, onPreviewEdit } = props;
+	const actions = props.actions;
+	const renderers = props.renderers;
+	const { onEdit, onPreviewEdit } = actions ?? {};
 	async function confirmEdit() {
 		const { id, text } = edit!;
 		const message = messages.find((candidate) => candidate.id === id)!;
@@ -161,21 +169,21 @@ export function ChatThread(props: ChatThreadProps) {
 	const context: ThreadContext = {
 		threadId,
 		actors,
-		Link: props.Link ?? DefaultLink,
-		protocolLinks: props.protocolLinks,
-		toolLabel: props.toolLabel,
-		showActorName: props.showActorName,
-		renderPart: props.renderPart,
-		renderPromptDetail: props.renderPromptDetail,
-		languages: props.languages,
-		previewArtifact: props.loadArtifact && setArtifact,
+		Link: renderers?.Link ?? DefaultLink,
+		protocolLinks: renderers?.protocolLinks,
+		toolLabel: renderers?.toolLabel,
+		showActorName: renderers?.showActorName,
+		renderPart: renderers?.renderPart,
+		renderPromptDetail: renderers?.renderPromptDetail,
+		languages: renderers?.languages,
+		previewArtifact: renderers?.loadArtifact && setArtifact,
 		toggles: toggles.current,
-		onCopy: props.onCopy,
-		onRetry: props.onRetry,
-		onRegenerate: props.onRegenerate,
-		onFork: props.onFork,
-		onFeedback: props.onFeedback,
-		onRespond: props.onRespond,
+		onCopy: actions?.onCopy,
+		onRetry: actions?.onRetry,
+		onRegenerate: actions?.onRegenerate,
+		onFork: actions?.onFork,
+		onFeedback: actions?.onFeedback,
+		onRespond: actions?.onRespond,
 		beginEdit: onEdit && ((message) => setEdit({ id: message.id, text: messageText(message), busy: false })),
 		editing: edit,
 		setEditText: (text) => setEdit((current) => current && { ...current, text }),
@@ -185,8 +193,10 @@ export function ChatThread(props: ChatThreadProps) {
 	return (
 		<Thread.Provider value={context}>
 			<div
-				className={'axc-chat axc-chat-thread' + (props.className ? ' ' + props.className : '')}
-				style={{ height: props.height ?? '100%' }}
+				{...htmlProps}
+				ref={ref}
+				className={['axc-chat', 'axc-chat-thread', className].filter(Boolean).join(' ')}
+				style={{ ...style, height: height ?? style?.height ?? '100%' }}
 			>
 				{slots?.header && <div className="axc-chat-header">{slots.header}</div>}
 				<div className="axc-chat-thread-list">
@@ -226,27 +236,11 @@ export function ChatThread(props: ChatThreadProps) {
 				</div>
 				<div className="axc-chat-thread-bottom">
 					{slots?.composerTop}
-					{queue && <ChatQueue items={queue} actions={props.queueActions ?? {}} />}
-					{props.onSend && (
-						<ChatComposer
-							ref={props.composerRef}
-							placeholder={props.placeholder}
-							tools={slots?.composerTools}
-							inputLabel={props.inputLabel}
-							threadId={threadId}
-							running={props.running}
-							sendModes={props.sendModes}
-							defaultSendMode={props.defaultSendMode}
-							disabledReason={props.disabledReason}
-							accept={props.accept}
-							upload={props.upload}
-							onSend={props.onSend}
-							onStop={props.onStop}
-						/>
-					)}
+					{queue && <ChatQueue items={queue.items} actions={queue.actions ?? {}} />}
+					{props.composer && <ChatComposer {...props.composer} threadId={threadId} tools={slots?.composerTools} />}
 				</div>
 				<Dialog
-					visible={preview !== undefined}
+					open={preview !== undefined}
 					title={threadText.editConfirmTitle}
 					okType="danger"
 					okText={threadText.editConfirm}
@@ -261,10 +255,10 @@ export function ChatThread(props: ChatThreadProps) {
 				>
 					<Typography.Paragraph>{preview?.impact}</Typography.Paragraph>
 				</Dialog>
-				{props.loadArtifact && (
-					<ArtifactPreview artifact={artifact} load={props.loadArtifact} onClose={() => setArtifact(undefined)} />
+				{renderers?.loadArtifact && (
+					<ArtifactPreview artifact={artifact} load={renderers.loadArtifact} onClose={() => setArtifact(undefined)} />
 				)}
 			</div>
 		</Thread.Provider>
 	);
-}
+});

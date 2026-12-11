@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { UIKitError } from '@axclogo/uikit/shared';
 import {
-	AxcValidationError,
+	conditionAssistRequest,
+	ConditionValidationError,
 	emptyCondition,
 	parseCondition,
 	validateCondition,
-	type AxcConditionCatalog,
-	type AxcIssue,
+	type ConditionCatalog,
+	type ConditionIssue,
 	type ConditionField,
+	type ConditionValue,
 } from '../src/core/index.js';
 
 const fields: ConditionField[] = [
@@ -21,12 +24,12 @@ const fields: ConditionField[] = [
 		name: 'kind',
 		label: 'Kind',
 		dataType: 'enum',
-		values: [
+		options: [
 			{ value: 'a', label: 'A' },
 			{ value: 'b', label: 'B', disabled: true },
 		],
 	},
-	{ name: 'tags', label: 'Tags', dataType: 'array', values: [{ value: 'x', label: 'X' }] },
+	{ name: 'tags', label: 'Tags', dataType: 'array', options: [{ value: 'x', label: 'X' }] },
 	{ name: 'words', label: 'Words', dataType: 'array' },
 	{ name: 'meta', label: 'Meta', dataType: 'object' },
 	{ name: 'off', label: 'Off', disabled: true },
@@ -34,7 +37,7 @@ const fields: ConditionField[] = [
 	{ name: 'refOnly', label: 'Ref only', dataType: 'number', valueSources: ['field'] },
 	{ name: 'custom', label: 'Custom', operators: [{ name: 'near', valueShape: 'range', label: 'near' }] },
 ];
-const catalog: AxcConditionCatalog = { fields };
+const catalog: ConditionCatalog = { fields };
 const group = (...rules: unknown[]) => ({ combinator: 'and', not: false, rules });
 const rule = (field: string, operator: string, value: unknown) => ({ field, operator, value });
 /** Issues as `code@path` strings, so expectations stay short and readable. */
@@ -181,17 +184,26 @@ test('reports every issue, not just the first', () => {
 	assert.deepEqual(list, ['type@rules.0.value', 'unknownField@rules.1.field', 'required@rules.2.rules.0.value']);
 });
 
-test('parseCondition throws AxcValidationError with issues and a language-neutral message', () => {
-	try {
-		parseCondition(group(rule('count', '=', 'x')), catalog);
-		assert.fail('should throw');
-	} catch (error) {
-		assert.ok(error instanceof AxcValidationError);
-		assert.deepEqual(error.issues, [
-			{ code: 'type', path: ['rules', 0, 'value'], params: { expected: 'number' } },
-		] satisfies AxcIssue[]);
-		assert.equal(error.message, '$.rules[0].value: type');
-	}
+test('parseCondition throws a structured UIKitError with every issue', () => {
+	assert.throws(
+		() => parseCondition(group(rule('count', '=', 'x')), catalog),
+		(error) => {
+			assert.ok(error instanceof ConditionValidationError);
+			assert.ok(error instanceof UIKitError);
+			assert.equal(error.message, '$.rules[0].value: type');
+			assert.deepEqual(error.issues, [
+				{ code: 'type', path: ['rules', 0, 'value'], params: { expected: 'number' } } satisfies ConditionIssue,
+			]);
+			return true;
+		},
+	);
+	assert.throws(
+		() => conditionAssistRequest({ model: '', requirement: '', current: group() as ConditionValue, catalog }),
+		(error) =>
+			error instanceof ConditionValidationError &&
+			error instanceof UIKitError &&
+			error.message === '$.model: required; $.requirement: required',
+	);
 });
 
 test('a broken catalog is a TypeError, not a validation issue', () => {
@@ -200,7 +212,7 @@ test('a broken catalog is a TypeError, not a validation issue', () => {
 	assert.throws(() => validateCondition(value, { fields, maxLevels: 1.5 }), TypeError);
 	assert.throws(() => validateCondition(value, { fields: [fields[0], fields[0]] }), /Duplicate field/);
 	// Regression #4: options are strings, so a number field with values could never validate.
-	const numberWithValues = { name: 'n', label: 'N', dataType: 'number', values: [{ value: '1', label: 'one' }] };
+	const numberWithValues = { name: 'n', label: 'N', dataType: 'number', options: [{ value: '1', label: 'one' }] };
 	assert.throws(() => validateCondition(value, { fields: [numberWithValues as ConditionField] }), /cannot be declared/);
 	for (const dataType of ['boolean', 'date', 'datetime', 'object'])
 		assert.throws(
@@ -208,6 +220,6 @@ test('a broken catalog is a TypeError, not a validation issue', () => {
 			TypeError,
 		);
 	// @ts-expect-error values are not allowed on number fields at the type level either
-	const typed: ConditionField = { name: 'n', label: 'N', dataType: 'number', values: [] };
+	const typed: ConditionField = { name: 'n', label: 'N', dataType: 'number', options: [] };
 	void typed;
 });

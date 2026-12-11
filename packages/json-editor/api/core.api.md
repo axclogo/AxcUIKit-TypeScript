@@ -5,13 +5,22 @@
 ```ts
 
 // @public
-export class JsonConfigurationError extends TypeError {
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export class JsonConfigurationError extends UIKitError {
     constructor(issues: readonly JsonIssue[]);
-    // (undocumented)
     readonly issues: readonly JsonIssue[];
 }
 
-// @public (undocumented)
+// @public
 export type JsonContent = {
     kind: 'value';
     value: JsonValue;
@@ -20,9 +29,8 @@ export type JsonContent = {
     text: string;
 };
 
-// @public (undocumented)
+// @public
 export interface JsonField extends JsonFieldDefinition {
-    // (undocumented)
     name: string;
 }
 
@@ -30,79 +38,56 @@ export interface JsonField extends JsonFieldDefinition {
 export interface JsonFieldDefinition {
     additionalProperties?: boolean | JsonFieldDefinition;
     advanced?: boolean;
-    // (undocumented)
+    dataType?: JsonFieldType;
     default?: JsonValue;
-    // (undocumented)
     description?: string;
-    // (undocumented)
     fields?: readonly JsonField[];
-    // (undocumented)
     format?: 'date' | 'date-time';
-    // (undocumented)
     items?: JsonFieldDefinition;
-    // (undocumented)
     label?: string;
     maximum?: number;
     maxItems?: number;
     minimum?: number;
     minItems?: number;
-    // (undocumented)
     multiline?: boolean;
-    // (undocumented)
     multiple?: boolean;
-    // (undocumented)
     options?: readonly JsonFieldOption[];
     required?: boolean;
-    // (undocumented)
-    type?: JsonFieldType;
 }
 
-// @public (undocumented)
+// @public
 export interface JsonFieldOption {
-    // (undocumented)
     label?: string;
-    // (undocumented)
     value: JsonValue;
 }
 
-// @public (undocumented)
+// @public
 export type JsonFieldType = JsonValueType | 'file';
 
-// @public (undocumented)
-export interface JsonIssue {
-    // (undocumented)
-    code: JsonIssueCode;
-    // (undocumented)
-    params: Readonly<Record<string, string | number>>;
-    // (undocumented)
-    path: JsonPath;
-}
+// @public
+export type JsonIssue = Issue<JsonIssueCode>;
 
-// @public (undocumented)
-export type JsonIssueCode = 'invalid_json' | 'invalid_value' | 'invalid_schema' | 'unsupported_schema_keyword' | 'unsupported_schema_value' | 'duplicate_field' | 'invalid_advanced_field' | 'missing_file_input';
+// @public
+export type JsonIssueCode = 'invalidJson' | 'invalidValue' | 'invalidSchema' | 'unsupportedSchemaKeyword' | 'unsupportedSchemaValue' | 'duplicateField' | 'invalidAdvancedField' | 'missingFileInput';
 
-// @public (undocumented)
+// @public
 export type JsonObject = {
     [key: string]: JsonValue;
 };
-
-// @public (undocumented)
-export type JsonPath = readonly (string | number)[];
 
 // @public
 export function jsonSchemaToField(schema: unknown): JsonFieldDefinition;
 
 // @public
-export class JsonValidationError extends Error {
+export class JsonValidationError extends UIKitError {
     constructor(issues: readonly JsonIssue[]);
-    // (undocumented)
     readonly issues: readonly JsonIssue[];
 }
 
-// @public (undocumented)
+// @public
 export type JsonValue = null | boolean | number | string | JsonObject | JsonValue[];
 
-// @public (undocumented)
+// @public
 export type JsonValueType = 'string' | 'number' | 'boolean' | 'null' | 'object' | 'array';
 
 // @public
@@ -111,6 +96,10 @@ export function parseJsonContent(content: JsonContent): JsonValue;
 // @public
 export function parseJsonValue(value: unknown): JsonValue;
 
-// (No @packageDocumentation comment for this package)
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 ```

@@ -1,8 +1,12 @@
-/* Layout only. The controls take their look from Semi. */
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The package has no public style variables: hosts adjust it through the component's Semi props.
+ */
 .axc-virtual-list {
 	position: relative;
 	min-width: 0;
 	min-height: 0;
+	height: 100%;
 }
 .axc-virtual-list-scroll {
 	height: 100%;
@@ -19,7 +23,8 @@
 	left: 0;
 	width: 100%;
 }
-.axc-virtual-list-latest {
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-virtual-list .axc-virtual-list-latest {
 	position: absolute;
 	bottom: 12px;
 	left: 50%;
@@ -43,9 +48,10 @@
 	box-shadow: inset 0 2px var(--semi-color-primary);
 }
 .axc-sortable-item[data-drop='after'] {
-	box-shadow: inset 0 -2px var(--semi-color-primary);
+	box-shadow: inset 0 calc(-1 * 2px) var(--semi-color-primary);
 }
-.axc-sortable-handle {
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-sortable-list .axc-sortable-handle {
 	cursor: grab;
 	touch-action: none;
 }

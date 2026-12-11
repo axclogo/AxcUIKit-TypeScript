@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { AxcCondition, type AxcConditionValue, type ConditionField } from '../src/index.js';
+import { ConditionEditor, type ConditionValue, type ConditionField } from '../src/index.js';
 import { cell, choose, pick, hover, input, invalid, leave, rows } from './controls.js';
 process.env.TZ = 'Asia/Shanghai';
 afterEach(cleanup);
@@ -21,13 +21,13 @@ const fields: ConditionField[] = [
 		name: 'tag',
 		label: '标签',
 		dataType: 'enum',
-		values: [
+		options: [
 			{ value: 'x', label: '选项一' },
 			{ value: 'y', label: '选项二' },
 		],
 	},
 ];
-const group = (...rules: AxcConditionValue['rules']): AxcConditionValue => ({ combinator: 'or', not: false, rules });
+const group = (...rules: ConditionValue['rules']): ConditionValue => ({ combinator: 'or', not: false, rules });
 /** A host that stores whatever the editor emits; `clone` simulates hosts that copy values (e.g. via JSON). */
 function Host({
 	initial,
@@ -35,14 +35,14 @@ function Host({
 	clone = false,
 	maxLevels,
 }: {
-	initial: AxcConditionValue;
-	log?: AxcConditionValue[];
+	initial: ConditionValue;
+	log?: ConditionValue[];
 	clone?: boolean;
 	maxLevels?: number;
 }) {
 	const [value, setValue] = useState(initial);
 	return (
-		<AxcCondition
+		<ConditionEditor
 			fields={fields}
 			maxLevels={maxLevels}
 			value={value}
@@ -55,7 +55,7 @@ function Host({
 }
 /** The word box of a list rule. A typed but uncommitted word is state that belongs to its row. */
 const draft = (row: HTMLElement) => input(cell('标题条件值', row));
-const last = (log: AxcConditionValue[], index = 0) => log.at(-1)!.rules[index] as { value: unknown };
+const last = (log: ConditionValue[], index = 0) => log.at(-1)!.rules[index] as { value: unknown };
 test('regression #3: deleting a middle row does not hand its local state to the next row', () => {
 	render(
 		<Host
@@ -101,7 +101,7 @@ test('stable keys: nested groups keep their state; hosts that clone values get a
 	assert.equal(within(rows()[0]).getAllByText('still here').length > 0, true);
 });
 test('regression #5: changing an operator to contains never merges rows', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(
 		<Host
 			log={log}
@@ -172,17 +172,17 @@ test('issues mark the control they belong to; group issues stay in the toolbar l
 	await hover(nested.querySelector<HTMLElement>('.axc-required')!);
 	assert.ok(screen.getByText('至少添加一项'));
 	cleanup();
-	render(<AxcCondition fields={fields} allowEmpty value={group()} onChange={() => {}} />);
+	render(<ConditionEditor fields={fields} allowEmpty value={group()} onChange={() => {}} />);
 	assert.equal(screen.queryByText('至少添加一项'), null);
 });
 test('group-level issues: combinator, depth and negation', async () => {
 	const bad = { combinator: 'xor', not: true, rules: [{ combinator: 'and', not: false, rules: [] }] };
 	render(
-		<AxcCondition
+		<ConditionEditor
 			fields={fields}
 			maxLevels={1}
 			allowNot={false}
-			value={bad as unknown as AxcConditionValue}
+			value={bad as unknown as ConditionValue}
 			onChange={() => {}}
 		/>,
 	);
@@ -192,7 +192,7 @@ test('group-level issues: combinator, depth and negation', async () => {
 });
 test('a negated group under allowNot: false still shows its real option, marked invalid', async () => {
 	render(
-		<AxcCondition
+		<ConditionEditor
 			fields={fields}
 			allowNot={false}
 			value={{ combinator: 'or', not: true, rules: [{ field: 'title', operator: '=', value: 'x' }] }}
@@ -214,7 +214,7 @@ test('a number box keeps the text being typed while it still means the stored nu
 		assert.equal((fireEvent.change(box, { target: { value: text } }), box.value), text);
 });
 test('regression #8: number drafts are parsed strictly', () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'count', operator: '=', value: '' })} />);
 	const box = cell('数量条件值');
 	const emitted = (text: string) => (fireEvent.change(input(box), { target: { value: text } }), last(log).value);
@@ -228,7 +228,7 @@ test('regression #8: number drafts are parsed strictly', () => {
 	assert.equal(invalid(box), true);
 });
 test('field and operator changes produce typed drafts', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	const row = () => rows()[0];
 	await choose(cell('条件字段', row()), '启用');
@@ -243,10 +243,10 @@ test('field and operator changes produce typed drafts', async () => {
 	assert.deepEqual(last(log).value, [2, 9]);
 	await choose(cell('条件操作符', row()), '为空');
 	assert.deepEqual(log.at(-1)!.rules[0], { field: 'count', operator: 'null', value: null });
-	assert.equal(screen.queryByRole('group', { name: '数量条件值' }), null, 'no value control without a value');
+	assert.equal(screen.queryByLabelText('数量条件值'), null, 'no value control without a value');
 });
 test('the field list filters as you type', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	const box = cell('条件字段');
 	fireEvent.click(box.querySelector('.semi-select')!);
@@ -257,7 +257,7 @@ test('the field list filters as you type', async () => {
 	assert.equal(log.at(-1)!.rules[0] && (log.at(-1)!.rules[0] as { field: string }).field, 'body');
 });
 test('dates and datetimes come from the picker; datetimes are stored as UTC ISO strings', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(
 		<Host
 			log={log}
@@ -286,9 +286,9 @@ test('dates and datetimes come from the picker; datetimes are stored as UTC ISO 
 	if (clear) fireEvent.click(clear);
 });
 test('reference-only fields keep the reference across operator changes', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'a', operator: '=', value: 'b', valueSource: 'field' })} />);
-	assert.equal(screen.queryByRole('group', { name: '值来源' }), null);
+	assert.equal(screen.queryByLabelText('值来源'), null);
 	await choose(cell('条件操作符'), '大于');
 	assert.deepEqual(log.at(-1)!.rules[0], { field: 'a', operator: '>', value: 'b', valueSource: 'field' });
 	await choose(cell('条件操作符'), '为空');
@@ -302,10 +302,10 @@ test('a field that allows both sources switches between a fixed value and anothe
 		{ name: 'c', label: '丙', dataType: 'number', disabled: true },
 		{ name: 's', label: '文本' },
 	];
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	function Both() {
 		const [value, setValue] = useState(group({ field: 'a', operator: '=', value: 3 }));
-		return <AxcCondition fields={both} value={value} onChange={(next) => (log.push(next), setValue(next))} />;
+		return <ConditionEditor fields={both} value={value} onChange={(next) => (log.push(next), setValue(next))} />;
 	}
 	render(<Both />);
 	await choose(cell('值来源'), '引用字段');
@@ -323,7 +323,7 @@ test('a field that allows both sources switches between a fixed value and anothe
 	assert.deepEqual(last(log), { field: 'a', operator: '=', value: '' });
 });
 test('enum, boolean and multi-choice values use the matching control', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(
 		<Host
 			log={log}
@@ -341,7 +341,7 @@ test('enum, boolean and multi-choice values use the matching control', async () 
 	await choose(cell('启用条件值'), '否');
 	assert.equal(last(log, 2).value, false);
 });
-test('readOnly, disabled and missing onChange lock every control', () => {
+test('readOnly and disabled lock every control', () => {
 	const value = group(
 		{ field: 'title', operator: 'in', value: ['x'] },
 		{ field: 'at', operator: '=', value: '' },
@@ -354,27 +354,24 @@ test('readOnly, disabled and missing onChange lock every control', () => {
 				node.getAttribute('aria-disabled') === 'true' ||
 				node.classList.contains('semi-select-disabled'),
 		);
-	render(<AxcCondition fields={fields} value={value} readOnly onChange={() => assert.fail('no writes')} />);
+	render(<ConditionEditor fields={fields} value={value} readOnly onChange={() => assert.fail('no writes')} />);
 	assert.equal(screen.queryByRole('button'), null, 'readOnly hides add/remove');
 	assert.ok(locked());
 	cleanup();
-	render(<AxcCondition fields={fields} value={value} disabled onChange={() => assert.fail('no writes')} />);
+	render(<ConditionEditor fields={fields} value={value} disabled onChange={() => assert.fail('no writes')} />);
 	assert.ok(screen.getAllByRole('button').length > 0, 'disabled keeps the layout');
-	assert.ok(locked());
-	cleanup();
-	render(<AxcCondition fields={fields} value={value} />);
 	assert.ok(locked());
 });
 test('allowNot: false offers only the two plain group logics in every group', async () => {
 	render(
-		<AxcCondition
+		<ConditionEditor
 			fields={fields}
 			allowNot={false}
 			value={group(group({ field: 'title', operator: '=', value: 'x' }))}
 			onChange={() => {}}
 		/>,
 	);
-	assert.equal(screen.getAllByRole('group', { name: '条件组逻辑' }).length, 2);
+	assert.equal(screen.getAllByRole('combobox', { name: '条件组逻辑' }).length, 2);
 	fireEvent.click(cell('条件组逻辑').querySelector('.semi-select')!);
 	assert.deepEqual(
 		screen.getAllByRole('option').map((option) => option.textContent),
@@ -382,7 +379,7 @@ test('allowNot: false offers only the two plain group logics in every group', as
 	);
 });
 test('add rule and add group (hidden at maxLevels)', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} maxLevels={2} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	fireEvent.click(screen.getByRole('button', { name: /添加条件$/ }));
 	assert.deepEqual(log.at(-1)!.rules[1], { field: 'title', operator: '=', value: '' });
@@ -395,7 +392,7 @@ test('add rule and add group (hidden at maxLevels)', async () => {
 	assert.equal(screen.getAllByRole('button', { name: /添加条件$/ }).length, 2, 'the nested group can still add rules');
 });
 test('one Select picks the group logic: each option sets combinator and not', async () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	const box = cell('条件组逻辑');
 	assert.equal(box.querySelector('.semi-select-selection')?.textContent, '任一满足');
@@ -418,7 +415,7 @@ test('one Select picks the group logic: each option sets combinator and not', as
 });
 test('adding a rule is disabled when every field is disabled', () => {
 	render(
-		<AxcCondition
+		<ConditionEditor
 			fields={[{ name: 'x', label: 'X', disabled: true }]}
 			value={group()}
 			allowEmpty
@@ -428,7 +425,7 @@ test('adding a rule is disabled when every field is disabled', () => {
 	assert.equal(screen.getByRole('button', { name: /添加条件$/ }).hasAttribute('disabled'), true);
 });
 test('word lists: Enter commits, blanks and duplicates drop, multi-line paste adds one word per line, tags can be removed', () => {
-	const log: AxcConditionValue[] = [];
+	const log: ConditionValue[] = [];
 	render(
 		<Host
 			log={log}
@@ -458,12 +455,12 @@ test('word lists: Enter commits, blanks and duplicates drop, multi-line paste ad
 });
 test('a broken catalog fails loudly instead of rendering something half-working', () => {
 	const bad = [
-		{ name: 'n', label: 'N', dataType: 'number', values: [{ value: '1', label: '1' }] },
+		{ name: 'n', label: 'N', dataType: 'number', options: [{ value: '1', label: '1' }] },
 	] as unknown as ConditionField[];
 	const original = console.error;
 	console.error = () => {};
 	try {
-		assert.throws(() => render(<AxcCondition fields={bad} value={group()} />), TypeError);
+		assert.throws(() => render(<ConditionEditor fields={bad} value={group()} onChange={() => {}} />), TypeError);
 	} finally {
 		console.error = original;
 	}
@@ -475,4 +472,27 @@ test('nested groups are bordered, indented blocks; negation adds no styling', as
 	assert.equal(groups[0].hasAttribute('data-not'), false);
 	assert.equal(groups[0].className, 'axc-group');
 	assert.equal(groups[1].parentElement?.className, 'axc-subgroup');
+});
+test('every editor control is named after its role in the rule', () => {
+	render(
+		<Host
+			initial={group(
+				{ field: 'title', operator: 'contains', value: '示例' },
+				{ field: 'count', operator: 'between', value: [1, 10] },
+				{ field: 'on', operator: '=', value: true },
+				{ field: 'tag', operator: '=', value: 'x' },
+			)}
+		/>,
+	);
+	assert.equal(screen.getAllByRole('combobox', { name: '条件字段' }).length, 4);
+	assert.equal(screen.getAllByRole('combobox', { name: '条件操作符' }).length, 4);
+	assert.ok(screen.getByRole('combobox', { name: '条件组逻辑' }));
+	assert.ok(screen.getByRole('textbox', { name: '标题条件值' }));
+	assert.ok(screen.getByRole('textbox', { name: '数量条件值 下限' }));
+	assert.ok(screen.getByRole('textbox', { name: '数量条件值 上限' }));
+	assert.ok(screen.getByRole('combobox', { name: '启用条件值' }));
+	assert.ok(screen.getByRole('combobox', { name: '标签条件值' }));
+	// Semi's own fallback name for a select with a value is "selected"; the label must win over it.
+	assert.equal(screen.queryAllByRole('combobox', { name: 'selected' }).length, 0);
+	assert.equal(screen.queryAllByRole('combobox', { name: '' }).length, 0);
 });

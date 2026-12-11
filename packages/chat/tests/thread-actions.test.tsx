@@ -17,11 +17,13 @@ const names = [
 ];
 const present = () => names.filter((name) => screen.queryByRole('button', { name }));
 const callbacks = (log: unknown[][]): Partial<ChatThreadProps> => ({
-	onRetry: (...args) => void log.push(['retry', ...args]),
-	onRegenerate: (...args) => void log.push(['regenerate', ...args]),
-	onEdit: (...args) => void log.push(['edit', ...args]),
-	onFork: (...args) => void log.push(['fork', ...args]),
-	onFeedback: (...args) => void log.push(['feedback', ...args]),
+	actions: {
+		onRetry: (...args) => void log.push(['retry', ...args]),
+		onRegenerate: (...args) => void log.push(['regenerate', ...args]),
+		onEdit: (...args) => void log.push(['edit', ...args]),
+		onFork: (...args) => void log.push(['fork', ...args]),
+		onFeedback: (...args) => void log.push(['feedback', ...args]),
+	},
 });
 const done = (extra: Partial<ChatMessage> = {}) => message('m1', [text('t', '你好')], { actions: all, ...extra });
 test('without a flag or without a callback a button is not shown', async () => {
@@ -39,11 +41,13 @@ test('without a flag or without a callback a button is not shown', async () => {
 	]);
 	await view.update({
 		messages: [done()],
-		onRetry: undefined,
-		onRegenerate: undefined,
-		onEdit: undefined,
-		onFork: undefined,
-		onFeedback: undefined,
+		actions: {
+			onRetry: undefined,
+			onRegenerate: undefined,
+			onEdit: undefined,
+			onFork: undefined,
+			onFeedback: undefined,
+		},
 	});
 	assert.deepEqual(present(), [threadText.copy]);
 	for (const flag of ['retry', 'regenerate', 'edit', 'fork', 'feedback'] as const) {
@@ -64,7 +68,7 @@ test('without a flag or without a callback a button is not shown', async () => {
 });
 test('retry shows only for messages in the error status', async () => {
 	const log: unknown[][] = [];
-	const view = await renderThread({ messages: [done({ status: 'error' })], ...callbacks(log) });
+	const view = await renderThread({ messages: [done({ status: 'failed' })], ...callbacks(log) });
 	assert.ok(screen.getByRole('button', { name: threadText.retry }));
 	fireEvent.click(screen.getByRole('button', { name: threadText.retry }));
 	await settle();
@@ -97,7 +101,7 @@ test('copy writes the text parts to the clipboard unless onCopy replaces it', as
 	fireEvent.click(screen.getByRole('button', { name: threadText.copy }));
 	await settle();
 	assert.deepEqual(written, ['第一段\n\n第二段']);
-	await view.update({ onCopy: (...args) => void copies.push(args) });
+	await view.update({ actions: { onCopy: (...args) => void copies.push(args) } });
 	fireEvent.click(screen.getByRole('button', { name: threadText.copy }));
 	await settle();
 	assert.equal(written.length, 1);
@@ -123,8 +127,10 @@ test('regenerate, fork and feedback call their callbacks with the message', asyn
 test('a failing action toasts its error and the button works again', async () => {
 	await renderThread({
 		messages: [done()],
-		onFork: async () => {
-			throw new Error('分支失败');
+		actions: {
+			onFork: async () => {
+				throw new Error('分支失败');
+			},
 		},
 	});
 	fireEvent.click(screen.getByRole('button', { name: threadText.fork }));
@@ -146,11 +152,13 @@ test('editing resends only after the impact preview is confirmed in a danger dia
 	const previews: string[] = [];
 	await renderThread({
 		messages: [user()],
-		onPreviewEdit: async (owner) => {
-			previews.push(owner.id);
-			return '将丢弃之后的 3 条消息';
+		actions: {
+			onPreviewEdit: async (owner) => {
+				previews.push(owner.id);
+				return '将丢弃之后的 3 条消息';
+			},
+			onEdit: (...args) => void edits.push(args),
 		},
-		onEdit: (...args) => void edits.push(args),
 	});
 	const box = await startEdit();
 	assert.equal(box.value, '原来的问题');
@@ -173,8 +181,7 @@ test('cancelling the dialog or the editor never calls onEdit', async () => {
 	const edits: unknown[][] = [];
 	await renderThread({
 		messages: [user()],
-		onPreviewEdit: () => '影响',
-		onEdit: (...args) => void edits.push(args),
+		actions: { onPreviewEdit: () => '影响', onEdit: (...args) => void edits.push(args) },
 	});
 	await startEdit();
 	fireEvent.click(confirm());
@@ -195,7 +202,7 @@ test('cancelling the dialog or the editor never calls onEdit', async () => {
 });
 test('without onPreviewEdit the edit is sent directly', async () => {
 	const edits: unknown[][] = [];
-	await renderThread({ messages: [user()], onEdit: (...args) => void edits.push(args) });
+	await renderThread({ messages: [user()], actions: { onEdit: (...args) => void edits.push(args) } });
 	const box = await startEdit();
 	fireEvent.change(box, { target: { value: '直接发送' } });
 	fireEvent.click(confirm());
@@ -207,9 +214,11 @@ test('without onPreviewEdit the edit is sent directly', async () => {
 test('a rejected onEdit keeps the dialog open; a failing preview or direct edit toasts and keeps the editor', async () => {
 	const view = await renderThread({
 		messages: [user()],
-		onPreviewEdit: () => '影响',
-		onEdit: async () => {
-			throw new Error('保存失败');
+		actions: {
+			onPreviewEdit: () => '影响',
+			onEdit: async () => {
+				throw new Error('保存失败');
+			},
 		},
 	});
 	await startEdit();
@@ -219,9 +228,13 @@ test('a rejected onEdit keeps the dialog open; a failing preview or direct edit 
 	fireEvent.click(within(dialog).getByText(threadText.editConfirm).closest('button')!);
 	await waitFor(() => assert.ok(screen.getByText('保存失败')));
 	assert.ok(screen.getByText('影响'));
+	fireEvent.click(within(dialog).getByText(threadText.cancel).closest('button')!);
+	await settle();
 	await view.update({
-		onPreviewEdit: async () => {
-			throw new Error('无法预览');
+		actions: {
+			onPreviewEdit: async () => {
+				throw new Error('无法预览');
+			},
 		},
 	});
 	assert.ok(screen.getByRole('textbox', { name: threadText.editInput }));
@@ -234,20 +247,20 @@ test('a rejected onEdit keeps the dialog open; a failing preview or direct edit 
 	assert.equal(confirm().disabled, false);
 });
 test('an edit is kept while the edited message scrolls out of the window', async () => {
-	await renderThread({ messages: [user()], onEdit: () => undefined });
+	await renderThread({ messages: [user()], actions: { onEdit: () => undefined } });
 	const box = await startEdit();
 	fireEvent.change(box, { target: { value: '草稿' } });
 	assert.equal((screen.getByRole('textbox', { name: threadText.editInput }) as HTMLTextAreaElement).value, '草稿');
 });
 test('switching threads drops an edit in progress', async () => {
-	const view = await renderThread({ messages: [user()], onEdit: () => {} });
+	const view = await renderThread({ messages: [user()], actions: { onEdit: () => {} } });
 	await startEdit();
 	assert.ok(screen.getByRole('textbox', { name: threadText.editInput }));
 	await view.update({ threadId: 'other' });
 	assert.equal(screen.queryByRole('textbox', { name: threadText.editInput }), null);
 });
 test('Escape cancels an edit, but not while an input method is composing', async () => {
-	await renderThread({ messages: [user()], onEdit: () => undefined });
+	await renderThread({ messages: [user()], actions: { onEdit: () => undefined } });
 	const box = await startEdit();
 	fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
 	assert.ok(screen.getByRole('textbox', { name: threadText.editInput }));

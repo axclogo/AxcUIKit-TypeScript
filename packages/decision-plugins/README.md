@@ -60,7 +60,7 @@ export function RuleEditor() {
 }
 ```
 
-`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action.
+`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action. Runtime helpers are public: `indexDecisionPlugins`, `newPluginPlan`, `isIdentifier`, `recordInputs`, `pluginFields`, `runPluginDecision`, `requiredText`, `validateHttp`, `httpRequest` and `javascript`.
 
 ## Presets and application responsibilities
 
@@ -111,7 +111,7 @@ The precondition is optional. A false precondition skips invocation. The postcon
 
 ## HTTP testing and JavaScript execution
 
-HTTP supports GET, POST, PUT, PATCH and DELETE. Query and header rows contain `{ key, source: 'literal' | 'input', value }`; `value` is literal text or an input argument name. JSON body text can use `{ "$input": "argumentName" }` as an entire value to insert a typed input, including nested objects and arrays. An empty `body` sends no body and shows only 添加; adding one opens the JSON editor (`JsonObjectEditor`, loaded lazily, so hosts also import `@axclogo/uikit/json-editor/styles.css`) on `{}`, and its remove action clears `body` again. Tree edits are stored as JSON text with two-space indentation; source text is stored as typed, including invalid text, which the editor marks and validation rejects. GET does not accept a body. Requests use the browser's CORS and CSP rules. Do not store secrets in persisted rule configuration.
+HTTP supports GET, POST, PUT, PATCH and DELETE. Query and header rows contain `{ key, source: 'literal' | 'input', value }`; `value` is literal text or an input argument name. JSON body text can use `{ "$input": "argumentName" }` as an entire value to insert a typed input, including nested objects and arrays. An empty `body` sends no body and shows only 添加; adding one opens the JSON editor (`JsonEditor`, loaded lazily, so hosts also import `@axclogo/uikit/json-editor/styles.css`) on `{}`, and its remove action clears `body` again. Tree edits are stored as JSON text with two-space indentation; source text is stored as typed, including invalid text, which the editor marks and validation rejects. GET does not accept a body. Requests use the browser's CORS and CSP rules. Do not store secrets in persisted rule configuration.
 
 A successful **Test plugin** is required before HTTP can be saved. Testing executes the plugin directly on the selected sample and shows its read-only JSON response, followed by output-path definitions and the mapped preview. Query parameters, headers and outputs are tables laid out like the JSON editor's parameter tree: a header with the column captions and the add action, then one line per row with its remove action. Output lines read name, type, JSONPath. It does not run the precondition or postcondition. Changing request configuration, inputs, sample or integration invalidates the test. A non-2xx response, network error or invalid JSON remains an error. A mock decision result does not satisfy this test requirement.
 
@@ -125,14 +125,30 @@ A `DecisionPlugin` defines `id`, `label`, `initialConfig`, `renderEditor`, `vali
 
 `renderEditor(props)` is a render callback, not a React component: return a stable component element, and place hooks inside that component. `props` supplies `config`, `onChange`, `inputs`, `outputs`, and optional `assist`. Build controls with Semi at `size="small"` to match the compact built-in editors. Keep editor-only state out of `config`. Persist only JSON; execution functions and credentials belong outside the rule.
 
-The optional `assist` prop uses `AxcAssistTransport` from the Condition entry. Omit it to disable assistance. Its `models` list and `generate(request, signal)` callback are host-owned; `generate` returns parsed JSON matching the requested response schema. This authoring callback is separate from the AI decision plugin, whose invocation returns raw text.
+The optional `assist` prop uses `AssistTransport` from the Condition entry. Omit it to disable assistance. Its `models` list and `generate(request, signal)` callback are host-owned; `generate` returns parsed JSON matching the requested response schema. This authoring callback is separate from the AI decision plugin, whose invocation returns raw text.
 
 Assistance can draft preconditions, postconditions, AI prompts and JavaScript source. Custom editors can reuse `PluginTextAssist` with `assist`, `context`, `value`, `target` and `onApply`. Text drafts have `{ explanation: string, value: string }`; the user reviews and explicitly adopts a draft before configuration changes. Assistance does not execute generated code or decide a match.
 
 ## Runtime and evidence
 
-`registerDecisionPlugins` builds a registry; `runPluginDecision` accepts `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and optional `onEvidence`. It asks Eval for precondition evaluation and mapped inputs, invokes the selected plugin, then returns the correlated result to Eval for output extraction and postcondition evaluation. Eval receives the catalog unchanged; its operators match `@axclogo/eval/operators.json`. Eval itself performs no HTTP, model or script execution. A plan whose `plugin` is not in the registry cannot run: `runPluginDecision` throws `TypeError`, and the editor keeps the stored id visible as a disabled choice with a 插件未开放 error until the user picks a registered plugin.
+`JsonValue` and `JsonObject` are the JSON editor's types from `@axclogo/uikit/json-editor`; configuration,
+inputs and outputs are JSON objects, not a second JSON type hierarchy. `indexDecisionPlugins` builds a registry; `runPluginDecision` accepts `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and optional `onEvidence`. It asks Eval for precondition evaluation and mapped inputs, invokes the selected plugin, then returns the correlated result to Eval for output extraction and postcondition evaluation. At the Eval 0.4 protocol boundary, the runtime and editor map public field `options` to Eval's required `values`; the public catalog remains unchanged. Eval's operators match `@axclogo/eval/operators.json`. Eval itself performs no HTTP, model or script execution. A plan whose `plugin` is not in the registry cannot run: `runPluginDecision` throws `TypeError`, and the editor keeps the stored id visible as a disabled choice with a 插件未开放 error until the user picks a registered plugin.
 
 The editor also accepts `onEvidence`. Evidence snapshots include the attempted plan and evaluation outcome; the host decides whether to persist them. Errors and failed replies remain visible, and evidence callbacks are not silently swallowed. Persist `PluginPlan`, not transient test responses, request IDs or UI state. For protocol details and structured validation errors, consult the matching AxcEval API reference.
 
-The runtime callback adds `resultSource: "plugin" | "sample"` to each snapshot so stored sample simulations remain distinguishable from live execution.
+The runtime callback adds `resultSource: "plugin" | "sample"` to each snapshot so stored sample simulations remain distinguishable from live execution. Plugin replies use public `status: "done"` or `status: "failed"`. At the Eval 0.4 boundary the runtime maps `done` to `ok` and maps Eval's outcome back to UIKit's `done`; the public contract never exposes `ok`. The editor and `PluginTextAssist` forward root refs, merge `className`/`style`, and pass native HTML attributes to their root elements.
+
+<!-- css-variables:start -->
+
+## Style variables
+
+These are the only supported style adjustments. Set them on the component, an ancestor or `:root`; each default is the `var()` fallback where the package reads it, and Semi tokens in a default follow the host theme. Other classes and values are internal and may change. Generated from `scripts/style-contract.mjs` by `npm run css-variables`.
+
+| Variable                         | Default                           | Adjusts                                               |
+| -------------------------------- | --------------------------------- | ----------------------------------------------------- |
+| `--axc-plugin-radius`            | `var(--semi-border-radius-large)` | Corner radius of editor sections.                     |
+| `--axc-plugin-border-color`      | `var(--semi-color-border)`        | Border color of editor sections and parameter tables. |
+| `--axc-plugin-background`        | `var(--semi-color-bg-1)`          | Editor section background.                            |
+| `--axc-plugin-header-background` | `var(--semi-color-bg-0)`          | Parameter table header background.                    |
+
+<!-- css-variables:end -->

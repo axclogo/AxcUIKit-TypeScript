@@ -42,7 +42,7 @@ export function operatorsFor(field: ConditionField): ConditionOperator[] {
 		case 'enum':
 			return [...equality, ...membership, ...empty];
 		case 'array':
-			return field.values !== undefined
+			return field.options !== undefined
 				? [op('hasAny', 'list'), op('hasAll', 'list'), op('hasNone', 'list'), ...empty]
 				: [op('contains'), op('doesNotContain'), op('containsAny', 'list'), op('containsAll', 'list'), ...empty];
 		case 'object':

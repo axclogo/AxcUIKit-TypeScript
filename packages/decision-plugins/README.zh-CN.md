@@ -61,6 +61,8 @@ export function RuleEditor() {
 ```
 
 `newPluginPlan` 创建包含空后置条件的草稿，执行、保存前须补全。传入 `onSave` 后显示保存操作，保存前会校验完整规则。
+运行时辅助函数均为公开导出：`indexDecisionPlugins`、`newPluginPlan`、`isIdentifier`、`recordInputs`、
+`pluginFields`、`runPluginDecision`、`requiredText`、`validateHttp`、`httpRequest` 和 `javascript`。
 
 ## 五种预置插件与职责边界
 
@@ -111,7 +113,7 @@ AI 始终提供 `plugin.text`，内容为原始回答。如果完整回答可解
 
 ## HTTP 测试与 JavaScript 执行
 
-HTTP 支持 GET、POST、PUT、PATCH、DELETE。查询参数和请求头每行格式为 `{ key, source: 'literal' | 'input', value }`；`value` 是固定文本或入参名。JSON 请求体中可以用完整值 `{ "$input": "参数名" }` 插入有类型的入参，包括嵌套对象、数组。`body` 为空表示不发送请求体，只显示“添加”；添加后以 `{}` 打开 JSON 编辑器（`JsonObjectEditor`，按需加载，宿主还需引入 `@axclogo/uikit/json-editor/styles.css`），移除后 `body` 重新为空。参数树的修改以两空格缩进的 JSON 文本保存；源码模式按输入原样保存，无效文本也保留，编辑器会标出错误，校验时拒绝。GET 不接受请求体。请求遵循浏览器 CORS、CSP 限制；不要把密钥保存在规则配置中。
+HTTP 支持 GET、POST、PUT、PATCH、DELETE。查询参数和请求头每行格式为 `{ key, source: 'literal' | 'input', value }`；`value` 是固定文本或入参名。JSON 请求体中可以用完整值 `{ "$input": "参数名" }` 插入有类型的入参，包括嵌套对象、数组。`body` 为空表示不发送请求体，只显示“添加”；添加后以 `{}` 打开 JSON 编辑器（`JsonEditor`，按需加载，宿主还需引入 `@axclogo/uikit/json-editor/styles.css`），移除后 `body` 重新为空。参数树的修改以两空格缩进的 JSON 文本保存；源码模式按输入原样保存，无效文本也保留，编辑器会标出错误，校验时拒绝。GET 不接受请求体。请求遵循浏览器 CORS、CSP 限制；不要把密钥保存在规则配置中。
 
 HTTP 保存前必须成功点击一次“测试插件”。测试会使用所选样本直接调用插件，下方只读 JSON 编辑区展示返回结果，再下方定义输出路径并预览提取值。查询参数、请求头和插件输出都是与 JSON 编辑器参数树相同布局的表格：表头为列名和添加按钮，每行末尾是移除按钮。插件输出每行依次为输出名、类型、JSONPath。这个操作不执行前置、后置条件。修改请求配置、输入映射、样本或接入服务后须重新测试。非 2xx、网络错误、无效 JSON 都会报错。“使用样例输出”的模拟判断不能替代真实 HTTP 测试。
 
@@ -125,14 +127,18 @@ JavaScript 填写函数体，例如 `return { score: input.minimum + 1 };`，支
 
 `renderEditor(props)` 是渲染回调，不是 React 组件：返回稳定组件元素，在该组件内部使用 hooks。`props` 包含 `config`、`onChange`、`inputs`、`outputs`，以及可选的 `assist`。控件请使用 Semi（`size="small"`），以保持与内置编辑器一致的紧凑布局。仅持久化 JSON 配置；临时编辑状态、执行函数、凭据不放入规则。
 
-`assist` 使用 Condition 入口的 `AxcAssistTransport`，不传则关闭辅助功能。`models` 目录和 `generate(request, signal)` 均由宿主提供；`generate` 返回符合请求 schema 的已解析 JSON。这个辅助编写接口与返回原始文本的 AI 判断插件执行接口分开。
+`assist` 使用 Condition 入口的 `AssistTransport`，不传则关闭辅助功能。`models` 目录和 `generate(request, signal)` 均由宿主提供；`generate` 返回符合请求 schema 的已解析 JSON。这个辅助编写接口与返回原始文本的 AI 判断插件执行接口分开。
 
 辅助功能可生成前置条件、后置条件、AI 提示词和 JavaScript 源码。自定义插件也可使用 `PluginTextAssist`，传入 `assist`、`context`、`value`、`target`、`onApply`。文本草稿格式为 `{ explanation: string, value: string }`，用户审核并明确采用后才写回配置。辅助生成不自动执行代码，也不代替条件判断。
 
 ## 运行与留证
 
-`registerDecisionPlugins` 创建注册表；`runPluginDecision` 接受 `plan`、`catalog`、`record`、`plugins`、`evaluator`、`signal` 和可选 `onEvidence`。它先由 Eval 判断前置并生成插件入参，再调用选中插件，将关联的结果交回 Eval 提取输出并判断后置。Eval 原样接收目录，其操作符与 `@axclogo/eval/operators.json` 一致。Eval 本身不发 HTTP 请求、不执行模型或脚本。计划中的 `plugin` 不在注册表里时无法运行：`runPluginDecision` 抛出 `TypeError`，编辑器保留原 id 作为禁用选项并显示「插件未开放」，直到用户选择已注册的插件。
+`JsonValue` 与 `JsonObject` 直接使用 `@axclogo/uikit/json-editor` 的类型；配置、输入与输出统一为 JSON 对象，
+不维护第二套 JSON 类型。`indexDecisionPlugins` 创建注册表；`runPluginDecision` 接受 `plan`、`catalog`、`record`、`plugins`、`evaluator`、`signal` 和可选 `onEvidence`。它先由 Eval 判断前置并生成插件入参，再调用选中插件，将关联的结果交回 Eval 提取输出并判断后置。在 Eval 0.4 协议边界，运行时与编辑器把公开字段 `options` 映射为 Eval 要求的 `values`，公开目录保持不变；其操作符与 `@axclogo/eval/operators.json` 一致。Eval 本身不发 HTTP 请求、不执行模型或脚本。计划中的 `plugin` 不在注册表里时无法运行：`runPluginDecision` 抛出 `TypeError`，编辑器保留原 id 作为禁用选项并显示「插件未开放」，直到用户选择已注册的插件。
 
 编辑器同样接受 `onEvidence`。快照包含本次规则与判断结果，宿主自行决定是否保存。失败结果和错误保持可见；留证回调抛错不会被静默吞掉。持久化 `PluginPlan`，不要把临时测试结果、请求 ID 或 UI 状态写进协议。详细协议和结构化校验错误请查阅配套 AxcEval API 文档。
 
 运行编排回调会在每条快照加入 `resultSource: "plugin" | "sample"`，外部保存时可明确区分实际执行和样例模拟。
+插件回复公开状态统一为 `done` 或 `failed`；在 Eval 0.4 边界，运行时把 `done` 映射为 `ok`，再把 Eval
+结果映射回 UIKit 的 `done`，公开契约不暴露 `ok`。编辑器与
+`PluginTextAssist` 都转发根元素 `ref`、合并 `className`/`style`，并把原生 HTML 属性传给根元素。

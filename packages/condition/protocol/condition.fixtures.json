@@ -36,7 +36,7 @@
 				"name": "kind",
 				"label": "Kind",
 				"dataType": "enum",
-				"values": [
+				"options": [
 					{
 						"value": "a",
 						"label": "A"
@@ -52,7 +52,7 @@
 				"name": "tags",
 				"label": "Tags",
 				"dataType": "array",
-				"values": [
+				"options": [
 					{
 						"value": "x",
 						"label": "X"

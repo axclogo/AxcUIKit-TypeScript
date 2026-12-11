@@ -16,7 +16,7 @@ Renders only the visible window plus `overscan` items. Item heights are measured
 | Prop                                                 | Type                          | Description                                                                                                                                                                                                               |
 | ---------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `items`                                              | `readonly T[]`                | Items to render.                                                                                                                                                                                                          |
-| `getKey`                                             | `(item, index) => Key`        | Stable key. Optional when items have an `id`, required otherwise.                                                                                                                                                         |
+| `getKey`                                             | `(item, index) => Key`        | Stable key. Optional when items have an `id`, required otherwise. The shared `KeyProps<T>` contract is exported.                                                                                                          |
 | `renderItem`                                         | `(item, index) => ReactNode`  | Renders one item.                                                                                                                                                                                                         |
 | `estimateSize`                                       | `number`                      | Estimated height before measuring. Default 48.                                                                                                                                                                            |
 | `overscan`                                           | `number`                      | Extra items on each side. Default 6.                                                                                                                                                                                      |
@@ -26,6 +26,8 @@ Renders only the visible window plus `overscan` items. Item heights are measured
 | `height`                                             | `number \| string`            | Container height. Default fills the parent.                                                                                                                                                                               |
 | `role`, `aria-label`, `aria-labelledby`, `aria-live` |                               | Passed to the scroll container, for example `role="log" aria-live="polite"`.                                                                                                                                              |
 | `className`, `style`                                 |                               | Applied to the outer element.                                                                                                                                                                                             |
+| native attributes                                    | React div attributes          | Forwarded to the outer element; `role` and list ARIA attributes remain on the scroll container.                                                                                                                           |
+| `ref`                                                | `Ref<HTMLDivElement>`         | Identifies the outer element.                                                                                                                                                                                             |
 
 ```tsx
 <VirtualList
@@ -42,14 +44,33 @@ Renders only the visible window plus `overscan` items. Item heights are measured
 
 Semi `List` whose items move by dragging a handle (`IconHandle`) or by pressing ArrowUp or ArrowDown on it. The host owns the order and passes the new `items` after `onMove` or `onReorder`. Keyboard moves keep focus on the moved handle and moves past the ends are ignored.
 
-| Prop                                                                  | Type                         | Description                                          |
-| --------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------- |
-| `items`                                                               | `readonly T[]`               | Items in order.                                      |
-| `getKey`                                                              | `(item) => Key`              | Stable key. Optional when items have an `id`.        |
-| `renderItem`                                                          | `(item, index) => ReactNode` | Content beside the handle.                           |
-| `label`                                                               | `string`                     | Accessible name of the list.                         |
-| `handleLabel`                                                         | `(item, index) => string`    | Accessible name of a handle. Default `移动 <key>`.   |
-| `onMove`                                                              | `(from, to) => void`         | Old and new index.                                   |
-| `onReorder`                                                           | `(keys) => void`             | Keys in the new order.                               |
-| `canReorder`                                                          | `(item, index) => boolean`   | Hide the handle and reject disabled sources/targets. |
-| [Public interface](api/index.api.md) is generated with `npm run api`. |
+| Prop                 | Type                         | Description                                          |
+| -------------------- | ---------------------------- | ---------------------------------------------------- |
+| `items`              | `readonly T[]`               | Items in order.                                      |
+| `getKey`             | `(item, index) => Key`       | Stable key. Optional when items have an `id`.        |
+| `renderItem`         | `(item, index) => ReactNode` | Content beside the handle.                           |
+| `label`              | `string`                     | Accessible name of the list.                         |
+| `handleLabel`        | `(item, index) => string`    | Accessible name of a handle. Default `移动 <key>`.   |
+| `onMove`             | `(from, to) => void`         | Old and new index.                                   |
+| `onReorder`          | `(keys) => void`             | Keys in the new order.                               |
+| `canReorder`         | `(item, index) => boolean`   | Hide the handle and reject disabled sources/targets. |
+| `className`, `style` |                              | Applied to the outer element.                        |
+| native attributes    | React div attributes         | Forwarded to the outer element.                      |
+| `ref`                | `Ref<HTMLDivElement>`        | Identifies the outer element.                        |
+
+[Public interface](api/index.api.md) is generated with `npm run api`.
+
+## Styling
+
+The package stylesheet uses Semi tokens for colors and has no public style
+variables. Adjust the lists through their props (`height`, `className`, `style`
+and native attributes); other stylesheet values are internal. Motion does not
+depend on system settings.
+
+<!-- css-variables:start -->
+
+## Style variables
+
+This package has no public style variables. Adjust it through its props (`className`, `style` and the documented Semi pass-through); its stylesheet classes are internal.
+
+<!-- css-variables:end -->

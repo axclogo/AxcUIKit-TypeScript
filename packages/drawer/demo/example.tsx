@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
-import { Dialog, ImagePreview } from '@axclogo/uikit/feedback';
+import { Dialog } from '@axclogo/uikit/feedback';
+import { ImagePreview } from '@axclogo/uikit/overlay';
 import { Drawer, type DrawerAnimation, type DrawerSize } from '../src/index.js';
 import '../../feedback/src/styles.css';
 import '../src/styles.css';
@@ -27,14 +28,18 @@ export function DrawerExample() {
 			<Space spacing={12} wrap>
 				<Select
 					size="small"
-					prefix="宽度"
+					insetLabel="宽度"
+					insetLabelId="drawer-demo-size"
+					aria-labelledby="drawer-demo-size"
 					value={size}
 					optionList={sizes.map((s) => ({ value: s, label: s }))}
 					onChange={(value) => setSize(value as DrawerSize)}
 				/>
 				<Select
 					size="small"
-					prefix="动画"
+					insetLabel="动画"
+					insetLabelId="drawer-demo-animation"
+					aria-labelledby="drawer-demo-animation"
 					value={animation}
 					optionList={[
 						{ value: 'slide', label: '抽拉' },
@@ -60,29 +65,30 @@ export function DrawerExample() {
 					关闭动画结束后通知宿主：已通知 {closedCount} 次
 				</Typography.Text>
 			</div>
-			<Space spacing={12} wrap>
-				<Button
-					theme="solid"
-					onClick={() => {
-						setCanvasScroll(0);
-						setCanvasOpen(true);
-					}}
-				>
-					打开 fill 画布
-				</Button>
+			<Space vertical align="start" spacing={8}>
+				<Space spacing={12} wrap>
+					<Button
+						theme="solid"
+						onClick={() => {
+							setDraft(saved);
+							setOpen(true);
+						}}
+					>
+						打开详情
+					</Button>
+					<Button
+						onClick={() => {
+							setCanvasScroll(0);
+							setCanvasOpen(true);
+						}}
+					>
+						打开画布
+					</Button>
+				</Space>
 				<Typography.Text type="tertiary" size="small">
-					contentLayout="fill"：内容填满剩余高度，滚动由画布自己管理
+					画布抽屉使用 contentLayout="fill"：内容填满剩余高度，滚动由画布自己管理。
 				</Typography.Text>
 			</Space>
-			<Button
-				theme="solid"
-				onClick={() => {
-					setDraft(saved);
-					setOpen(true);
-				}}
-			>
-				打开详情
-			</Button>
 			<Drawer
 				open={open}
 				size={size}
@@ -129,11 +135,11 @@ export function DrawerExample() {
 						按一次 Esc 只关闭最上层
 					</Typography.Text>
 				</Space>
-				<Dialog visible={modalOpen} title="Modal 叠层" onClose={() => setModalOpen(false)}>
+				<Dialog open={modalOpen} title="Modal 叠层" onClose={() => setModalOpen(false)}>
 					这是 Drawer 上层的 UIKit Dialog。
 				</Dialog>
 				<ImagePreview
-					visible={previewOpen}
+					open={previewOpen}
 					src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg=="
 					onClose={() => setPreviewOpen(false)}
 				/>

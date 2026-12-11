@@ -59,9 +59,9 @@ function registerRelationGraphCard(runtime: G6Runtime) {
 	runtime.register(runtime.ExtensionCategory.NODE, RELATION_GRAPH_CARD_NODE_TYPE, RelationGraphCard);
 }
 
+/** Load the installed G6 runtime and register the package's card extension once. */
 export async function loadRuntime() {
 	const runtime = await import('@antv/g6');
-	if (runtime.version !== '5.1.1') throw new Error('Expected G6 5.1.1, received ' + runtime.version);
 	registerRelationGraphCard(runtime);
 	return runtime;
 }

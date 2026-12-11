@@ -1,8 +1,11 @@
 import { useRef, type KeyboardEvent } from 'react';
 /** Keyboard and composition handlers returned by {@link useImeSafeEnter}; spread them on a Semi Input or TextArea. */
 export interface ImeSafeEnterHandlers<E extends HTMLElement> {
+	/** Marks an input method composition as started, so Enter is ignored until it ends. */
 	onCompositionStart: () => void;
+	/** Marks the composition as finished, so the next accepted Enter calls `onEnter`. */
 	onCompositionEnd: () => void;
+	/** Prevents the default action of an accepted Enter outside a composition and calls `onEnter`; other keys pass through. */
 	onKeyDown: (event: KeyboardEvent<E>) => void;
 }
 /**

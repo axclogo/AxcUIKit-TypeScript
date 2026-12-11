@@ -10,6 +10,7 @@
 		"demo/main.tsx",
 		"scripts/*.mjs",
 		"packages/*/tests/build-probe.ts",
+		"packages/graph/tests/browser.tsx",
 		"packages/*/tests/**/*.test.{ts,tsx}",
 		"tests/setup/*",
 		"tests/browser/*.tsx"
@@ -21,6 +22,7 @@
 		"scripts/**",
 		"packages/*/tests/**",
 		"tests/setup/**",
+		"tests/helpers/**",
 		"tests/browser/**"
 	],
 	"ignoreDependencies": ["tsx"]

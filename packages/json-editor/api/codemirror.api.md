@@ -4,17 +4,53 @@
 
 ```ts
 
-import { JSX as JSX_2 } from 'react';
+import { ComponentPropsWithoutRef } from 'react';
+import { CSSProperties } from 'react';
+import { EditorView } from '@uiw/react-codemirror';
+import { Extension } from '@uiw/react-codemirror';
+import { ForwardRefExoticComponent } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
-export function CodeMirrorSourceEditor(props: CodeMirrorSourceEditorProps): JSX_2.Element;
+export interface CodeEditorHandle {
+    focus: () => void;
+    getView: () => EditorView | undefined;
+}
 
-// Warning: (ae-forgotten-export) The symbol "SourceTextProps" needs to be exported by the entry point codemirror.d.ts
-//
-// @public (undocumented)
-export interface CodeMirrorSourceEditorProps extends SourceTextProps {
-    // (undocumented)
+// @public
+export interface CodeEditorProps extends Omit<SourceTextProps, 'onChange'>, Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'> {
+    autoFocus?: boolean;
+    className?: string;
+    extensions?: readonly Extension[];
+    language?: Extension;
+    onChange?: (value: string) => void;
+    onRun?: () => void;
+    onSave?: () => void;
+    style?: CSSProperties;
     theme?: 'light' | 'dark' | 'none';
+    wrap?: boolean;
+}
+
+// @public
+export const CodeMirrorSourceEditor: ForwardRefExoticComponent<CodeMirrorSourceEditorProps & RefAttributes<CodeEditorHandle>>;
+
+// @public
+export type CodeMirrorSourceEditorProps = Omit<CodeEditorProps, 'language' | 'wrap'>;
+
+// @public
+export interface SourceTextProps {
+    autoGrow?: boolean;
+    describedBy?: string;
+    disabled?: boolean;
+    height?: number | string;
+    invalid?: boolean;
+    label: string;
+    maxHeight?: number | string;
+    minHeight?: number | string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    readOnly?: boolean;
+    value: string;
 }
 
 // (No @packageDocumentation comment for this package)

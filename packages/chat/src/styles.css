@@ -1,6 +1,25 @@
-/* Layout only. The controls take their look from Semi. */
-.axc-chat {
+/*
+ * Layout for this package's own classes with Semi tokens; Semi classes are never selected.
+ * The public --axc-* variables listed in scripts/style-contract.mjs are the only supported host adjustments;
+ * each default is the var() fallback at its use site. All other values are internal.
+ */
+.axc-chat,
+.axc-chat-composer,
+.axc-chat-queue,
+.axc-chat-markdown {
 	min-width: 0;
+}
+
+.axc-chat-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
 }
 
 /* Frame */
@@ -10,9 +29,9 @@
 	flex-direction: column;
 	min-height: 0;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-0);
+	border: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
+	background: var(--axc-chat-background, var(--semi-color-bg-0));
 }
 .axc-chat-header {
 	flex: none;
@@ -21,8 +40,8 @@
 	align-items: center;
 	min-height: 56px;
 	padding: 12px 16px;
-	border-bottom: 1px solid var(--semi-color-border);
-	background: var(--semi-color-bg-0);
+	border-bottom: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
+	background: var(--axc-chat-header-background, var(--semi-color-bg-0));
 }
 .axc-chat-header > * {
 	flex: 1;
@@ -56,7 +75,7 @@
 }
 .axc-chat-thread-bottom > * {
 	box-sizing: border-box;
-	width: min(100%, 1120px);
+	width: min(100%, var(--axc-chat-content-width, 1120px));
 	margin-right: auto;
 	margin-left: auto;
 }
@@ -75,7 +94,7 @@
 	box-sizing: border-box;
 	display: flex;
 	gap: 8px;
-	width: min(100%, 1120px);
+	width: min(100%, var(--axc-chat-content-width, 1120px));
 	min-width: 0;
 	margin: 0 auto;
 	padding: 0 16px;
@@ -122,14 +141,14 @@
 	width: fit-content;
 	max-width: 100%;
 	padding: 8px 12px;
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-fill-0);
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
+	background: var(--axc-chat-user-bubble-background, var(--semi-color-fill-0));
 }
 .axc-chat-system {
 	box-sizing: border-box;
 	max-width: min(720px, 100%);
 	padding: 4px 12px;
-	border-radius: var(--semi-border-radius-large);
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
 	background: var(--semi-color-fill-0);
 	color: var(--semi-color-text-2);
 	font-size: 12px;
@@ -154,7 +173,8 @@
 }
 
 /* Text */
-.axc-chat-text {
+.axc-chat-text,
+.axc-chat-markdown {
 	min-width: 0;
 }
 .axc-chat-md > :first-child {
@@ -170,6 +190,11 @@
 	list-style: none;
 	margin-inline-start: -1.25em;
 }
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-chat-md .axc-chat-md-checkbox {
+	display: inline-flex;
+	margin-inline-end: 4px;
+}
 .axc-chat-md-table {
 	margin: 8px 0;
 	overflow-x: auto;
@@ -182,7 +207,7 @@
 	margin-left: 2px;
 	vertical-align: -2px;
 	border-radius: 2px;
-	background: var(--semi-color-primary);
+	background: var(--axc-chat-accent, var(--semi-color-primary));
 	animation: axc-chat-caret 1s ease-in-out infinite;
 }
 @keyframes axc-chat-caret {
@@ -192,11 +217,6 @@
 	}
 	50% {
 		opacity: 1;
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.axc-chat-text.is-streaming .axc-chat-md:last-child > :last-child::after {
-		animation: none;
 	}
 }
 .axc-chat-plain {
@@ -227,7 +247,7 @@
 .axc-chat-image-tile {
 	aspect-ratio: 4 / 3;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
 	border-radius: var(--semi-border-radius-medium);
 	background: var(--semi-color-fill-0);
 }
@@ -244,7 +264,7 @@
 	gap: 6px;
 	max-width: min(520px, 100%);
 	padding: 6px 10px;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
 	border-radius: var(--semi-border-radius-medium);
 	background: var(--semi-color-fill-0);
 }
@@ -266,26 +286,38 @@
 .axc-chat-part:has(> .axc-chat-part-body) {
 	width: 100%;
 }
-.axc-chat-part-head {
+/*
+ * The header grows with its content, so a long title or many surfaced tags wrap instead of overlapping.
+ * Scoped under the part so it outranks Semi's single-class button rules whatever order the stylesheets load in.
+ */
+.axc-chat-part .axc-chat-part-head {
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	white-space: normal;
+}
+.axc-chat-part-head > span {
+	width: 100%;
+}
+.axc-chat-part-head-content {
 	box-sizing: border-box;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
+	gap: 4px 8px;
+	width: 100%;
 	min-width: 0;
 	padding: 6px 10px;
-	cursor: pointer;
 }
-.axc-chat-part-head:hover {
+.axc-chat-part .axc-chat-part-head:hover {
 	background: var(--semi-color-fill-1);
 }
-.axc-chat-part-head.is-static:hover {
-	background: none;
-}
-.axc-chat-part-head.is-static {
-	cursor: default;
-}
-.axc-chat-part-head:focus-visible {
-	outline: 2px solid var(--semi-color-primary);
+.axc-chat-part .axc-chat-part-head:focus-visible {
+	outline: 2px solid var(--axc-chat-accent, var(--semi-color-primary));
 	outline-offset: -2px;
 }
 .axc-chat-part-icon {
@@ -300,6 +332,7 @@
 .axc-chat-part-title {
 	flex: 0 1 auto;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .axc-chat-part-chevron {
 	flex: none;
@@ -320,7 +353,7 @@
 	width: 100%;
 	background: none;
 }
-.axc-chat-part-step .axc-chat-part-head {
+.axc-chat-part-step .axc-chat-part-head-content {
 	padding: 4px 6px;
 }
 /* Icon in the first column; the title row and the summary row share the second, so both start after the icon. */
@@ -346,6 +379,7 @@
 .axc-chat-artifact-detail {
 	flex: 1 1 auto;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .axc-chat-section {
 	display: flex;
@@ -376,7 +410,7 @@
 	box-sizing: border-box;
 	min-width: 0;
 	overflow: hidden;
-	border: 1px solid var(--semi-color-border);
+	border: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
 	border-radius: var(--semi-border-radius-medium);
 }
 .axc-chat-diagram-bar {
@@ -409,7 +443,7 @@
 /* Prompts */
 .axc-chat-prompt-row {
 	box-sizing: border-box;
-	width: min(100%, 1120px);
+	width: min(100%, var(--axc-chat-content-width, 1120px));
 	margin: 0 auto;
 	padding: 0 16px 0 56px;
 }
@@ -419,25 +453,25 @@
 	max-width: 960px;
 }
 .axc-chat-prompt {
-	border-radius: var(--semi-border-radius-large);
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
 }
 /*
- * A prompt waiting for the user: a 2px outline over the card's 1px border. The path runs 1px inside the
- * card edge, so the stroke covers the border and one pixel within. With a countdown it recedes as time runs out.
+ * A prompt waiting for the user: an outline over the card border. The path runs inside the card edge, so
+ * the stroke covers the border. With a countdown it recedes as time runs out.
  */
 .axc-chat-prompt-outline {
 	position: absolute;
 	top: 1px;
 	left: 1px;
-	width: calc(100% - 2px);
-	height: calc(100% - 2px);
+	width: calc(100% - 1px - 1px);
+	height: calc(100% - 1px - 1px);
 	overflow: visible;
 	pointer-events: none;
 	fill: none;
 }
 .axc-chat-prompt-outline rect {
-	rx: calc(var(--semi-border-radius-large) - 1px);
-	stroke: var(--semi-color-primary);
+	rx: calc(var(--axc-chat-radius, var(--semi-border-radius-large)) - 1px);
+	stroke: var(--axc-chat-accent, var(--semi-color-primary));
 	stroke-width: 2px;
 	stroke-dasharray: 100 100;
 	/* The countdown ticks once a second; a one-second linear transition turns the ticks into steady motion. */
@@ -451,11 +485,6 @@
 .axc-chat-prompt-outline[data-tone='danger'] rect {
 	stroke: var(--semi-color-danger);
 }
-@media (prefers-reduced-motion: reduce) {
-	.axc-chat-prompt-outline rect {
-		transition: none;
-	}
-}
 .axc-chat-prompt-title {
 	display: inline-flex;
 	align-items: center;
@@ -464,7 +493,7 @@
 }
 .axc-chat-prompt-icon {
 	flex: none;
-	color: var(--semi-color-primary);
+	color: var(--axc-chat-accent, var(--semi-color-primary));
 }
 .axc-chat-prompt-seconds {
 	font-variant-numeric: tabular-nums;
@@ -478,7 +507,8 @@
 .axc-chat-prompt-actions {
 	padding-top: 4px;
 }
-.axc-chat-prompt-free {
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-chat-prompt-body .axc-chat-prompt-free {
 	display: flex;
 	flex-wrap: nowrap;
 	width: 100%;
@@ -500,13 +530,17 @@
 	width: 100%;
 	min-width: 0;
 	padding: 4px 8px 8px;
-	border: 1px solid var(--semi-color-border);
-	border-radius: var(--semi-border-radius-large);
-	background: var(--semi-color-bg-1);
+	border: 1px solid var(--axc-chat-border-color, var(--semi-color-border));
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
+	background: var(--axc-chat-composer-background, var(--semi-color-bg-1));
 	transition: border-color 0.15s ease;
 }
 .axc-chat-composer-body:focus-within {
-	border-color: var(--semi-color-primary);
+	border-color: var(--axc-chat-accent, var(--semi-color-primary));
+}
+.axc-chat-composer .axc-chat-composer-input {
+	border: 0;
+	background: transparent;
 }
 .axc-chat-composer-bar {
 	display: flex;
@@ -525,8 +559,17 @@
 }
 .axc-chat-composer-actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
+	justify-content: flex-end;
 	gap: 8px;
+	min-width: 0;
+}
+/* Semi lays the split button out inline; keep the send button and its mode menu on one line. */
+.axc-chat-composer-send {
+	display: inline-flex;
+	flex: none;
+	white-space: nowrap;
 }
 .axc-chat-attachments {
 	display: flex;
@@ -539,9 +582,16 @@
 	max-width: 100%;
 	min-width: 0;
 }
+.axc-chat-attachment-tag {
+	max-width: 100%;
+}
 .axc-chat-composer-files {
 	min-width: 0;
 	padding: 4px 4px 0;
+}
+/* Scoped under the package root so it outranks Semi's single-class rule whatever order the stylesheets load in. */
+.axc-chat-composer .axc-chat-upload {
+	display: none;
 }
 
 /* Queue */
@@ -553,7 +603,7 @@
 	gap: 8px;
 	min-width: 0;
 	padding: 6px 12px;
-	border-radius: var(--semi-border-radius-large);
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
 	background: var(--semi-color-fill-0);
 }
 .axc-chat-queue-icon {
@@ -572,19 +622,23 @@
 	flex: 1 0 80px;
 	flex-direction: column;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .axc-chat-queue-quick {
 	flex: none;
 	max-width: 100%;
 	margin-inline-start: auto;
 }
+.axc-chat-queue-popover-content {
+	border-radius: var(--axc-chat-radius, var(--semi-border-radius-large));
+}
 .axc-chat-queue-popover {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	width: min(640px, calc(100vw - 48px));
-	max-height: min(520px, calc(100vh - 160px));
+	width: min(640px, 100%);
+	max-height: 520px;
 	padding: 12px;
 	overflow-y: auto;
 }
@@ -623,6 +677,7 @@
 .axc-chat-queue-text {
 	flex: 1 0 80px;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .axc-chat-queue-actions {
 	flex: none;
@@ -648,20 +703,5 @@
 	}
 	.axc-chat-prompt-row {
 		padding: 0 10px 0 50px;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.axc-chat-actions,
-	.axc-chat-part-chevron,
-	.axc-chat-composer-body {
-		transition: none;
-	}
-}
-
-@media (forced-colors: active) {
-	.axc-chat-composer-body:focus-within {
-		outline: 2px solid var(--semi-color-primary);
-		outline-offset: 2px;
 	}
 }

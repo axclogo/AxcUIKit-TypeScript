@@ -3,6 +3,21 @@ import { createRequire, registerHooks } from 'node:module';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 GlobalRegistrator.register({ url: 'http://localhost/' });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// Semi 2.79 and React 18 emit these upstream development warnings in happy-dom (including Tooltip/Dropdown state
+// updates during render). Filter only the known messages; every other console error remains visible.
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+	const message = args.map((value) => String(value)).join(' ');
+	if (
+		/findDOMNode is deprecated|ReactDOM\.render is no longer supported|unmountComponentAtNode is deprecated/.test(
+			message,
+		) ||
+		/An update to CSSAnimation inside a test was not wrapped in act/.test(message) ||
+		/An update \(setState, replaceState, or forceUpdate\) was scheduled from inside an update function/.test(message)
+	)
+		return;
+	consoleError(...args);
+};
 // happy-dom has no canvas. Semi's bundle draws on one while it loads, so give it an inert 2D context.
 const canvas = new Proxy({} as CanvasRenderingContext2D, {
 	get: (_, key) => (key === 'measureText' ? () => ({ width: 0 }) : () => undefined),

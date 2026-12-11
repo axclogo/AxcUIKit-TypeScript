@@ -16,10 +16,10 @@
 | **错误只是一段没法处理的文字。** 只能拿到第一条，也不知道属于哪一行。                                                                | 校验返回**全部**问题，每条都是 `{ code, path, params }`。编辑器把对应控件标红，并在悬停或聚焦时用提示框说明，不增加行高。代码按 `code` 判断，`formatIssue(issue)` 给出中文文案。  |
 | **构建器自带一套 UI。** 输入框和下拉与你的设计系统不一致。                                                                           | 直接基于 [Semi UI](https://semi.design) 2.79.0（`Select`、`Input`、`Cascader`、`TagInput`、`DatePicker`、`Checkbox`、`Tooltip` 等），自动跟随 Semi 主题与深色模式，无需额外属性。 |
 | **入口依赖重。**                                                                                                                     | Condition 入口约 10 KB gzip（Semi、React、React DOM 为 peer，不打包）；样式不足 1 KB gzip，只负责行布局。                                                                         |
-| **AI 判断成本高，又难和规则配合。** 希望先用规则筛掉不需要送给模型的数据，再对模型的输出套规则。                                     | 插件判断（[`@axclogo/uikit/decision-plugins`](../decision-plugins/README.zh-CN.md)）复用 `AxcCondition`：AI 或其他插件之前可选前置条件，之后用后置条件判断插件输出。              |
-| **复杂条件保存前难以验证。** 用户需要选择一条真实数据，确认最终结果由哪个条件决定、哪些条件因短路没有执行。                          | `AxcConditionSimulator` 把所选数据交给 `@axclogo/eval`，展示决定性条件及完整短路轨迹。UIKit 不重复实现求值、不保存证据，也不隐藏执行器错误。                                      |
+| **AI 判断成本高，又难和规则配合。** 希望先用规则筛掉不需要送给模型的数据，再对模型的输出套规则。                                     | 插件判断（[`@axclogo/uikit/decision-plugins`](../decision-plugins/README.zh-CN.md)）复用 `ConditionEditor`：AI 或其他插件之前可选前置条件，之后用后置条件判断插件输出。           |
+| **复杂条件保存前难以验证。** 用户需要选择一条真实数据，确认最终结果由哪个条件决定、哪些条件因短路没有执行。                          | `ConditionSimulator` 把所选数据交给 `@axclogo/eval`，展示决定性条件及完整短路轨迹。UIKit 不重复实现求值、不保存证据，也不隐藏执行器错误。                                         |
 
-Axc 负责编辑和校验，不自行实现规则执行、调用模型或存储数据。浏览器模拟由 `AxcConditionSimulator` 调用应用传入的
+Axc 负责编辑和校验，不自行实现规则执行、调用模型或存储数据。浏览器模拟由 `ConditionSimulator` 调用应用传入的
 `@axclogo/eval`；生产执行和持久化仍由宿主负责。零依赖协议层位于 `@axclogo/uikit/condition/core`，也可在 Node.js 中使用。
 
 | 浅色                                                                                                                           | 深色                                                                                                                                        |
@@ -64,7 +64,7 @@ Semi 自己的样式随它的 ES 构建一起加载，本包不需要再导入�
 ```tsx
 import { useState } from 'react';
 import { Button } from '@douyinfe/semi-ui';
-import { AxcCondition, emptyCondition, parseCondition, type ConditionField } from '@axclogo/uikit/condition';
+import { ConditionEditor, emptyCondition, parseCondition, type ConditionField } from '@axclogo/uikit/condition';
 import '@axclogo/uikit/condition/styles.css';
 
 const fields: ConditionField[] = [
@@ -76,45 +76,45 @@ export function Filter() {
 	const [value, setValue] = useState(emptyCondition);
 	return (
 		<>
-			<AxcCondition fields={fields} value={value} onChange={setValue} />
+			<ConditionEditor fields={fields} value={value} onChange={setValue} />
 			<Button onClick={() => save(parseCondition(value, { fields }))}>保存</Button>
 		</>
 	);
 }
 ```
 
-`onChange` 可能给出未完成的草稿。编辑器会把问题标在对应控件上；值合法之前 `parseCondition` 会抛出
-`AxcValidationError`。保存前务必先解析。
+`onChange` 可能给出未完成的草稿。编辑器会把问题标在对应控件上。`parseCondition` 返回原始带类型值，
+或抛出 `ConditionValidationError`；模型候选解析与请求构建也抛出同一 `UIKitError` 子类，不保留联合结果路径。
 
 ## 三个组件
 
-| 组件                    | 用途                           | 外部工作                                  |
-| ----------------------- | ------------------------------ | ----------------------------------------- |
-| `AxcCondition`          | 编辑条件树                     | 无                                        |
-| `AxcConditionAssist`    | 通过 AI 辅助编辑条件树         | 点击生成时调用宿主模型                    |
-| `AxcConditionSimulator` | 选择一条数据并展示真实执行轨迹 | 点击模拟时调用传入的 `@axclogo/eval` 函数 |
+| 组件                 | 用途                           | 外部工作                                  |
+| -------------------- | ------------------------------ | ----------------------------------------- |
+| `ConditionEditor`    | 编辑条件树                     | 无                                        |
+| `ConditionAssist`    | 通过 AI 辅助编辑条件树         | 点击生成时调用宿主模型                    |
+| `ConditionSimulator` | 选择一条数据并展示真实执行轨迹 | 点击模拟时调用传入的 `@axclogo/eval` 函数 |
 
-### AxcCondition
+### ConditionEditor
 
 ```tsx
-<AxcCondition fields={fields} value={value} onChange={setValue} maxLevels={3} allowNot={false} />
+<ConditionEditor fields={fields} value={value} onChange={setValue} maxLevels={3} allowNot={false} />
 ```
 
-### AxcConditionAssist
+### ConditionAssist
 
 ```tsx
-const assist: AxcAssistTransport = {
+const assist: AssistTransport = {
 	models: [{ id: 'model-a', label: '模型 A', provider: '供应商' }],
 	// 调用你的模型，返回模型给出的、已解析的 JSON 对象。
 	generate: (request, signal) => myModelClient.json(request, { signal }),
 };
 
-<AxcConditionAssist fields={fields} value={value} onChange={setValue} assist={assist} />;
+<ConditionAssist fields={fields} value={value} onChange={setValue} assist={assist} />;
 ```
 
 候选先预览（可继续编辑），只有点击“应用”才会调用 `onChange`。
 
-### AxcConditionSimulator
+### ConditionSimulator
 
 从 npm 安装官方 `@axclogo/eval` 包，将其真实 WebAssembly 导出函数直接传入。UIKit 本身不依赖执行器，未使用
 模拟组件的应用不会加载 WASM。
@@ -125,11 +125,11 @@ npm install @axclogo/eval
 
 ```tsx
 import { simulateCondition } from '@axclogo/eval';
-import { AxcConditionSimulator } from '@axclogo/uikit/condition';
+import { ConditionSimulator } from '@axclogo/uikit/condition';
 
 const [sampleId, setSampleId] = useState<string | null>('order-42');
 
-<AxcConditionSimulator
+<ConditionSimulator
 	fields={fields}
 	value={value}
 	samples={[{ id: 'order-42', label: '订单 #42', record: order }]}
@@ -146,26 +146,30 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 
 ## API 参考
 
-全部导出见 [React 接口参考](./api/index.api.md)和[核心接口参考](./api/core.api.md)。
+全部导出见 [React 接口参考](./api/index.api.md)和[核心接口参考](./api/core.api.md)。公开名称不再带 `Axc` 前缀：
+`ConditionEditor`、`ConditionAssist`、`ConditionSimulator`、`ConditionValue`、`ConditionRule`、
+`ConditionIssue`、`ConditionIssueCode`、`ConditionIssueParams`、`ConditionExpectedType`、
+`ConditionValidationError` 和 `AssistAction`。路径直接使用共享 `IssuePath`，错误继承共享 `Issue`。
 
 ### 组件属性
 
-两个编辑组件都接受目录属性，以及 `value`、`onChange`、`disabled`、`readOnly`。模拟组件使用独立的受控
-数据选择与执行契约。
+两个编辑组件都接受目录属性，以及必填的 `value`、`onChange` 和可选的 `disabled`、`readOnly`；只读视图必须显式
+传入 `readOnly`。三个组件都转发根元素 `ref`、合并 `className` 与 `style`，并把原生 HTML 属性传给根元素。
+模拟组件使用独立的受控数据选择与执行契约。
 
-| 属性         | 类型                                 | 说明                                                                                         |
-| ------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `fields`     | `ConditionField[]`                   | 可筛选的字段。name 必须唯一。                                                                |
-| `maxLevels`  | `number`（默认 `5`）                 | 最大组层数，包含根组。                                                                       |
-| `allowNot`   | `boolean`（默认 `true`）             | 为 `false` 时隐藏“不全满足”和“都不满足”，并拒绝 `not: true`（编辑器、parser、Schema 一致）。 |
-| `value`      | `AxcConditionValue`                  | 受控值，请不可变地更新。                                                                     |
-| `onChange`   | `(value) => void`                    | 不传则编辑器只读。                                                                           |
-| `disabled`   | `boolean`                            | 保留布局，禁用所有控件。                                                                     |
-| `readOnly`   | `boolean`                            | 禁用所有控件，并隐藏增删按钮和辅助入口。                                                     |
-| `allowEmpty` | `boolean`（仅 `AxcCondition*`）      | 允许空根组；子组始终不能为空；AI 候选始终必须非空。                                          |
-| `assist`     | `AxcAssistTransport`（仅 `*Assist`） | 辅助模型目录和 `generate` 回调。                                                             |
+| 属性         | 类型                               | 说明                                                                                         |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `fields`     | `ConditionField[]`                 | 可筛选的字段。name 必须唯一。                                                                |
+| `maxLevels`  | `number`（默认 `5`）               | 最大组层数，包含根组。                                                                       |
+| `allowNot`   | `boolean`（默认 `true`）           | 为 `false` 时隐藏“不全满足”和“都不满足”，并拒绝 `not: true`（编辑器、parser、Schema 一致）。 |
+| `value`      | `ConditionValue`                   | 受控值，请不可变地更新。                                                                     |
+| `onChange`   | `(value) => void`                  | 必填；只读视图请使用 `readOnly`。                                                            |
+| `disabled`   | `boolean`                          | 保留布局，禁用所有控件。                                                                     |
+| `readOnly`   | `boolean`                          | 禁用所有控件，并隐藏增删按钮和辅助入口。                                                     |
+| `allowEmpty` | `boolean`（仅 `ConditionEditor*`） | 允许空根组；子组始终不能为空；AI 候选始终必须非空。                                          |
+| `assist`     | `AssistTransport`（仅 `*Assist`）  | 辅助模型目录和 `generate` 回调。                                                             |
 
-`AxcConditionSimulator` 另外接收 `samples`、受控的 `selectedSampleId` /
+`ConditionSimulator` 另外接收 `samples`、受控的 `selectedSampleId` /
 `onSelectedSampleIdChange`，并通过 `simulate` 接收 `simulateCondition`。可选的 `onResult`、`onError`、
 `onEvidence` 会原样传出执行器结果。样本 id 必须非空且唯一；配置有歧义时抛 `TypeError`，不会猜选某条数据。
 
@@ -179,39 +183,41 @@ type ConditionField = {
 	description?: string;
 	disabled?: boolean; // 显示但不可选；使用它的规则无效
 	operators?: ConditionOperator[]; // 替换内置操作符
-	values?: ConditionOption[]; // 仅限 'string' | 'enum' | 'array'
+	options?: ConditionOption[]; // 仅限 'string' | 'enum' | 'array'
 	valueSources?: Array<'value' | 'field'>; // 默认 ['value']
 };
 ```
 
-`values` 的选项值是字符串，所以只能用于字符串类型。在 `number`、`boolean`、`date`、`datetime`
+`options` 的选项值是字符串，所以只能用于字符串类型。在 `number`、`boolean`、`date`、`datetime`
 或 `object` 上声明会产生 TypeScript 类型错误，运行时抛 `TypeError`。
 
 ### 核心函数（`@axclogo/uikit/condition` 与 `@axclogo/uikit/condition/core`）
 
-| 函数                                                           | 用途                                                        |
-| -------------------------------------------------------------- | ----------------------------------------------------------- |
-| `emptyCondition()`                                             | `{ combinator: 'and', not: false, rules: [] }`，草稿。      |
-| `validateCondition(value, catalog, { allowEmpty }?)`           | 返回全部 `AxcIssue`；`[]` 表示合法。                        |
-| `parseCondition(value, catalog, { allowEmpty }?)`              | 合法时原样返回（带类型），否则抛 `AxcValidationError`。     |
-| `conditionSchema(catalog)`                                     | 供模型输出使用的 JSON Schema 2020-12；结果仍需 parse。      |
-| `operatorsFor(field)`                                          | 编辑器、Schema、parser 共用的字段操作符。                   |
-| `conditionAssistRequest(model, requirement, current, catalog)` | 生成 `{ model, prompt, response_schema }`。                 |
-| `parseConditionResult(input, catalog)`                         | 读取模型返回的 `{ explanation, value }`，任何不合法都抛错。 |
-| `formatIssue(issue)` / `formatPath(path)`                      | 中文问题文案 / `$.rules[0].value`。                         |
+| 函数                                                               | 用途                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `emptyCondition()`                                                 | `{ combinator: 'and', not: false, rules: [] }`，草稿。             |
+| `validateCondition(value, catalog, { allowEmpty }?)`               | 返回全部 `ConditionIssue`；`[]` 表示合法。                         |
+| `parseCondition(value, catalog, { allowEmpty }?)`                  | 合法时返回原始带类型值，否则抛出 `ConditionValidationError`。      |
+| `conditionSchema(catalog)`                                         | 供模型输出使用的 JSON Schema 2020-12；结果仍需 parse。             |
+| `operatorsFor(field)`                                              | 编辑器、Schema、parser 共用的字段操作符。                          |
+| `conditionAssistRequest({ model, requirement, current, catalog })` | 生成 `{ model, prompt, response_schema }`。                        |
+| `parseConditionResult(input, catalog)`                             | 返回 `{ explanation, value }`，或抛出 `ConditionValidationError`。 |
+| `formatIssue(issue)` / `formatPath(path)`                          | 中文问题文案 / `$.rules[0].value`。                                |
 
-仅 React 入口导出：三个组件、`AxcAssistAction` 及其属性类型。
+仅 React 入口导出：三个组件、`AssistAction` 及其属性类型。`conditionCatalogForEval(catalog)` 是显式的
+Eval 0.4 边界适配器，把公开字段 `options` 映射为 Eval 的 `values`，不修改公开目录；`ConditionSimulator`
+会自动执行该适配。
 
 ## 错误
 
 校验不会在第一个问题处停下。每条问题包含：
 
 ```ts
-type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: object };
+type ConditionIssue = { code: ConditionIssueCode; path: Array<string | number>; params?: object };
 // 例：{ code: 'type', path: ['rules', 0, 'value'], params: { expected: 'number' } }
 ```
 
-`parse*` 函数和请求构造函数抛出带 `issues` 数组的 `AxcValidationError`。它的 `message`
+`parse*` 函数和请求构造函数抛出带 `issues` 数组的 `ConditionValidationError`。它的 `message`
 （`$.rules[0].value: type`）只用于日志。请根据 `code` 判断，用 `formatIssue(issue)` 展示。
 
 | Code               | 参数       | 含义                                                                        |
@@ -235,7 +241,7 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 | `datetime`         |            | 不是带秒和时区偏移的 ISO 时间。                                             |
 | `regex`            |            | 无法编译为 JavaScript `RegExp`。                                            |
 
-配置错误（字段名重复、在数字字段上声明 `values`、`maxLevels: 0`）属于编程错误，
+配置错误（字段名重复、在数字字段上声明 `options`、`maxLevels: 0`）属于编程错误，
 会抛出 `TypeError`，渲染时也一样。
 
 ## 界面
@@ -278,23 +284,23 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 - 值保持原类型：数字是 number，布尔是 boolean，其余为字符串。不做任何类型猜测。
 - 操作符值形态：`none` → `null`；`scalar` → 单值；`list` → 非空、不重复数组；`range` → `[下限, 上限]` 且下限 ≤ 上限。
 - `date` 为 `YYYY-MM-DD`。`datetime` 为带秒和 `Z` 或 `±HH:mm` 的 ISO 时间。编辑器按本地时间显示，存储为 UTC。
-- 声明了 `values` 的 `array` 字段是选项集合（`hasAny`、`hasAll`、`hasNone`）；未声明时是文本列表（`contains`、`doesNotContain`、`containsAny`、`containsAll`）。
+- 声明了 `options` 的 `array` 字段是选项集合（`hasAny`、`hasAll`、`hasNone`）；未声明时是文本列表（`contains`、`doesNotContain`、`containsAny`、`containsAll`）。
 - `object` 字段只提供 `null` 和 `notNull`。
 - 只有字段的 `valueSources` 包含 `'field'` 时，规则才能与另一字段比较；目标字段必须可用且 `dataType` 相同。
 - 自定义操作符声明 `name`、`valueShape`，可选 `label`。Axc 校验值形态，执行语义由你实现。
 
-| `dataType`         | 内置操作符                                                                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `string`           | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
-| `number`           | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
-| `date`、`datetime` | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
-| `boolean`          | `=` `!=` `null` `notNull`                                                                                                                 |
-| `enum`             | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
-| `array` + `values` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
-| `array`            | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
-| `object`           | `null` `notNull`                                                                                                                          |
+| `dataType`          | 内置操作符                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `string`            | `=` `!=` `contains` `doesNotContain` `beginsWith` `endsWith` `regex` `notRegex` `in` `notIn` `containsAny` `containsAll` `null` `notNull` |
+| `number`            | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `isZero` `isNotZero` `null` `notNull`                                                   |
+| `date`、`datetime`  | `=` `!=` `>` `>=` `<` `<=` `between` `notBetween` `null` `notNull`                                                                        |
+| `boolean`           | `=` `!=` `null` `notNull`                                                                                                                 |
+| `enum`              | `=` `!=` `in` `notIn` `null` `notNull`                                                                                                    |
+| `array` + `options` | `hasAny` `hasAll` `hasNone` `null` `notNull`                                                                                              |
+| `array`             | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
+| `object`            | `null` `notNull`                                                                                                                          |
 
-此表与 AxcEval 0.4 的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。把同一份目录原样传给 Eval 即可。
+此表与 AxcEval 0.4 的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。Eval 0.4 仍要求 `values`；只在该外部依赖边界把 `options` 映射为 `values`。
 
 `conditionSchema(catalog)` 与 parser 由同一张操作符表生成。它无法表达范围顺序、正则语法、日历有效性和时区偏移，
 所以符合 Schema 的输出仍须经过 `parseCondition`。
@@ -302,11 +308,11 @@ type AxcIssue = { code: AxcIssueCode; path: Array<string | number>; params?: obj
 ## AI 辅助协议
 
 ```ts
-interface AxcAssistTransport {
-	models: AxcModelOption[]; // { id, label, provider? }；id 对 Axc 不透明
-	generate(request: AxcAssistRequest, signal: AbortSignal): Promise<unknown>;
+interface AssistTransport {
+	models: ModelOption[]; // { id, label, provider? }；id 对 Axc 不透明
+	generate(request: AssistRequest, signal: AbortSignal): Promise<unknown>;
 }
-interface AxcAssistRequest {
+interface AssistRequest {
 	model: string;
 	prompt: string;
 	response_schema: object; // { explanation: string, value: … } 的 JSON Schema

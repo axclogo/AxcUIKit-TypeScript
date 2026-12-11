@@ -1,6 +1,6 @@
 # JSON editor
 
-A controlled React editor for any JSON value: object, array, string, number, boolean or null. `ParamObjectEditor` renders a tree; `JsonObjectEditor` adds JSON source mode. The editors are built from Semi UI components and their text is Chinese.
+A controlled React editor for any JSON value: object, array, string, number, boolean or null. `JsonTreeEditor` renders a tree; `JsonEditor` adds JSON source mode. The editors are built from Semi UI components and their text is Chinese.
 
 ## Install
 
@@ -12,30 +12,34 @@ React, React DOM, `@douyinfe/semi-ui` and `@douyinfe/semi-icons` (2.79.0) are pe
 
 ```tsx
 import { useState } from 'react';
-import { JsonObjectEditor, type JsonContent, type JsonField } from '@axclogo/uikit/json-editor';
+import { JsonEditor, type JsonContent, type JsonField } from '@axclogo/uikit/json-editor';
 import '@axclogo/uikit/json-editor/styles.css';
 const fields: JsonField[] = [
-	{ name: 'verbose', label: '详细日志', type: 'boolean' },
-	{ name: 'timeouts', type: 'object', fields: [{ name: 'seconds', type: 'number', default: 3, required: true }] },
-	{ name: 'tags', type: 'array', items: { type: 'string', description: '标签', default: 'new' } },
+	{ name: 'verbose', label: '详细日志', dataType: 'boolean' },
+	{
+		name: 'timeouts',
+		dataType: 'object',
+		fields: [{ name: 'seconds', dataType: 'number', default: 3, required: true }],
+	},
+	{ name: 'tags', dataType: 'array', items: { dataType: 'string', description: '标签', default: 'new' } },
 ];
 export function Settings() {
 	const [content, setContent] = useState<JsonContent>({ kind: 'value', value: { verbose: false, timeouts: {} } });
-	return <JsonObjectEditor content={content} onChange={setContent} fields={fields} />;
+	return <JsonEditor content={content} onChange={setContent} fields={fields} />;
 }
 ```
 
 ## Tree editing
 
-`ParamObjectEditor` takes `value: JsonValue` and `onChange(value: JsonValue)`. Every root type supports tree editing and changing its type. The root cannot be removed. A blank new object row is local until named. An unfinished rename, duplicate key or invalid number stays in the tree and delays emission until fixed. Existing empty-string keys are preserved; use source mode to create new empty-string keys. Empty containers, empty strings, zero, false and null are preserved. Numeric and array-length constraint violations are reported as invalid drafts in the field UI; the complete JSON value remains editable and is still emitted.
+`JsonTreeEditor` takes `value: JsonValue` and `onChange(value: JsonValue)`. Every root type supports tree editing and changing its type. The root cannot be removed. A blank new object row is local until named. An unfinished rename, duplicate key or invalid number stays in the tree and delays emission until fixed. Existing empty-string keys are preserved; use source mode to create new empty-string keys. Empty containers, empty strings, zero, false and null are preserved. Numeric and array-length constraint violations are reported as invalid drafts in the field UI; the complete JSON value remains editable and is still emitted.
 
-`JsonFieldDefinition` is rendering metadata for any value. `JsonField` adds `name` for an object property. `fields` describes root object properties. `rootField` describes any root, including arrays and primitives; explicit `fields` overrides `rootField.fields`. For example, `rootField={{ type: 'array', items: { type: 'number', default: 0 } }}` edits an array of numbers. No metadata is required for schema-free editing.
+`JsonFieldDefinition` is rendering metadata for any value. `JsonField` adds `name` for an object property. `fields` describes root object properties. `rootField` describes any root, including arrays and primitives; explicit `fields` overrides `rootField.fields`. For example, `rootField={{ dataType: 'array', items: { dataType: 'number', default: 0 } }}` edits an array of numbers. No metadata is required for schema-free editing.
 
 Definitions recursively support:
 
 - `fields`: named properties of an object. Missing declared fields appear without being persisted.
 - `items`: one definition for every array element, including object or array elements.
-- `label`, `description`, `type`, `required`, `options`, `default`, `multiline`, `multiple`, and `format` at each level.
+- `label`, `description`, `dataType`, `required`, `options`, `default`, `multiline`, `multiple`, and `format` at each level.
 - `minimum`, `maximum`, `minItems`, and `maxItems` for inclusive numeric bounds and array element counts.
 - `additionalProperties`: `true` or omitted permits schema-free extra properties; `false` hides their tree controls while preserving data; a definition applies metadata to every extra property.
 
@@ -49,7 +53,7 @@ Definitions recursively support:
 
 `advanced: true` on an entry of `fields` (root or nested object) groups it into one section row titled `高级配置（N）`, collapsed by default and placed after the regular fields. It is presentation only: values, `onChange` output, key order and validation do not change, and required advanced fields keep their red `*`. When a collapsed section contains invalid values, its title turns red and a tooltip reports how many entries need fixing; no row is added. The expanded state is local UI state and is never emitted.
 
-`advanced` is valid only on object properties. On a root definition, `items` or an `additionalProperties` template it throws `JsonConfigurationError` (a `TypeError`) with the issue code `invalid_advanced_field`. JSON Schema has no standard keyword for this and `jsonSchemaToField` does not invent one, so schema conversion never sets `advanced`; add it to the converted fields in host code.
+`advanced` is valid only on object properties. On a root definition, `items` or an `additionalProperties` template it throws `JsonConfigurationError` (a `UIKitError`) with the issue code `invalidAdvancedField`. JSON Schema has no standard keyword for this and `jsonSchemaToField` does not invent one, so schema conversion never sets `advanced`; add it to the converted fields in host code.
 
 ## JSON source
 
@@ -82,7 +86,7 @@ const rootField = jsonSchemaToField({
 	},
 	additionalProperties: false,
 });
-// <JsonObjectEditor rootField={rootField} content={content} onChange={setContent} />
+// <JsonEditor rootField={rootField} content={content} onChange={setContent} />
 // For property definitions alone: rootField.fields.
 ```
 
@@ -94,7 +98,7 @@ Supported keywords/forms:
 - `$defs`, `$ref`: local JSON Pointer and `$anchor` references, including nested references and `$ref` siblings. Definitions are converted on demand; repeated recursive references become visible description notes.
 - `type`: one JSON type or a nonempty unique type array. `integer` uses a number control. Nullable single-type unions retain the non-null control and note null; broader unions omit a misleading single type.
 - `anyOf`, `oneOf`: nullable and object variants are merged conservatively. Object fields are unioned, options are unioned when every branch has them, and only properties required by every non-null branch remain required. `oneOf` always adds a visible limitation note; overlapping enum options are omitted because the editor does not enforce exactly-one-branch matching.
-- `allOf`: numeric/array bounds use the strictest intersection and enum options are intersected. Open object fields are unioned; closed object branches intersect their allowed property names, and impossible required combinations throw `unsupported_schema_value`.
+- `allOf`: numeric/array bounds use the strictest intersection and enum options are intersected. Open object fields are unioned; closed object branches intersect their allowed property names, and impossible required combinations throw `unsupportedSchemaValue`.
 - `properties`, `required`: recursively converted `fields` and required markers. Names absent from properties receive definitions, using additionalProperties metadata when supplied.
 - `items`: one recursively converted schema for all elements.
 - `additionalProperties`: boolean or recursively converted schema, controlling extra-property presentation only.
@@ -121,11 +125,11 @@ An empty schema or boolean `true` produces unconstrained metadata. Boolean `fals
 
 Unsupported forms include external `$ref` values, other dialects, tuple `items` arrays, and rendered false schemas. Malformed supported structures also throw. Unsupported names inside default/enum **data** are ordinary literal keys, not schema keywords.
 
-Failures throw `JsonConfigurationError extends TypeError` with `issues: readonly JsonIssue[]`. Each issue has `{ code, path, params }`; paths identify schema locations (for example `['properties', 'rows', 'items', 'contains']`). `unsupported_schema_keyword` includes `params.keyword`; `unsupported_schema_value` identifies unsupported forms; `invalid_schema` identifies malformed/non-JSON schema data. The converter stops at the first conversion failure; non-JSON input can contain multiple parser issues.
+Failures throw `JsonConfigurationError extends UIKitError` with `issues: readonly JsonIssue[]`. `JsonIssue` aliases the shared `Issue<JsonIssueCode>` and uses the shared `IssuePath`; each issue has `{ code, path, params? }`. Paths identify schema locations (for example `['properties', 'rows', 'items', 'contains']`). `unsupportedSchemaKeyword` includes `params.keyword`; `unsupportedSchemaValue` identifies unsupported forms; `invalidSchema` identifies malformed/non-JSON schema data. The converter stops at the first conversion failure; non-JSON input can contain multiple parser issues. `JsonConfigurationError` does not also extend `TypeError`, because the shared error base is the single package error contract.
 
 ## File fields
 
-`type: 'file'` stores an opaque string reference. File objects, uploading, lifetime management and display names belong to the host. Pass the host's picker through the typed `renderFileInput` prop of `ParamObjectEditor` or `JsonObjectEditor`; there is no fallback control. A file field without `renderFileInput` throws `JsonConfigurationError` (a `TypeError`) with `missing_file_input`, a metadata path and `{ prop: 'renderFileInput' }`, including in read-only, disabled and source views.
+`dataType: 'file'` stores an opaque string reference. File objects, uploading, lifetime management and display names belong to the host. Pass the host's picker through the typed `renderFileInput` prop of `JsonTreeEditor` or `JsonEditor`; there is no fallback control. A file field without `renderFileInput` throws `JsonConfigurationError` (a `UIKitError`) with `missingFileInput`, a metadata path and `{ prop: 'renderFileInput' }`, including in read-only, disabled and source views.
 
 ```ts
 type RenderFileInput = (props: FileInputProps) => ReactNode;
@@ -146,7 +150,7 @@ This example keeps files in memory with Semi's `Upload`. A persistent applicatio
 ```tsx
 import { useState } from 'react';
 import { Button, Upload } from '@douyinfe/semi-ui';
-import { ParamObjectEditor, type FileInputProps, type JsonValue } from '@axclogo/uikit/json-editor';
+import { JsonTreeEditor, type FileInputProps, type JsonValue } from '@axclogo/uikit/json-editor';
 const files = new Map<string, string>();
 function renderFileInput({ label, value, onChange, disabled }: FileInputProps) {
 	return (
@@ -170,10 +174,10 @@ function renderFileInput({ label, value, onChange, disabled }: FileInputProps) {
 export function AttachmentEditor() {
 	const [value, setValue] = useState<JsonValue>({});
 	return (
-		<ParamObjectEditor
+		<JsonTreeEditor
 			value={value}
 			onChange={setValue}
-			fields={[{ name: 'attachment', type: 'file' }]}
+			fields={[{ name: 'attachment', dataType: 'file' }]}
 			renderFileInput={renderFileInput}
 			getFileName={(reference) => files.get(reference) ?? reference}
 		/>
@@ -184,7 +188,9 @@ export function AttachmentEditor() {
 ## Appearance
 
 The tree is one aligned grid with a header: an expand/collapse triangle, then the parameter name, its type and its value. Declared field names are fixed text; only the names of extra parameters are editable. A new parameter shows only its key `Input` (placeholder 参数名). Key errors (duplicate or missing), invalid numbers and constraint violations mark the relevant control or constraint with an error and show the message in a tooltip on hover or focus; they never add a row. Constraints use compact text such as `≥ 0、≤ 1` or `≥ 2 项、≤ 2 项` beside the field name, with the full text in its tooltip. A `description` sits behind an info icon with a tooltip and is linked to the value control through `aria-describedby`. Declared types appear as text; a type `Select` appears only for free-form values or to repair a value outside its declared type. Add, delete and expand actions are borderless `Button`s with icons and tooltips; adding to a collapsed container expands it. Booleans use `Switch`, option lists use a searchable `Select`, multi-line text uses `TextArea`, and the 参数/JSON switch is a `RadioGroup type="button"`.
-The stylesheet only lays components out; colors and borders come from Semi tokens, so dark mode follows `body[theme-mode="dark"]`. The CodeMirror source view follows the same attribute. `readOnly` shows option values as text and file names with `Typography.Text`.
+The stylesheet only lays components out; colors and borders come from Semi tokens, so dark mode follows `body[theme-mode="dark"]`. Supported style adjustments are listed in [Style variables](#style-variables); other stylesheet values are internal. The CodeMirror source view follows the same theme attribute. `readOnly` shows option values as text and file names with `Typography.Text`.
+
+Both editors accept native div attributes, `className` and `style`, and forward a ref to their root div. `JsonTreeEditor` forwards to the focusable scroll region; `JsonEditor` forwards to the outer frame that contains the mode switch. The optional `CodeMirrorSourceEditor` accepts the same native attributes and forwards `CodeEditorHandle`, whose `focus()` and `getView()` methods expose the shared CodeMirror control. Its entry point re-exports `SourceTextProps`.
 
 ## Parsing outside React
 
@@ -196,10 +202,25 @@ try {
 	parseJsonContent({ kind: 'text', text: '{"timeouts":[1e999]}' });
 } catch (error) {
 	if (!(error instanceof JsonValidationError)) throw error;
-	// { code: 'invalid_value', path: ['timeouts', 0], params: {} }
+	// { code: 'invalidValue', path: ['timeouts', 0] }
 }
 ```
 
-`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalid_json` reports syntax errors; `invalid_value` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. Incorrect configuration uses structured TypeErrors: `duplicate_field` identifies repeated sibling field names; `missing_file_input` identifies file fields without `renderFileInput`; `invalid_advanced_field` identifies `advanced` outside an object property. These join the three Schema issue codes above. No version field or editor-only state is persisted.
+`parseJsonValue` accepts finite JSON data at any root and preserves input identity. `parseJsonContent` additionally parses source with JavaScript JSON.parse; repeated source names have last-value semantics. `invalidJson` reports syntax errors; `invalidValue` reports non-JSON values, cycles, sparse entries or non-finite numbers. Empty source is invalid; the JSON string `""` is valid. `JsonValidationError` extends `UIKitError`. Incorrect configuration uses the same structured error base: `duplicateField` identifies repeated sibling field names; `missingFileInput` identifies file fields without `renderFileInput`; `invalidAdvancedField` identifies `advanced` outside an object property. These join the three Schema issue codes above. No version field or editor-only state is persisted.
 
 The parameter grid preserves readable column widths in narrow containers and scrolls horizontally within its own frame. The named scroll region can receive keyboard focus; arrow keys scroll it when no editor control is focused.
+
+<!-- css-variables:start -->
+
+## Style variables
+
+These are the only supported style adjustments. Set them on the component, an ancestor or `:root`; each default is the `var()` fallback where the package reads it, and Semi tokens in a default follow the host theme. Other classes and values are internal and may change. Generated from `scripts/style-contract.mjs` by `npm run css-variables`.
+
+| Variable                       | Default                           | Adjusts                             |
+| ------------------------------ | --------------------------------- | ----------------------------------- |
+| `--axc-json-radius`            | `var(--semi-border-radius-large)` | Corner radius of the tree frame.    |
+| `--axc-json-border-color`      | `var(--semi-color-border)`        | Border color of the frame and rows. |
+| `--axc-json-background`        | `var(--semi-color-bg-1)`          | Tree background.                    |
+| `--axc-json-header-background` | `var(--semi-color-bg-0)`          | Column header background.           |
+
+<!-- css-variables:end -->

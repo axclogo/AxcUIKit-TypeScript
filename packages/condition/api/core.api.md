@@ -5,258 +5,78 @@
 ```ts
 
 // @public
-export interface AxcAssistRequest {
-    // (undocumented)
+export interface AssistRequest {
     model: string;
-    // (undocumented)
     prompt: string;
-    // (undocumented)
-    response_schema: AxcSchema;
+    response_schema: ConditionSchema;
 }
 
 // @public
-export interface AxcAssistResult<T> {
-    // (undocumented)
+export interface AssistResult<T> {
     explanation: string;
-    // (undocumented)
     value: T;
 }
 
 // @public
-export interface AxcAssistTransport {
-    // (undocumented)
-    generate: (request: AxcAssistRequest, signal: AbortSignal) => Promise<unknown>;
-    // (undocumented)
-    models: AxcModelOption[];
+export interface AssistTransport {
+    generate: (request: AssistRequest, signal: AbortSignal) => Promise<unknown>;
+    models: ModelOption[];
 }
 
-// @public (undocumented)
-export interface AxcConditionCatalog {
+// @public
+export function conditionAssistRequest(input: ConditionAssistRequestOptions): AssistRequest;
+
+// @public
+export interface ConditionAssistRequestOptions {
+    catalog: ConditionCatalog;
+    current: ConditionValue;
+    model: string;
+    requirement: string;
+}
+
+// @public
+export interface ConditionCatalog {
     allowNot?: boolean;
-    // (undocumented)
     fields: ConditionField[];
     maxLevels?: number;
 }
 
 // @public
-export interface AxcConditionEvidence {
-    // (undocumented)
-    input: Record<string, unknown>;
-    // (undocumented)
-    kind: 'condition';
-    // (undocumented)
-    outcome: {
-        status: 'succeeded';
-        result: AxcConditionSimulation;
-    } | {
-        status: 'failed';
-        error: unknown;
-    };
-    // (undocumented)
-    snapshotId: string;
-}
-
-// @public
-export interface AxcConditionGroupTrace {
-    // (undocumented)
-    children: AxcConditionTrace[];
-    // (undocumented)
-    combinator: 'and' | 'or';
-    // (undocumented)
-    kind: 'group';
-    // (undocumented)
-    matched: boolean;
-    // (undocumented)
-    negated: boolean;
-    // (undocumented)
-    path: AxcPath;
-    // (undocumented)
-    rawMatched: boolean;
-    // (undocumented)
-    shortCircuitAt?: number;
-}
-
-// @public (undocumented)
-export interface AxcConditionOptions {
-    allowEmpty?: boolean;
-}
-
-// @public
-export interface AxcConditionRuleTrace {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    kind: 'rule';
-    // (undocumented)
-    matched: boolean;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    path: AxcPath;
-}
-
-// @public
-export interface AxcConditionSample {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    record: Record<string, unknown>;
-}
-
-// @public
-export interface AxcConditionSimulation {
-    // (undocumented)
-    decisiveRules: AxcDecisiveRule[];
-    // (undocumented)
-    matched: boolean;
-    // (undocumented)
-    trace: AxcConditionTrace;
-}
-
-// @public
-export type AxcConditionSimulationExecutor = (condition: AxcConditionValue, catalog: AxcConditionCatalog, record: Record<string, unknown>, allowEmpty: boolean, evidenceCallback?: (evidence: AxcConditionEvidence) => void) => AxcConditionSimulation;
-
-// @public
-export interface AxcConditionSkippedTrace {
-    // (undocumented)
-    kind: 'skipped';
-    // (undocumented)
-    path: AxcPath;
-    // (undocumented)
-    reason: 'andShortCircuit' | 'orShortCircuit';
-}
-
-// @public
-export type AxcConditionTrace = AxcConditionGroupTrace | AxcConditionRuleTrace | AxcConditionSkippedTrace;
-
-// @public
-export interface AxcConditionValue {
-    // (undocumented)
-    combinator: 'and' | 'or';
-    // (undocumented)
-    not: boolean;
-    // (undocumented)
-    rules: Array<AxcRule | AxcConditionValue>;
-}
-
-// @public
-export interface AxcDecisiveRule {
-    // (undocumented)
-    matched: boolean;
-    // (undocumented)
-    path: AxcPath;
-}
-
-// @public
-export type AxcExpectedType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
-
-// @public
-export type AxcIssue = {
-    [C in AxcIssueCode]: C extends keyof AxcIssueParams ? {
-        code: C;
-        path: AxcPath;
-        params: AxcIssueParams[C];
-    } : {
-        code: C;
-        path: AxcPath;
-        params?: undefined;
-    };
-}[AxcIssueCode];
-
-// @public
-export type AxcIssueCode = 'type' | 'unknownKey' | 'required' | 'empty' | 'duplicate' | 'combinator' | 'tooDeep' | 'negationDisabled' | 'unknownField' | 'unknownOperator' | 'fieldRefInvalid' | 'fieldRefRequired' | 'rangeLength' | 'rangeOrder' | 'option' | 'date' | 'datetime' | 'regex';
-
-// @public
-export interface AxcIssueParams {
-    // (undocumented)
-    duplicate: {
-        value: string;
-    };
-    // (undocumented)
-    option: {
-        value: string;
-    };
-    // (undocumented)
-    tooDeep: {
-        max: number;
-    };
-    // (undocumented)
-    type: {
-        expected: AxcExpectedType;
-    };
-    // (undocumented)
-    unknownField: {
-        field: string;
-    };
-    // (undocumented)
-    unknownKey: {
-        key: string;
-    };
-    // (undocumented)
-    unknownOperator: {
-        operator: string;
-    };
-}
-
-// @public
-export interface AxcModelOption {
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    provider?: string;
-}
-
-// @public
-export type AxcPath = Array<string | number>;
-
-// @public
-export interface AxcRule {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    operator: string;
-    // (undocumented)
-    value: unknown;
-    // (undocumented)
-    valueSource?: 'field';
-}
-
-// @public
-export type AxcSchema = Record<string, unknown>;
-
-// @public
-export class AxcValidationError extends Error {
-    constructor(issues: AxcIssue[]);
-    // (undocumented)
-    readonly issues: AxcIssue[];
-}
-
-// @public
-export function conditionAssistRequest(model: string, requirement: string, current: AxcConditionValue, catalog: AxcConditionCatalog): AxcAssistRequest;
+export function conditionCatalogForEval(catalog: ConditionCatalog): ConditionCatalog;
 
 // @public
 export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'enum' | 'array' | 'object';
 
 // @public
+export interface ConditionEvidence {
+    input: Record<string, unknown>;
+    kind: 'condition';
+    outcome: {
+        status: 'done';
+        result: ConditionSimulation;
+    } | {
+        status: 'failed';
+        error: unknown;
+    };
+    snapshotId: string;
+}
+
+// @public
+export type ConditionExpectedType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+
+// @public
 export type ConditionField = ConditionFieldBase & ({
     dataType: 'number' | 'boolean' | 'date' | 'datetime' | 'object';
-    values?: never;
+    options?: never;
 } | {
     dataType?: 'string' | 'enum' | 'array';
-    values?: ConditionOption[];
+    options?: ConditionOption[];
 });
 
 // @public
 export interface ConditionFieldBase {
-    // (undocumented)
     description?: string;
-    // (undocumented)
     disabled?: boolean;
-    // (undocumented)
     label: string;
     name: string;
     operators?: ConditionOperator[];
@@ -264,51 +84,188 @@ export interface ConditionFieldBase {
 }
 
 // @public
+export interface ConditionGroupTrace {
+    children: ConditionTrace[];
+    combinator: 'and' | 'or';
+    kind: 'group';
+    matched: boolean;
+    negated: boolean;
+    path: IssuePath;
+    rawMatched: boolean;
+    shortCircuitAt?: number;
+}
+
+// @public
+export type ConditionIssue = {
+    [C in ConditionIssueCode]: Issue<C> & (C extends keyof ConditionIssueParams ? {
+        params: ConditionIssueParams[C];
+    } : {
+        params?: undefined;
+    });
+}[ConditionIssueCode];
+
+// @public
+export type ConditionIssueCode = 'type' | 'unknownKey' | 'required' | 'empty' | 'duplicate' | 'combinator' | 'tooDeep' | 'negationDisabled' | 'unknownField' | 'unknownOperator' | 'fieldRefInvalid' | 'fieldRefRequired' | 'rangeLength' | 'rangeOrder' | 'option' | 'date' | 'datetime' | 'regex';
+
+// @public
+export interface ConditionIssueParams {
+    duplicate: {
+        value: string;
+    };
+    option: {
+        value: string;
+    };
+    tooDeep: {
+        max: number;
+    };
+    type: {
+        expected: ConditionExpectedType;
+    };
+    unknownField: {
+        field: string;
+    };
+    unknownKey: {
+        key: string;
+    };
+    unknownOperator: {
+        operator: string;
+    };
+}
+
+// @public
 export interface ConditionOperator {
-    // (undocumented)
     label?: string;
-    // (undocumented)
     name: string;
-    // (undocumented)
     valueShape: ConditionValueShape;
 }
 
 // @public
 export interface ConditionOption {
-    // (undocumented)
     disabled?: boolean;
-    // (undocumented)
     label: string;
-    // (undocumented)
     value: string;
 }
 
 // @public
-export function conditionSchema(catalog: AxcConditionCatalog): AxcSchema;
+export interface ConditionOptions {
+    allowEmpty?: boolean;
+}
+
+// @public
+export interface ConditionRule {
+    field: string;
+    operator: string;
+    value: unknown;
+    valueSource?: 'field';
+}
+
+// @public
+export interface ConditionRuleTrace {
+    field: string;
+    kind: 'rule';
+    matched: boolean;
+    operator: string;
+    path: IssuePath;
+}
+
+// @public
+export interface ConditionSample {
+    id: string;
+    label: string;
+    record: Record<string, unknown>;
+}
+
+// @public
+export type ConditionSchema = Record<string, unknown>;
+
+// @public
+export function conditionSchema(catalog: ConditionCatalog): ConditionSchema;
+
+// @public
+export interface ConditionSimulation {
+    decisiveRules: DecisiveRule[];
+    matched: boolean;
+    trace: ConditionTrace;
+}
+
+// @public
+export type ConditionSimulationExecutor = (condition: ConditionValue, catalog: ConditionCatalog, record: Record<string, unknown>, allowEmpty: boolean, evidenceCallback?: (evidence: ConditionEvidence) => void) => ConditionSimulation;
+
+// @public
+export interface ConditionSkippedTrace {
+    kind: 'skipped';
+    path: IssuePath;
+    reason: 'andShortCircuit' | 'orShortCircuit';
+}
+
+// @public
+export type ConditionTrace = ConditionGroupTrace | ConditionRuleTrace | ConditionSkippedTrace;
+
+// @public
+export class ConditionValidationError extends UIKitError {
+    constructor(issues: readonly ConditionIssue[]);
+    readonly issues: readonly ConditionIssue[];
+}
+
+// @public
+export interface ConditionValue {
+    combinator: 'and' | 'or';
+    not: boolean;
+    rules: Array<ConditionRule | ConditionValue>;
+}
 
 // @public
 export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 // @public
-export const emptyCondition: () => AxcConditionValue;
+export interface DecisiveRule {
+    matched: boolean;
+    path: IssuePath;
+}
 
 // @public
-export function formatIssue(issue: AxcIssue): string;
+export const emptyCondition: () => ConditionValue;
 
 // @public
-export function formatPath(path: AxcPath): string;
+export function formatIssue(issue: ConditionIssue): string;
+
+// @public
+export function formatPath(path: IssuePath): string;
+
+// @public
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
+
+// @public
+export interface ModelOption {
+    id: string;
+    label: string;
+    provider?: string;
+}
 
 // @public
 export function operatorsFor(field: ConditionField): ConditionOperator[];
 
 // @public
-export function parseCondition(value: unknown, catalog: AxcConditionCatalog, options?: AxcConditionOptions): AxcConditionValue;
+export function parseCondition(value: unknown, catalog: ConditionCatalog, options?: ConditionOptions): ConditionValue;
 
 // @public
-export function parseConditionResult(input: unknown, catalog: AxcConditionCatalog): AxcAssistResult<AxcConditionValue>;
+export function parseConditionResult(input: unknown, catalog: ConditionCatalog): AssistResult<ConditionValue>;
 
 // @public
-export function validateCondition(value: unknown, catalog: AxcConditionCatalog, options?: AxcConditionOptions): AxcIssue[];
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
+
+// @public
+export function validateCondition(value: unknown, catalog: ConditionCatalog, options?: ConditionOptions): ConditionIssue[];
 
 // (No @packageDocumentation comment for this package)
 

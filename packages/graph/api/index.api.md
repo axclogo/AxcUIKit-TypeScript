@@ -14,117 +14,122 @@ export function GraphWorkspace(input: GraphWorkspaceProps): JSX_2.Element;
 // @public
 export function GraphWorkspaceCanvas(input: GraphWorkspaceCanvasProps): JSX_2.Element;
 
-// @public (undocumented)
+// @public
 export type GraphWorkspaceCanvasProps = HTMLAttributes<HTMLElement>;
 
 // @public
 export function GraphWorkspaceInspector(input: GraphWorkspaceInspectorProps): JSX_2.Element;
 
-// @public (undocumented)
-export interface GraphWorkspaceInspectorProps {
-    // (undocumented)
+// @public
+export interface GraphWorkspaceInspectorProps extends HTMLAttributes<HTMLDivElement> {
     children?: ReactNode;
-    // (undocumented)
-    className?: string;
 }
 
 // @public
 export function GraphWorkspaceInspectorSection(input: GraphWorkspaceInspectorSectionProps): JSX_2.Element;
 
-// @public (undocumented)
-export interface GraphWorkspaceInspectorSectionProps extends GraphWorkspaceInspectorProps {
-    // (undocumented)
+// @public
+export interface GraphWorkspaceInspectorSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'> {
+    children?: ReactNode;
     title?: ReactNode;
 }
 
 // @public
 export function GraphWorkspacePanelSection(input: GraphWorkspacePanelSectionProps): JSX_2.Element;
 
-// @public (undocumented)
-export interface GraphWorkspacePanelSectionProps {
-    // (undocumented)
+// @public
+export interface GraphWorkspacePanelSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'> {
     children?: ReactNode;
-    // (undocumented)
     defaultExpanded?: boolean;
-    // (undocumented)
     grow?: boolean;
-    // (undocumented)
     title: ReactNode;
 }
 
-// @public (undocumented)
+// @public
 export interface GraphWorkspaceProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
-    // (undocumented)
     children: ReactNode;
-    // (undocumented)
     leftSidebar?: ReactNode;
-    // (undocumented)
     rightSidebar?: ReactNode;
-    // (undocumented)
-    rightSidebarSize?: 'default' | 'compact';
-    // (undocumented)
+    sidebarSize?: 'default' | 'compact';
     toolbar?: ReactNode;
 }
 
 // @public
 export function GraphWorkspaceSidePanel(input: GraphWorkspaceSidePanelProps): JSX_2.Element;
 
-// @public (undocumented)
-export interface GraphWorkspaceSidePanelProps extends GraphWorkspaceInspectorSectionProps {
-    // (undocumented)
+// @public
+export interface GraphWorkspaceSidePanelProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
+    children?: ReactNode;
     empty?: ReactNode;
+    title?: ReactNode;
 }
 
 // @public
 export function GraphWorkspaceToolbar(input: GraphWorkspaceToolbarProps): JSX_2.Element;
 
-// @public (undocumented)
-export type GraphWorkspaceToolbarProps = GraphWorkspaceInspectorSectionProps;
+// @public
+export interface GraphWorkspaceToolbarProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'> {
+    children?: ReactNode;
+    title?: ReactNode;
+}
+
+// @public
+export interface Issue<Code extends string = string> {
+    code: Code;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
+export type IssuePath = readonly (string | number)[];
 
 // @public
 export function normalizeRelationGraph(input: unknown): RelationGraphModel;
 
 // @public
-export class RelationGraphDataError extends Error {
-    constructor(path: string, reason: string);
-    // (undocumented)
-    readonly path: string;
-    // (undocumented)
-    readonly reason: string;
+export class RelationGraphDataError extends UIKitError {
+    constructor(issue: RelationGraphIssue);
+    get code(): RelationGraphIssueCode;
+    readonly issues: readonly RelationGraphIssue[];
+    get params(): Readonly<Record<string, unknown>> | undefined;
+    get path(): IssuePath;
 }
 
-// @public (undocumented)
+// @public
 export type RelationGraphId = string | number;
 
-// @public (undocumented)
+// @public
 export type RelationGraphInput = readonly RelationGraphRecord[] | string | {
     columns: readonly string[];
     rows: readonly (readonly unknown[])[];
 };
 
-// @public (undocumented)
+// @public
+export type RelationGraphIssue = Issue<RelationGraphIssueCode>;
+
+// @public
+export type RelationGraphIssueCode = 'invalidJson' | 'inputType' | 'missingColumns' | 'duplicateColumn' | 'invalidColumnName' | 'rowWidth' | 'type' | 'required' | 'invalidColor' | 'conflictingNode' | 'relationTypeMismatch' | 'duplicateRelation' | 'undeclaredTarget';
+
+// @public
 export interface RelationGraphModel {
-    // (undocumented)
     nodes: RelationGraphNode[];
-    // (undocumented)
     relations: RelationGraphRelation[];
 }
 
-// @public (undocumented)
+// @public
 export interface RelationGraphNode {
-    // (undocumented)
     color?: string;
-    // (undocumented)
+    data: Record<string, unknown>;
     id: string;
-    // (undocumented)
     name: string;
 }
 
-// @public (undocumented)
+// @public
 export type RelationGraphRecord = {
     id: RelationGraphId;
     name: string;
     color?: string | null;
+    [key: string]: unknown;
 } & ({
     related_id: RelationGraphId;
     relation_type: string;
@@ -133,22 +138,19 @@ export type RelationGraphRecord = {
     relation_type: null;
 });
 
-// @public (undocumented)
+// @public
 export interface RelationGraphRelation {
-    // (undocumented)
+    data: Record<string, unknown>;
     key: string;
-    // (undocumented)
     source: string;
-    // (undocumented)
     target: string;
-    // (undocumented)
     type: string;
 }
 
 // @public
 export function relationGraphRelationKey(source: string, target: string, type: string): string;
 
-// @public (undocumented)
+// @public
 export type RelationGraphSelection = {
     id: string;
     type: 'node';
@@ -159,6 +161,12 @@ export type RelationGraphSelection = {
     relationType: string;
     type: 'relation';
 };
+
+// @public
+export class UIKitError extends Error {
+    constructor(message: string, issues: readonly Issue[]);
+    readonly issues: readonly Issue[];
+}
 
 // (No @packageDocumentation comment for this package)
 

@@ -8,7 +8,7 @@ import { useThread } from './context.js';
 import { MarkdownText } from './markdown-text.js';
 /** Loads the text of an artifact for the preview drawer. Rejections show their message in the drawer. */
 export type ChatArtifactLoader = (artifact: ChatArtifactRef, signal: AbortSignal) => Promise<string>;
-type Content = { state: 'loading' } | { state: 'ready'; text: string } | { state: 'failed'; message: string };
+type Content = { state: 'loading' } | { state: 'done'; text: string } | { state: 'failed'; message: string };
 /** Body of the drawer: loads the text once per artifact and aborts the request when the artifact changes. */
 function PreviewBody(props: { artifact: ChatArtifactRef; load: ChatArtifactLoader }) {
 	const { artifact, load } = props;
@@ -17,7 +17,7 @@ function PreviewBody(props: { artifact: ChatArtifactRef; load: ChatArtifactLoade
 		const controller = new AbortController();
 		setContent({ state: 'loading' });
 		load(artifact, controller.signal).then(
-			(text) => !controller.signal.aborted && setContent({ state: 'ready', text }),
+			(text) => !controller.signal.aborted && setContent({ state: 'done', text }),
 			(error: unknown) =>
 				!controller.signal.aborted &&
 				setContent({ state: 'failed', message: error instanceof Error ? error.message : String(error) }),
@@ -35,7 +35,7 @@ function PreviewBody(props: { artifact: ChatArtifactRef; load: ChatArtifactLoade
 	return artifact.kind === 'markdown' ? (
 		<MarkdownText text={content.text} />
 	) : (
-		<CodeBlock code={content.text} languageLabel={artifact.kind} wordWrap />
+		<CodeBlock code={content.text} languageLabel={artifact.kind} wrap />
 	);
 }
 /** Drawer that previews an artifact: Markdown for `kind: 'markdown'`, code for other kinds. */
