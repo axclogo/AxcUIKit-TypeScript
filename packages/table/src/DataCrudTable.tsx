@@ -4,7 +4,7 @@ import { IconSearch } from '@douyinfe/semi-icons';
 import { TablePager } from './pagination.js';
 import { RefreshButton } from './refresh-button.js';
 import { TableBody } from './BaseTable.js';
-import { TableFrame, nativeFrameProps } from './TableFrame.js';
+import { TableFrame, nativeFrameProps, tableBodyProps } from './TableFrame.js';
 import { useImeSafeEnter } from '@axclogo/uikit/feedback';
 import { text } from './core/locales/index.js';
 import type { DataCrudTableProps, TableDrop } from './types.js';
@@ -309,9 +309,7 @@ export const DataCrudTable = forwardRef(function DataCrudTable<Row extends objec
 			)}
 			{p.notice}
 			<TableBody<Row>
-				{...p}
-				style={undefined}
-				className={undefined}
+				{...tableBodyProps(p)}
 				columns={columns}
 				selectionActions={p.batchActions}
 				rowDragDrop={

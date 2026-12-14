@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { TableBody, useSelection } from './BaseTable.js';
-import { TableFrame, nativeFrameProps } from './TableFrame.js';
+import { TableFrame, nativeFrameProps, tableBodyProps } from './TableFrame.js';
 import type { TableKey } from './core/index.js';
 import { mapRowAction, BatchBar } from './actions.js';
 import { indexRows } from './core/selection.js';
@@ -166,13 +166,11 @@ export const DataTreeTable = forwardRef(function DataTreeTable<Row extends objec
 			{s && <BatchBar actions={props.batchActions} context={selection.context} onError={props.onActionError} />}
 			<TableBody<Branch<Row>>
 				resolveTreeDrop
-				{...props}
+				{...tableBodyProps(props)}
 				rows={model.roots}
 				rowKey="rowKey"
 				columns={adapted}
 				actions={actions}
-				className={undefined}
-				style={undefined}
 				tree={{
 					flat: [...model.byKey.values()],
 					childrenName: 'branches',

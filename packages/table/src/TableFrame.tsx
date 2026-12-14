@@ -43,6 +43,21 @@ export function sizingProps(sizing: TableSizing): TableSizing {
 	if (!sizing.virtualized) return { height: sizing.height, fillHeight: sizing.fillHeight };
 	return sizing.fillHeight ? { virtualized: true, fillHeight: true } : { virtualized: true, height: sizing.height };
 }
+/** Props a composed table applies to its own frame and never forwards to the body it renders. */
+const composedFrameKeys = new Set(['className', 'style', 'frameProps']);
+/** `T` without its frame props; distributes over unions such as `TableSizing` so each variant stays intact. */
+type BodyProps<T> = T extends unknown ? Omit<T, 'className' | 'style' | 'frameProps'> : never;
+/**
+ * The table-owned props of a composed table, for the `TableBody` it renders. Composed props (search, filters,
+ * toolbar, tree expansion, ...), native attributes, `className`, `style` and `frameProps` stay on the composed
+ * frame, so nothing reaches the DOM twice or as an unknown attribute.
+ */
+export function tableBodyProps<T extends object>(source: T): BodyProps<T> {
+	const body: Record<string, unknown> = {};
+	for (const key of tableKeys)
+		if (Object.hasOwn(source, key) && !composedFrameKeys.has(key)) body[key] = (source as Record<string, unknown>)[key];
+	return body as BodyProps<T>;
+}
 /** Separate native frame attributes from table-owned props without forwarding implementation details to the DOM. */
 export function nativeFrameProps(source: object, extraKeys: readonly string[] = []): TableFrameProps {
 	const native: Record<string, unknown> = { ...source };

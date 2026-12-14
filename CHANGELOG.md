@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0 (2026-12-14)
+
+- **Fixes.** DataCrudTable and DataTreeTable consume their composed props (search, filters, toolbar, tree expansion and the rest) at the component boundary: the table body receives only table props, so React no longer warns about unknown DOM attributes, and native attributes and `frameProps` apply once, to the composed root. The Chat host setup lists `@axclogo/uikit/code-editor/styles.css`, which Markdown code fences need for the `CodeBlock` frame. `llms.txt` no longer names the removed `DataTable`.
+- **Gates.** `npm run check` runs `scripts/check-docs.mjs`: each package README lists the stylesheet of every package whose components it renders, traced from the source, and the shipped docs name only current exports.
+
 ## 0.12.0 (2026-12-10)
 
 Breaking release. Removed and renamed APIs have no aliases.

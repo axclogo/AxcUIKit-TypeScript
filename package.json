@@ -1,6 +1,6 @@
 {
 	"name": "@axclogo/uikit",
-	"version": "0.12.0",
+	"version": "0.13.0",
 	"type": "module",
 	"description": "Focused React and TypeScript components for condition building, JSON editing, data tables and graph workspaces, built on Semi UI.",
 	"keywords": [
@@ -151,10 +151,11 @@
 	},
 	"scripts": {
 		"build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
-		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && node scripts/css-variables.mjs --check && eslint . --max-warnings 0 && knip",
+		"check": "tsc --noEmit && node scripts/check-boundaries.mjs && node scripts/check-docs.mjs && node scripts/css-variables.mjs --check && eslint . --max-warnings 0 && knip",
 		"css-variables": "node scripts/css-variables.mjs",
 		"test": "npm run test:shared && npm run test:condition && npm run test:json-editor && npm run test:table && npm run test:graph && npm run test:overlay && npm run test:drawer && npm run test:code-editor && npm run test:decision-plugins && npm run test:feedback && npm run test:list && npm run test:diff && npm run test:log-viewer && npm run test:chat",
 		"test:publish": "node --test scripts/check-publish.test.mjs",
+		"test:docs": "node --test scripts/check-docs.test.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"dev": "node scripts/dev.mjs",
@@ -162,7 +163,7 @@
 		"api": "node scripts/check-api.mjs --update",
 		"api:check": "node scripts/check-api.mjs",
 		"size": "node scripts/check-size.mjs",
-		"verify": "npm run format:check && npm run check && npm run test:publish && npm test && npm run build && npm run api:check && npm run size && tsc -p tests/entries && node scripts/check-table-graph-build.mjs && npm run test:relation-build",
+		"verify": "npm run format:check && npm run check && npm run test:publish && npm run test:docs && npm test && npm run build && npm run api:check && npm run size && tsc -p tests/entries && node scripts/check-table-graph-build.mjs && npm run test:relation-build",
 		"demo:build": "node scripts/dev.mjs --build",
 		"test:shared": "node scripts/test-package.mjs shared",
 		"test:condition": "node scripts/test-package.mjs condition",

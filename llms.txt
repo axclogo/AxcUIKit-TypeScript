@@ -33,14 +33,14 @@ Install the published package with `npm install @axclogo/uikit`. Use a pinned Gi
 
 ## Tables and graphs
 
-- `@axclogo/uikit/table` provides BaseTable, DataTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import `@axclogo/uikit/table/styles.css`. Analysis fields are independent of visible columns.
+- `@axclogo/uikit/table` provides BaseTable, DataTreeTable, DataAnalysisTable and DataCrudTable, built on Semi Table. Supply rowKey and import the table, condition, list and feedback stylesheets. Analysis fields are independent of visible columns.
 - `@axclogo/uikit/graph/core` validates relation data. `@axclogo/uikit/graph/relation` exports RelationGraph (needs `@antv/g6`), `@axclogo/uikit/graph/workbench` exports GraphWorkbench (React Flow with Dagre layout) and its editor components, and `@axclogo/uikit/graph` the engine-free workspace primitives; each entry references only its own engine. Supply the corresponding peers and styles documented in the [graph guide](./packages/graph/README.md).
 
-Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth, focus restoration and image preview. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`; import `@axclogo/uikit/code-editor/styles.css` for its geometry tokens. Only the optional JSON source adapter loads that view and the JSON language.
+Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay` owns shared topmost-overlay Escape arbitration, logical depth, focus restoration and image preview. CodeMirror view creation belongs to `@axclogo/uikit/code-editor`; import `@axclogo/uikit/code-editor/styles.css` for the `CodeBlock` frame. Only the optional JSON source adapter loads that view and the JSON language.
 
 ## Chat, diff, logs and lists
-- `@axclogo/uikit/chat` exports ChatThread, ChatComposer and ChatQueue; `/chat/core` has the types, `parseChatMessages`, `applyChatEvent` and `safeHref`; `/chat/markdown` renders streamed Markdown (Mermaid via the optional `mermaid` peer). Import the chat, list and feedback stylesheets.
-- `@axclogo/uikit/diff` exports DiffViewer (`/diff/core`: parseUnifiedDiff, diffLines, diffStats). `@axclogo/uikit/log-viewer` exports LogViewer. `@axclogo/uikit/list` exports VirtualList and SortableList.
+- `@axclogo/uikit/chat` exports ChatThread, ChatComposer and ChatQueue; `/chat/core` has the types, `parseChatMessages`, `applyChatEvent` and `safeHref`; `/chat/markdown` renders streamed Markdown (Mermaid via the optional `mermaid` peer). Import the chat, list, feedback, drawer and code-editor stylesheets (Markdown code fences use `CodeBlock`).
+- `@axclogo/uikit/diff` exports DiffViewer (`/diff/core`: parseUnifiedDiff, diffLines, diffStats). `@axclogo/uikit/log-viewer` exports LogViewer. `@axclogo/uikit/list` exports VirtualList and SortableList. LogViewer needs the list stylesheet as well as its own.
 
 ## Feedback
 - `@axclogo/uikit/feedback` exports `Dialog`, `FormDialog` (with `FormRow` for 2–3 related fields), `notify` toasts, `CopyButton`, `useAsyncAction` (loading, no double run, failures to `onError` or `notify.error`) and `useImeSafeEnter` (Enter that ignores IME composition). Import `@axclogo/uikit/feedback/styles.css`. Every component uses these for dialogs, callbacks and Enter handling.

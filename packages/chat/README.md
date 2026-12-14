@@ -16,7 +16,7 @@ import {
 
 ## Host setup
 
-The host loads Semi's stylesheet once and, for dark mode, sets `body[theme-mode="dark"]`. Import the package styles of every package the thread uses:
+The host loads Semi's stylesheet once and, for dark mode, sets `body[theme-mode="dark"]`. Import the package styles of every package the thread renders; Markdown code fences use the Code Editor `CodeBlock`, so its stylesheet is required too:
 
 ```ts
 import '@douyinfe/semi-ui/dist/css/semi.min.css';
@@ -24,6 +24,7 @@ import '@axclogo/uikit/chat/styles.css';
 import '@axclogo/uikit/list/styles.css';
 import '@axclogo/uikit/feedback/styles.css';
 import '@axclogo/uikit/drawer/styles.css';
+import '@axclogo/uikit/code-editor/styles.css';
 ```
 
 Peers: `react`, `react-dom`, `@douyinfe/semi-ui`, `@douyinfe/semi-icons`. `mermaid` (^12) is an optional peer, loaded by a dynamic `import()` only when a closed `mermaid` fence is rendered. Math formulas are not supported. UI text is Chinese. The thread loads `@axclogo/uikit/chat/markdown` lazily, so the chat entry does not contain the Markdown renderer.
