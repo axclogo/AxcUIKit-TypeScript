@@ -154,7 +154,7 @@ export function ColorsDialog({
 						value={draft.color}
 						onChange={(v) => setDraft({ ...draft, color: v as Color })}
 					/>
-					<Button theme="solid" type="primary" icon={<IconPlus />} disabled={!ready} onClick={add}>
+					<Button theme="solid" type="primary" icon={<IconPlus aria-hidden />} disabled={!ready} onClick={add}>
 						{text.add}
 					</Button>
 				</div>
@@ -178,7 +178,7 @@ export function ColorsDialog({
 									<Button
 										size="small"
 										type="tertiary"
-										icon={<IconDelete />}
+										icon={<IconDelete aria-hidden />}
 										aria-label={text.remove + ' ' + rule.name}
 										onClick={() => setList(list.filter((r) => r.id !== rule.id))}
 									/>

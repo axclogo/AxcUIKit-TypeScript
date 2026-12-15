@@ -36,7 +36,7 @@ export function EditableList({
 							<Button
 								size="small"
 								theme="borderless"
-								icon={<IconPlus />}
+								icon={<IconPlus aria-hidden />}
 								aria-label={addText + ' · ' + title}
 								onClick={onAdd}
 							/>
@@ -56,7 +56,7 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
 				size="small"
 				theme="borderless"
 				type="danger"
-				icon={<IconDelete />}
+				icon={<IconDelete aria-hidden />}
 				aria-label={label}
 				onClick={onClick}
 			/>

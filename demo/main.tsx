@@ -108,9 +108,9 @@ const examples = {
 	},
 };
 const themeChoices: { value: ThemePreference; label: string; icon: ReactNode }[] = [
-	{ value: 'light', label: '浅色', icon: <IconSun /> },
-	{ value: 'system', label: '跟随系统', icon: <IconDesktop /> },
-	{ value: 'dark', label: '深色', icon: <IconMoon /> },
+	{ value: 'light', label: '浅色', icon: <IconSun aria-hidden /> },
+	{ value: 'system', label: '跟随系统', icon: <IconDesktop aria-hidden /> },
+	{ value: 'dark', label: '深色', icon: <IconMoon aria-hidden /> },
 ];
 function ThemeSwitch() {
 	const current = useThemePreference();
@@ -123,8 +123,10 @@ function ThemeSwitch() {
 			onChange={(event) => setThemePreference(event.target.value as ThemePreference)}
 		>
 			{themeChoices.map(({ value, label, icon }) => (
-				<Radio key={value} value={value} aria-label={label}>
+				// Semi Radio is named by its content, so the label is hidden text beside the decorative icon.
+				<Radio key={value} value={value}>
 					{icon}
+					<span className="theme-label">{label}</span>
 				</Radio>
 			))}
 		</RadioGroup>

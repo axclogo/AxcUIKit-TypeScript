@@ -119,7 +119,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 		<Input
 			size="small"
 			className="axc-table-search"
-			prefix={<IconSearch />}
+			prefix={<IconSearch aria-hidden />}
 			showClear
 			aria-label={p.searchPlaceholder ?? text.search}
 			placeholder={p.searchPlaceholder ?? text.search}
@@ -203,7 +203,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 								search
 							)}
 							{(p.searchMode === 'submit' || p.onSearch) && (
-								<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={submit}>
+								<Button size="small" theme="solid" type="primary" icon={<IconSearch aria-hidden />} onClick={submit}>
 									{text.search}
 								</Button>
 							)}
@@ -212,7 +212,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 					{p.features?.advancedFilter !== false && options.length > 0 && (
 						<Button
 							size="small"
-							icon={<IconFilter />}
+							icon={<IconFilter aria-hidden />}
 							type={filtered ? 'primary' : 'tertiary'}
 							theme="light"
 							onClick={commands.openFilter}
@@ -301,7 +301,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 								type="tertiary"
 								theme="light"
 								aria-label={text.columns}
-								icon={<IconSetting />}
+								icon={<IconSetting aria-hidden />}
 								onClick={commands.openColumnSettings}
 							/>
 						</Tooltip>
@@ -313,7 +313,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 								type="tertiary"
 								theme="light"
 								aria-label={text.colors}
-								icon={<IconColorPalette />}
+								icon={<IconColorPalette aria-hidden />}
 								onClick={commands.openColorRules}
 							/>
 						</Tooltip>
@@ -342,7 +342,6 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 				onRowClick={p.onRowClick}
 				rowClassName={p.rowClassName}
 				rowStyle={p.rowStyle}
-				className={undefined}
 				columnSizing={{
 					widths: config.columns.widths,
 					onResizeEnd: (_k, _w, widths) => setColumns({ widths: { ...config.columns.widths, ...widths } }),

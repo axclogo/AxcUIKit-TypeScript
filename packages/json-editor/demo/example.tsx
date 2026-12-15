@@ -61,8 +61,12 @@ const initial: JsonContent = {
 // Host-owned file store: the editor only keeps the serializable reference.
 const files = new Map<string, string>([['file-1', '封面.png']]);
 let counter = 1;
-/** Host file picker built from Semi's Upload; read-only display is handled by the editor. */
-function renderFileInput({ label, describedBy, value, onChange, disabled }: FileInputProps) {
+/** Host file control: a Semi Upload while editing, a link to the file when read-only. */
+function renderFileInput({ label, describedBy, value, onChange, readOnly, disabled }: FileInputProps) {
+	if (readOnly)
+		return value === undefined ? null : (
+			<Typography.Text link={{ href: '#' + value }}>{files.get(value) ?? value}</Typography.Text>
+		);
 	return (
 		<Space>
 			<Upload
@@ -79,7 +83,7 @@ function renderFileInput({ label, describedBy, value, onChange, disabled }: File
 			>
 				<Button
 					size="small"
-					icon={<IconUpload />}
+					icon={<IconUpload aria-hidden />}
 					aria-label={label}
 					aria-describedby={describedBy}
 					disabled={disabled}

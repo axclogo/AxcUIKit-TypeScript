@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 (Unreleased)
+
+- **Fixes.** Semi icons inside UIKit components are `aria-hidden`, so accessible names are the Chinese labels instead of "search 搜索" or "plus 添加条件". A table that switches between plain and virtual rows remounts its Semi Table, which otherwise renders one frame of table rows inside the virtual layout. Chat Markdown passes its raw-HTML plugin as a unified preset, which Semi MarkdownRender's prop check accepts. The graph demo legend uses Semi Tag colors; the unused package legend styles are removed. **Breaking:** a JSON editor file field is one host control in every state. `renderFileInput` now also renders read-only fields, with `FileInputProps.readOnly: true` (before, the editor never called it read-only, never set `readOnly`, and showed only the stored reference or `getFileName` text, so hosts could not show a download or preview). `getFileName` is removed: the host shows the name, link or preview itself, and decides what a missing file looks like.
+- **Gates.** The boundary check rejects a Semi icon without `aria-hidden`. The browser style check also runs its fixture with React in development mode and fails on any React warning caused by UIKit, and on any Semi icon that exposes its English name.
+
+- **Fixes.** GraphWorkbench draws edges in read-only mode. `GraphNodeShell` rendered its handles only for connectable nodes, and React Flow draws an edge only between handles, so a read-only canvas showed nodes without any edges. The handles are now always rendered; in read-only they are hidden, non-connectable edge anchors, so read-only edges follow the same route as in edit mode.
+
 ## 0.13.0 (2026-12-14)
 
 - **Fixes.** DataCrudTable and DataTreeTable consume their composed props (search, filters, toolbar, tree expansion and the rest) at the component boundary: the table body receives only table props, so React no longer warns about unknown DOM attributes, and native attributes and `frameProps` apply once, to the composed root. The Chat host setup lists `@axclogo/uikit/code-editor/styles.css`, which Markdown code fences need for the `CodeBlock` frame. `llms.txt` no longer names the removed `DataTable`.

@@ -78,9 +78,26 @@ try {
 	await page.getByRole('button', { name: 'Toggle layout' }).click();
 	await page.waitForFunction(() => document.querySelectorAll('.react-flow__handle-top').length === 3);
 	assert.equal(await workbench.locator('.react-flow__handle-bottom').count(), 3);
+	// Read-only still draws every edge with a visible path; handles stay as hidden anchors that cannot connect.
+	const edgePath = () =>
+		workbench.locator('.react-flow__edge[data-id="ab"] path.react-flow__edge-path').evaluate((path) => ({
+			d: path.getAttribute('d') ?? '',
+			length: path.getTotalLength(),
+		}));
+	const editable = await edgePath();
 	await page.getByRole('button', { name: 'Toggle readonly' }).click();
-	assert.equal(await workbench.locator('.react-flow__handle').count(), 0);
+	await page.waitForFunction(() => document.querySelectorAll('.react-flow__handle.connectable').length === 0);
+	assert.equal(await workbench.locator('.react-flow__edge').count(), 1, 'read-only keeps the edge');
+	const readonly = await edgePath();
+	assert.ok(readonly.length > 20, 'read-only edge has a drawn path');
+	assert.equal(readonly.d, editable.d, 'read-only edge follows the same route');
+	assert.equal(await workbench.locator('.react-flow__handle').count(), 6);
+	for (const visibility of await workbench
+		.locator('.react-flow__handle')
+		.evaluateAll((handles) => handles.map((handle) => getComputedStyle(handle).visibility)))
+		assert.equal(visibility, 'hidden', 'read-only handles are not shown');
 	await page.getByRole('button', { name: 'Toggle readonly' }).click();
+	await page.waitForFunction(() => document.querySelectorAll('.react-flow__handle.connectable').length === 6);
 	await page.getByRole('button', { name: 'Toggle layout' }).click();
 
 	await page.getByRole('button', { name: 'Add node' }).click();

@@ -45,6 +45,15 @@ createRoot(document.getElementById('root')!).render(
 				rowKey="id"
 				rows={[{ id: 1, name: '甲' }]}
 				columns={[{ key: 'name', title: '名称' }]}
+				keyword=""
+				onKeywordChange={noop}
+				searchPlaceholder="搜索名称"
+				onSearch={noop}
+				filters={[{ type: 'select', key: 'kind', label: '类型', options: [{ value: 'a', label: '甲类' }] }]}
+				filterValues={{}}
+				onFilterValuesChange={noop}
+				toolbarStart={<span>工具栏</span>}
+				actions={[{ key: 'drop', label: '删除', icon: <span>×</span>, iconOnly: true, onClick: noop }]}
 			/>
 		</Host>
 		<Host id="condition" vars={{ '--axc-condition-radius': '3px' }}>
@@ -61,7 +70,12 @@ createRoot(document.getElementById('root')!).render(
 						actorId: 'a',
 						createdAt: '2025-01-01T00:00:00Z',
 						status: 'streaming',
-						parts: [tool('认证', 'failed'), tool('计费', 'running'), tool('配额', 'running')],
+						parts: [
+							{ id: 'text', type: 'text', text: '说明 <b>原文</b>\n\n```ts\nconst a = 1;\n```' },
+							tool('认证', 'failed'),
+							tool('计费', 'running'),
+							tool('配额', 'running'),
+						],
 					},
 				]}
 				height={200}

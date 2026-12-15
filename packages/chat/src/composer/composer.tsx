@@ -411,7 +411,7 @@ function Body(
 			size="small"
 			theme="solid"
 			type={sendError ? 'danger' : 'primary'}
-			icon={<IconSend />}
+			icon={<IconSend aria-hidden />}
 			aria-label={composerText.modes[mode]}
 			aria-describedby={describedBy}
 			aria-busy={busy || undefined}
@@ -469,7 +469,7 @@ function Body(
 								size="small"
 								theme="borderless"
 								type="tertiary"
-								icon={<IconPaperclip />}
+								icon={<IconPaperclip aria-hidden />}
 								aria-label={composerText.attach}
 								disabled={Boolean(disabledReason) || busy}
 								onClick={() => uploadRef.current?.openFileDialog()}
@@ -483,7 +483,7 @@ function Body(
 							size="small"
 							theme="light"
 							type="tertiary"
-							icon={<IconStop />}
+							icon={<IconStop aria-hidden />}
 							aria-label={phase === 'uploading' ? composerText.cancelUpload : composerText.stop}
 							onClick={() => (phase === 'uploading' ? abort.current?.abort() : onStop?.())}
 						>
@@ -517,7 +517,7 @@ function Body(
 										size="small"
 										theme="solid"
 										type={sendError ? 'danger' : 'primary'}
-										icon={<IconTreeTriangleDown />}
+										icon={<IconTreeTriangleDown aria-hidden />}
 										aria-label={composerText.moreModes}
 										aria-describedby={describedBy}
 										aria-busy={busy || undefined}

@@ -160,7 +160,7 @@ export function TreeRow({
 								theme="borderless"
 								type="tertiary"
 								size="small"
-								icon={node.expanded ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+								icon={node.expanded ? <IconTreeTriangleDown aria-hidden /> : <IconTreeTriangleRight aria-hidden />}
 								aria-label={(node.expanded ? words.collapse : words.expand) + ' · ' + label}
 								aria-expanded={node.expanded}
 								disabled={access.disabled}
@@ -202,7 +202,7 @@ export function TreeRow({
 							<Tooltip content={field.description}>
 								<span className="axc-json-info">
 									<Typography.Text type="tertiary">
-										<IconInfoCircle size="small" />
+										<IconInfoCircle aria-hidden size="small" />
 									</Typography.Text>
 								</span>
 							</Tooltip>
@@ -258,7 +258,7 @@ export function TreeRow({
 								<Button
 									theme="borderless"
 									size="small"
-									icon={<IconPlus />}
+									icon={<IconPlus aria-hidden />}
 									aria-label={addAction.label}
 									disabled={access.disabled}
 									onClick={addAction.run}
@@ -273,7 +273,7 @@ export function TreeRow({
 									theme="borderless"
 									size="small"
 									type="danger"
-									icon={<IconDelete />}
+									icon={<IconDelete aria-hidden />}
 									aria-label={words.remove + ' · ' + label}
 									disabled={access.disabled}
 									onClick={onRemove}
@@ -396,7 +396,7 @@ function ObjectRows({
 										theme="borderless"
 										type="tertiary"
 										size="small"
-										icon={advancedOpen ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+										icon={advancedOpen ? <IconTreeTriangleDown aria-hidden /> : <IconTreeTriangleRight aria-hidden />}
 										aria-label={(advancedOpen ? words.collapse : words.expand) + ' · ' + words.advanced}
 										aria-expanded={advancedOpen}
 										disabled={access.disabled}

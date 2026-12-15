@@ -177,7 +177,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
 								size="small"
 								theme="borderless"
 								type="tertiary"
-								icon={<IconDownload />}
+								icon={<IconDownload aria-hidden />}
 								aria-label={text.download}
 								onClick={download}
 							/>

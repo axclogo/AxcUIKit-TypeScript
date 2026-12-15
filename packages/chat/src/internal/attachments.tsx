@@ -40,7 +40,7 @@ export function AttachmentList(props: {
 						type="light"
 						avatarSrc={item.previewUrl}
 						avatarShape="square"
-						prefixIcon={item.previewUrl ? undefined : <IconFile />}
+						prefixIcon={item.previewUrl ? undefined : <IconFile aria-hidden />}
 						closable={onRemove !== undefined}
 						onClose={() => onRemove?.(item.key)}
 					>

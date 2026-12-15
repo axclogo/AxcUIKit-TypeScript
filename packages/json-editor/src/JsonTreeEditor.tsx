@@ -14,10 +14,11 @@ export interface JsonTreeEditorProps extends Omit<ComponentPropsWithoutRef<'div'
 	fields?: readonly JsonField[];
 	/** Rendering metadata for any root type. */
 	rootField?: JsonFieldDefinition;
-	/** Renders the host's file picker. Required when any field has type `file`. */
+	/**
+	 * Renders the host's control for a file field in every state: a picker while editing, a display when `readOnly`
+	 * (`props.readOnly`), inactive when `disabled`. Required when any field has type `file`.
+	 */
 	renderFileInput?: RenderFileInput;
-	/** Maps a stored file reference to the name shown in read-only mode. Defaults to the reference itself. */
-	getFileName?: (reference: string) => string;
 	/** Overrides root `additionalProperties` visibility without deleting hidden values. */
 	allowExtraParams?: boolean;
 	/** Names the schema-free root add group. */

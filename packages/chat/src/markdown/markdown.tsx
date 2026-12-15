@@ -62,7 +62,8 @@ function htmlAsText() {
 	};
 	return walk;
 }
-const remarkPlugins = [htmlAsText];
+// A unified preset: Semi's types accept plugin functions, but its runtime prop check accepts only objects.
+const remarkPlugins = [{ plugins: [htmlAsText] }];
 const resolveLanguage = (languages: ChatMarkdownLanguages | undefined, name: string) =>
 	typeof languages === 'function' ? languages(name) : languages?.[name];
 /** Semi MarkdownRender components, with safe links, CodeBlock fences, Mermaid diagrams and unpaginated tables. */

@@ -3,28 +3,14 @@ import { afterEach, test } from 'node:test';
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DataCrudTable, DataTreeTable } from '../src/index.js';
+import { reactWarnings } from '../../../tests/helpers/react-warnings.js';
 afterEach(cleanup);
 /** React's warnings about props that reached a DOM element while `run` renders. */
-function domPropWarnings(run: () => void) {
-	const warnings: string[] = [];
-	const original = console.error;
-	console.error = (...args: unknown[]) => {
-		const message = args.map(String).join(' ');
-		if (
-			/Unknown event handler property|does not recognize the .* prop on a DOM element|Invalid value for prop/.test(
-				message,
-			)
-		)
-			warnings.push(message);
-		else original(...args);
-	};
-	try {
-		run();
-	} finally {
-		console.error = original;
-	}
-	return warnings;
-}
+const domPropWarnings = (run: () => void) =>
+	reactWarnings(
+		/Unknown event handler property|does not recognize the .* prop on a DOM element|Invalid value for prop/,
+		run,
+	);
 test('composed CRUD props stay at the component boundary while search, filters and toolbar work', () => {
 	const searches: string[] = [];
 	function Host() {

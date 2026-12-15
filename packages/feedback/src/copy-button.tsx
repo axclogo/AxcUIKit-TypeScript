@@ -44,7 +44,7 @@ export const CopyButton = forwardRef<Button, CopyButtonProps>(function CopyButto
 				size="small"
 				theme="borderless"
 				type="tertiary"
-				icon={<IconCopy />}
+				icon={<IconCopy aria-hidden />}
 				aria-label={label}
 				onClick={(event) => void copy(event)}
 			/>

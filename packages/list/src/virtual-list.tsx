@@ -183,7 +183,7 @@ function VirtualListRender<T>(props: VirtualListProps<T>, ref: ForwardedRef<HTML
 					size="small"
 					theme="solid"
 					type="tertiary"
-					icon={<IconArrowDown />}
+					icon={<IconArrowDown aria-hidden />}
 					onClick={() => pin(scroll.current!)}
 				>
 					{text.toBottom}

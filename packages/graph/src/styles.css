@@ -224,6 +224,10 @@
 .axc-graph-node .react-flow__handle {
 	z-index: 1;
 }
+/* A handle of a node that cannot connect only anchors edges: it keeps its box for edge geometry but is not shown. */
+.axc-graph-node .axc-graph-anchor {
+	visibility: hidden;
+}
 .axc-graph-node[data-selected='true'] {
 	outline: 2px solid var(--axc-graph-node-accent, var(--semi-color-primary));
 	outline-offset: 2px;
@@ -329,29 +333,6 @@
 .axc-graph-badge[data-tone='danger'] {
 	--axc-graph-badge-fill: var(--semi-color-danger-light-default);
 	--axc-graph-badge-text: var(--semi-color-danger);
-}
-.axc-graph-legend-dot {
-	display: inline-block;
-	width: 8px;
-	height: 8px;
-	margin-inline-end: 4px;
-	border-radius: 50%;
-	background: var(--axc-graph-legend-color, var(--semi-color-text-2));
-}
-.axc-graph-legend-dot[data-tone='primary'] {
-	--axc-graph-legend-color: var(--semi-color-primary);
-}
-.axc-graph-legend-dot[data-tone='info'] {
-	--axc-graph-legend-color: var(--semi-color-info);
-}
-.axc-graph-legend-dot[data-tone='success'] {
-	--axc-graph-legend-color: var(--semi-color-success);
-}
-.axc-graph-legend-dot[data-tone='warning'] {
-	--axc-graph-legend-color: var(--semi-color-warning);
-}
-.axc-graph-legend-dot[data-tone='danger'] {
-	--axc-graph-legend-color: var(--semi-color-danger);
 }
 @media (pointer: coarse) {
 	.axc-graph-control {

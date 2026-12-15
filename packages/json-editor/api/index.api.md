@@ -122,7 +122,6 @@ export interface JsonTreeEditorProps extends Omit<ComponentPropsWithoutRef<'div'
     emptyLabel?: string;
     extraLabel?: string;
     fields?: readonly JsonField[];
-    getFileName?: (reference: string) => string;
     onChange: (value: JsonValue) => void;
     readOnly?: boolean;
     renderFileInput?: RenderFileInput;

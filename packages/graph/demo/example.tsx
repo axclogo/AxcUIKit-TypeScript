@@ -15,7 +15,7 @@ const nodesAtStart: GraphWorkbenchNode[] = ['起草', '复核', '发布'].map((t
 	data: {
 		view: {
 			title,
-			icon: i === 2 ? <IconTickCircle style={{ color: 'var(--semi-color-success)' }} /> : undefined,
+			icon: i === 2 ? <IconTickCircle aria-hidden style={{ color: 'var(--semi-color-success)' }} /> : undefined,
 		},
 	},
 }));
@@ -26,10 +26,11 @@ const data = [
 	{ id: 'color', name: '色彩规范', related_id: null, relation_type: null },
 	{ id: 'type', name: '排版规范', related_id: null, relation_type: null },
 ];
+// Legend tags use Semi Tag colors that match the node tones.
 const legend = [
-	['主要', 'primary'],
-	['成功', 'success'],
-	['警告', 'warning'],
+	['主要', 'blue'],
+	['成功', 'green'],
+	['警告', 'orange'],
 ] as const;
 export function GraphExample() {
 	const [tab, setTab] = useState<'relation' | 'workbench'>('relation');
@@ -60,9 +61,8 @@ export function GraphExample() {
 							<Typography.Text type="tertiary" size="small">
 								图例
 							</Typography.Text>
-							{legend.map(([name, tone]) => (
-								<Tag key={tone}>
-									<span className="axc-graph-legend-dot" data-tone={tone} aria-hidden="true" />
+							{legend.map(([name, color]) => (
+								<Tag key={color} color={color} type="light">
 									{name}
 								</Tag>
 							))}
@@ -79,7 +79,7 @@ export function GraphExample() {
 						<Space>
 							<Button
 								size="small"
-								icon={<IconPlus />}
+								icon={<IconPlus aria-hidden />}
 								onClick={() => {
 									const id = String(nextNodeId.current++);
 									setNodes((list) => [
@@ -94,7 +94,7 @@ export function GraphExample() {
 							>
 								添加节点
 							</Button>
-							<Button size="small" icon={<IconBolt />} onClick={() => notify.success('校验通过')}>
+							<Button size="small" icon={<IconBolt aria-hidden />} onClick={() => notify.success('校验通过')}>
 								运行校验
 							</Button>
 						</Space>
@@ -122,13 +122,13 @@ export function GraphExample() {
 											</Dropdown.Menu>
 										}
 									>
-										<Button theme="borderless" size="small" icon={<IconMore />} aria-label="更多操作" />
+										<Button theme="borderless" size="small" icon={<IconMore aria-hidden />} aria-label="更多操作" />
 									</Dropdown>
 									<Tooltip content="关闭">
 										<Button
 											theme="borderless"
 											size="small"
-											icon={<IconClose />}
+											icon={<IconClose aria-hidden />}
 											aria-label="关闭"
 											onClick={() => setNodes((list) => list.map((n) => ({ ...n, selected: false })))}
 										/>

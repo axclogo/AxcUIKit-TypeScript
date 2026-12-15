@@ -192,7 +192,7 @@ function RuleRow({
 					theme="borderless"
 					className="axc-rule-remove"
 					aria-label={ui.removeRule}
-					icon={<IconDelete />}
+					icon={<IconDelete aria-hidden />}
 					onClick={remove}
 				/>
 			)}
@@ -252,14 +252,19 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 						<Button
 							{...shared}
 							theme="borderless"
-							icon={<IconPlus />}
+							icon={<IconPlus aria-hidden />}
 							disabled={locked || !available.length}
 							onClick={() => append(ruleFor(available[0]))}
 						>
 							{ui.addRule}
 						</Button>
 						{depth < (catalog.maxLevels ?? DEFAULT_MAX_LEVELS) && (
-							<Button {...shared} theme="borderless" icon={<IconPlus />} onClick={() => append(emptyCondition())}>
+							<Button
+								{...shared}
+								theme="borderless"
+								icon={<IconPlus aria-hidden />}
+								onClick={() => append(emptyCondition())}
+							>
 								{ui.addGroup}
 							</Button>
 						)}
@@ -279,7 +284,7 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 							type="danger"
 							theme="borderless"
 							aria-label={ui.removeGroup}
-							icon={<IconDelete />}
+							icon={<IconDelete aria-hidden />}
 							onClick={onRemove}
 						/>
 					</span>

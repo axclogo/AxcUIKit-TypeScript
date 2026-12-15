@@ -371,7 +371,7 @@ export function RelationGraph(p: RelationGraphProps) {
 							className="axc-graph-search"
 							size="small"
 							showClear
-							prefix={<IconSearch />}
+							prefix={<IconSearch aria-hidden />}
 							aria-label={p.searchPlaceholder ?? text.search}
 							placeholder={p.searchPlaceholder ?? text.search}
 							value={term}
@@ -416,16 +416,16 @@ export function RelationGraph(p: RelationGraphProps) {
 					<ButtonGroup className="axc-graph-controls">
 						{(
 							[
-								['zoomIn', <IconPlus key="zoomIn" />, () => session.graph.zoomBy(1.2, false)],
-								['zoomOut', <IconMinus key="zoomOut" />, () => session.graph.zoomBy(0.8, false)],
+								['zoomIn', <IconPlus aria-hidden key="zoomIn" />, () => session.graph.zoomBy(1.2, false)],
+								['zoomOut', <IconMinus aria-hidden key="zoomOut" />, () => session.graph.zoomBy(0.8, false)],
 								[
 									'fit',
-									<IconExpand key="fit" />,
+									<IconExpand aria-hidden key="fit" />,
 									() => fitRelationGraphView(session.graph, fitViewMinZoom, p.visual?.animationDuration),
 								],
 								[
 									'layout',
-									<IconRefresh key="layout" />,
+									<IconRefresh aria-hidden key="layout" />,
 									async () => {
 										await session.graph.layout(relationGraphToG6Layout(layout));
 										await fitRelationGraphView(session.graph, fitViewMinZoom, p.visual?.animationDuration);

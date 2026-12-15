@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { act, cleanup, render } from '@testing-library/react';
 import { MeasuredRow, RowMeasurementCache } from '../src/virtual-rows.js';
+import { BaseTable } from '../src/index.js';
+import { reactWarnings } from '../../../tests/helpers/react-warnings.js';
 
 afterEach(cleanup);
 test('row measurements use estimates, preserve keys across reorder and prune removed rows', () => {
@@ -75,4 +77,16 @@ test('the body row slot removes react-window height and reports real DOM size ch
 		HTMLElement.prototype.getBoundingClientRect = originalRect;
 		globalThis.ResizeObserver = originalObserver;
 	}
+});
+test('switching between plain and virtual rows never renders table markup inside the other layout', () => {
+	const rows = Array.from({ length: 30 }, (_, id) => ({ id, name: '行 ' + id }));
+	const columns = [{ key: 'name', title: '名称' }];
+	const nesting = reactWarnings(/validateDOMNesting/, () => {
+		const view = render(<BaseTable rows={rows} rowKey="id" columns={columns} />);
+		view.rerender(<BaseTable rows={rows} rowKey="id" columns={columns} virtualized height={200} />);
+		assert.ok(view.container.querySelector('div.semi-table-row'), 'virtual rows are divs');
+		view.rerender(<BaseTable rows={rows} rowKey="id" columns={columns} />);
+		assert.ok(view.container.querySelector('tbody tr'), 'plain rows are table rows');
+	});
+	assert.deepEqual(nesting, []);
 });

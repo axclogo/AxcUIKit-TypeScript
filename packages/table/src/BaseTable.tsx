@@ -266,7 +266,7 @@ export function TableBody<Row extends object>(
 			theme="borderless"
 			type="tertiary"
 			className="axc-table-handle"
-			icon={<IconHandle />}
+			icon={<IconHandle aria-hidden />}
 			aria-label={text.moveRow + ' ' + item.rowKey}
 			disabled={!!drag?.canDrag && !drag.canDrag(item)}
 			onPointerDown={(e: PointerEvent<HTMLElement>) => startDrag(e, item)}
@@ -354,7 +354,7 @@ export function TableBody<Row extends object>(
 									theme="borderless"
 									type="tertiary"
 									className="axc-table-tree-toggle"
-									icon={expanded ? <IconTreeTriangleDown /> : <IconTreeTriangleRight />}
+									icon={expanded ? <IconTreeTriangleDown aria-hidden /> : <IconTreeTriangleRight aria-hidden />}
 									aria-label={(expanded ? text.collapseRow : text.expandRow) + ' ' + item.rowKey}
 									data-axc-tree-toggle=""
 									onClick={(event) => {
@@ -464,6 +464,9 @@ export function TableBody<Row extends object>(
 		>
 			<Table
 				{...props.tableProps}
+				// Plain rows are table elements and virtual rows are divs; Semi renders one frame of the old markup
+				// inside the new layout when the mode changes on a mounted table, so each mode gets its own instance.
+				key={props.virtualized ? 'virtual' : 'plain'}
 				style={props.fillHeight ? { flex: '1 1 0', minHeight: 0 } : undefined}
 				size={densitySize[density]}
 				bordered

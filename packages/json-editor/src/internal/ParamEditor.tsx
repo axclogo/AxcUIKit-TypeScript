@@ -33,7 +33,6 @@ export const ParamEditor = forwardRef<
 		'aria-label': ariaLabel,
 		tabIndex,
 		renderFileInput,
-		getFileName,
 		onDraftValidityChange,
 		...htmlProps
 	},
@@ -64,7 +63,7 @@ export const ParamEditor = forwardRef<
 		onChange(next.value);
 	};
 	return (
-		<FileInputContext.Provider value={{ render: renderFileInput, getName: getFileName }}>
+		<FileInputContext.Provider value={{ render: renderFileInput }}>
 			<div
 				{...htmlProps}
 				ref={ref}

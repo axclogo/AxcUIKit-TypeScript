@@ -4,11 +4,6 @@ import type { EdgeData, Graph, GraphOptions, NodeData } from '@antv/g6';
 import type { RelationGraphTheme } from './g6-adapter.js';
 import { RELATION_GRAPH_IDLE_STATE, relationGraphElementStates } from '../core/selection.js';
 
-/** G6 viewport animation options for the host's duration in milliseconds (default 180; 0 moves at once). */
-export function relationGraphViewportAnimation(duration = 180) {
-	return { duration };
-}
-
 /** Read the canvas palette from the Semi CSS variables in effect at the element. */
 export function readTheme(el: HTMLElement): RelationGraphTheme {
 	const css = getComputedStyle(el);
@@ -184,9 +179,10 @@ export async function applyRelationGraphSelection(
 export async function fitRelationGraphView(
 	graph: Pick<Graph, 'fitView' | 'getZoom' | 'zoomTo'>,
 	minimumZoom?: number,
-	animationDuration?: number,
+	animationDuration = 180,
 ) {
-	const animation = relationGraphViewportAnimation(animationDuration);
+	// The host's duration; 0 moves the viewport at once.
+	const animation = { duration: animationDuration };
 	await graph.fitView({ when: 'always' }, animation);
 	if (graph.getZoom() > 1) await graph.zoomTo(1, animation);
 	if (minimumZoom !== undefined && graph.getZoom() < minimumZoom) {

@@ -129,12 +129,9 @@ export function ValueEditor({
 	const { draft } = node;
 	const locked = access.disabled || access.readOnly;
 	if (field?.dataType === 'file' && draft.type === 'string') {
-		if (access.readOnly)
-			return present ? (
-				<Typography.Text>{files.getName ? files.getName(draft.text) : draft.text}</Typography.Text>
-			) : null;
-		// Public editor entries have already checked that the host supplied a file picker.
+		// Public editor entries have already checked that the host supplied the file control. It renders every state.
 		return files.render!({
+			readOnly: access.readOnly,
 			disabled: access.disabled,
 			label,
 			describedBy,

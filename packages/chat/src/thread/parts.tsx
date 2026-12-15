@@ -19,7 +19,7 @@ export function ReasoningPart(props: { part: Of<'reasoning'>; messageId: string 
 		<StatusPanel
 			title={part.title ?? (running ? threadText.reasoningRunning : threadText.reasoning)}
 			status={part.status}
-			icon={<IconBranch />}
+			icon={<IconBranch aria-hidden />}
 			open={open}
 			onOpenChange={setOpen}
 		>
@@ -46,7 +46,7 @@ export function ArtifactCard(props: { artifact: ChatArtifactRef; summary?: strin
 	return (
 		<div className="axc-chat-part axc-chat-part-card axc-chat-artifact">
 			<span className="axc-chat-part-icon">
-				<IconFile />
+				<IconFile aria-hidden />
 			</span>
 			<span className="axc-chat-artifact-title">
 				<Typography.Text strong className="axc-chat-part-title">
@@ -96,7 +96,7 @@ export function NoticeBar(props: { part: Of<'notice'> }) {
 export function InlineError(props: { message: string; retry?: () => unknown }) {
 	return (
 		<div className="axc-chat-error">
-			<IconAlertCircle className="axc-chat-error-icon" />
+			<IconAlertCircle aria-hidden className="axc-chat-error-icon" />
 			<Typography.Text type="danger">{props.message}</Typography.Text>
 			{props.retry && (
 				<Button size="small" theme="borderless" onClick={() => void props.retry?.()}>
@@ -121,7 +121,7 @@ export function ToolPart(props: { part: Of<'tool'>; messageId: string; variant?:
 			titleHint={title !== part.toolName ? part.toolName : undefined}
 			status={part.status}
 			meta={part.durationMs === undefined ? undefined : formatDuration(part.durationMs)}
-			icon={<IconTerminal />}
+			icon={<IconTerminal aria-hidden />}
 			variant={props.variant}
 			partId={props.variant === 'step' ? part.id : undefined}
 			open={open}
@@ -197,7 +197,7 @@ export function ToolGroup(props: { id: string; parts: readonly Of<'tool'>[]; mes
 			title={threadText.toolGroup(props.parts.length)}
 			status={groupTag[status]}
 			statusLabel={threadText.groupStatus[status]}
-			icon={<IconTerminal />}
+			icon={<IconTerminal aria-hidden />}
 			surfaced={surfaced.map((part) => {
 				const label = part.title ?? toolLabel?.(part.toolName) ?? part.toolName;
 				return (

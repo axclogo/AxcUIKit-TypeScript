@@ -20,7 +20,7 @@ export function RefreshButton({
 				type="tertiary"
 				theme="light"
 				aria-label={text.refresh}
-				icon={<IconRefresh />}
+				icon={<IconRefresh aria-hidden />}
 				loading={busy || loading}
 				disabled={busy || loading}
 				onClick={() => void run(onRefresh)}

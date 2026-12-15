@@ -307,7 +307,7 @@ export function TableExample() {
 					{
 						key: 'edit',
 						label: '编辑',
-						icon: <IconEdit />,
+						icon: <IconEdit aria-hidden />,
 						onClick: (row) => {
 							notify.info('编辑 ' + row.id);
 						},
@@ -315,7 +315,7 @@ export function TableExample() {
 					{
 						key: 'delete',
 						label: '删除',
-						icon: <IconDelete />,
+						icon: <IconDelete aria-hidden />,
 						type: 'danger',
 						confirmTitle: '删除文档',
 						confirm: (row) => '确定删除「' + row.title + '」吗？',

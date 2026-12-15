@@ -32,7 +32,14 @@ afterEach(async () => {
 	await act(async () => cleanup());
 });
 const files = new Map<string, File>();
-function renderFile({ label, describedBy, value, path, onChange, disabled }: FileInputProps): ReactNode {
+/** A host file control: a file input while editing, the file name as a download link when read-only. */
+function renderFile({ label, describedBy, value, path, onChange, readOnly, disabled }: FileInputProps): ReactNode {
+	if (readOnly)
+		return value === undefined ? null : (
+			<a href={'/files/' + value} aria-label={label} aria-describedby={describedBy} data-path={JSON.stringify(path)}>
+				{files.get(value)?.name ?? value}
+			</a>
+		);
 	return (
 		<input
 			aria-label={label}
@@ -51,7 +58,6 @@ function renderFile({ label, describedBy, value, path, onChange, disabled }: Fil
 		/>
 	);
 }
-const getFileName = (reference: string) => files.get(reference)?.name ?? reference;
 function Host({
 	initial,
 	onValue,
@@ -253,13 +259,12 @@ const fileField: JsonFieldDefinition = {
 		{ name: 'docs', dataType: 'array', items: { dataType: 'file', label: 'Document', description: 'Pick a document' } },
 	],
 };
-test('file prop stores references, shows names read-only with Typography.Text, and follows source edits', async () => {
+test('the file control stores references, shows the host read-only state and follows source edits', async () => {
 	const values: JsonContent[] = [];
 	const props = {
 		initial: { docs: ['host:old'] },
 		rootField: fileField,
 		renderFileInput: renderFile,
-		getFileName,
 		onValue: (next: JsonContent) => values.push(next),
 	};
 	const view = render(<Host {...props} />);
@@ -283,8 +288,11 @@ test('file prop stores references, shows names read-only with Typography.Text, a
 	assert.equal(screen.getByLabelText<HTMLInputElement>('Document').type, 'file');
 	fireEvent.change(screen.getByLabelText('Document'), { target: { files: [file] } });
 	view.rerender(<Host {...props} readOnly />);
-	const name = screen.getByText('report.txt');
-	assert.ok(name.classList.contains('semi-typography'));
+	// Read-only renders the host control in its read-only state.
+	const link = screen.getByRole('link', { name: 'Document' });
+	assert.equal(link.textContent, 'report.txt');
+	assert.equal(link.getAttribute('href'), '/files/host:report.txt');
+	assert.equal(link.dataset.path, '["docs",0]');
 	assert.equal(view.container.querySelector('input[type=file]'), null);
 	const count = values.length;
 	fireEvent.click(mode('JSON'));
@@ -296,17 +304,34 @@ test('file prop stores references, shows names read-only with Typography.Text, a
 	assert.equal(mode('JSON').disabled, true);
 	assert.equal(values.length, count);
 });
-test('read-only file fields show the reference itself when the host gives no name lookup', () => {
-	render(
-		<JsonTreeEditor
-			value={{ a: 'ref-1' }}
-			onChange={() => {}}
-			readOnly
-			renderFileInput={renderFile}
-			fields={[{ name: 'a', dataType: 'file' }]}
-		/>,
-	);
-	assert.ok(screen.getByText('ref-1').classList.contains('semi-typography'));
+test('the host file control renders every state and decides how a missing file looks', () => {
+	const calls: FileInputProps[] = [];
+	const control = (props: FileInputProps) => {
+		calls.push(props);
+		return renderFile(props);
+	};
+	const fields = [
+		{ name: 'cover', label: 'Cover', dataType: 'file' as const },
+		{ name: 'missing', label: 'Missing', dataType: 'file' as const },
+	];
+	const props = { value: { cover: 'ref-1' }, onChange: () => {}, renderFileInput: control, fields };
+	const state = (name: string) => {
+		const last = calls.filter((call) => call.label === name).at(-1)!;
+		return { readOnly: last.readOnly, disabled: last.disabled, value: last.value };
+	};
+	const view = render(<JsonTreeEditor {...props} readOnly />);
+	assert.deepEqual(state('Cover'), { readOnly: true, disabled: undefined, value: 'ref-1' });
+	// The editor adds nothing of its own: the host returned null for the missing file, so nothing shows.
+	assert.deepEqual(state('Missing'), { readOnly: true, disabled: undefined, value: undefined });
+	assert.equal(screen.getByRole('link', { name: 'Cover' }).textContent, 'ref-1');
+	assert.equal(screen.queryByRole('link', { name: 'Missing' }), null);
+	assert.equal(view.container.querySelector('input[type=file]'), null);
+	view.rerender(<JsonTreeEditor {...props} disabled />);
+	assert.deepEqual(state('Cover'), { readOnly: undefined, disabled: true, value: 'ref-1' });
+	assert.equal(screen.getByLabelText<HTMLInputElement>('Cover').disabled, true);
+	view.rerender(<JsonTreeEditor {...props} />);
+	assert.deepEqual(state('Cover'), { readOnly: undefined, disabled: undefined, value: 'ref-1' });
+	assert.equal(screen.getByLabelText<HTMLInputElement>('Cover').type, 'file');
 });
 test('missing file props and duplicate nested field names produce structured UIKitErrors even in source mode', (context) => {
 	context.mock.method(console, 'error', () => {});

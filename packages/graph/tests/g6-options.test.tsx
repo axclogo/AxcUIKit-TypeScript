@@ -10,7 +10,6 @@ import {
 	createRelationGraphOptions,
 	fitRelationGraphView,
 	readTheme,
-	relationGraphViewportAnimation,
 } from '../src/relation/g6-options.js';
 import { loadRuntime } from '../src/relation/g6-runtime.js';
 const theme: RelationGraphTheme = {
@@ -155,17 +154,24 @@ test('fitting a graph without a minimum zoom only caps enlargement', async () =>
 	});
 	assert.deepEqual(calls, []);
 });
-test('viewport animation uses the host duration whatever the system motion setting', () => {
+test('viewport animation uses the host duration whatever the system motion setting', async () => {
 	const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
 	Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+	const durations: unknown[] = [];
+	const graph = {
+		fitView: async (_options: unknown, animation: unknown) => void durations.push(animation),
+		getZoom: () => 1,
+		zoomTo: async () => {},
+	};
 	try {
-		assert.deepEqual(relationGraphViewportAnimation(), { duration: 180 });
-		assert.deepEqual(relationGraphViewportAnimation(320), { duration: 320 });
-		assert.deepEqual(relationGraphViewportAnimation(0), { duration: 0 });
+		await fitRelationGraphView(graph);
+		await fitRelationGraphView(graph, undefined, 320);
+		await fitRelationGraphView(graph, undefined, 0);
 	} finally {
 		if (descriptor) Object.defineProperty(globalThis, 'matchMedia', descriptor);
 		else Reflect.deleteProperty(globalThis, 'matchMedia');
 	}
+	assert.deepEqual(durations, [{ duration: 180 }, { duration: 320 }, { duration: 0 }]);
 });
 test('the runtime registers the card node once and reuses it', async () => {
 	const first = await loadRuntime();

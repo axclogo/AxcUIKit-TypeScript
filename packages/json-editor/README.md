@@ -144,7 +144,7 @@ interface FileInputProps {
 }
 ```
 
-`value: undefined` means a missing field, distinct from an empty reference. `path` is the current JSON value path; it is undefined while this value or an ancestor belongs to an unnamed object draft. Call `onChange` only with a reference string. Honor `disabled`. In read-only mode the editor does not call `renderFileInput`: it shows the file name with `Typography.Text`, taken from the optional `getFileName(reference)` prop (default: the reference). A value of another JSON type is displayed as that actual type for host correction, not coerced into a reference.
+`renderFileInput` is the single host control of a file field and renders it in every state; the editor adds nothing of its own. While editing it is the picker and calls `onChange` only with a reference string. With `readOnly` it shows the stored file, for example as its name, a download link or a preview, and must not call `onChange`. With `disabled` it shows the control inactive. `value: undefined` means a missing field, distinct from an empty reference; the host decides what a missing file looks like, and may return `null`. `path` is the current JSON value path; it is undefined while this value or an ancestor belongs to an unnamed object draft. A value of another JSON type is displayed as that actual type for host correction, not coerced into a reference.
 This example keeps files in memory with Semi's `Upload`. A persistent application replaces the map with its own file service and durable references.
 
 ```tsx
@@ -152,7 +152,9 @@ import { useState } from 'react';
 import { Button, Upload } from '@douyinfe/semi-ui';
 import { JsonTreeEditor, type FileInputProps, type JsonValue } from '@axclogo/uikit/json-editor';
 const files = new Map<string, string>();
-function renderFileInput({ label, value, onChange, disabled }: FileInputProps) {
+function renderFileInput({ label, value, onChange, readOnly, disabled }: FileInputProps) {
+	const name = value === undefined ? undefined : files.get(value);
+	if (readOnly) return name === undefined ? null : <a href={'/files/' + value}>{name}</a>;
 	return (
 		<Upload
 			action="#"
@@ -166,7 +168,7 @@ function renderFileInput({ label, value, onChange, disabled }: FileInputProps) {
 			}}
 		>
 			<Button size="small" aria-label={label} disabled={disabled}>
-				{value === undefined ? '选择文件' : files.get(value)}
+				{name ?? '选择文件'}
 			</Button>
 		</Upload>
 	);
@@ -179,7 +181,6 @@ export function AttachmentEditor() {
 			onChange={setValue}
 			fields={[{ name: 'attachment', dataType: 'file' }]}
 			renderFileInput={renderFileInput}
-			getFileName={(reference) => files.get(reference) ?? reference}
 		/>
 	);
 }

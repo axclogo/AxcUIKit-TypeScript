@@ -39,6 +39,13 @@ for (const component of components) {
 			if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
 				const tag = node.tagName.getText(source);
 				if (NATIVE.includes(tag)) fail(node, `<${tag}> must be a Semi UI control`);
+				// Semi icons name themselves in English (role="img" aria-label="search"), which would leak into the
+				// accessible name of the button or tag around them. UIKit icons are decorative; names come from text.
+				if (
+					/^Icon[A-Z]/.test(tag) &&
+					!node.attributes.properties.some((attribute) => attribute.name?.getText(source) === 'aria-hidden')
+				)
+					fail(node, `<${tag}> needs aria-hidden; the accessible name comes from the visible text or aria-label`);
 			}
 			if (ts.isJsxText(node) && /\p{L}/u.test(node.text))
 				fail(node, `hard-coded text "${node.text.trim()}"; use the locale`);

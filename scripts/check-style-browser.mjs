@@ -1,6 +1,7 @@
 // Real-browser proof that the public --axc-* variables (scripts/style-contract.mjs) reach real components from a host
 // ancestor and from :root, that recoloring one component leaves the Semi controls inside it alone, and that package
-// styles hold whether the host loads Semi's stylesheet before or after them.
+// styles hold whether the host loads Semi's stylesheet before or after them. The same fixture also runs with React in
+// development mode, where UIKit must cause no React warning, and no Semi icon may expose its English name.
 // Run after `npm run build` (packages import each other's built entries). Uses PLAYWRIGHT_CHANNEL when set.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -13,17 +14,20 @@ import { chromium } from '@playwright/test';
 const folder = await mkdtemp(join(tmpdir(), 'uikit-style-'));
 let browser;
 try {
-	await build({
-		entryPoints: ['tests/browser/style-variables.tsx'],
-		outdir: folder,
-		bundle: true,
-		format: 'iife',
-		platform: 'browser',
-		jsx: 'automatic',
-		define: { 'process.env.NODE_ENV': '"production"' },
-		loader: { '.woff2': 'file', '.woff': 'file', '.ttf': 'file' },
-		logLevel: 'warning',
-	});
+	const bundle = (mode, outdir) =>
+		build({
+			entryPoints: ['tests/browser/style-variables.tsx'],
+			outdir,
+			bundle: true,
+			format: 'iife',
+			platform: 'browser',
+			jsx: 'automatic',
+			define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+			loader: { '.woff2': 'file', '.woff': 'file', '.ttf': 'file' },
+			logLevel: 'warning',
+		});
+	await bundle('production', folder);
+	await bundle('development', join(folder, 'development'));
 	const semi = pathToFileURL(createRequire(import.meta.url).resolve('@douyinfe/semi-ui/dist/css/semi.min.css')).href;
 	const html = (styles) =>
 		'<meta charset="utf-8">' +
@@ -31,6 +35,7 @@ try {
 		'<body><div id="root"></div><script src="style-variables.js"></script></body>';
 	await writeFile(join(folder, 'index.html'), html([semi, 'style-variables.css']));
 	await writeFile(join(folder, 'semi-last.html'), html(['style-variables.css', semi]));
+	await writeFile(join(folder, 'development', 'index.html'), html([semi, 'style-variables.css']));
 	browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL });
 	const errors = [];
 	/** Opens one fixture page once its lazily loaded editors are mounted. */
@@ -102,11 +107,37 @@ try {
 		),
 	);
 	assert.deepEqual(drift, [], 'package styles must not depend on whether Semi CSS loads first');
+	// Semi icons are decorative in UIKit; their English role="img" labels must not reach accessible names.
+	assert.deepEqual(
+		await page.$$eval('.semi-icon[aria-label]:not([aria-label=""], [aria-hidden="true"])', (icons) =>
+			icons.map((icon) => icon.getAttribute('aria-label')),
+		),
+		[],
+		'every Semi icon inside UIKit components is aria-hidden',
+	);
+	// Development mode: React reports unknown DOM props, invalid nesting and failed prop types.
+	const warnings = [];
+	const development = await browser.newPage({ viewport: { width: 1200, height: 2400 } });
+	development.on('pageerror', (error) => errors.push(error.message));
+	development.on('console', (message) => {
+		if (message.type() !== 'error' && message.type() !== 'warning') return;
+		const text = message.text();
+		// Semi UI 2.79's own React 18 deprecation warnings from Tooltip, Popover and Table internals.
+		if (/findDOMNode is deprecated|scheduled from inside an update function|Support for defaultProps/.test(text))
+			return;
+		warnings.push(text.split('\n')[0]);
+	});
+	await development.goto(pathToFileURL(join(folder, 'development', 'index.html')).href);
+	await development.waitForSelector('#chat .axc-code-block');
+	await development.waitForSelector('#json .axc-json-scroll');
+	await development.waitForTimeout(500);
+	assert.deepEqual(warnings, [], 'UIKit components cause no React warning in development mode');
 	assert.deepEqual(errors, []);
 	console.log(`Style variables reach ${checks.length + 2} real component targets from host ancestors and :root.`);
 	console.log(
 		`${expected.length} package elements keep the same computed style when Semi CSS loads after the package.`,
 	);
+	console.log('Development mode: no React warning from UIKit components; Semi icons are decorative.');
 } finally {
 	await browser?.close();
 	await rm(folder, { recursive: true, force: true });

@@ -58,7 +58,6 @@ export const JsonEditor = forwardRef<HTMLDivElement, JsonEditorProps>(function J
 		fields,
 		rootField,
 		renderFileInput,
-		getFileName,
 		allowExtraParams,
 		emptyLabel,
 		extraLabel,
@@ -91,7 +90,6 @@ export const JsonEditor = forwardRef<HTMLDivElement, JsonEditorProps>(function J
 	const paramProps = {
 		rootField: field,
 		renderFileInput,
-		getFileName,
 		allowExtraParams,
 		emptyLabel,
 		extraLabel,

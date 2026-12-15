@@ -113,7 +113,9 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 				bodyStyle={{ padding: '12px 16px 16px' }}
 				title={
 					<span className="axc-chat-prompt-title">
-						{pending && <IconHelpCircle className="axc-chat-prompt-icon" aria-label={threadText.needsYou} />}
+						{pending && (
+							<IconHelpCircle aria-hidden className="axc-chat-prompt-icon" aria-label={threadText.needsYou} />
+						)}
 						<Typography.Text strong id={titleId}>
 							{prompt.type === 'question' ? prompt.question : prompt.title}
 						</Typography.Text>
@@ -126,7 +128,7 @@ export function PromptCard(props: { prompt: ChatPrompt }) {
 								size="small"
 								type="light"
 								color={countdown.percent < 10 ? 'red' : countdown.percent < 30 ? 'orange' : 'blue'}
-								prefixIcon={<IconClock />}
+								prefixIcon={<IconClock aria-hidden />}
 								className="axc-chat-prompt-seconds"
 							>
 								{threadText.remaining(countdown.seconds)}

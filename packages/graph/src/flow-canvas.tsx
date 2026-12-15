@@ -25,7 +25,11 @@ import { GraphAlert } from './notice.js';
 
 const LayoutDirectionContext = createContext<GraphWorkbenchLayoutOptions['direction']>('right');
 
-/** Render the standard node view with handles oriented to the active layout direction. */
+/**
+ * Render the standard node view with handles oriented to the active layout direction. React Flow anchors every edge
+ * on a handle, so both handles are always rendered; a node that is not connectable (read-only) keeps them only as
+ * invisible edge anchors that cannot start or receive a connection.
+ */
 export function NodeShell<T extends GraphWorkbenchNodeData>({ data, selected, isConnectable }: GraphNodeShellProps<T>) {
 	const view = data.view;
 	const direction = useContext(LayoutDirectionContext);
@@ -39,7 +43,12 @@ export function NodeShell<T extends GraphWorkbenchNodeData>({ data, selected, is
 			role="group"
 			aria-label={view.title}
 		>
-			{isConnectable && <Handle isConnectable type="target" position={horizontal ? Position.Left : Position.Top} />}
+			<Handle
+				type="target"
+				position={horizontal ? Position.Left : Position.Top}
+				isConnectable={isConnectable}
+				className={isConnectable ? undefined : 'axc-graph-anchor'}
+			/>
 			<header>
 				{view.icon}
 				<div>
@@ -78,7 +87,12 @@ export function NodeShell<T extends GraphWorkbenchNodeData>({ data, selected, is
 				</dl>
 			)}
 			{view.content}
-			{isConnectable && <Handle isConnectable type="source" position={horizontal ? Position.Right : Position.Bottom} />}
+			<Handle
+				type="source"
+				position={horizontal ? Position.Right : Position.Bottom}
+				isConnectable={isConnectable}
+				className={isConnectable ? undefined : 'axc-graph-anchor'}
+			/>
 		</div>
 	);
 }
@@ -177,9 +191,9 @@ function WorkbenchControls() {
 			<div className="axc-graph-flow-controls" role="group" aria-label={text.controls}>
 				{(
 					[
-						['zoomIn', <IconPlus key="zoomIn" />, () => instance.zoomIn()],
-						['zoomOut', <IconMinus key="zoomOut" />, () => instance.zoomOut()],
-						['fit', <IconExpand key="fit" />, () => instance.fitView()],
+						['zoomIn', <IconPlus aria-hidden key="zoomIn" />, () => instance.zoomIn()],
+						['zoomOut', <IconMinus aria-hidden key="zoomOut" />, () => instance.zoomOut()],
+						['fit', <IconExpand aria-hidden key="fit" />, () => instance.fitView()],
 					] as const
 				).map(([name, icon, run]) => (
 					<Tooltip key={name} content={text[name]}>

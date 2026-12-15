@@ -58,7 +58,7 @@ function MessageAttachments(props: { items: readonly ChatAttachment[] }) {
 				const label = item.name + (item.size === undefined ? '' : ' (' + formatSize(item.size) + ')');
 				return (
 					<div key={item.id} className="axc-chat-file">
-						<IconFile />
+						<IconFile aria-hidden />
 						{href === undefined ? <Typography.Text>{label}</Typography.Text> : <Link href={href}>{label}</Link>}
 					</div>
 				);

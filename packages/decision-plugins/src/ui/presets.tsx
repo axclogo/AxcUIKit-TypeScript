@@ -165,7 +165,7 @@ function Body({ p }: { p: PluginEditorProps }) {
 					<Button
 						size="small"
 						theme="borderless"
-						icon={<IconPlus />}
+						icon={<IconPlus aria-hidden />}
 						aria-label={l.add + ' · ' + l.body}
 						onClick={() => {
 							setOpen(true);

@@ -273,7 +273,7 @@ export const DataCrudTable = forwardRef(function DataCrudTable<Row extends objec
 							</span>
 							<Input
 								size="small"
-								prefix={<IconSearch />}
+								prefix={<IconSearch aria-hidden />}
 								showClear
 								aria-labelledby={id + '-keyword'}
 								placeholder={p.searchPlaceholder ?? text.search}
@@ -299,7 +299,7 @@ export const DataCrudTable = forwardRef(function DataCrudTable<Row extends objec
 								</Button>
 							)}
 							{p.onSearch && (
-								<Button size="small" theme="solid" type="primary" icon={<IconSearch />} onClick={search}>
+								<Button size="small" theme="solid" type="primary" icon={<IconSearch aria-hidden />} onClick={search}>
 									{p.searchText ?? text.search}
 								</Button>
 							)}

@@ -48,7 +48,7 @@ export function MessageActions(props: { message: ChatMessage }) {
 		flags.retry && thread.onRetry && message.status === 'failed' && (
 			<ActionButton
 				key="retry"
-				icon={<IconRefresh />}
+				icon={<IconRefresh aria-hidden />}
 				label={threadText.retry}
 				onClick={() => thread.onRetry!(message)}
 			/>
@@ -56,21 +56,31 @@ export function MessageActions(props: { message: ChatMessage }) {
 		flags.regenerate && thread.onRegenerate && (
 			<ActionButton
 				key="regenerate"
-				icon={<IconRefresh />}
+				icon={<IconRefresh aria-hidden />}
 				label={threadText.regenerate}
 				onClick={() => thread.onRegenerate!(message)}
 			/>
 		),
 		flags.edit && thread.beginEdit && (
-			<ActionButton key="edit" icon={<IconEdit />} label={threadText.edit} onClick={() => thread.beginEdit!(message)} />
+			<ActionButton
+				key="edit"
+				icon={<IconEdit aria-hidden />}
+				label={threadText.edit}
+				onClick={() => thread.beginEdit!(message)}
+			/>
 		),
 		flags.fork && thread.onFork && (
-			<ActionButton key="fork" icon={<IconBranch />} label={threadText.fork} onClick={() => thread.onFork!(message)} />
+			<ActionButton
+				key="fork"
+				icon={<IconBranch aria-hidden />}
+				label={threadText.fork}
+				onClick={() => thread.onFork!(message)}
+			/>
 		),
 		flags.feedback && thread.onFeedback && (
 			<ActionButton
 				key="good"
-				icon={<IconThumbUpStroked />}
+				icon={<IconThumbUpStroked aria-hidden />}
 				label={threadText.good}
 				onClick={() => thread.onFeedback!(message, 'good')}
 			/>
@@ -78,7 +88,7 @@ export function MessageActions(props: { message: ChatMessage }) {
 		flags.feedback && thread.onFeedback && (
 			<ActionButton
 				key="bad"
-				icon={<IconThumbUpStroked rotate={180} />}
+				icon={<IconThumbUpStroked aria-hidden rotate={180} />}
 				label={threadText.bad}
 				onClick={() => thread.onFeedback!(message, 'bad')}
 			/>

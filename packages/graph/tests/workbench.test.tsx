@@ -92,13 +92,23 @@ test('readonly locks explicit node editing flags while preserving inspection', a
 	};
 	const view = render(<GraphWorkbench {...props} readOnly />);
 	const node = (await view.findByText('Alpha')).closest('.react-flow__node')!;
+	const handles = () => [...node.querySelectorAll('.react-flow__handle')];
 	assert.equal(node.classList.contains('draggable'), false);
-	assert.equal(node.querySelectorAll('.react-flow__handle').length, 0);
+	// Edges are anchored on handles, so read-only keeps both as hidden anchors that cannot connect.
+	assert.equal(handles().length, 2);
+	for (const handle of handles()) {
+		assert.equal(handle.classList.contains('connectable'), false);
+		assert.ok(handle.classList.contains('axc-graph-anchor'));
+	}
 	fireEvent.click(node);
 	assert.equal(inspected, 'a');
 	view.rerender(<GraphWorkbench {...props} />);
 	assert.ok(node.classList.contains('draggable'));
-	assert.equal(node.querySelectorAll('.react-flow__handle').length, 2);
+	assert.equal(handles().length, 2);
+	for (const handle of handles()) {
+		assert.ok(handle.classList.contains('connectable'));
+		assert.equal(handle.classList.contains('axc-graph-anchor'), false);
+	}
 });
 
 test('invalid topology stops the canvas and corrected input restores it', async () => {

@@ -467,10 +467,14 @@ export function ChatExample() {
 									</Tag>
 								</Space>
 								<Space spacing={8}>
-									<Button size="small" icon={<IconRefresh />} onClick={() => notify.info('已刷新')}>
+									<Button size="small" icon={<IconRefresh aria-hidden />} onClick={() => notify.info('已刷新')}>
 										刷新
 									</Button>
-									<Button size="small" icon={<IconShareStroked />} onClick={() => notify.info('已复制分享链接')}>
+									<Button
+										size="small"
+										icon={<IconShareStroked aria-hidden />}
+										onClick={() => notify.info('已复制分享链接')}
+									>
 										分享
 									</Button>
 								</Space>

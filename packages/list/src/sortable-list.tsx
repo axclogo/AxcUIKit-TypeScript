@@ -139,7 +139,7 @@ function SortableListRender<T>(props: SortableListProps<T>, ref: ForwardedRef<HT
 										type="tertiary"
 										className="axc-sortable-handle"
 										data-handle={`${id}-${String(key)}`}
-										icon={<IconHandle />}
+										icon={<IconHandle aria-hidden />}
 										aria-label={handleLabel ? handleLabel(item, index) : text.moveItem + ' ' + String(key)}
 										disabled={items.length === 1}
 										draggable

@@ -102,7 +102,7 @@ function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<
 				<Button
 					size="small"
 					theme="borderless"
-					icon={<IconTick />}
+					icon={<IconTick aria-hidden />}
 					aria-label={queueText.save}
 					disabled={!valid || busy}
 					onClick={() => void save()}
@@ -113,7 +113,7 @@ function Editor(props: { item: ChatQueueItem; onSave: (text: string) => Promise<
 					size="small"
 					theme="borderless"
 					type="tertiary"
-					icon={<IconClose />}
+					icon={<IconClose aria-hidden />}
 					aria-label={queueText.cancel}
 					disabled={busy}
 					onClick={onCancel}
@@ -190,7 +190,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 						<span className="axc-chat-queue-order">{index + 1}</span>
 						<Typography.Text className="axc-chat-queue-text">{item.text}</Typography.Text>
 						{count > 0 && (
-							<Tag size="small" prefixIcon={<IconPaperclip />}>
+							<Tag size="small" prefixIcon={<IconPaperclip aria-hidden />}>
 								{count + queueText.attachments}
 							</Tag>
 						)}
@@ -210,7 +210,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 								<Button
 									size="small"
 									theme="borderless"
-									icon={<IconRefresh />}
+									icon={<IconRefresh aria-hidden />}
 									aria-label={queueText.retry}
 									onClick={() => void run(() => actions.retry?.(item.id))}
 								>
@@ -232,20 +232,23 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 							{actions.reorder && canAct(item, 'reorder') && (
 								<>
 									<IconAction
+										aria-hidden
 										label={queueText.setNext}
-										icon={<IconChevronUp />}
+										icon={<IconChevronUp aria-hidden />}
 										disabled={index === 0}
 										onClick={() => move(0)}
 									/>
 									<IconAction
+										aria-hidden
 										label={queueText.moveUp}
-										icon={<IconArrowUp />}
+										icon={<IconArrowUp aria-hidden />}
 										disabled={index === 0}
 										onClick={() => move(index - 1)}
 									/>
 									<IconAction
+										aria-hidden
 										label={queueText.moveDown}
-										icon={<IconArrowDown />}
+										icon={<IconArrowDown aria-hidden />}
 										disabled={index === group.length - 1}
 										onClick={() => move(index + 1)}
 									/>
@@ -253,7 +256,12 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 							)}
 							{actions.recall && canAct(item, 'recall') && <RecallAction item={item} recall={actions.recall} />}
 							{actions.edit && canAct(item, 'edit') && (
-								<IconAction label={queueText.edit} icon={<IconEdit />} onClick={() => setEditing(item.id)} />
+								<IconAction
+									aria-hidden
+									label={queueText.edit}
+									icon={<IconEdit aria-hidden />}
+									onClick={() => setEditing(item.id)}
+								/>
 							)}
 							{actions.remove && canAct(item, 'remove') && (
 								<Popconfirm title={queueText.removeConfirm} onConfirm={() => void run(() => actions.remove?.(item.id))}>
@@ -261,7 +269,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 										size="small"
 										theme="borderless"
 										type="danger"
-										icon={<IconDelete />}
+										icon={<IconDelete aria-hidden />}
 										aria-label={queueText.remove}
 									/>
 								</Popconfirm>
@@ -327,7 +335,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 				tabIndex={tabIndex ?? -1}
 			>
 				<span className="axc-chat-queue-icon">
-					<IconClock />
+					<IconClock aria-hidden />
 				</span>
 				<div className="axc-chat-queue-main">
 					<Typography.Text type="tertiary" size="small">
@@ -337,7 +345,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 				</div>
 				<Space wrap spacing={4} className="axc-chat-queue-quick">
 					{nextCount > 0 && (
-						<Tag size="small" prefixIcon={<IconPaperclip />}>
+						<Tag size="small" prefixIcon={<IconPaperclip aria-hidden />}>
 							{nextCount + queueText.attachments}
 						</Tag>
 					)}
@@ -345,7 +353,7 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 						<Button
 							size="small"
 							theme="borderless"
-							icon={<IconRefresh />}
+							icon={<IconRefresh aria-hidden />}
 							onClick={() => void run(() => actions.retry?.(next.id))}
 						>
 							{queueText.retry}
@@ -357,8 +365,9 @@ export const ChatQueue = forwardRef<HTMLDivElement, ChatQueueProps>(function Cha
 						</Button>
 					)}
 					<IconAction
+						aria-hidden
 						label={open ? queueText.collapse : queueText.expand}
-						icon={open ? <IconChevronDown /> : <IconChevronUp />}
+						icon={open ? <IconChevronDown aria-hidden /> : <IconChevronUp aria-hidden />}
 						onClick={() => setOpen(!open)}
 					/>
 				</Space>

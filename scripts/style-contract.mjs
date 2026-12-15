@@ -80,12 +80,7 @@ export const styleContract = {
 			'--axc-graph-node-width': { description: 'Width of a workbench node of the default size.' },
 			'--axc-graph-node-radius': { description: 'Corner radius of workbench nodes.' },
 		},
-		internal: [
-			'--axc-graph-node-accent',
-			'--axc-graph-badge-fill',
-			'--axc-graph-badge-text',
-			'--axc-graph-legend-color',
-		],
+		internal: ['--axc-graph-node-accent', '--axc-graph-badge-fill', '--axc-graph-badge-text'],
 	},
 	'json-editor': {
 		public: {

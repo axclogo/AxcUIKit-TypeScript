@@ -135,18 +135,18 @@ export function CrudExample() {
 						theme="solid"
 						type="primary"
 						size="small"
-						icon={<IconPlus />}
+						icon={<IconPlus aria-hidden />}
 						onClick={() => setEditing({ category: categories[0], enabled: true, score: 60 })}
 					>
 						新建文档
 					</Button>
 				}
 				actions={[
-					{ key: 'edit', label: '编辑', icon: <IconEdit />, iconOnly: true, onClick: edit },
+					{ key: 'edit', label: '编辑', icon: <IconEdit aria-hidden />, iconOnly: true, onClick: edit },
 					{
 						key: 'delete',
 						label: '删除',
-						icon: <IconDelete />,
+						icon: <IconDelete aria-hidden />,
 						iconOnly: true,
 						type: 'danger',
 						confirmTitle: '删除文档',

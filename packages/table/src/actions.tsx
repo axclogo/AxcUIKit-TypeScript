@@ -91,7 +91,13 @@ function OverflowMenu<T>({
 					</Dropdown.Menu>
 				}
 			>
-				<Button size="small" theme="borderless" type="tertiary" icon={<IconMore />} aria-label={text.more} />
+				<Button
+					size="small"
+					theme="borderless"
+					type="tertiary"
+					icon={<IconMore aria-hidden />}
+					aria-label={text.more}
+				/>
 			</Dropdown>
 			<Dialog
 				open={confirming !== undefined}
