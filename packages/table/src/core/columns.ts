@@ -1,8 +1,17 @@
+/** Default width of UIKit's native row-selection column, in pixels. */
+export const DEFAULT_SELECTION_COLUMN_WIDTH = 40;
+
+/** Column fields used by width validation and pointer-resize clamping. */
 export interface ColumnGeometry {
+	/** Stable column identity. */
 	key: string;
+	/** Preferred width in pixels. */
 	width?: number;
+	/** Minimum resized width in pixels. */
 	minWidth?: number;
+	/** Maximum resized width in pixels. */
 	maxWidth?: number;
+	/** Optional pinned edge. */
 	fixed?: 'left' | 'right';
 }
 /** Throws `TypeError` unless the value is undefined or a finite positive number. */
@@ -22,7 +31,8 @@ export function columnWidths(columns: readonly ColumnGeometry[], widths: Record<
 	const keys = new Set<string>();
 	const result: Record<string, number> = Object.create(null);
 	for (const c of columns) {
-		if (keys.has(c.key) || c.key === '__actions') throw new TypeError('Invalid or duplicate column key: ' + c.key);
+		if (keys.has(c.key) || c.key === '__actions' || c.key === '__axc_fill')
+			throw new TypeError('Invalid or duplicate column key: ' + c.key);
 		keys.add(c.key);
 		for (const k of ['width', 'minWidth', 'maxWidth'] as const) positive(c.key + '.' + k, c[k]);
 		const width = Object.hasOwn(widths, c.key) ? widths[c.key] : c.width;

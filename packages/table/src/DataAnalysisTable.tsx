@@ -337,6 +337,7 @@ export const DataAnalysisTable = forwardRef(function DataAnalysisTable<Row exten
 				selectionActions={p.batchActions}
 				loading={p.loading}
 				empty={p.empty}
+				tableProps={p.tableProps}
 				{...sizingProps(p)}
 				rowHeight={p.rowHeight}
 				onRowClick={p.onRowClick}

@@ -31,6 +31,34 @@
 	height: var(--axc-table-header-spacious-height, 48px);
 	min-height: var(--axc-table-header-spacious-height, 48px);
 }
+.axc-table-header-cell {
+	position: relative;
+}
+.axc-table-resize-handle {
+	position: absolute;
+	top: -4px;
+	right: 0;
+	bottom: -4px;
+	z-index: 1;
+	width: 8px;
+	cursor: col-resize;
+	touch-action: none;
+}
+.axc-table-resize-handle::before {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -16px;
+	width: 24px;
+	content: '';
+}
+.axc-table-resize-handle:hover {
+	background-color: var(--semi-color-primary);
+}
+.axc-table-resize-handle:focus-visible {
+	outline: 2px solid var(--semi-color-primary);
+	outline-offset: -2px;
+}
 .axc-table-header-title {
 	display: block;
 	max-width: 100%;

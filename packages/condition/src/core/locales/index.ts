@@ -1,4 +1,5 @@
-import type { ConditionExpectedType, ConditionIssue, ConditionIssueCode, ConditionIssueParams } from '../issues.js';
+import type { Issue } from '@axclogo/uikit/shared';
+import type { ConditionExpectedType, ConditionIssueCode, ConditionIssueParams } from '../issues.js';
 /** Inputs available to the assist prompt template. JSON values are pre-serialized. */
 export interface AssistPromptContext {
 	/** JSON of the enabled field catalog. */
@@ -74,16 +75,32 @@ const issues: {
 	datetime: () => '请输入带时区的有效时间',
 	regex: () => '不是有效的正则表达式',
 };
-/** Renders one issue as a Chinese message. The issue's `code` and `params` stay the source of truth. */
-export function formatIssue(issue: ConditionIssue): string {
-	return (issues[issue.code] as (params: unknown) => string)(issue.params);
+const parameterizedIssues = new Set<ConditionIssueCode>([
+	'type',
+	'unknownKey',
+	'duplicate',
+	'tooDeep',
+	'unknownField',
+	'unknownOperator',
+	'option',
+]);
+/** Renders a host message, a built-in Chinese message, or the stable code for an unknown or incomplete host issue. */
+export function formatIssue(issue: Issue): string {
+	if (issue.message?.trim()) return issue.message;
+	if (!Object.hasOwn(issues, issue.code)) return issue.code;
+	if (parameterizedIssues.has(issue.code as ConditionIssueCode) && issue.params === undefined) return issue.code;
+	const render = issues[issue.code as ConditionIssueCode] as (params: unknown) => string;
+	return render(issue.params);
 }
-/** The four ways a group combines its children; each pairs a `combinator` with `not`. */
+/**
+ * The four ways a group combines its children; each pairs a `combinator` with `not`. `short` is the two-character
+ * form written vertically on the editor's group bracket; menus and tooltips use the full `label`.
+ */
 export const GROUP_LOGIC = [
-	{ combinator: 'and', not: false, label: '全部满足' },
-	{ combinator: 'or', not: false, label: '任一满足' },
-	{ combinator: 'and', not: true, label: '不全满足' },
-	{ combinator: 'or', not: true, label: '都不满足' },
+	{ combinator: 'and', not: false, label: '全部满足', short: '全部' },
+	{ combinator: 'or', not: false, label: '任一满足', short: '任一' },
+	{ combinator: 'and', not: true, label: '不全满足', short: '不全' },
+	{ combinator: 'or', not: true, label: '都不满足', short: '都不' },
 ] as const;
 /** Wording of a group's logic, such as `全部满足` for `and` without `not`. */
 export const groupLogicLabel = (combinator: 'and' | 'or', not: boolean): string =>
@@ -104,6 +121,8 @@ export const ui = {
 	referencedField: '比较字段',
 	unknownField: (name: string) => `无效字段：${name}`,
 	unknownOperator: (name: string) => `无效操作：${name}`,
+	invalidLogic: '无效',
+	unknownLogic: (combinator: unknown, not: unknown) => `无效组逻辑：${JSON.stringify({ combinator, not })}`,
 	value: (field: string) => `${field}条件值`,
 	rangeFrom: '下限',
 	rangeTo: '上限',
@@ -142,6 +161,13 @@ export const ui = {
 	simulationSkippedAnd: '前面的“且”条件已拦截，未执行',
 	simulationSkippedOr: '前面的“或”条件已通过，未执行',
 	simulationShortCircuit: (position: number) => `在第 ${position} 个子条件处停止`,
+	simulationLeftValue: '左值',
+	simulationRightValue: '右值',
+	simulationEmptyValue: '空值',
+	simulationRawResult: '取反前',
+	simulationFinalResult: '取反后',
+	simulationValue: (label: string, value: string) => `${label}：${value}`,
+	simulationNegationResult: (raw: string, final: string) => `取反前：${raw} · 取反后：${final}`,
 };
 /** Prompt for generating a plain condition. */
 export const conditionAssistPrompt = (c: AssistPromptContext): string =>

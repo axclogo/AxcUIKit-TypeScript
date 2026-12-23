@@ -454,6 +454,7 @@ export function formatUsage(usage: ChatUsage): string;
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }

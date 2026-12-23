@@ -1,12 +1,13 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { Button, Select, Tooltip } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
+import type { Issue } from '@axclogo/uikit/shared';
 import type { ConditionCatalog, ConditionValue, ConditionRule, ConditionField } from '../core/types.js';
 import { emptyCondition, fieldRefOnly, validateCondition } from '../core/condition.js';
 import { operatorsFor } from '../core/operators.js';
 import { DEFAULT_MAX_LEVELS, sameType } from '../core/catalog.js';
 import { GROUP_LOGIC, ui } from '../core/locales/index.js';
-import type { ConditionIssue, IssuePath } from '../core/issues.js';
+import type { IssuePath } from '../core/issues.js';
 import { initialValue, operatorLabel, ruleFor } from '../internal/condition-editor.js';
 import { RuleValue } from '../internal/RuleValue.js';
 import { Hint, messages, ownIssues, selectLabel, startsWith, status } from '../internal/Hint.js';
@@ -27,6 +28,8 @@ export interface ConditionEditorProps
 	readOnly?: boolean;
 	/** Accept an empty root group. Default false. What an empty condition means is up to the host. */
 	allowEmpty?: boolean;
+	/** Host validation problems, relative to the condition root. They annotate controls without changing `value`. */
+	additionalIssues?: readonly Issue[];
 }
 interface GroupProps {
 	onRemove?: () => void;
@@ -37,7 +40,7 @@ interface GroupProps {
 	readOnly?: boolean;
 	depth: number;
 	path: IssuePath;
-	issues: ConditionIssue[];
+	issues: Issue[];
 }
 function RuleRow({
 	rule,
@@ -52,20 +55,27 @@ function RuleRow({
 	path: IssuePath;
 	fields: ConditionField[];
 	locked: boolean;
-	issues: ConditionIssue[];
+	issues: Issue[];
 	onChange: (value: ConditionRule) => void;
 	remove?: () => void;
 }) {
 	const at = (key: string) => issues.filter((issue) => startsWith(issue.path, [...path, key]));
-	const operatorIssues = at('operator');
-	const sourceIssues = at('valueSource');
-	const fieldIssues = issues.filter(
-		(issue) => ![operatorIssues, sourceIssues, at('value')].some((list) => list.includes(issue)),
-	);
-	const valueIssues = at('value');
 	const field = fields.find((item) => item.name === rule.field);
 	const operators = field ? operatorsFor(field) : [];
 	const operator = operators.find((item) => item.name === rule.operator);
+	const showSource = Boolean(
+		field &&
+		operator &&
+		operator.valueShape !== 'none' &&
+		field.valueSources?.includes('field') &&
+		!fieldRefOnly(field, operator),
+	);
+	const operatorIssues = field ? at('operator') : [];
+	const sourceIssues = showSource ? at('valueSource') : [];
+	const valueIssues = field && operator && operator.valueShape !== 'none' ? at('value') : [];
+	const fieldIssues = issues.filter(
+		(issue) => ![operatorIssues, sourceIssues, valueIssues].some((list) => list.includes(issue)),
+	);
 	const shared = { size: 'small', disabled: locked } as const;
 	return (
 		<div className="axc-rule">
@@ -204,7 +214,14 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 	const logicIssues = own.filter(
 		(issue) => startsWith(issue.path, [...path, 'combinator']) || startsWith(issue.path, [...path, 'not']),
 	);
-	const groupIssues = own.filter((issue) => !logicIssues.includes(issue));
+	const childPaths = value.rules.map((_, index) => [...path, 'rules', index]);
+	const unclaimed = issues.filter(
+		(issue) =>
+			startsWith(issue.path, path) &&
+			!own.includes(issue) &&
+			!childPaths.some((childPath) => startsWith(issue.path, childPath)),
+	);
+	const groupIssues = [...own.filter((issue) => !logicIssues.includes(issue)), ...unclaimed];
 	const { keys, track, fresh } = useKeys(value.rules);
 	const available = catalog.fields.filter((field) => !field.disabled && operatorsFor(field).length);
 	const emit = (rules: ConditionValue['rules'], nextKeys: number[]) => {
@@ -223,105 +240,139 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
 		);
 	const append = (node: ConditionRule | ConditionValue) => emit([...value.rules, node], [...keys, fresh()]);
 	const shared = { size: 'small', disabled: locked } as const;
-	return (
-		<div className="axc-group">
-			<div className="axc-toolbar">
-				<span className="axc-combinator">
-					<Hint label={ui.combinator} issues={logicIssues}>
-						{(labelId) => (
-							<Select
-								{...selectLabel(labelId)}
-								{...shared}
-								validateStatus={status(logicIssues)}
-								value={
-									GROUP_LOGIC.find((item) => item.combinator === value.combinator && item.not === value.not)?.label
-								}
-								optionList={GROUP_LOGIC.filter((item) => !item.not || catalog.allowNot !== false || value.not).map(
-									(item) => ({ value: item.label, label: item.label }),
-								)}
-								onChange={(label) => {
-									const { combinator, not } = GROUP_LOGIC.find((item) => item.label === label)!;
-									onChange({ ...value, combinator, not });
-								}}
-							/>
+	const logic = GROUP_LOGIC.find((item) => item.combinator === value.combinator && item.not === value.not);
+	const empty = value.rules.length === 0;
+	const logicControl = (
+		<span className="axc-logic">
+			<Hint label={ui.combinator} issues={logicIssues}>
+				{(labelId) => (
+					<Select
+						{...selectLabel(labelId)}
+						{...shared}
+						value={logic?.label}
+						optionList={GROUP_LOGIC.filter((item) => !item.not || catalog.allowNot !== false || value.not).map(
+							(item) => ({ value: item.label, label: item.label }),
 						)}
-					</Hint>
-				</span>
-				{!readOnly && (
-					<>
+						triggerRender={() => (
+							<span
+								className={[
+									'axc-logic-trigger',
+									logicIssues.length > 0 && 'axc-logic-error',
+									locked && 'axc-logic-locked',
+								]
+									.filter(Boolean)
+									.join(' ')}
+								title={logic?.label ?? ui.unknownLogic(value.combinator, value.not)}
+							>
+								{logic?.short ?? ui.invalidLogic}
+							</span>
+						)}
+						onChange={(label) => {
+							const { combinator, not } = GROUP_LOGIC.find((item) => item.label === label)!;
+							onChange({ ...value, combinator, not });
+						}}
+					/>
+				)}
+			</Hint>
+		</span>
+	);
+	const actions = (
+		<>
+			{groupIssues.length > 0 && (
+				<Tooltip content={messages(groupIssues)}>
+					<span className="axc-required" role="img" aria-label={messages(groupIssues)}>
+						*
+					</span>
+				</Tooltip>
+			)}
+			{!readOnly && (
+				<>
+					<Button
+						{...shared}
+						theme="borderless"
+						icon={<IconPlus aria-hidden />}
+						disabled={locked || !available.length}
+						onClick={() => append(ruleFor(available[0]))}
+					>
+						{ui.addRule}
+					</Button>
+					{depth < (catalog.maxLevels ?? DEFAULT_MAX_LEVELS) && (
 						<Button
 							{...shared}
 							theme="borderless"
 							icon={<IconPlus aria-hidden />}
-							disabled={locked || !available.length}
-							onClick={() => append(ruleFor(available[0]))}
+							onClick={() => append(emptyCondition())}
 						>
-							{ui.addRule}
+							{ui.addGroup}
 						</Button>
-						{depth < (catalog.maxLevels ?? DEFAULT_MAX_LEVELS) && (
-							<Button
-								{...shared}
-								theme="borderless"
-								icon={<IconPlus aria-hidden />}
-								onClick={() => append(emptyCondition())}
-							>
-								{ui.addGroup}
-							</Button>
-						)}
-					</>
-				)}
-				{groupIssues.length > 0 && (
-					<Tooltip content={messages(groupIssues)}>
-						<span className="axc-required" role="img" aria-label={messages(groupIssues)}>
-							*
-						</span>
-					</Tooltip>
-				)}
-				{onRemove && (
-					<span className="axc-end">
-						<Button
-							{...shared}
-							type="danger"
-							theme="borderless"
-							aria-label={ui.removeGroup}
-							icon={<IconDelete aria-hidden />}
-							onClick={onRemove}
-						/>
-					</span>
-				)}
-			</div>
-			{value.rules.map((node, index) => {
-				const childPath = [...path, 'rules', index];
-				const nested = issues.filter((issue) => startsWith(issue.path, childPath));
-				if ('rules' in node)
-					return (
-						<div className="axc-subgroup" key={keys[index]}>
-							<ConditionGroup
-								catalog={catalog}
-								value={node}
-								onChange={(next) => patch(index, next)}
-								locked={locked}
-								readOnly={readOnly}
-								depth={depth + 1}
-								path={childPath}
-								issues={nested}
-								onRemove={readOnly ? undefined : () => remove(index)}
-							/>
-						</div>
-					);
-				return (
-					<RuleRow
-						key={keys[index]}
-						rule={node}
-						path={childPath}
-						fields={catalog.fields}
-						locked={locked}
-						issues={nested}
-						onChange={(next) => patch(index, next)}
-						remove={readOnly ? undefined : () => remove(index)}
+					)}
+				</>
+			)}
+			{onRemove && (
+				<span className="axc-end">
+					<Button
+						{...shared}
+						type="danger"
+						theme="borderless"
+						aria-label={ui.removeGroup}
+						icon={<IconDelete aria-hidden />}
+						onClick={onRemove}
 					/>
-				);
-			})}
+				</span>
+			)}
+		</>
+	);
+	// An empty group is one row: its logic followed by the actions. The bracket appears with the first child.
+	if (empty)
+		return (
+			<div className="axc-group">
+				<div className="axc-group-actions axc-group-empty">
+					{logicControl}
+					{actions}
+				</div>
+			</div>
+		);
+	return (
+		<div className="axc-group">
+			<div className="axc-group-tree">
+				{logicControl}
+				<div className="axc-group-items">
+					{value.rules.map((node, index) => {
+						const childPath = [...path, 'rules', index];
+						const nested = issues.filter((issue) => startsWith(issue.path, childPath));
+						if ('rules' in node)
+							return (
+								<div className="axc-branch axc-subgroup" key={keys[index]}>
+									<ConditionGroup
+										catalog={catalog}
+										value={node}
+										onChange={(next) => patch(index, next)}
+										locked={locked}
+										readOnly={readOnly}
+										depth={depth + 1}
+										path={childPath}
+										issues={nested}
+										onRemove={readOnly ? undefined : () => remove(index)}
+									/>
+								</div>
+							);
+						return (
+							<div className="axc-branch" key={keys[index]}>
+								<RuleRow
+									rule={node}
+									path={childPath}
+									fields={catalog.fields}
+									locked={locked}
+									issues={nested}
+									onChange={(next) => patch(index, next)}
+									remove={readOnly ? undefined : () => remove(index)}
+								/>
+							</div>
+						);
+					})}
+				</div>
+			</div>
+			{(!readOnly || groupIssues.length > 0) && <div className="axc-group-actions">{actions}</div>}
 		</div>
 	);
 }
@@ -330,11 +381,24 @@ function ConditionGroup({ catalog, value, onChange, onRemove, locked, readOnly, 
  * Throws `TypeError` during render when the catalog is invalid (see `ConditionField`).
  */
 export const ConditionEditor = forwardRef<HTMLDivElement, ConditionEditorProps>(function ConditionEditor(
-	{ value, onChange, disabled, readOnly, allowEmpty, fields, maxLevels, allowNot, className, style, ...htmlProps },
+	{
+		value,
+		onChange,
+		disabled,
+		readOnly,
+		allowEmpty,
+		additionalIssues = [],
+		fields,
+		maxLevels,
+		allowNot,
+		className,
+		style,
+		...htmlProps
+	},
 	ref,
 ) {
 	const catalog = { fields, maxLevels, allowNot };
-	const issues = validateCondition(value, catalog, { allowEmpty });
+	const issues = [...validateCondition(value, catalog, { allowEmpty }), ...additionalIssues];
 	return (
 		<div {...htmlProps} ref={ref} className={['axc-condition', className].filter(Boolean).join(' ')} style={style}>
 			<ConditionGroup

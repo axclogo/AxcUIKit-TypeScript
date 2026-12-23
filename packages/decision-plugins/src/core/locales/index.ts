@@ -1,6 +1,7 @@
 export const words = {
 	types: { string: '文本', number: '数字', boolean: '布尔值' },
 	outputNames: '输出名须为唯一标识符，且不能与原始字段冲突。',
+	issueSeparator: '；',
 	mode: '判断模式',
 	pre: '前置条件',
 	post: '后置条件',
@@ -55,5 +56,6 @@ export const words = {
 	matched: '命中',
 	unmatched: '未命中',
 	skipped: '前置条件未通过',
+	needPlugin: '等待插件',
 	source: '结果来源',
 };

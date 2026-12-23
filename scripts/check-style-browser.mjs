@@ -55,6 +55,8 @@ try {
 		['#table .axc-table-header-row > th', 'height', '60px', 'table header height from an ancestor'],
 		['#table .axc-table-crud', 'border-top-left-radius', '3px', 'composed table radius from an ancestor'],
 		['#condition .axc-group', 'border-top-left-radius', '3px', 'condition group radius'],
+		['#report .axc-report-group', 'border-top-left-radius', '3px', 'report group radius from an ancestor'],
+		['#report .axc-report-group', 'background-color', 'rgb(11, 12, 13)', 'report group background from an ancestor'],
 		['#chat .axc-chat-thread', 'border-top-left-radius', '3px', 'chat thread radius'],
 		['#code .axc-code-block', 'border-top-left-radius', '3px', 'code block radius'],
 		['#log .axc-log-viewer', 'border-top-left-radius', '3px', 'log viewer radius'],

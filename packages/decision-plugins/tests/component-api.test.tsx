@@ -18,7 +18,7 @@ import {
 
 afterEach(cleanup);
 
-test('public contracts expose options and done, not Eval legacy values or ok', () => {
+test('public contracts expose options and the Eval ok reply status', () => {
 	const field: ConditionField = {
 		name: 'kind',
 		label: 'Kind',
@@ -28,7 +28,6 @@ test('public contracts expose options and done, not Eval legacy values or ok', (
 		values: [],
 	};
 	const reply: PluginReply = {
-		// @ts-expect-error Eval's legacy status is not part of the public PluginReply contract.
 		status: 'ok',
 		requestId: 'r',
 		result: null,
@@ -55,6 +54,11 @@ const plan: PluginPlan = {
 	postcondition: { combinator: 'and', not: false, rules: [] },
 };
 const evaluator: PluginEvaluator = {
+	conditionFields: () => [],
+	pluginFields: () => [],
+	reportPlugin: () => {
+		throw new TypeError('Not used in this test');
+	},
 	pluginInput: () => ({}),
 	validatePlugin() {},
 	projectPluginOutputs: () => ({}),

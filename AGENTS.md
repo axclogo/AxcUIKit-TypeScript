@@ -57,7 +57,7 @@ The JSON core has no external imports and the standard editor loads independentl
 
 Table renders through Semi `Table`, including selection, fixed and resizable columns, tree data and virtualization. Both table and graph may import the public Condition entry for condition editing. Keep G6, React Flow and Dagre as optional peers loaded by the canvas that uses them. Host applications import React Flow CSS. Keep both cores free of React and external runtime imports.
 
-Each new core enforces 98% line, 95% branch and 93% function coverage. Table budgets are 32,000 bytes for JavaScript and 4,500 bytes for CSS gzip. Graph budgets are 30,000 and 4,000 bytes. Verify real layout, pointer interactions and canvas behavior in a browser for changes that depend on browser geometry.
+Each new core enforces 98% line, 95% branch and 93% function coverage. Table budgets are 32,000 bytes for JavaScript and 4,500 bytes for CSS gzip. Graph budgets are 30,000 and 4,000 bytes. Report budgets are 24,000 bytes for JavaScript and 4,000 bytes for CSS gzip; `npm run test:report-browser` verifies report hierarchy, filtering, collapse, export, narrow reflow and dark contrast. Verify real layout, pointer interactions and canvas behavior in a browser for changes that depend on browser geometry.
 
 ## Layout
 
@@ -76,6 +76,7 @@ packages/log-viewer/   read-only log viewer with ANSI colors
 packages/chat/         chat data core, thread, composer, queue and streaming Markdown
 packages/code-editor/  shared CodeMirror editor
 packages/decision-plugins/ plugin decision editor and runtime
+packages/report/          read-only strategy, condition and plugin execution reports
 tests/                shared DOM setup, helpers, entry type checks and browser fixtures
 scripts/              build, demo, boundary, API, size, release and browser checks
 ```

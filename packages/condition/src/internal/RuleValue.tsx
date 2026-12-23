@@ -1,7 +1,8 @@
 import { DatePicker, Input, Select, TagInput } from '@douyinfe/semi-ui';
 import { useState, type ComponentProps } from 'react';
 import type { ConditionRule, ConditionField, ConditionOperator } from '../core/types.js';
-import type { ConditionIssue, IssuePath } from '../core/issues.js';
+import type { Issue } from '@axclogo/uikit/shared';
+import type { IssuePath } from '../core/issues.js';
 import { ui } from '../core/locales/index.js';
 import { timestamp, validDate } from '../core/date-time.js';
 import { Hint, selectLabel, startsWith, status } from './Hint.js';
@@ -13,7 +14,7 @@ interface RuleValueProps {
 	/** Location of `rule.value`. */
 	path: IssuePath;
 	/** Issues of the whole rule. */
-	issues: ConditionIssue[];
+	issues: Issue[];
 	onChange: (value: unknown) => void;
 }
 /** Plain decimal or exponent notation. Rejects what `Number()` would silently accept: '', ' ', '0x10', 'Infinity'. */
@@ -61,7 +62,7 @@ function Scalar({
 	field: ConditionField;
 	label: string;
 	disabled?: boolean;
-	issues: ConditionIssue[];
+	issues: Issue[];
 	onChange: (value: unknown) => void;
 }) {
 	const type = field.dataType;

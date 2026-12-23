@@ -10,6 +10,8 @@ import { CodeBlock } from '../../packages/code-editor/src/index.js';
 import { LogViewer } from '../../packages/log-viewer/src/index.js';
 import { DiffViewer } from '../../packages/diff/src/index.js';
 import { JsonTreeEditor } from '../../packages/json-editor/src/index.js';
+import { ConditionReportView } from '../../packages/report/src/index.js';
+import { catalog as reportCatalog, expected as reportExpected } from '../../packages/report/demo/data.js';
 import '../../packages/table/src/styles.css';
 import '../../packages/condition/src/styles.css';
 import '../../packages/chat/src/styles.css';
@@ -20,6 +22,7 @@ import '../../packages/log-viewer/src/styles.css';
 import '../../packages/diff/src/styles.css';
 import '../../packages/json-editor/src/styles.css';
 import '../../packages/graph/src/styles.css';
+import '../../packages/report/src/styles.css';
 /** A host container that is not part of any component and only sets variables. */
 function Host({ id, vars, children }: { id: string; vars: Record<string, string>; children: ReactNode }) {
 	return (
@@ -58,6 +61,9 @@ createRoot(document.getElementById('root')!).render(
 		</Host>
 		<Host id="condition" vars={{ '--axc-condition-radius': '3px' }}>
 			<ConditionEditor fields={[{ name: 'a', label: '甲' }]} value={emptyCondition()} onChange={noop} />
+		</Host>
+		<Host id="report" vars={{ '--axc-report-radius': '3px', '--axc-report-background': 'rgb(11, 12, 13)' }}>
+			<ConditionReportView report={reportExpected} catalog={reportCatalog} />
 		</Host>
 		<Host id="chat" vars={{ '--axc-chat-radius': '3px', '--axc-chat-composer-background': 'rgb(1, 2, 3)' }}>
 			<ChatThread

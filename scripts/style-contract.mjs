@@ -61,6 +61,17 @@ export const styleContract = {
 			},
 		},
 	},
+	report: {
+		public: {
+			'--axc-report-radius': { description: 'Corner radius of strategy cards.' },
+			'--axc-report-border-color': {
+				description: 'Border color of strategy cards, branch separators, the toolbar and condition groups.',
+			},
+			'--axc-report-background': { description: 'Strategy card background.' },
+			'--axc-report-header-background': { description: 'Strategy card header background.' },
+			'--axc-report-accent': { description: 'Highlight for evaluator-declared decisive rules.' },
+		},
+	},
 	diff: {
 		public: {
 			'--axc-diff-radius': { description: 'Corner radius of the viewer frame.' },

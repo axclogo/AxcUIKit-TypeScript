@@ -52,7 +52,10 @@ export type SemiTableProps = Omit<
 	| 'title'
 	| 'footer'
 	| 'children'
->;
+> & {
+	/** Semi Table layout algorithm forwarded to the underlying table. */
+	tableLayout?: 'fixed' | 'auto';
+};
 
 /** Controlled or uncontrolled row selection. Omit `selection` to hide the column. */
 export type TableSelection<Row, Item = Row> = (
@@ -302,7 +305,8 @@ export type TableSizing =
 			virtualized: true;
 	  }
 	| {
-			height?: never;
+			/** Explicit body height in pixels; takes precedence over the measured fill height. */
+			height?: number;
 			/** Fill the host's bounded flex area; the measured height bounds the virtual body. */
 			fillHeight: true;
 			/** Render only visible rows and measure their real heights. */

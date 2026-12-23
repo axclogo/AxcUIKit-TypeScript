@@ -141,7 +141,10 @@ export function ActionButtons<T>({
 		</Space>
 	);
 }
-/** Estimate the pixel width the visible actions of every row need. */
+/**
+ * Estimate the native action column width required by the visible actions of every row.
+ * Returns at least 64 pixels and includes the overflow menu when configured.
+ */
 export function actionsWidth<T>(actions: readonly TableAction<T>[], items: readonly T[], overflow?: number) {
 	// Estimates Semi small buttons: 24px of padding, a 14px glyph per character and a 20px icon slot.
 	const button = (a: TableAction<T>, item: T) => {

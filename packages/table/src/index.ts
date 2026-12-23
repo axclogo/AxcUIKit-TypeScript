@@ -14,3 +14,4 @@ export { BaseTable } from './BaseTable.js';
 export { DataTreeTable } from './DataTreeTable.js';
 export { DataAnalysisTable } from './DataAnalysisTable.js';
 export { DataCrudTable } from './DataCrudTable.js';
+export { actionsWidth as getActionColumnWidth } from './actions.js';

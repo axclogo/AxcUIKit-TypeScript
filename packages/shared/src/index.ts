@@ -12,6 +12,8 @@ export interface Issue<Code extends string = string> {
 	path: IssuePath;
 	/** Code-specific details such as the offending key or the expected type. Absent for codes without details. */
 	params?: Readonly<Record<string, unknown>>;
+	/** Optional host-provided display text. Package validators leave this unset and use their own localized messages. */
+	message?: string;
 }
 
 /** Base error for package parsers and validators that report structured issues. */

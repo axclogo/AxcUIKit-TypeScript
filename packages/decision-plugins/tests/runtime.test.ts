@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	newPluginPlan,
-	pluginFields,
+	pluginConditionFields,
 	indexDecisionPlugins,
 	runPluginDecision,
 	type DecisionPlugin,
@@ -33,6 +33,11 @@ function plugin(change: Partial<DecisionPlugin> = {}): DecisionPlugin {
 function evaluator(second?: (reply: PluginReply) => PluginEvaluation) {
 	const replies: (PluginReply | undefined)[] = [];
 	const value: PluginEvaluator = {
+		conditionFields: () => [],
+		pluginFields: () => [],
+		reportPlugin: () => {
+			throw new TypeError('Not used in this test');
+		},
 		pluginInput: () => ({}),
 		validatePlugin: () => {},
 		projectPluginOutputs: () => ({}),
@@ -68,7 +73,7 @@ test('indexDecisionPlugins rejects blank and duplicate identifiers', () => {
 	assert.throws(() => indexDecisionPlugins([plugin(), plugin()]), /duplicate plugin id: p/);
 	assert.equal(indexDecisionPlugins([]).size, 0);
 });
-test('the Eval boundary receives values and ok while UIKit keeps options and done', async () => {
+test('the Eval boundary receives values and the public ok reply', async () => {
 	const publicCatalog = {
 		fields: [{ name: 'kind', label: 'Kind', dataType: 'enum' as const, options: [{ value: 'a', label: 'A' }] }],
 	};
@@ -210,13 +215,13 @@ test('unexpected Eval statuses are protocol errors', async () => {
 		/Expected completed plugin decision/,
 	);
 });
-test('pluginFields adds namespaced outputs and the AI text field', () => {
+test('pluginConditionFields adds namespaced outputs and the AI text field', () => {
 	const plan = { ...newPluginPlan(plugin()), outputs: [{ key: 'n', path: '$.n', type: 'number' as const }] };
 	assert.deepEqual(
-		pluginFields([], plan).map((f) => f.name),
+		pluginConditionFields([], plan).map((f) => f.name),
 		['plugin.n'],
 	);
-	assert.deepEqual(pluginFields([], { ...plan, outputs: [] }), []);
+	assert.deepEqual(pluginConditionFields([], { ...plan, outputs: [] }), []);
 	assert.equal(newPluginPlan(plugin()).version, 1);
 });
 test('HTTP configuration and calls fail on every invalid shape', async (t) => {

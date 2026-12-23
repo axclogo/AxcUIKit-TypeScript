@@ -7,22 +7,134 @@
 	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 4px;
 	min-width: 0;
 	padding: 12px;
 	border: 1px solid var(--axc-condition-border-color, var(--semi-color-border));
 	border-radius: var(--axc-condition-radius, var(--semi-border-radius-large));
 	background: var(--axc-condition-background, var(--semi-color-bg-1));
 }
-.axc-subgroup {
+/* The logic marker sits on a left bracket; each child row hangs off the bracket with a short tick. */
+.axc-group-tree {
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr);
 	min-width: 0;
-	margin-left: 12px;
+}
+.axc-logic {
+	position: relative;
+	z-index: 1;
+	align-self: center;
+	justify-self: center;
+}
+.axc-logic-trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 22px;
+	padding: 5px 0;
+	border-radius: 11px;
+	background: var(--semi-color-primary);
+	/* bg-0 is white in light mode and near-black in dark mode, where the primary blue is too light for white text. */
+	color: var(--semi-color-bg-0);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 1px;
+	writing-mode: vertical-rl;
+	cursor: pointer;
+}
+/* Disabled or read-only: still readable, but no longer looks like a button. */
+.axc-logic-locked {
+	background: var(--semi-color-primary-light-default);
+	color: var(--semi-color-primary);
+	cursor: not-allowed;
+}
+.axc-logic-error {
+	background: var(--semi-color-danger);
+	color: var(--semi-color-bg-0);
+}
+.axc-group-items {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.axc-branch {
+	position: relative;
+	min-width: 0;
+	padding-block: 4px;
+}
+.axc-branch::before,
+.axc-branch::after {
+	position: absolute;
+	left: -18px;
+	width: 14px;
+	border: 0 solid var(--semi-color-primary);
+	content: '';
+}
+.axc-branch::before {
+	top: 0;
+	bottom: 0;
+	border-left-width: 1px;
+}
+.axc-branch::after {
+	top: 20px;
+	border-top-width: 1px;
+}
+.axc-branch:first-child::before {
+	top: 20px;
+	border-top-width: 1px;
+	border-top-left-radius: 6px;
+}
+.axc-branch:last-child::before {
+	bottom: calc(100% - 21px);
+	border-bottom-width: 1px;
+	border-bottom-left-radius: 6px;
+}
+.axc-subgroup::after {
+	top: 50%;
+}
+.axc-subgroup:first-child::before {
+	top: 50%;
+}
+.axc-subgroup:last-child::before {
+	bottom: calc(50% - 1px);
+}
+/* The first and last rows draw their tick as the rounded bracket corner; a second straight tick would stick out. */
+.axc-branch:first-child:not(:only-child)::after,
+.axc-branch:last-child:not(:only-child)::after {
+	display: none;
+}
+.axc-branch:only-child::before {
+	display: none;
+}
+/* An only child is as tall as the bracket column, so its tick meets the centred logic marker at 50%. */
+.axc-branch:only-child::after {
+	top: 50%;
 }
 .axc-subgroup > .axc-group {
-	container-type: inline-size;
+	padding: 8px;
+	border-style: dashed;
 	border-radius: var(--semi-border-radius-medium);
-	border-inline-start-width: calc(1px * 2);
-	background: var(--semi-color-bg-0);
+	background: var(--semi-color-fill-0);
+}
+.axc-group-actions {
+	position: relative;
+	display: flex;
+	min-height: 32px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding-left: 36px;
+}
+.axc-group-actions > .axc-required {
+	left: 24px;
+}
+.axc-group-actions.axc-group-empty {
+	padding-left: 0;
+}
+.axc-group-actions.axc-group-empty > .axc-required {
+	position: static;
 }
 .axc-toolbar {
 	display: flex;
@@ -30,9 +142,6 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-}
-.axc-combinator {
-	width: 112px;
 }
 .axc-end {
 	margin-left: auto;
@@ -105,6 +214,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .axc-result ul {
 	margin: 0;
@@ -127,6 +238,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
 		row-gap: 8px;
+		/* Small controls are 24px tall here; 4px keeps the first line's centre on the 20px bracket tick. */
 		padding-block: 4px;
 	}
 	.axc-source,
@@ -140,7 +252,7 @@
 	.axc-required {
 		top: 6px;
 	}
-	.axc-subgroup {
-		margin-left: 8px;
+	.axc-subgroup > .axc-group {
+		padding: 6px 4px;
 	}
 }

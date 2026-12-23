@@ -256,6 +256,8 @@ test('confirmation wrappers do not add a tab stop around the real action button'
 	);
 	assert.equal(document.querySelector('.axc-table-action'), null);
 	await user.tab();
+	assert.equal(document.activeElement, screen.getByRole('separator', { name: '调整列宽' }));
+	await user.tab();
 	assert.equal(document.activeElement, screen.getByRole('button', { name: '删除' }));
 	await user.keyboard('{Enter}');
 	assert.ok(screen.getByText('确认删除'));

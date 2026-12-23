@@ -5,9 +5,25 @@
 ```ts
 
 import { ComponentPropsWithoutRef } from 'react';
+import { ConditionReport } from '@axclogo/eval';
+import { EvaluatedConditionReport } from '@axclogo/eval';
+import { EvaluatedGroup } from '@axclogo/eval';
+import { EvaluatedRule } from '@axclogo/eval';
+import { EvaluatedStatus } from '@axclogo/eval';
 import { ForwardRefExoticComponent } from 'react';
+import { HostSkipReason } from '@axclogo/eval';
+import { Json } from '@axclogo/eval';
+import { Path } from '@axclogo/eval';
 import { ReactNode } from 'react';
 import { RefAttributes } from 'react';
+import { ReportEvidence } from '@axclogo/eval';
+import { ReportEvidenceCallback } from '@axclogo/eval';
+import { ReportNode } from '@axclogo/eval';
+import { SkippedConditionReport } from '@axclogo/eval';
+import { SkippedGroup } from '@axclogo/eval';
+import { SkippedNode } from '@axclogo/eval';
+import { SkippedRule } from '@axclogo/eval';
+import { SkipReason } from '@axclogo/eval';
 
 // @public
 export const AssistAction: <T>(props: AssistActionProps<T> & RefAttributes<HTMLDivElement>) => ReactNode;
@@ -81,6 +97,7 @@ export const ConditionEditor: ForwardRefExoticComponent<ConditionEditorProps & R
 
 // @public
 export interface ConditionEditorProps extends ConditionCatalog, Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'> {
+    additionalIssues?: readonly Issue[];
     allowEmpty?: boolean;
     disabled?: boolean;
     onChange: (value: ConditionValue) => void;
@@ -90,16 +107,25 @@ export interface ConditionEditorProps extends ConditionCatalog, Omit<ComponentPr
 
 // @public
 export interface ConditionEvidence {
-    input: Record<string, unknown>;
+    input: ConditionEvidenceInput;
     kind: 'condition';
     outcome: {
-        status: 'done';
+        status: 'succeeded';
         result: ConditionSimulation;
     } | {
         status: 'failed';
         error: unknown;
     };
     snapshotId: string;
+}
+
+// @public
+export interface ConditionEvidenceInput {
+    allowEmpty: boolean;
+    catalog: ConditionCatalog;
+    condition: ConditionValue;
+    operation: 'simulate';
+    record: Record<string, unknown>;
 }
 
 // @public
@@ -123,6 +149,9 @@ export interface ConditionFieldBase {
     operators?: ConditionOperator[];
     valueSources?: Array<'value' | 'field'>;
 }
+
+// @public
+export type ConditionFieldsExecutor = (condition: ConditionValue, catalog: ConditionCatalog, allowEmpty: boolean) => string[];
 
 // @public
 export interface ConditionGroupTrace {
@@ -192,6 +221,8 @@ export interface ConditionOptions {
     allowEmpty?: boolean;
 }
 
+export { ConditionReport }
+
 // @public
 export interface ConditionRule {
     field: string;
@@ -231,6 +262,16 @@ export interface ConditionSimulation {
 
 // @public
 export type ConditionSimulationExecutor = (condition: ConditionValue, catalog: ConditionCatalog, record: Record<string, unknown>, allowEmpty: boolean, evidenceCallback?: (evidence: ConditionEvidence) => void) => ConditionSimulation;
+
+// @public
+export const ConditionSimulationResult: ForwardRefExoticComponent<ConditionSimulationResultProps & RefAttributes<HTMLDivElement>>;
+
+// @public
+export interface ConditionSimulationResultProps extends ConditionCatalog, Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onChange' | 'onError'> {
+    record?: Record<string, unknown>;
+    result: ConditionSimulation;
+    value: ConditionValue;
+}
 
 // @public
 export const ConditionSimulator: ForwardRefExoticComponent<ConditionSimulatorProps & RefAttributes<HTMLDivElement>>;
@@ -284,21 +325,34 @@ export interface DecisiveRule {
 // @public
 export const emptyCondition: () => ConditionValue;
 
+export { EvaluatedConditionReport }
+
+export { EvaluatedGroup }
+
+export { EvaluatedRule }
+
+export { EvaluatedStatus }
+
 // @public
-export function formatIssue(issue: ConditionIssue): string;
+export function formatIssue(issue: Issue): string;
 
 // @public
 export function formatPath(path: IssuePath): string;
 
+export { HostSkipReason }
+
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }
 
 // @public
 export type IssuePath = readonly (string | number)[];
+
+export { Json }
 
 // @public
 export interface ModelOption {
@@ -308,6 +362,9 @@ export interface ModelOption {
 }
 
 // @public
+export const operators: Record<string, string>;
+
+// @public
 export function operatorsFor(field: ConditionField): ConditionOperator[];
 
 // @public
@@ -315,6 +372,24 @@ export function parseCondition(value: unknown, catalog: ConditionCatalog, option
 
 // @public
 export function parseConditionResult(input: unknown, catalog: ConditionCatalog): AssistResult<ConditionValue>;
+
+export { Path }
+
+export { ReportEvidence }
+
+export { ReportEvidenceCallback }
+
+export { ReportNode }
+
+export { SkippedConditionReport }
+
+export { SkippedGroup }
+
+export { SkippedNode }
+
+export { SkippedRule }
+
+export { SkipReason }
 
 // @public
 export class UIKitError extends Error {

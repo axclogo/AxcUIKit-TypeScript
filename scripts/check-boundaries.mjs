@@ -78,6 +78,12 @@ for (const component of components) {
 						allowed.push('@axclogo/uikit/json-editor/codemirror');
 					if (component === 'json-editor' && ts.isImportDeclaration(node) && node.importClause?.isTypeOnly)
 						allowed.push('@axclogo/uikit/code-editor');
+					if (
+						['condition', 'decision-plugins', 'report'].includes(component) &&
+						((ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) ||
+							(ts.isExportDeclaration(node) && node.isTypeOnly))
+					)
+						allowed.push('@axclogo/eval');
 					if (component === 'decision-plugins')
 						allowed.push(
 							'@axclogo/uikit/condition',
@@ -90,6 +96,8 @@ for (const component of components) {
 					if (component === 'drawer' || component === 'feedback') allowed.push('@axclogo/uikit/overlay');
 					if (component === 'table')
 						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/feedback', '@axclogo/uikit/list');
+					if (component === 'report')
+						allowed.push('@axclogo/uikit/condition', '@axclogo/uikit/decision-plugins', '@axclogo/uikit/feedback');
 					if (component === 'code-editor') allowed.push('@axclogo/uikit/feedback');
 					if (component === 'list') allowed.push('@tanstack/virtual-core');
 					if (component === 'diff') allowed.push('@axclogo/uikit/code-editor', '@axclogo/uikit/feedback', ...MERGE);

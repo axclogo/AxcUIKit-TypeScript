@@ -1,14 +1,14 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Tooltip } from '@douyinfe/semi-ui';
 import { formatIssue, ui } from '../core/locales/index.js';
-import type { ConditionIssue, IssuePath } from '../core/issues.js';
+import type { Issue } from '@axclogo/uikit/shared';
+import type { IssuePath } from '../core/issues.js';
 export const startsWith = (path: IssuePath, prefix: IssuePath) =>
 	path.length >= prefix.length && prefix.every((key, index) => path[index] === key);
 /** Issues at `path` or one level below it (e.g. a group's own `rules`), excluding deeper nodes. */
-export const ownIssues = (issues: ConditionIssue[], path: IssuePath) =>
+export const ownIssues = (issues: Issue[], path: IssuePath) =>
 	issues.filter((issue) => startsWith(issue.path, path) && issue.path.length <= path.length + 1);
-export const messages = (issues: readonly ConditionIssue[]) =>
-	issues.map((issue) => formatIssue(issue)).join(ui.listSeparator);
+export const messages = (issues: readonly Issue[]) => issues.map((issue) => formatIssue(issue)).join(ui.listSeparator);
 /**
  * Wraps one control as a cell. `children` receives the id of a hidden element holding `label`; the control
  * names itself with it through `aria-labelledby`, which Semi Select supports where it ignores `aria-label`.
@@ -22,7 +22,7 @@ export function Hint({
 	children,
 }: {
 	label: string;
-	issues: ConditionIssue[];
+	issues: Issue[];
 	children: (labelId: string) => ReactNode;
 }) {
 	const content = messages(issues);
@@ -50,7 +50,7 @@ export function Hint({
 	);
 }
 /** `validateStatus` for a control whose issues are non-empty. */
-export const status = (issues: ConditionIssue[]) => (issues.length ? ('error' as const) : ('default' as const));
+export const status = (issues: Issue[]) => (issues.length ? ('error' as const) : ('default' as const));
 /**
  * Names a Semi Select after the hidden label of its `Hint`: the trigger, and the search input that a
  * filterable select renders, which Semi does not label itself.

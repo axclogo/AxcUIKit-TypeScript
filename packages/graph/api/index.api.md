@@ -76,6 +76,7 @@ export interface GraphWorkspaceToolbarProps extends Omit<HTMLAttributes<HTMLElem
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }

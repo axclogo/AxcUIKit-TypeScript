@@ -10,6 +10,7 @@ export const components = [
 	'code-editor',
 	'decision-plugins',
 	'feedback',
+	'report',
 	'list',
 	'diff',
 	'log-viewer',

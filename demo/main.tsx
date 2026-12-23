@@ -14,6 +14,7 @@ import { ListExample } from '../packages/list/demo/example.js';
 import { DiffExample } from '../packages/diff/demo/example.js';
 import { LogViewerExample } from '../packages/log-viewer/demo/example.js';
 import { ChatExample } from '../packages/chat/demo/example.js';
+import { ReportExample } from '../packages/report/demo/example.js';
 import { setThemePreference, useThemePreference, type ThemePreference } from './theme.js';
 // Like a host application, the gallery loads Semi's stylesheet once.
 import '@douyinfe/semi-ui/dist/css/semi.min.css';
@@ -70,6 +71,13 @@ const examples = {
 		description: '切换语言并编辑文本。在 SQL 示例中输入 SELECT * FROM 后按 Ctrl+Space 可查看表名补全。',
 		component: CodeExample,
 		icon: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-14-3 18',
+	},
+	report: {
+		name: 'Report',
+		title: '策略执行报告',
+		description: '按策略、If / Else if / Else、嵌套条件组和单条条件展示冻结报告；支持筛选、折叠与 JSON 导出。',
+		component: ReportExample,
+		icon: 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h5',
 	},
 	condition: {
 		name: 'Condition',
@@ -136,6 +144,7 @@ type Page = keyof typeof examples;
 const pages: Page[] = [
 	'chat',
 	'condition',
+	'report',
 	'json-editor',
 	'table',
 	'table-crud',

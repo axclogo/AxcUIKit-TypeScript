@@ -26,6 +26,7 @@ export const ConditionAssist = forwardRef<HTMLDivElement, ConditionAssistProps>(
 		maxLevels,
 		allowNot,
 		allowEmpty,
+		additionalIssues,
 		disabled,
 		readOnly,
 		className,
@@ -60,6 +61,7 @@ export const ConditionAssist = forwardRef<HTMLDivElement, ConditionAssistProps>(
 				value={value}
 				onChange={onChange}
 				allowEmpty={allowEmpty}
+				additionalIssues={additionalIssues}
 				disabled={disabled}
 				readOnly={readOnly}
 			/>

@@ -107,8 +107,14 @@ test('runs @axclogo/eval with the selected record and shows the decisive rule an
 	const evidence: ConditionEvidence = {
 		snapshotId: 'snapshot',
 		kind: 'condition',
-		input: { operation: 'simulate' },
-		outcome: { status: 'done', result: blocked },
+		input: {
+			operation: 'simulate',
+			condition,
+			catalog: conditionCatalogForEval({ fields }),
+			record: samples[0].record,
+			allowEmpty: false,
+		},
+		outcome: { status: 'succeeded', result: blocked },
 	};
 	const seenEvidence: ConditionEvidence[] = [];
 	const results: Array<[ConditionSimulation, ConditionSample]> = [];

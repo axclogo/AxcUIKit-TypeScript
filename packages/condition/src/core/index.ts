@@ -26,12 +26,14 @@ export type {
 	ConditionExpectedType,
 } from './issues.js';
 export { ConditionValidationError, formatPath } from './issues.js';
-export { formatIssue } from './locales/index.js';
+export { formatIssue, operators } from './locales/index.js';
 export type { ConditionOptions } from './condition.js';
 export { emptyCondition, validateCondition, parseCondition } from './condition.js';
 export { conditionSchema } from './condition-schema.js';
 export type {
 	ConditionEvidence,
+	ConditionEvidenceInput,
+	ConditionFieldsExecutor,
 	ConditionGroupTrace,
 	ConditionRuleTrace,
 	ConditionSample,

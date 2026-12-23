@@ -1,5 +1,6 @@
-import { forwardRef, useEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { Button, Checkbox, Select, Spin, TextArea, Typography } from '@douyinfe/semi-ui';
+import type { Issue, IssuePath } from '@axclogo/uikit/shared';
 import {
 	ConditionEditor,
 	ConditionAssist,
@@ -10,15 +11,15 @@ import {
 	type ConditionValue,
 } from '@axclogo/uikit/condition';
 import { words as l } from '../core/locales/index.js';
-import type { DecisionPlugin, PluginEvaluator, PluginRunEvidence, PluginPlan } from '../types.js';
+import type { DecisionPlugin, PluginEvaluator, PluginRunEvidence, PluginPlan, PluginReport } from '../types.js';
 import type { JsonObject, JsonValue } from '@axclogo/uikit/json-editor';
 import {
 	isIdentifier,
 	newPluginPlan,
-	pluginFields,
+	pluginConditionFields,
 	recordInputs,
 	indexDecisionPlugins,
-	runPluginDecision,
+	runPluginReport,
 } from '../runtime.js';
 import { JsonView } from './editors.js';
 import { Field, Hint } from './field.js';
@@ -37,13 +38,24 @@ export interface PluginDecisionEditorProps extends Omit<ComponentPropsWithoutRef
 	plugins: readonly DecisionPlugin[];
 	/** Host Eval implementation used for validation, projection and both decision phases. */
 	evaluator: PluginEvaluator;
-	/** Records available to direct plugin tests and decision simulations. */
-	samples: readonly { id: string; label: string; record: JsonObject }[];
+	/** Records available to direct plugin tests and decision simulations. Optional in configuration-only mode. */
+	samples?: readonly { id: string; label: string; record: JsonObject }[];
 	/** Optional host model access for authoring assistance. */
 	assist?: AssistTransport;
 	/** Receives evaluator snapshots tagged as live plugin or sample results. */
 	onEvidence?: (snapshot: PluginRunEvidence) => void;
+	/** Host validation problems relative to the complete plan root; they annotate controls without changing `value`. */
+	additionalIssues?: readonly Issue[];
+	/** Set false for configuration-only authoring: hide every test/simulation entry and never call plugin execution. */
+	allowExecution?: boolean;
+	/** Optional rich renderer for a completed report phase; defaults to the read-only JSON view. */
+	renderReport?: (report: PluginReport) => ReactNode;
 }
+const startsWith = (path: IssuePath, prefix: IssuePath) =>
+	path.length >= prefix.length && prefix.every((key, index) => path[index] === key);
+const partIssues = (issues: readonly Issue[], part: 'precondition' | 'postcondition') =>
+	issues.filter((issue) => startsWith(issue.path, [part])).map((issue) => ({ ...issue, path: issue.path.slice(1) }));
+const issueText = (issue: Issue) => (issue.message?.trim() ? issue.message : issue.code);
 function sameInputs(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
 	const keys = Object.keys(a);
 	return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && b[key] === a[key]);
@@ -63,7 +75,7 @@ const sources = [
 	{ value: 'mock', label: l.mock },
 ];
 type TestResult = { key: string; raw: JsonValue };
-type RunResult = Awaited<ReturnType<typeof runPluginDecision>>;
+type RunResult = Awaited<ReturnType<typeof runPluginReport>>;
 /** Edit a controlled version-one plan. Save validates the complete rule. Standalone tests do not invoke either gate. */
 export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditorProps>(
 	function PluginDecisionEditor(p, ref) {
@@ -74,9 +86,12 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 			catalog,
 			plugins,
 			evaluator,
-			samples,
+			samples = [],
 			assist,
 			onEvidence,
+			additionalIssues = [],
+			allowExecution = true,
+			renderReport,
 			className,
 			style,
 			...htmlProps
@@ -87,8 +102,8 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 		const plan = sameInputs(p.value.inputs, inputs) ? p.value : { ...p.value, inputs };
 		const registry = indexDecisionPlugins(p.plugins),
 			plugin = registry.get(plan.plugin);
-		const [sampleId, setSample] = useState(p.samples[0]?.id ?? '');
-		const sample = p.samples.find((s) => s.id === sampleId);
+		const [sampleId, setSample] = useState(samples[0]?.id ?? '');
+		const sample = samples.find((s) => s.id === sampleId);
 		const [tested, setTested] = useState<TestResult>(),
 			[report, setReport] = useState<{ key: string; value: RunResult }>(),
 			[feedback, setFeedback] = useState(''),
@@ -115,14 +130,14 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 				pending.current?.abort();
 				pending.current = null;
 			};
-		}, [runKey, plugin, evaluator]);
+		}, [runKey, plugin, evaluator, allowExecution]);
 		useEffect(() => {
 			setTested(undefined);
 		}, [testKey, plugin, evaluator]);
 		const patch = (next: Partial<PluginPlan>) => onChange({ ...plan, ...next });
 		const testedNow = tested?.key === testKey ? tested : undefined;
 		const preview = testedNow ? project(evaluator, plan, testedNow.raw) : undefined;
-		const postFields = pluginFields(catalog.fields, plan).map((field, index) => ({
+		const postFields = pluginConditionFields(catalog.fields, plan).map((field, index) => ({
 			...field,
 			// Source fields keep their labels; plugin outputs name the plugin result they come from.
 			label: index < catalog.fields.length ? field.label : l.outputs + ' · ' + field.name.slice('plugin.'.length),
@@ -139,10 +154,12 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 				fields: part === 'precondition' ? catalog.fields : postFields,
 				value,
 				onChange: (v: ConditionValue) => patch({ [part]: v }),
+				additionalIssues: partIssues(additionalIssues, part),
 			};
 			return assist ? <ConditionAssist {...props} assist={assist} /> : <ConditionEditor {...props} />;
 		}
 		async function task(simulate: boolean) {
+			if (!allowExecution) return;
 			const controller = new AbortController();
 			pending.current = controller;
 			setBusy(true);
@@ -152,7 +169,7 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 			if (!simulate) setTested(undefined);
 			try {
 				if (simulate) {
-					const value = await runPluginDecision({
+					const value = await runPluginReport({
 						plan,
 						catalog,
 						record: sample!.record,
@@ -195,6 +212,29 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 			...(plugin ? [] : [{ value: plan.plugin, label: plan.plugin, disabled: true }]),
 			...p.plugins.map((v) => ({ value: v.id, label: v.label })),
 		];
+		const saveButton = onSave && (
+			<Button
+				size="small"
+				theme="borderless"
+				type="primary"
+				className="axc-plugin-save"
+				disabled={
+					!!plugin?.unavailable ||
+					invalidNames ||
+					busy ||
+					additionalIssues.length > 0 ||
+					(allowExecution && (!!preview?.error || (plugin?.requireTest && !testedNow)))
+				}
+				onClick={save}
+			>
+				{l.save}
+			</Button>
+		);
+		const planIssues = additionalIssues.filter((issue) => {
+			if (startsWith(issue.path, ['precondition'])) return !plugin || !plan.precondition;
+			if (startsWith(issue.path, ['postcondition'])) return !plugin || invalidNames;
+			return true;
+		});
 		const failure = (text: string) => (
 			<div role="alert">
 				<Typography.Text type="danger" size="small">
@@ -207,8 +247,21 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 				{...htmlProps}
 				ref={ref}
 				className={['axc-plugin-editor', className].filter(Boolean).join(' ')}
+				data-has-issues={planIssues.length ? '' : undefined}
 				style={style}
 			>
+				{planIssues.length > 0 && (
+					<Hint message={planIssues.map(issueText).join(l.issueSeparator)}>
+						<span
+							className="axc-plugin-issue-root"
+							role="img"
+							tabIndex={0}
+							aria-label={planIssues.map(issueText).join(l.issueSeparator)}
+						>
+							*
+						</span>
+					</Hint>
+				)}
 				<div className="axc-plugin-section">
 					<div className="axc-plugin-body">
 						<Field label={l.mode}>
@@ -266,39 +319,42 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 									assist,
 								})}
 								{plugin.unavailable && failure(plugin.unavailable)}
-								<Field label={l.sample} required>
-									{() => (
-										<div className="axc-plugin-inline">
-											<Hint label={l.sample}>
-												{(labelId) => (
-													<Select
-														aria-labelledby={labelId}
-														size="small"
-														placeholder={l.sample}
-														optionList={p.samples.map((s) => ({ value: s.id, label: s.label }))}
-														value={sampleId || undefined}
-														onChange={(id) => setSample(String(id))}
-													/>
-												)}
-											</Hint>
-											<Button
-												size="small"
-												theme="borderless"
-												disabled={!sample || busy || !!plugin.unavailable}
-												onClick={() => void task(false)}
-											>
-												{l.test}
-											</Button>
-										</div>
-									)}
-								</Field>
-								{testedNow && (
+								{allowExecution && (
+									<Field label={l.sample} required>
+										{() => (
+											<div className="axc-plugin-inline">
+												<Hint label={l.sample}>
+													{(labelId) => (
+														<Select
+															aria-labelledby={labelId}
+															size="small"
+															placeholder={l.sample}
+															optionList={samples.map((s) => ({ value: s.id, label: s.label }))}
+															value={sampleId || undefined}
+															onChange={(id) => setSample(String(id))}
+														/>
+													)}
+												</Hint>
+												<Button
+													size="small"
+													theme="borderless"
+													disabled={!sample || busy || !!plugin.unavailable || additionalIssues.length > 0}
+													onClick={() => void task(false)}
+												>
+													{l.test}
+												</Button>
+											</div>
+										)}
+									</Field>
+								)}
+								{allowExecution && testedNow && (
 									<Field label={l.response} tall>
 										{() => <JsonView value={testedNow.raw} label={l.response} />}
 									</Field>
 								)}
 								<OutputBindings outputs={plan.outputs} change={(outputs) => patch({ outputs })} invalid={badOutputs} />
-								{preview &&
+								{allowExecution &&
+									preview &&
 									(preview.error === undefined ? (
 										<Field label={l.preview} tall>
 											{() => <JsonView value={preview.outputs} label={l.preview} />}
@@ -316,76 +372,71 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 								{invalidNames ? failure(l.outputNames) : condition(plan.postcondition, 'postcondition')}
 							</div>
 						</div>
-						<div className="axc-plugin-bar">
-							<Field label={l.source}>
-								{() => (
-									<div className="axc-plugin-inline">
-										<Hint label={l.source}>
-											{(labelId) => (
-												<Select
-													aria-labelledby={labelId}
+						{(allowExecution || onSave) && (
+							<div className="axc-plugin-bar">
+								{allowExecution && (
+									<Field label={l.source}>
+										{() => (
+											<div className="axc-plugin-inline">
+												<Hint label={l.source}>
+													{(labelId) => (
+														<Select
+															aria-labelledby={labelId}
+															size="small"
+															optionList={sources}
+															value={source}
+															onChange={(v) => setSource(v as 'live' | 'mock')}
+														/>
+													)}
+												</Hint>
+												<Button
 													size="small"
-													optionList={sources}
-													value={source}
-													onChange={(v) => setSource(v as 'live' | 'mock')}
-												/>
-											)}
-										</Hint>
-										<Button
-											size="small"
-											theme="borderless"
-											type="primary"
-											disabled={busy || !sample || (source === 'live' && !!plugin.unavailable) || invalidNames}
-											onClick={() => void task(true)}
-										>
-											{l.run}
-										</Button>
-										{busy && (
-											<Button
-												size="small"
-												theme="borderless"
-												onClick={() => {
-													pending.current?.abort();
-													pending.current = null;
-													setBusy(false);
-												}}
-											>
-												{l.cancel}
-											</Button>
+													theme="borderless"
+													type="primary"
+													disabled={
+														busy ||
+														!sample ||
+														(source === 'live' && !!plugin.unavailable) ||
+														invalidNames ||
+														additionalIssues.length > 0
+													}
+													onClick={() => void task(true)}
+												>
+													{l.run}
+												</Button>
+												{busy && (
+													<Button
+														size="small"
+														theme="borderless"
+														onClick={() => {
+															pending.current?.abort();
+															pending.current = null;
+															setBusy(false);
+														}}
+													>
+														{l.cancel}
+													</Button>
+												)}
+												<span className="axc-plugin-spacer" />
+												{plugin.requireTest && !testedNow && (
+													<Typography.Text type="tertiary" size="small">
+														{l.tested}
+													</Typography.Text>
+												)}
+												{saveButton}
+											</div>
 										)}
-										<span className="axc-plugin-spacer" />
-										{plugin.requireTest && !testedNow && (
-											<Typography.Text type="tertiary" size="small">
-												{l.tested}
-											</Typography.Text>
-										)}
-										{onSave && (
-											<Button
-												size="small"
-												theme="borderless"
-												type="primary"
-												disabled={
-													!!plugin.unavailable ||
-													invalidNames ||
-													busy ||
-													!!preview?.error ||
-													(plugin.requireTest && !testedNow)
-												}
-												onClick={save}
-											>
-												{l.save}
-											</Button>
-										)}
-									</div>
+									</Field>
 								)}
-							</Field>
-						</div>
-						{source === 'mock' && (
+								{!allowExecution && saveButton}
+							</div>
+						)}
+						{allowExecution && source === 'mock' && (
 							<Field label={l.raw} tall>
 								{() => <TextArea rows={3} aria-label={l.raw} value={mock} onChange={setMock} />}
 							</Field>
 						)}
-						{busy && (
+						{allowExecution && busy && (
 							<div role="status" className="axc-plugin-busy">
 								<Spin size="small" />
 								<Typography.Text type="tertiary" size="small">
@@ -401,16 +452,22 @@ export const PluginDecisionEditor = forwardRef<HTMLElement, PluginDecisionEditor
 								</Typography.Text>
 							</div>
 						)}
-						{report?.key === runKey && (
+						{allowExecution && report?.key === runKey && (
 							<div className="axc-plugin-section">
 								<div className="axc-plugin-head">
 									<Typography.Title heading={6}>
-										{report.value.status === 'skipped' ? l.skipped : report.value.matched ? l.matched : l.unmatched} ·{' '}
-										{source === 'mock' ? l.mock : l.live}
+										{report.value.status === 'skipped'
+											? l.skipped
+											: report.value.status === 'needPlugin'
+												? l.needPlugin
+												: report.value.matched
+													? l.matched
+													: l.unmatched}{' '}
+										· {source === 'mock' ? l.mock : l.live}
 									</Typography.Title>
 								</div>
 								<div className="axc-plugin-body">
-									<JsonView value={report.value} label={l.result} />
+									{renderReport ? renderReport(report.value) : <JsonView value={report.value} label={l.result} />}
 								</div>
 							</div>
 						)}

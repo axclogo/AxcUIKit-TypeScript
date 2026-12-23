@@ -102,13 +102,14 @@ export function Filter() {
 original typed value or throws `ConditionValidationError`; model candidate parsing and request construction throw the
 same `UIKitError` subclass. There is no union-result parser path.
 
-## The three components
+## The four components
 
-| Component            | Purpose                                                     | External work                                      |
-| -------------------- | ----------------------------------------------------------- | -------------------------------------------------- |
-| `ConditionEditor`    | Edit a condition tree                                       | None                                               |
-| `ConditionAssist`    | Edit a condition tree with an AI assistant                  | Calls the host model on Generate                   |
-| `ConditionSimulator` | Run a selected sample and explain the exact execution trace | Calls the supplied `@axclogo/eval` function on Run |
+| Component                   | Purpose                                                     | External work                                      |
+| --------------------------- | ----------------------------------------------------------- | -------------------------------------------------- |
+| `ConditionEditor`           | Edit a condition tree                                       | None                                               |
+| `ConditionAssist`           | Edit a condition tree with an AI assistant                  | Calls the host model on Generate                   |
+| `ConditionSimulator`        | Run a selected sample and explain the exact execution trace | Calls the supplied `@axclogo/eval` function on Run |
+| `ConditionSimulationResult` | Read-only view of an already completed external simulation  | None; never evaluates                              |
 
 ### ConditionEditor
 
@@ -160,33 +161,69 @@ The result shows the final match, every decisive rule, group logic (全部满足
 not evaluated. A result disappears as soon as its condition, catalog, executor or selected record changes, so stale
 output is never presented as current. Invalid conditions and records remain evaluator errors; the component displays
 the error and forwards its original value through `onError`. Evidence is opt-in and is never retained by UIKit.
-Evidence outcomes and plugin replies use the shared success state `done`; failures use `failed`.
+Evidence outcomes use `succeeded` or `failed`; plugin replies use `ok` or `failed`.
+
+### ConditionSimulationResult
+
+Use this read-only component for a decision that has already completed. It performs no evaluation and accepts the real
+`simulateCondition` result together with the condition and catalog that produced it.
+
+```tsx
+import { ConditionSimulationResult } from '@axclogo/uikit/condition';
+
+<ConditionSimulationResult fields={fields} value={value} result={simulation} record={record} />;
+```
+
+It shows the same outcome, decisive rules and exact short-circuit trace as `ConditionSimulator`. With `record`, every
+rule also shows its left value and fixed or referenced right value; negated groups show their result before and after
+negation. Omit `record` to show rules without values. A result whose paths, node kinds, fields, operators, group logic,
+child results, short-circuit structure or decisive-rule set do not match `value` throws `TypeError`.
+
+### Host-provided issues
+
+`ConditionEditor` and `ConditionAssist` accept `additionalIssues?: readonly Issue[]`. Paths are relative to the condition
+root, for example `['rules', 0, 'value']`. Built-in and host issues appear together on the matching field, operator,
+value source, value, referenced field or group. A path that no longer exists falls back to the nearest visible ancestor.
+Issues never change `value` or appear in emitted conditions.
+
+```tsx
+<ConditionEditor
+	fields={fields}
+	value={value}
+	onChange={setValue}
+	additionalIssues={[{ code: 'event.unavailable', path: ['rules', 0, 'field'], message: '该事件不提供此字段' }]}
+/>
+```
+
+`Issue.message` is optional host display text. Without it, built-in codes use UIKit's Chinese messages and unknown
+codes display their code.
 
 ## API reference
 
 See the maintained [React interface](./api/index.api.md) and [core interface](./api/core.api.md) for all exports.
-Public names have no `Axc` prefix: `ConditionEditor`, `ConditionAssist`, `ConditionSimulator`, `ConditionValue`,
+Public names have no `Axc` prefix: `ConditionEditor`, `ConditionAssist`, `ConditionSimulator`, `ConditionSimulationResult`, `ConditionValue`,
 `ConditionRule`, `ConditionIssue`, `ConditionIssueCode`, `ConditionIssueParams`, `ConditionExpectedType`,
 `ConditionValidationError` and `AssistAction`. Paths use the shared `IssuePath`; issues extend the shared `Issue`.
 
 ### Component props
 
-The two editors take the catalog props plus required `value` and `onChange`, optional `disabled` and `readOnly`.
-Use `readOnly` explicitly for a non-editable view. All three components forward a root `ref`, merge `className`
-and `style`, and pass native HTML attributes to their root element. The simulator has a separate controlled
-sample and execution contract.
+The two editors take the catalog props plus required `value` and `onChange`, optional `disabled`, `readOnly` and
+`additionalIssues`. Use `readOnly` explicitly for a non-editable view. All components forward a root `ref`, merge
+`className` and `style`, and pass native HTML attributes to their root element. The simulator has a separate controlled
+sample and execution contract; `ConditionSimulationResult` takes `result` and optional `record` instead.
 
-| Prop         | Type                                | Notes                                                                                           |
-| ------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `fields`     | `ConditionField[]`                  | The fields users can filter on. Names must be unique.                                           |
-| `maxLevels`  | `number` (default `5`)              | Maximum group depth, including the root.                                                        |
-| `allowNot`   | `boolean` (default `true`)          | `false` hides 不全满足 and 都不满足 and rejects `not: true` (editor, parser and schema).        |
-| `value`      | `ConditionValue`                    | Controlled value. Update it immutably.                                                          |
-| `onChange`   | `(value) => void`                   | Required; use `readOnly` for a non-editable view.                                               |
-| `disabled`   | `boolean`                           | Keeps the layout, disables every control.                                                       |
-| `readOnly`   | `boolean`                           | Disables every control and hides add/remove buttons and the assistant.                          |
-| `allowEmpty` | `boolean` (`ConditionEditor*` only) | Accept an empty root group. Nested groups are never empty. Assist candidates must be non-empty. |
-| `assist`     | `AssistTransport` (`*Assist` only)  | Model list and `generate` callback for the assistant.                                           |
+| Prop               | Type                                | Notes                                                                                           |
+| ------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `fields`           | `ConditionField[]`                  | The fields users can filter on. Names must be unique.                                           |
+| `maxLevels`        | `number` (default `5`)              | Maximum group depth, including the root.                                                        |
+| `allowNot`         | `boolean` (default `true`)          | `false` hides 不全满足 and 都不满足 and rejects `not: true` (editor, parser and schema).        |
+| `value`            | `ConditionValue`                    | Controlled value. Update it immutably.                                                          |
+| `onChange`         | `(value) => void`                   | Required; use `readOnly` for a non-editable view.                                               |
+| `disabled`         | `boolean`                           | Keeps the layout, disables every control.                                                       |
+| `readOnly`         | `boolean`                           | Disables every control and hides add/remove buttons and the assistant.                          |
+| `allowEmpty`       | `boolean` (`ConditionEditor*` only) | Accept an empty root group. Nested groups are never empty. Assist candidates must be non-empty. |
+| `additionalIssues` | `readonly Issue[]` (editors)        | Host problems relative to the condition root; displayed with built-in issues.                   |
+| `assist`           | `AssistTransport` (`*Assist` only)  | Model list and `generate` callback for the assistant.                                           |
 
 `ConditionSimulator` additionally takes `samples`, controlled `selectedSampleId` /
 `onSelectedSampleIdChange`, and the `simulateCondition` function as `simulate`. Optional `onResult`, `onError` and
@@ -224,9 +261,11 @@ type ConditionField = {
 | `parseConditionResult(input, catalog)`                             | Returns `{ explanation, value }` or throws `ConditionValidationError`. |
 | `formatIssue(issue)` / `formatPath(path)`                          | Chinese issue message / `$.rules[0].value`.                            |
 
-React-only exports: the three components, `AssistAction` and their prop types. `conditionCatalogForEval(catalog)`
-is the explicit Eval 0.4 boundary adapter: it maps public field `options` to Eval's `values` without changing the
-public catalog. `ConditionSimulator` applies it automatically.
+React-only exports: the four components, `AssistAction` and their prop types. `conditionCatalogForEval(catalog)`
+is the explicit Eval boundary adapter: it maps public field `options` to Eval's `values` without changing the
+public catalog. `ConditionSimulator` applies it automatically. `ConditionFieldsExecutor` types the Eval
+`conditionFields(condition, catalog, allowEmpty)` query, which returns depth-first unique field and reference-target
+names independently of short-circuiting.
 
 ## Errors
 
@@ -268,22 +307,22 @@ are programming errors and throw `TypeError`, also during render.
 
 The interface is Chinese only; there are no locale options. Every control is a Semi UI control and there is nothing to replace.
 
-| Part                                                                                                                            | Semi control                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Field, operator                                                                                                                 | `Select` (the field list filters as you type)                                                                                                                             |
-| Text                                                                                                                            | `Input`                                                                                                                                                                   |
-| Number                                                                                                                          | `Input` with `inputMode="decimal"`; the draft stays as typed and text that is not a number stays text so validation reports it                                            |
-| Word lists                                                                                                                      | `TagInput` (Enter adds a word, a multi-line paste adds one word per line, blanks and repeats drop)                                                                        |
-| Option lists                                                                                                                    | `Select` (multiple, filter, clearable)                                                                                                                                    |
-| Date, datetime                                                                                                                  | `DatePicker` (datetimes show local time and are stored as UTC ISO strings)                                                                                                |
-| Group logic                                                                                                                     | `Select` (size small) with 全部满足, 任一满足, 不全满足, 都不满足; the last two are hidden with `allowNot={false}`                                                        |
-| Delete                                                                                                                          | `Button` borderless small, `type="danger"`, `IconDelete`; add, generate, apply and cancel are borderless small; the AI model is a provider → model `Cascader` with search |
+| Part                                                                                                                            | Semi control                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Field, operator                                                                                                                 | `Select` (the field list filters as you type)                                                                                                                                                                                                                    |
+| Text                                                                                                                            | `Input`                                                                                                                                                                                                                                                          |
+| Number                                                                                                                          | `Input` with `inputMode="decimal"`; the draft stays as typed and text that is not a number stays text so validation reports it                                                                                                                                   |
+| Word lists                                                                                                                      | `TagInput` (Enter adds a word, a multi-line paste adds one word per line, blanks and repeats drop)                                                                                                                                                               |
+| Option lists                                                                                                                    | `Select` (multiple, filter, clearable)                                                                                                                                                                                                                           |
+| Date, datetime                                                                                                                  | `DatePicker` (datetimes show local time and are stored as UTC ISO strings)                                                                                                                                                                                       |
+| Group logic                                                                                                                     | `Select` (size small) shown as a blue vertical two-character marker (全部 / 任一 / 不全 / 都不) on the group's left bracket; the menu and hover title use the full names 全部满足, 任一满足, 不全满足, 都不满足; the last two are hidden with `allowNot={false}` |
+| Delete                                                                                                                          | `Button` borderless small, `type="danger"`, `IconDelete`; add, generate, apply and cancel are borderless small; the AI model is a provider → model `Cascader` with search                                                                                        |
 | A rule is one line: field, operator, optional value source, value and delete, all `size="small"`. Validation never adds a line: |
 
 - A rule or group with a problem puts a red `*` at its start; the group's `*` carries its message in a tooltip.
 - The control with a problem turns red (`validateStatus="error"`) and its message appears in a tooltip on hover or focus.
-- Problems of a whole group (for example an empty group) appear as a short red text in that group's toolbar.
-  Nested groups are indented blocks with their own neutral border; negation changes no colour. The "add group" button is hidden once `maxLevels` is reached.
+- Problems of a whole group (for example an empty group) appear as a red `*` in that group's action row, below its rules.
+  Each group draws a blue bracket on its left with the group logic in the middle; every rule and nested group hangs off it. An empty group is a single row: logic marker, red `*` and the add buttons. Nested groups are dashed blocks with 添加条件 / 添加条件组 and delete at their bottom; negation changes no colour. The "add group" button is hidden once `maxLevels` is reached.
   Import `@axclogo/uikit/condition/styles.css`. It contains layout only (gaps, widths, borders) and uses Semi CSS variables, so Semi's light and dark themes apply without extra props.
 
 ## Condition protocol
@@ -320,7 +359,7 @@ The interface is Chinese only; there are no locale options. Every control is a S
 | `array`             | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`            | `null` `notNull`                                                                                                                          |
 
-This table is the same as `@axclogo/eval/operators.json` from AxcEval 0.4, the evaluator's frozen operator protocol; the test suite compares them entry by entry. Eval 0.4 still expects `values`; map `options` to `values` only at that external dependency boundary.
+This table is the same as `@axclogo/eval/operators.json` from the complete AxcEval 0.5 source package, the evaluator's frozen operator protocol; the test suite compares them entry by entry. Eval expects `values`; map `options` to `values` only at that external dependency boundary.
 
 `conditionSchema(catalog)` is generated from the same operator table as the parser. It cannot express
 range order, regex syntax, calendar validity or datetime offsets, so schema-valid output must still go through `parseCondition`.

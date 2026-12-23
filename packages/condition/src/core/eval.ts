@@ -1,7 +1,7 @@
 import type { ConditionCatalog } from './types.js';
 
 /**
- * Adapts the public catalog to Eval 0.4's external protocol, which names field options `values`.
+ * Adapts the public catalog to Eval's external protocol, which names field options `values`.
  * UIKit's public `ConditionField` contract remains `options`; use this only at an Eval call boundary.
  */
 export function conditionCatalogForEval(catalog: ConditionCatalog): ConditionCatalog {

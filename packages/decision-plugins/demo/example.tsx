@@ -3,17 +3,27 @@ import {
 	builtinDecisionPlugins,
 	PluginDecisionEditor,
 	PluginTextAssist,
+	createPluginEvaluator,
 	newPluginPlan,
+	recordInputs,
 	type DecisionPlugin,
 	type PluginEvaluator,
 	type PluginPlan,
 	type ResourceService,
 } from '../src/index.js';
-import type { AssistTransport, ConditionCatalog, ConditionRule, ConditionValue } from '@axclogo/uikit/condition';
+import {
+	conditionCatalogForEval,
+	type AssistTransport,
+	type ConditionCatalog,
+	type ConditionRule,
+	type ConditionValue,
+} from '@axclogo/uikit/condition';
+import { PluginReportView } from '../../report/src/index.js';
 import { Button, Checkbox, Input, Space, Spin, Typography } from '@douyinfe/semi-ui';
 import initEval, * as evaluator from '@axclogo/eval/web';
 // The HTTP body uses the JSON editor, whose layout comes from its own stylesheet.
 import '../../json-editor/src/styles.css';
+import '../../report/src/styles.css';
 import '../src/styles.css';
 const catalog: ConditionCatalog = {
 	fields: [
@@ -132,6 +142,8 @@ function Loaded({ evaluator }: { evaluator: PluginEvaluator }) {
 	}, [added, connected]);
 	const [plan, setPlan] = useState(() => example(plugins.find((p) => p.id === 'http')!));
 	const [saved, setSaved] = useState<PluginPlan>();
+	const [requiredFields, setRequiredFields] = useState<string[]>([]);
+	const [fieldError, setFieldError] = useState('');
 	return (
 		<>
 			<Space className="sample-switch">
@@ -153,7 +165,32 @@ function Loaded({ evaluator }: { evaluator: PluginEvaluator }) {
 					setPlan(next.plugin === plan.plugin ? next : example(plugins.find((p) => p.id === next.plugin)!))
 				}
 				onSave={setSaved}
+				renderReport={(report) => <PluginReportView report={report} catalog={catalog} />}
 			/>
+			<Space className="sample-switch">
+				<Button
+					size="small"
+					theme="borderless"
+					onClick={() => {
+						try {
+							setRequiredFields(
+								evaluator.pluginFields(
+									{ ...plan, inputs: recordInputs(catalog.fields) },
+									conditionCatalogForEval(catalog),
+								),
+							);
+							setFieldError('');
+						} catch (error) {
+							setRequiredFields([]);
+							setFieldError(error instanceof Error ? error.message : JSON.stringify(error));
+						}
+					}}
+				>
+					查询依赖字段
+				</Button>
+				<Typography.Text>需要字段：{requiredFields.join('、') || '—'}</Typography.Text>
+				{fieldError && <Typography.Text type="danger">{fieldError}</Typography.Text>}
+			</Space>
 			{saved && (
 				<details>
 					<summary>已保存的规则</summary>
@@ -170,7 +207,7 @@ export function PluginExample() {
 		let active = true;
 		// The gallery build copies the published Eval wasm next to the bundle (see scripts/dev.mjs).
 		initEval({ module_or_path: new URL('dist/eval/axc_eval_wasm_bg.wasm', document.baseURI) }).then(
-			() => active && setApi(evaluator),
+			() => active && setApi(createPluginEvaluator(evaluator)),
 			(cause: unknown) => active && setError(String(cause)),
 		);
 		return () => {

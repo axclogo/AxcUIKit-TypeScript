@@ -10,6 +10,8 @@ test('stylesheets follow the components a package renders, across packages', () 
 	assert.deepEqual(requiredStylesheets('table'), ['condition', 'feedback', 'list', 'table']);
 	// The plugin editor renders the JSON editor lazily.
 	assert.deepEqual(requiredStylesheets('decision-plugins'), ['condition', 'decision-plugins', 'json-editor']);
+	// Report views render Semi controls and CopyButton, which has no package-owned stylesheet.
+	assert.deepEqual(requiredStylesheets('report'), ['report']);
 });
 test('calling a function of another package does not require its stylesheet', () => {
 	// The copy button only calls notify; no Feedback-styled markup is rendered.

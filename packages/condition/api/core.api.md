@@ -49,16 +49,25 @@ export type ConditionDataType = 'string' | 'number' | 'boolean' | 'date' | 'date
 
 // @public
 export interface ConditionEvidence {
-    input: Record<string, unknown>;
+    input: ConditionEvidenceInput;
     kind: 'condition';
     outcome: {
-        status: 'done';
+        status: 'succeeded';
         result: ConditionSimulation;
     } | {
         status: 'failed';
         error: unknown;
     };
     snapshotId: string;
+}
+
+// @public
+export interface ConditionEvidenceInput {
+    allowEmpty: boolean;
+    catalog: ConditionCatalog;
+    condition: ConditionValue;
+    operation: 'simulate';
+    record: Record<string, unknown>;
 }
 
 // @public
@@ -82,6 +91,9 @@ export interface ConditionFieldBase {
     operators?: ConditionOperator[];
     valueSources?: Array<'value' | 'field'>;
 }
+
+// @public
+export type ConditionFieldsExecutor = (condition: ConditionValue, catalog: ConditionCatalog, allowEmpty: boolean) => string[];
 
 // @public
 export interface ConditionGroupTrace {
@@ -227,7 +239,7 @@ export interface DecisiveRule {
 export const emptyCondition: () => ConditionValue;
 
 // @public
-export function formatIssue(issue: ConditionIssue): string;
+export function formatIssue(issue: Issue): string;
 
 // @public
 export function formatPath(path: IssuePath): string;
@@ -235,6 +247,7 @@ export function formatPath(path: IssuePath): string;
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }
@@ -248,6 +261,9 @@ export interface ModelOption {
     label: string;
     provider?: string;
 }
+
+// @public
+export const operators: Record<string, string>;
 
 // @public
 export function operatorsFor(field: ConditionField): ConditionOperator[];

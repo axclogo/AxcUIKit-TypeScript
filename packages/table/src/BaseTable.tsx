@@ -6,13 +6,16 @@ import {
 	useRef,
 	useState,
 	forwardRef,
+	useCallback,
+	useId,
 	type ComponentProps,
 	type CSSProperties,
 	type PointerEvent,
 	type ReactNode,
 } from 'react';
 import { indexRows, readRowKey, togglePageSelection, toggleRangeSelection } from './core/selection.js';
-import { cellValue, clampWidth, columnWidths } from './core/columns.js';
+import { cellValue, clampWidth, columnWidths, DEFAULT_SELECTION_COLUMN_WIDTH } from './core/columns.js';
+import { getTableContentWidth } from './core/layout.js';
 import { text } from './core/locales/index.js';
 import type { TableKey } from './core/index.js';
 import type {
@@ -29,6 +32,7 @@ import { notify } from '@axclogo/uikit/feedback';
 import { ActionButtons, BatchBar, actionsWidth } from './actions.js';
 import { useVirtualRows } from './virtual-rows.js';
 import { nativeFrameProps } from './TableFrame.js';
+import { ResizableHeaderCell } from './ResizableHeaderCell.js';
 type SemiColumn = NonNullable<ComponentProps<typeof Table>['columns']>[number];
 /** Semi Table's own sizes: `small` is its tightest, `default` its loosest. */
 const densitySize = { compact: 'small', normal: 'middle', spacious: 'default' } as const;
@@ -41,7 +45,6 @@ const tints = {
 	neutral: 'tertiary',
 } as const;
 type RowTint = keyof typeof tints | (string & {});
-const defaultSelectionWidth = 40;
 /** Semi needs string row keys. The key type is part of the id so `1` and `'1'` stay different rows. */
 function keyId(key: TableKey) {
 	return typeof key + ':' + key;
@@ -161,22 +164,35 @@ export function TableBody<Row extends object>(
 	const selectionShift = useRef(false);
 	const selectionOrder = props.selectionOrder ?? model.items.map((item) => item.row);
 	const root = useRef<HTMLDivElement | null>(null);
+	const headerLabelId = useId();
+	const [frame, setFrame] = useState<HTMLDivElement | null>(null);
 	const [filledHeight, setFilledHeight] = useState(1);
+	const [availableWidth, setAvailableWidth] = useState(0);
 	useLayoutEffect(() => {
-		if (!props.fillHeight || !root.current) return;
-		const element = root.current;
+		if (!frame) return;
+		// Semi's bordered container owns one pixel on the left; measuring it before the first width commit would
+		// collapse the virtual wrapper to the natural column sum.
+		const measureWidth = () => setAvailableWidth(Math.max(0, getTableContentWidth(frame) - 1));
+		measureWidth();
+		if (typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(measureWidth);
+		observer.observe(frame);
+		return () => observer.disconnect();
+	}, [frame, props.virtualized]);
+	useLayoutEffect(() => {
+		if (!props.fillHeight || !frame) return;
 		const measure = () => {
-			const header = element.querySelector('thead')?.getBoundingClientRect().height ?? 0;
-			setFilledHeight(Math.max(1, element.getBoundingClientRect().height - header));
+			const header = frame.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+			setFilledHeight(Math.max(1, frame.getBoundingClientRect().height - header));
 		};
 		measure();
 		if (typeof ResizeObserver === 'undefined') return;
 		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		const header = element.querySelector('thead');
+		observer.observe(frame);
+		const header = frame.querySelector('thead');
 		if (header) observer.observe(header);
 		return () => observer.disconnect();
-	}, [props.fillHeight, density, props.showHeader]);
+	}, [frame, props.fillHeight, density, props.showHeader, props.virtualized]);
 	const rowKeys = useMemo(() => model.items.map((item) => keyId(item.rowKey)), [model]);
 	const virtualRows = useVirtualRows(rowKeys, props.rowHeight ?? densityRow[density], !!props.virtualized);
 	const canSelectKey = (key: TableKey) => {
@@ -197,8 +213,9 @@ export function TableBody<Row extends object>(
 		state.change(next);
 	};
 	const [localWidths, setWidths] = useState<Record<string, number>>({});
-	const selectionWidth = selection?.columnWidth ?? defaultSelectionWidth;
-	const widths = columnWidths(columns, columnSizing?.widths ?? localWidths);
+	const [draftWidths, setDraftWidths] = useState<Record<string, number>>({});
+	const selectionWidth = selection?.columnWidth ?? DEFAULT_SELECTION_COLUMN_WIDTH;
+	const widths = columnWidths(columns, { ...(columnSizing?.widths ?? localWidths), ...draftWidths });
 	// Semi Table briefly renders the previous dataSource after `rows` change, so a row may be missing from the new model.
 	const locate = (row: Row) => {
 		const key = readRowKey(row, props.rowKey);
@@ -297,11 +314,24 @@ export function TableBody<Row extends object>(
 		}
 		return { 'data-axc-cell': '', 'data-color': color, style };
 	};
-	const headerCell = (className?: string) => ({
+	const headerCell = (
+		className?: string,
+		width?: number,
+		resizable?: boolean,
+		minWidth?: number,
+		maxWidth?: number,
+		labelId?: string,
+	) => ({
 		className: ['axc-table-header-cell', className].filter(Boolean).join(' '),
+		width,
+		minWidth,
+		maxWidth,
+		resize: resizable,
+		'aria-labelledby': labelId,
 	});
-	const headerTitle = (title: ReactNode) => (
+	const headerTitle = (title: ReactNode, id?: string) => (
 		<span
+			id={id}
 			className="axc-table-header-title"
 			title={typeof title === 'string' || typeof title === 'number' ? String(title) : undefined}
 		>
@@ -311,7 +341,7 @@ export function TableBody<Row extends object>(
 	const dataColumns = ordered.map((c: TableColumn<Row>, position): SemiColumn => {
 		return {
 			key: c.key,
-			title: headerTitle(c.title ?? c.key),
+			title: headerTitle(c.title ?? c.key, `${headerLabelId}-${position}`),
 			width: widths[c.key],
 			fixed: c.fixed,
 			align: c.align,
@@ -383,7 +413,19 @@ export function TableBody<Row extends object>(
 					</div>
 				);
 			},
-			onHeaderCell: () => headerCell(c.headerClassName),
+			onHeaderCell: () => ({
+				...headerCell(
+					c.headerClassName,
+					widths[c.key],
+					c.resizable !== false,
+					c.minWidth,
+					c.maxWidth,
+					`${headerLabelId}-${position}`,
+				),
+				onResize: (size: { size: { width: number } }) => updateWidth(c.key, size.size.width),
+				onResizeStop: (size: { size: { width: number } }) => finishResize(c.key, size.size.width),
+				onResizeCancel: () => cancelResize(c.key),
+			}),
 			onCell: (record) => {
 				const item = locate(record!);
 				return {
@@ -408,7 +450,7 @@ export function TableBody<Row extends object>(
 					width: actionWidth,
 					fixed: fixedAction || undefined,
 					resize: false,
-					onHeaderCell: () => headerCell(),
+					onHeaderCell: () => headerCell(undefined, actionWidth, false),
 					render: (_value: unknown, record: Row) => (
 						<div className="axc-table-cell">
 							<ActionButtons actions={actions} item={record} onError={onActionError} overflow={props.actionOverflow} />
@@ -419,35 +461,69 @@ export function TableBody<Row extends object>(
 				},
 			]
 		: [];
-	const semiColumns = fixedAction === 'left' ? [...actionColumn, ...dataColumns] : [...dataColumns, ...actionColumn];
-	const pinned = fixedAction !== false && actions?.length ? true : ordered.some((c) => c.fixed);
 	const totalWidth =
 		(selection ? selectionWidth : 0) + actionWidth + ordered.reduce((total, c) => total + widths[c.key], 0);
-	const resize = (column: SemiColumn) => {
-		const key = String(column.key);
+	const fillerWidth = Math.max(0, availableWidth - totalWidth);
+	const tableWidth = totalWidth + fillerWidth;
+	const fillerColumn: SemiColumn[] =
+		fillerWidth > 0
+			? [
+					{
+						key: '__axc_fill',
+						title: '',
+						width: fillerWidth,
+						resize: false,
+						onHeaderCell: () => headerCell(undefined, fillerWidth, false),
+						render: () => null,
+					},
+				]
+			: [];
+	const semiColumns =
+		fixedAction === 'left'
+			? [...actionColumn, ...dataColumns, ...fillerColumn]
+			: [...dataColumns, ...fillerColumn, ...actionColumn];
+	const updateWidth = (key: string, width: number) => {
 		const declared = columns.find((c) => c.key === key);
-		return declared && typeof column.width === 'number' ? { width: clampWidth(declared, column.width) } : {};
+		if (!declared) return {};
+		const next = clampWidth(declared, width);
+		setDraftWidths((current) => ({ ...current, [key]: next }));
+		return next;
 	};
-	const done = (column: SemiColumn) => {
-		const next = resize(column);
-		const key = String(column.key);
-		if (typeof next.width === 'number') {
-			const all = { ...widths, [key]: next.width };
+	const finishResize = (key: string, width: number) => {
+		const next = updateWidth(key, width);
+		if (typeof next === 'number') {
+			const all = { ...widths, [key]: next };
 			if (!columnSizing?.widths) setWidths(all);
-			columnSizing?.onResizeEnd?.(key, next.width, all);
+			setDraftWidths({});
+			columnSizing?.onResizeEnd?.(key, next, all);
 		}
 		return next;
 	};
+	const cancelResize = (key: string) =>
+		setDraftWidths((current) => {
+			if (!Object.hasOwn(current, key)) return current;
+			const next = { ...current };
+			Reflect.deleteProperty(next, key);
+			return next;
+		});
 	const records = useMemo(() => [...(grouped ? all : props.rows!)], [all, grouped, props.rows]);
+	const externalFrameRef = props.frameRef;
+	const frameRef = useCallback(
+		(node: HTMLDivElement | null) => {
+			if (root.current !== node) {
+				root.current = node;
+				setFrame(node);
+			}
+			if (typeof externalFrameRef === 'function') externalFrameRef(node);
+			else if (externalFrameRef) (externalFrameRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+		},
+		[externalFrameRef],
+	);
 	const table = (
 		<div
 			{...native}
 			{...props.frameProps}
-			ref={(node) => {
-				root.current = node;
-				if (typeof props.frameRef === 'function') props.frameRef(node);
-				else if (props.frameRef) (props.frameRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
-			}}
+			ref={frameRef}
 			className={['axc-table', props.fillHeight && 'axc-table-fill', props.className, props.frameProps?.className]
 				.filter(Boolean)
 				.join(' ')}
@@ -467,7 +543,10 @@ export function TableBody<Row extends object>(
 				// Plain rows are table elements and virtual rows are divs; Semi renders one frame of the old markup
 				// inside the new layout when the mode changes on a mounted table, so each mode gets its own instance.
 				key={props.virtualized ? 'virtual' : 'plain'}
-				style={props.fillHeight ? { flex: '1 1 0', minHeight: 0 } : undefined}
+				style={{
+					width: availableWidth ? availableWidth + 1 : '100%',
+					...(props.fillHeight ? { flex: '1 1 0', minHeight: 0 } : {}),
+				}}
 				size={densitySize[density]}
 				bordered
 				onHeaderRow={() => ({ className: 'axc-table-header-row' })}
@@ -502,16 +581,14 @@ export function TableBody<Row extends object>(
 				onExpand={(expanded, record) => {
 					if (tree && expanded !== undefined && record) tree.onToggle(record as Row, expanded);
 				}}
-				resizable={
-					(columns.some((c) => c.resizable !== false)
-						? { onResize: resize, onResizeStop: done }
-						: false) as ComponentProps<typeof Table>['resizable']
-				}
-				components={props.virtualized ? virtualRows.components : undefined}
+				components={{
+					header: { cell: ResizableHeaderCell },
+					...(props.virtualized ? virtualRows.components : {}),
+				}}
 				getVirtualizedListRef={props.virtualized ? virtualRows.getVirtualizedListRef : undefined}
 				virtualized={props.virtualized ? { itemSize: virtualRows.itemSize } : undefined}
 				scroll={{
-					x: pinned ? totalWidth : undefined,
+					x: tableWidth,
 					y: props.height ?? (props.fillHeight ? filledHeight : undefined),
 				}}
 				rowSelection={

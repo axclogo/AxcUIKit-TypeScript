@@ -1,0 +1,128 @@
+{
+	"need": {
+		"status": "needPlugin",
+		"requestId": "4eb54d4f166619f10277714ff4a2e44cc947b902adbc19548b81ee977056309c",
+		"input": { "minimum": 80 },
+		"pre": null,
+		"schemaVersion": 1,
+		"post": {
+			"schemaVersion": 1,
+			"trace": {
+				"kind": "group",
+				"path": [],
+				"combinator": "and",
+				"negated": false,
+				"status": "skipped",
+				"reason": "awaitingPlugin",
+				"children": [
+					{
+						"kind": "rule",
+						"path": ["rules", 0],
+						"field": "plugin.score",
+						"label": "score",
+						"dataType": "number",
+						"operator": ">=",
+						"valueSource": "value",
+						"value": 80,
+						"status": "skipped",
+						"reason": "awaitingPlugin"
+					}
+				]
+			},
+			"decisiveRules": []
+		}
+	},
+	"decided": {
+		"status": "decided",
+		"requestId": "4eb54d4f166619f10277714ff4a2e44cc947b902adbc19548b81ee977056309c",
+		"pre": null,
+		"post": {
+			"schemaVersion": 1,
+			"matched": true,
+			"trace": {
+				"kind": "group",
+				"path": [],
+				"combinator": "and",
+				"negated": false,
+				"status": "matched",
+				"rawMatched": true,
+				"children": [
+					{
+						"kind": "rule",
+						"path": ["rules", 0],
+						"field": "plugin.score",
+						"label": "score",
+						"dataType": "number",
+						"operator": ">=",
+						"valueSource": "value",
+						"value": 80,
+						"status": "matched",
+						"operands": { "actual": 90, "expected": 80 }
+					}
+				]
+			},
+			"decisiveRules": [{ "path": ["rules", 0], "matched": true }]
+		},
+		"matched": true,
+		"outputs": { "score": 90 },
+		"schemaVersion": 1
+	},
+	"skipped": {
+		"status": "skipped",
+		"pre": {
+			"schemaVersion": 1,
+			"matched": false,
+			"trace": {
+				"kind": "group",
+				"path": [],
+				"combinator": "and",
+				"negated": false,
+				"status": "notMatched",
+				"rawMatched": false,
+				"shortCircuitAt": 0,
+				"children": [
+					{
+						"kind": "rule",
+						"path": ["rules", 0],
+						"field": "minimum",
+						"label": "最低值",
+						"dataType": "number",
+						"operator": ">=",
+						"valueSource": "value",
+						"value": 100,
+						"status": "notMatched",
+						"operands": { "actual": 80, "expected": 100 }
+					}
+				]
+			},
+			"decisiveRules": [{ "path": ["rules", 0], "matched": false }]
+		},
+		"schemaVersion": 1,
+		"post": {
+			"schemaVersion": 1,
+			"trace": {
+				"kind": "group",
+				"path": [],
+				"combinator": "and",
+				"negated": false,
+				"status": "skipped",
+				"reason": "preconditionFailed",
+				"children": [
+					{
+						"kind": "rule",
+						"path": ["rules", 0],
+						"field": "plugin.score",
+						"label": "score",
+						"dataType": "number",
+						"operator": ">=",
+						"valueSource": "value",
+						"value": 80,
+						"status": "skipped",
+						"reason": "preconditionFailed"
+					}
+				]
+			},
+			"decisiveRules": []
+		}
+	}
+}

@@ -37,11 +37,11 @@ All components are generic in the row type and forward a `ref` to their outer `H
 
 ### Density and sizing
 
-`density` is the row **and header** preset: `compact` (default), `normal` or `spacious`. `rowHeight` is a positive explicit body-row height in pixels, independent of density, and also estimates virtual row size. `height` sets the scroll viewport; `fillHeight` fills a bounded flex area. `virtualized` measures visible rows; `TableSizing` requires it to come with a pixel `height` or `fillHeight`, and `TableRows` keeps grouped tables unvirtualized.
+`density` is the row **and header** preset: `compact` (default), `normal` or `spacious`. `rowHeight` is a positive explicit body-row height in pixels, independent of density, and also estimates virtual row size. `height` sets the scroll viewport; `fillHeight` fills a bounded flex area. A virtualized body accepts `height`, `fillHeight`, or both; an explicit `height` takes precedence over the measured fill height. `TableRows` keeps grouped tables unvirtualized.
 
 ### Columns
 
-`TableColumn` supports `key`, `title`, `dataIndex` (property path), `width`, `minWidth`, `maxWidth`, `fixed`, `resizable`, `align`, `ellipsis`, `wrap`, `tooltip`, `className`, `headerClassName` and `render`. Fixed columns require a width. `wrap` preserves long content; `ellipsis` truncates with a tooltip.
+`TableColumn` supports `key`, `title`, `dataIndex` (property path), `width`, `minWidth`, `maxWidth`, `fixed`, `resizable`, `align`, `ellipsis`, `wrap`, `tooltip`, `className`, `headerClassName` and `render`. Fixed columns require a width. `wrap` preserves long content; `ellipsis` truncates with a tooltip. Resize handles support pointer dragging, Left/Right arrows (Shift for 10px), Enter to commit and Escape to cancel; cancelled drags restore the previous width.
 
 ```tsx
 const columns = [
@@ -53,6 +53,10 @@ const columns = [
 	},
 ];
 ```
+
+### Native layout helpers
+
+Hosts that need to align surrounding UI with the table can import `DEFAULT_SELECTION_COLUMN_WIDTH`, `getActionColumnWidth(actions, rows, actionOverflow)`, `getTableContentWidth(element)`, `getTableScrollWidth(element)` and `getTableFillerWidth(element, columnsWidth)` from `@axclogo/uikit/table`. Widths are in pixels. Content width excludes padding and borders; scroll width reports the element's horizontal overflow. UIKit uses the same measurements to fill wide containers without stretching fixed columns and to keep narrow-table scrolling inside the table body.
 
 ## Components
 

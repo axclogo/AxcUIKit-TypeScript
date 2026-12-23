@@ -55,6 +55,7 @@ export function diffStats(hunks: readonly DiffHunk[]): DiffStats;
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }

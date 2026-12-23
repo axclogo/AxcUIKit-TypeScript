@@ -8,6 +8,8 @@ import type {
 	DecisionPlugin,
 	PluginEvaluation,
 	PluginEvaluator,
+	PluginEvidence,
+	PluginReport,
 	PluginRunEvidence,
 	PluginPlan,
 	PluginReply,
@@ -41,8 +43,8 @@ export const isIdentifier = (name: string) => identifier.test(name);
 export function recordInputs(fields: readonly ConditionField[]): Record<string, string> {
 	return Object.fromEntries(fields.filter((f) => !f.disabled && isIdentifier(f.name)).map((f) => [f.name, f.name]));
 }
-/** Add namespaced output fields for the postcondition, preserving the original field catalog. */
-export function pluginFields(fields: ConditionField[], plan: PluginPlan): ConditionField[] {
+/** Build the editor catalog for postconditions, preserving original fields and adding namespaced outputs. */
+export function pluginConditionFields(fields: ConditionField[], plan: PluginPlan): ConditionField[] {
 	const outputs: ConditionField[] = plan.outputs.map((o) => ({
 		name: 'plugin.' + o.key,
 		label: 'plugin.' + o.key,
@@ -58,42 +60,44 @@ export function pluginFields(fields: ConditionField[], plan: PluginPlan): Condit
 		});
 	return [...fields, ...outputs];
 }
-type EvalPluginReply =
-	{ status: 'ok'; requestId: string; result: JsonValue } | { status: 'failed'; requestId: string; error: JsonValue };
-type EvalEvaluator = Omit<PluginEvaluator, 'evaluatePlugin'> & {
-	evaluatePlugin: (
-		plan: PluginPlan,
-		catalog: ConditionCatalog,
-		record: JsonObject,
-		reply?: EvalPluginReply,
-		evidence?: Parameters<PluginEvaluator['evaluatePlugin']>[4],
-	) => PluginEvaluation;
-};
-
-/** Adapts UIKit's public `done` reply to Eval 0.4's external `ok` protocol. */
-function replyForEval(reply: PluginReply): EvalPluginReply {
-	return reply.status === 'done' ? { ...reply, status: 'ok' } : reply;
+/** Options shared by simulation and report plugin execution. */
+export interface PluginRunOptions {
+	/** Plan used unchanged in both phases. */
+	plan: PluginPlan;
+	/** Public field catalog adapted at the Eval boundary. */
+	catalog: ConditionCatalog;
+	/** Original record used unchanged in both phases. */
+	record: JsonObject;
+	/** Host-enabled plugin registry. */
+	plugins: ReadonlyMap<string, DecisionPlugin>;
+	/** Cancels the host-side plugin invocation. */
+	signal: AbortSignal;
+	/** Receives evaluator evidence tagged with its result source. */
+	onEvidence?: (snapshot: PluginRunEvidence) => void;
+	/** Uses a sample output instead of invoking the plugin. */
+	sampleOutput?: { value: JsonValue };
 }
 
-/** Run one record through both Eval phases. A failed plugin emits failure evidence and preserves its cause. */
-export async function runPluginDecision(options: {
-	plan: PluginPlan;
-	catalog: ConditionCatalog;
-	record: JsonObject;
-	plugins: ReadonlyMap<string, DecisionPlugin>;
-	evaluator: PluginEvaluator;
-	signal: AbortSignal;
-	onEvidence?: (snapshot: PluginRunEvidence) => void;
-	sampleOutput?: { value: JsonValue };
-}) {
-	const { plan, catalog, record, plugins, evaluator, signal, onEvidence, sampleOutput } = options;
-	const evidence: Parameters<PluginEvaluator['evaluatePlugin']>[4] = onEvidence
-		? (snapshot) => onEvidence({ ...snapshot, resultSource: sampleOutput ? 'sample' : 'plugin' })
+type PhaseEvaluator<Result extends PluginEvaluation | PluginReport> = (
+	plan: PluginPlan,
+	catalog: ConditionCatalog,
+	record: JsonObject,
+	reply: PluginReply | undefined,
+	evidence?: (snapshot: PluginEvidence) => void,
+) => Result;
+
+/** Shared host-side plugin invocation for simulation and report evaluators. */
+async function runPhases<Result extends PluginEvaluation | PluginReport>(
+	options: PluginRunOptions,
+	evaluate: PhaseEvaluator<Result>,
+) {
+	const { plan, catalog, record, plugins, signal, onEvidence, sampleOutput } = options;
+	const evidence = onEvidence
+		? (snapshot: PluginEvidence) => onEvidence({ ...snapshot, resultSource: sampleOutput ? 'sample' : 'plugin' })
 		: undefined;
 	signal.throwIfAborted();
 	const evalCatalog = conditionCatalogForEval(catalog);
-	const evalEvaluator = evaluator as EvalEvaluator;
-	const start = evalEvaluator.evaluatePlugin(plan, evalCatalog, record, undefined, evidence);
+	const start = evaluate(plan, evalCatalog, record, undefined, evidence);
 	if (start.status === 'skipped') return start;
 	if (start.status !== 'needPlugin') throw new TypeError('Expected plugin request');
 	let reply: PluginReply;
@@ -107,7 +111,7 @@ export async function runPluginDecision(options: {
 			? sampleOutput.value
 			: await plugin.execute({ config: plan.config, input: start.input, signal });
 		signal.throwIfAborted();
-		reply = { status: 'done', requestId: start.requestId, result: value };
+		reply = { status: 'ok', requestId: start.requestId, result: value };
 	} catch (cause) {
 		if (signal.aborted) throw cause;
 		failure = { cause };
@@ -117,9 +121,9 @@ export async function runPluginDecision(options: {
 			error: cause instanceof Error ? { name: cause.name, message: cause.message } : String(cause),
 		};
 	}
-	let done;
+	let done: Result;
 	try {
-		done = evalEvaluator.evaluatePlugin(plan, evalCatalog, record, replyForEval(reply), evidence);
+		done = evaluate(plan, evalCatalog, record, reply, evidence);
 	} catch (error) {
 		if (failure)
 			throw new AggregateError([failure.cause, error], error instanceof Error ? error.message : String(error), {
@@ -129,4 +133,18 @@ export async function runPluginDecision(options: {
 	}
 	if (done.status !== 'decided') throw new TypeError('Expected completed plugin decision');
 	return done;
+}
+
+/** Run one record through both Eval simulation phases. A failed plugin emits failure evidence and preserves its cause. */
+export function runPluginDecision(options: PluginRunOptions & { evaluator: PluginEvaluator }) {
+	const { evaluator, ...rest } = options;
+	return runPhases<PluginEvaluation>(rest, evaluator.evaluatePlugin);
+}
+
+/** Run one record through both Eval report phases without a second evaluation of the same attempt. */
+export function runPluginReport(options: PluginRunOptions & { evaluator: PluginEvaluator }) {
+	const { evaluator, ...rest } = options;
+	return runPhases<PluginReport>(rest, (plan, catalog, record, reply, evidence) =>
+		evaluator.reportPlugin(plan, catalog, record, reply, evidence),
+	);
 }

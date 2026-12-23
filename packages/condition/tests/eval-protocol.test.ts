@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import type { ReportEvidence } from '@axclogo/eval';
 import { test } from 'node:test';
 import { evaluator } from '../../../tests/setup/eval.js';
 import {
@@ -83,4 +84,65 @@ test('Eval accepts a UIKit catalog as is, including host operators with labels',
 	assert.throws(() => run('containsAny', []), 'an empty word list is invalid');
 	assert.throws(() => run('containsAny', 'a'), 'a single string is not a word list');
 	assert.throws(() => run('isZero', null), 'operators outside the field list are rejected');
+	assert.equal(run('containsAny', ['x'], { title: '' }), false, 'an empty string never contains a word');
+});
+
+test('simulation evidence uses succeeded/failed and callback errors propagate', () => {
+	const condition = { combinator: 'and', not: false, rules: [{ field: 'f', operator: '>=', value: 1 }] };
+	const catalog = { fields: [fields.number] };
+	const snapshots: ReportEvidence[] = [];
+	evaluator.simulateCondition(condition, catalog, { f: 2 }, false, (evidence: ReportEvidence) =>
+		snapshots.push(evidence),
+	);
+	assert.equal(snapshots[0].kind, 'condition');
+	assert.equal(snapshots[0].outcome.status, 'succeeded');
+	assert.throws(() =>
+		evaluator.simulateCondition(condition, catalog, {}, false, (evidence: ReportEvidence) => snapshots.push(evidence)),
+	);
+	const failure = snapshots[1].outcome;
+	assert.equal(failure.status, 'failed');
+	if (
+		failure.status !== 'failed' ||
+		failure.error === null ||
+		typeof failure.error !== 'object' ||
+		Array.isArray(failure.error)
+	)
+		throw new TypeError('Expected structured evidence error');
+	assert.equal(failure.error.kind, 'recordType');
+	const cause = new Error('evidence failed');
+	assert.throws(
+		() =>
+			evaluator.simulateCondition(condition, catalog, { f: 2 }, false, () => {
+				throw cause;
+			}),
+		(error) => error === cause,
+	);
+});
+
+test('conditionFields returns depth-first unique fields and reference targets regardless of short circuiting', () => {
+	const condition = {
+		combinator: 'and',
+		not: false,
+		rules: [
+			{ field: 'f', operator: 'containsAny', value: ['a'] },
+			{ field: 'g', operator: '>=', valueSource: 'field', value: 'threshold' },
+			{ field: 'f', operator: 'notNull', value: null },
+		],
+	};
+	const catalog = {
+		fields: [
+			{ name: 'f', label: 'Text', dataType: 'string' as const },
+			{
+				name: 'g',
+				label: 'Number',
+				dataType: 'number' as const,
+				valueSources: ['value', 'field'] as Array<'value' | 'field'>,
+			},
+			{ name: 'threshold', label: 'Threshold', dataType: 'number' as const },
+		],
+	};
+	assert.deepEqual(evaluator.conditionFields(condition, catalog, false), ['f', 'g', 'threshold']);
+	assert.deepEqual(evaluator.conditionFields({ combinator: 'and', not: false, rules: [] }, catalog, true), []);
+	assert.throws(() => evaluator.conditionFields({ combinator: 'and', not: false, rules: [] }, catalog, false));
+	assert.throws(() => evaluator.conditionFields(condition, { fields: [] }, false));
 });

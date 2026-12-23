@@ -2,6 +2,7 @@
 export const text = {
 	actions: '操作',
 	moveRow: '移动行',
+	resizeColumn: '调整列宽',
 	selectRow: '选择行',
 	expandRow: '展开行',
 	collapseRow: '收起行',

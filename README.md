@@ -14,6 +14,7 @@ Focused React and TypeScript editors for application data. Build query filters a
 | [Condition](./packages/condition/README.md)               | Query builder and condition editor, strict validation, AI-assisted drafts, and sample simulation through `@axclogo/eval`.                       | `@axclogo/uikit/condition`        |
 | [JSON Editor](./packages/json-editor/README.md)           | Any JSON root, recursive field metadata, JSON Schema conversion, host file controls, property switches, and optional CodeMirror source editing. | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.md) | Precondition, five built-in plugins, required postcondition, JSONPath output mapping and simulation.                                            | `@axclogo/uikit/decision-plugins` |
+| [Execution Reports](./packages/report/README.md)          | Read-only strategy, condition and plugin reports with branch hierarchy, filters, collapse and JSON export.                                      | `@axclogo/uikit/report`           |
 | [Table](./packages/table/README.md)                       | Flat, tree, analysis and CRUD tables with reorder, visibility and color controls.                                                               | `@axclogo/uikit/table`            |
 | [Graph](./packages/graph/README.md)                       | Relation viewer (`/graph/relation`) and editable graph workspace (`/graph/workbench`).                                                          | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                     | Semi SideSheet drawer with size steps, fixed title, close button and optional footer.                                                           | `@axclogo/uikit/drawer`           |
@@ -76,6 +77,8 @@ entry: import only the explicit subpaths below so unused editors and the CodeMir
 | Feedback styles                          | `@axclogo/uikit/feedback/styles.css`         |
 | Decision plugins                         | `@axclogo/uikit/decision-plugins`            |
 | Decision plugin styles                   | `@axclogo/uikit/decision-plugins/styles.css` |
+| Strategy, condition and plugin reports   | `@axclogo/uikit/report`                      |
+| Report styles                            | `@axclogo/uikit/report/styles.css`           |
 | Virtual and sortable lists               | `@axclogo/uikit/list`                        |
 | List styles                              | `@axclogo/uikit/list/styles.css`             |
 | Diff viewer and parser                   | `@axclogo/uikit/diff`                        |
@@ -186,7 +189,7 @@ Use `@axclogo/uikit/graph/core` for relation parsing. Import RelationGraph from 
 
 Drawer and Code Editor are available from `@axclogo/uikit/drawer` and `@axclogo/uikit/code-editor`. Import `@axclogo/uikit/drawer/styles.css` for the drawer layout. [Drawer guide](./packages/drawer/README.md) · [Code Editor guide](./packages/code-editor/README.md)
 
-The plugin gallery runs the published `@axclogo/eval` 0.4 web build, a pinned development dependency. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
+The plugin gallery runs the complete source-built `@axclogo/eval` 0.5.0 web package vendored for this checkout. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
 
 Complete composer drafts, conditional replacement and pending queue recall are documented in the [Chat contract](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall). Semi 2.79 development StrictMode portal limitations and the verified visibility pattern are documented in [Feedback](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals).
 

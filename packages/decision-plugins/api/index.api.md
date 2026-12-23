@@ -5,9 +5,26 @@
 ```ts
 
 import { ComponentPropsWithoutRef } from 'react';
+import { ConditionReport } from '@axclogo/eval';
+import { EvaluatedConditionReport } from '@axclogo/eval';
+import { EvaluatedGroup } from '@axclogo/eval';
+import { EvaluatedRule } from '@axclogo/eval';
+import { EvaluatedStatus } from '@axclogo/eval';
 import { ForwardRefExoticComponent } from 'react';
-import type { ReactNode } from 'react';
+import { HostSkipReason } from '@axclogo/eval';
+import { Json } from '@axclogo/eval';
+import { Path } from '@axclogo/eval';
+import { PluginReport } from '@axclogo/eval';
+import { ReactNode } from 'react';
 import { RefAttributes } from 'react';
+import { ReportEvidence } from '@axclogo/eval';
+import { ReportEvidenceCallback } from '@axclogo/eval';
+import { ReportNode } from '@axclogo/eval';
+import { SkippedConditionReport } from '@axclogo/eval';
+import { SkippedGroup } from '@axclogo/eval';
+import { SkippedNode } from '@axclogo/eval';
+import { SkippedRule } from '@axclogo/eval';
+import { SkipReason } from '@axclogo/eval';
 
 // @public
 export interface AssistRequest {
@@ -56,6 +73,9 @@ export interface ConditionFieldBase {
 }
 
 // @public
+export type ConditionFieldsExecutor = (condition: ConditionValue, catalog: ConditionCatalog, allowEmpty: boolean) => string[];
+
+// @public
 export interface ConditionGroupTrace {
     children: ConditionTrace[];
     combinator: 'and' | 'or';
@@ -80,6 +100,8 @@ export interface ConditionOption {
     label: string;
     value: string;
 }
+
+export { ConditionReport }
 
 // @public
 export interface ConditionRule {
@@ -129,6 +151,9 @@ export interface ConditionValue {
 export type ConditionValueShape = 'none' | 'scalar' | 'list' | 'range';
 
 // @public
+export function createPluginEvaluator(module: EvalModule): PluginEvaluator;
+
+// @public
 export interface DecisionPlugin {
     execute: (call: PluginInvocation) => Promise<JsonValue>;
     id: string;
@@ -147,6 +172,27 @@ export interface DecisiveRule {
 }
 
 // @public
+export type EvalModule = {
+    conditionFields: (condition: Json, catalog: Json, allowEmpty: boolean) => Json;
+    pluginFields: (plan: Json, catalog: Json) => Json;
+    pluginInput: (bindings: Json, catalog: Json, record: Json) => Json;
+    validatePlugin: (plan: Json, catalog: Json) => void;
+    projectPluginOutputs: (plugin: string, outputs: Json, result: Json) => Json;
+    evaluatePlugin: (plan: Json, catalog: Json, record: Record<string, Json>, reply: Json | undefined, evidence?: ReportEvidenceCallback | null) => Json;
+    reportPlugin: (plan: Json, catalog: Json, record: Record<string, Json>, reply?: Json, evidence?: ReportEvidenceCallback | null) => PluginReport;
+};
+
+export { EvaluatedConditionReport }
+
+export { EvaluatedGroup }
+
+export { EvaluatedRule }
+
+export { EvaluatedStatus }
+
+export { HostSkipReason }
+
+// @public
 export function httpRequest(input: PluginInvocation): Promise<JsonValue>;
 
 // @public
@@ -156,10 +202,20 @@ export function indexDecisionPlugins(plugins: readonly DecisionPlugin[]): Readon
 export const isIdentifier: (name: string) => boolean;
 
 // @public
+export interface Issue<Code extends string = string> {
+    code: Code;
+    message?: string;
+    params?: Readonly<Record<string, unknown>>;
+    path: IssuePath;
+}
+
+// @public
 export type IssuePath = readonly (string | number)[];
 
 // @public
 export function javascript(input: PluginInvocation): Promise<JsonValue>;
+
+export { Json }
 
 // @public
 export type JsonObject = {
@@ -179,11 +235,18 @@ export interface ModelOption {
 // @public
 export function newPluginPlan(plugin: DecisionPlugin): PluginPlan;
 
+export { Path }
+
+// @public
+export function pluginConditionFields(fields: ConditionField[], plan: PluginPlan): ConditionField[];
+
 // @public
 export const PluginDecisionEditor: ForwardRefExoticComponent<PluginDecisionEditorProps & RefAttributes<HTMLElement>>;
 
 // @public
 export interface PluginDecisionEditorProps extends Omit<ComponentPropsWithoutRef<'section'>, 'children' | 'onChange'> {
+    additionalIssues?: readonly Issue[];
+    allowExecution?: boolean;
     assist?: AssistTransport;
     catalog: ConditionCatalog;
     evaluator: PluginEvaluator;
@@ -191,7 +254,8 @@ export interface PluginDecisionEditorProps extends Omit<ComponentPropsWithoutRef
     onEvidence?: (snapshot: PluginRunEvidence) => void;
     onSave?: (plan: PluginPlan) => void;
     plugins: readonly DecisionPlugin[];
-    samples: readonly {
+    renderReport?: (report: PluginReport) => ReactNode;
+    samples?: readonly {
         id: string;
         label: string;
         record: JsonObject;
@@ -228,22 +292,28 @@ export type PluginEvaluation = {
 
 // @public
 export interface PluginEvaluator {
+    conditionFields: ConditionFieldsExecutor;
     evaluatePlugin: (plan: PluginPlan, catalog: ConditionCatalog, record: JsonObject, reply?: PluginReply, evidence?: (snapshot: PluginEvidence) => void) => PluginEvaluation;
+    pluginFields: (plan: PluginPlan, catalog: ConditionCatalog) => string[];
     pluginInput: (bindings: Record<string, string>, catalog: ConditionCatalog, record: JsonObject) => JsonObject;
     projectPluginOutputs: (plugin: string, outputs: PluginOutput[], raw: JsonValue) => JsonObject;
+    reportPlugin: (plan: PluginPlan, catalog: ConditionCatalog, record: JsonObject, reply?: PluginReply, evidence?: (snapshot: PluginReportEvidence) => void) => PluginReport;
     validatePlugin: (plan: PluginPlan, catalog: ConditionCatalog) => void;
 }
 
 // @public
 export interface PluginEvidence {
-    input: JsonObject;
+    input: Json;
     kind: 'plugin';
-    outcome: JsonObject;
+    outcome: {
+        status: 'succeeded';
+        result: PluginEvaluation | PluginReport;
+    } | {
+        status: 'failed';
+        error: JsonValue;
+    };
     snapshotId: string;
 }
-
-// @public
-export function pluginFields(fields: ConditionField[], plan: PluginPlan): ConditionField[];
 
 // @public
 export type PluginInvocation = {
@@ -279,13 +349,27 @@ export interface PluginPlan {
 
 // @public
 export type PluginReply = {
-    status: 'done';
+    status: 'ok';
     requestId: string;
     result: JsonValue;
 } | {
     status: 'failed';
     requestId: string;
     error: JsonValue;
+};
+
+export { PluginReport }
+
+// @public
+export type PluginReportEvidence = Omit<ReportEvidence, 'kind' | 'outcome'> & {
+    kind: 'plugin';
+    outcome: {
+        status: 'succeeded';
+        result: PluginReport;
+    } | {
+        status: 'failed';
+        error: JsonValue;
+    };
 };
 
 // @public
@@ -298,6 +382,19 @@ export interface PluginResource {
 // @public
 export interface PluginRunEvidence extends PluginEvidence {
     resultSource: 'plugin' | 'sample';
+}
+
+// @public
+export interface PluginRunOptions {
+    catalog: ConditionCatalog;
+    onEvidence?: (snapshot: PluginRunEvidence) => void;
+    plan: PluginPlan;
+    plugins: ReadonlyMap<string, DecisionPlugin>;
+    record: JsonObject;
+    sampleOutput?: {
+        value: JsonValue;
+    };
+    signal: AbortSignal;
 }
 
 // @public
@@ -315,6 +412,12 @@ export interface PluginTextAssistProps extends Omit<ComponentPropsWithoutRef<'di
 // @public
 export function recordInputs(fields: readonly ConditionField[]): Record<string, string>;
 
+export { ReportEvidence }
+
+export { ReportEvidenceCallback }
+
+export { ReportNode }
+
 // @public
 export function requiredText(config: JsonObject, key: string): string;
 
@@ -329,28 +432,24 @@ export interface ResourceService {
 }
 
 // @public
-export function runPluginDecision(options: {
-    plan: PluginPlan;
-    catalog: ConditionCatalog;
-    record: JsonObject;
-    plugins: ReadonlyMap<string, DecisionPlugin>;
+export function runPluginDecision(options: PluginRunOptions & {
     evaluator: PluginEvaluator;
-    signal: AbortSignal;
-    onEvidence?: (snapshot: PluginRunEvidence) => void;
-    sampleOutput?: {
-        value: JsonValue;
-    };
-}): Promise<{
-    status: "skipped";
-    pre: ConditionSimulation;
-} | {
-    status: "decided";
-    requestId: string;
-    pre: ConditionSimulation | null;
-    matched: boolean;
-    outputs: JsonObject;
-    post: ConditionSimulation;
-}>;
+}): Promise<PluginEvaluation>;
+
+// @public
+export function runPluginReport(options: PluginRunOptions & {
+    evaluator: PluginEvaluator;
+}): Promise<PluginReport>;
+
+export { SkippedConditionReport }
+
+export { SkippedGroup }
+
+export { SkippedNode }
+
+export { SkippedRule }
+
+export { SkipReason }
 
 // @public
 export function validateHttp(config: JsonObject): void;

@@ -12,7 +12,7 @@ export function cell(name: string, scope: HTMLElement = document.body, index = 0
 export const rows = () => [...document.querySelectorAll<HTMLElement>('.axc-rule')];
 /** Opens the Semi select inside `box` and clicks the option whose label is `label`. */
 export async function choose(box: HTMLElement, label: string) {
-	fireEvent.click(box.querySelector('.semi-select')!);
+	fireEvent.click(box.querySelector('[role="combobox"]')!);
 	await pick(label);
 }
 /** Clicks an option of the open select and lets Semi finish closing the list, which is when it reports the choice. */
@@ -35,7 +35,7 @@ export const leave = async (box: HTMLElement) =>
 		fireEvent.mouseLeave(box);
 		await sleep(300);
 	});
-/** True when Semi marked a control inside `box` as invalid (`validateStatus="error"`). */
+/** True when a control inside `box` shows its error state: Semi's `validateStatus="error"` or the logic marker's. */
 export const invalid = (box: HTMLElement) => box.querySelector('[class*="-error"]') !== null;
 /** Opens the Semi cascader inside `box` and clicks the options in `path`, outermost first. */
 export async function chooseCascade(box: HTMLElement, ...path: string[]) {

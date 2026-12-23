@@ -14,6 +14,7 @@
 | [Condition](./packages/condition/README.zh-CN.md)               | 查询构建器与条件编辑器、严格校验、AI 辅助草稿，以及通过 `@axclogo/eval` 执行的样本模拟。                     | `@axclogo/uikit/condition`        |
 | [JSON Editor](./packages/json-editor/README.md)                 | 任意 JSON 根值、嵌套字段元数据、JSON Schema 转换、宿主文件控件、属性开关，以及可选的 CodeMirror 源码编辑器。 | `@axclogo/uikit/json-editor`      |
 | [Decision Plugins](./packages/decision-plugins/README.zh-CN.md) | 前置条件、五种预置插件、必选后置条件、JSONPath 输出映射与模拟。                                              | `@axclogo/uikit/decision-plugins` |
+| [Execution Reports](./packages/report/README.md)                | 只读策略、条件与插件执行报告，支持分支层级、筛选、折叠和 JSON 导出。                                         | `@axclogo/uikit/report`           |
 | [Table](./packages/table/README.md)                             | 平面、树形、分析与 CRUD 表格，支持排序、显隐和填色。                                                         | `@axclogo/uikit/table`            |
 | [Graph](./packages/graph/README.md)                             | 关系查看器（`/graph/relation`）与可编辑图工作台（`/graph/workbench`）。                                      | `@axclogo/uikit/graph`            |
 | [Drawer](./packages/drawer/README.md)                           | 基于 Semi SideSheet 的抽屉，支持尺寸档位、固定标题、关闭按钮与可选底栏。                                     | `@axclogo/uikit/drawer`           |
@@ -73,6 +74,8 @@ npm install @axclogo/uikit react@18 react-dom@18 @douyinfe/semi-ui@2.79.0 @douyi
 | Feedback 样式              | `@axclogo/uikit/feedback/styles.css`         |
 | 决策插件                   | `@axclogo/uikit/decision-plugins`            |
 | 决策插件样式               | `@axclogo/uikit/decision-plugins/styles.css` |
+| 策略、条件与插件报告       | `@axclogo/uikit/report`                      |
+| 报告样式                   | `@axclogo/uikit/report/styles.css`           |
 | 虚拟与可排序列表           | `@axclogo/uikit/list`                        |
 | 列表样式                   | `@axclogo/uikit/list/styles.css`             |
 | 差异查看器与解析器         | `@axclogo/uikit/diff`                        |
@@ -180,7 +183,7 @@ Condition 模拟器也不内置执行逻辑，应用必须显式传入兼容的 
 
 详情抽屉从 `@axclogo/uikit/drawer` 导入，并引入 `@axclogo/uikit/drawer/styles.css`。代码编辑器从 `@axclogo/uikit/code-editor` 导入，可按需加载 JSON、SQL 和 Markdown 语言扩展。[Drawer 示例](http://127.0.0.1:5178/#drawer) · [Code Editor 示例](http://127.0.0.1:5178/#code-editor)
 
-插件示例直接运行已发布的 `@axclogo/eval` 0.4 web 构建（锁定版本的开发依赖）。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
+插件示例直接运行本仓库随附的完整 `@axclogo/eval` 0.5.0 源码构建 web 包。运行 `npm run dev` 后打开 [Condition](http://127.0.0.1:5178/#condition) 并切换到「插件判断」，可操作五种预置插件及一个自定义插件。AI／小模型／已有脚本使用明确标注的本地演示回调；HTTP 和 JavaScript 使用真实浏览器执行。
 
 完整聊天草稿、带会话及版本检查的替换与排队消息取回见 [Chat 接入契约](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall)。Semi 2.79 开发模式 StrictMode 的 Portal 限制及已验证的显隐方式见 [Feedback 文档](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals)。
 

@@ -124,11 +124,60 @@ test('resize clamps to the column bounds and reports one final width map', () =>
 			columnSizing={{ onResizeEnd: (...args) => commits.push(args) }}
 		/>,
 	);
-	const handle = view.getByRole('columnheader', { name: 'id' }).querySelector('.react-resizable-handle')!;
-	assert.equal(view.getByRole('columnheader', { name: 'other' }).querySelector('.react-resizable-handle'), null);
-	fireEvent.mouseDown(handle, { clientX: 5, clientY: 5 });
-	fireEvent.mouseMove(document, { clientX: 100, clientY: 5 });
+	const handle = view.getByRole('columnheader', { name: 'id' }).querySelector('.axc-table-resize-handle')!;
+	assert.equal(view.getByRole('columnheader', { name: 'other' }).querySelector('.axc-table-resize-handle'), null);
+	fireEvent.pointerDown(handle, { clientX: 5, clientY: 5, pointerId: 1 });
+	fireEvent.pointerMove(handle, { clientX: 100, clientY: 5, pointerId: 1 });
+	assert.equal(view.container.querySelectorAll('col')[1].style.width, '80px');
 	assert.deepEqual(commits, []);
-	fireEvent.mouseUp(document, { clientX: 100, clientY: 5 });
+	fireEvent.pointerUp(handle, { clientX: 100, clientY: 5, pointerId: 1 });
 	assert.deepEqual(commits, [['id', 80, { id: 80, other: 160 }]]);
+});
+
+test('columns without a declared width resize by keyboard and commit on Enter', () => {
+	const commits: unknown[] = [];
+	const view = render(
+		<BaseTable
+			rows={[{ id: 'A' }]}
+			rowKey="id"
+			columns={[{ key: 'id' }]}
+			columnSizing={{ onResizeEnd: (...args) => commits.push(args) }}
+		/>,
+	);
+	const handle = view.getByRole('separator', { name: '调整列宽' });
+	assert.equal(handle.getAttribute('aria-valuenow'), '160');
+	fireEvent.keyDown(handle, { key: 'ArrowRight' });
+	assert.equal(view.container.querySelector('col')?.style.width, '161px');
+	fireEvent.keyDown(handle, { key: 'Enter' });
+	assert.deepEqual(commits, [['id', 161, { id: 161 }]]);
+});
+
+test('cancelled pointer and keyboard resizes restore the pre-drag width without committing', () => {
+	const commits: unknown[] = [];
+	const view = render(
+		<BaseTable
+			rows={[{ id: 'A' }]}
+			rowKey="id"
+			columns={[{ key: 'id', width: 60 }]}
+			columnSizing={{ onResizeEnd: (...args) => commits.push(args) }}
+		/>,
+	);
+	const handle = view.getByRole('separator', { name: '调整列宽' });
+	fireEvent.pointerDown(handle, { clientX: 5, pointerId: 1 });
+	fireEvent.pointerMove(handle, { clientX: 30, pointerId: 1 });
+	assert.equal(view.container.querySelector('col')?.style.width, '85px');
+	fireEvent.pointerCancel(handle, { pointerId: 1 });
+	assert.equal(view.container.querySelector('col')?.style.width, '60px');
+	fireEvent.keyDown(handle, { key: 'ArrowRight' });
+	assert.equal(view.container.querySelector('col')?.style.width, '61px');
+	fireEvent.keyDown(handle, { key: 'Escape' });
+	assert.equal(view.container.querySelector('col')?.style.width, '60px');
+	fireEvent.pointerDown(handle, { clientX: 5, pointerId: 2 });
+	fireEvent.pointerMove(handle, { clientX: 30, pointerId: 2 });
+	fireEvent.pointerUp(handle, { clientX: 30, pointerId: 2 });
+	fireEvent.pointerDown(handle, { clientX: 5, pointerId: 3 });
+	fireEvent.pointerMove(handle, { clientX: 40, pointerId: 3 });
+	fireEvent.lostPointerCapture(handle, { pointerId: 3 });
+	assert.equal(view.container.querySelector('col')?.style.width, '85px');
+	assert.deepEqual(commits, [['id', 85, { id: 85 }]]);
 });

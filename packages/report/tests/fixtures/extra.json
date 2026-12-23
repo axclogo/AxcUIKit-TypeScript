@@ -1,0 +1,130 @@
+{
+	"not": {
+		"schemaVersion": 1,
+		"matched": false,
+		"trace": {
+			"kind": "group",
+			"path": [],
+			"combinator": "or",
+			"negated": true,
+			"status": "notMatched",
+			"rawMatched": true,
+			"shortCircuitAt": 0,
+			"children": [
+				{
+					"kind": "rule",
+					"path": ["rules", 0],
+					"field": "country",
+					"label": "国家",
+					"dataType": "string",
+					"operator": "=",
+					"valueSource": "value",
+					"value": "US",
+					"status": "matched",
+					"operands": { "actual": "US", "expected": "US" }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 1],
+					"field": "score",
+					"label": "分数",
+					"dataType": "number",
+					"operator": ">=",
+					"valueSource": "value",
+					"value": 80,
+					"status": "skipped",
+					"reason": "orShortCircuit"
+				}
+			]
+		},
+		"decisiveRules": [{ "path": ["rules", 0], "matched": true }]
+	},
+	"values": {
+		"schemaVersion": 1,
+		"matched": false,
+		"trace": {
+			"kind": "group",
+			"path": [],
+			"combinator": "and",
+			"negated": false,
+			"status": "notMatched",
+			"rawMatched": false,
+			"shortCircuitAt": 5,
+			"children": [
+				{
+					"kind": "rule",
+					"path": ["rules", 0],
+					"field": "active",
+					"label": "启用",
+					"dataType": "boolean",
+					"operator": "=",
+					"valueSource": "value",
+					"value": false,
+					"status": "matched",
+					"operands": { "actual": false, "expected": false }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 1],
+					"field": "score",
+					"label": "分数",
+					"dataType": "number",
+					"operator": "=",
+					"valueSource": "value",
+					"value": 0,
+					"status": "matched",
+					"operands": { "actual": 0, "expected": 0 }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 2],
+					"field": "nullable",
+					"label": "可空文本",
+					"dataType": "string",
+					"operator": "null",
+					"valueSource": "value",
+					"value": null,
+					"status": "matched",
+					"operands": { "actual": null }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 3],
+					"field": "tags",
+					"label": "标签",
+					"dataType": "array",
+					"operator": "contains",
+					"valueSource": "value",
+					"value": "x",
+					"status": "matched",
+					"operands": { "actual": ["x"], "expected": "x" }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 4],
+					"field": "meta",
+					"label": "元数据",
+					"dataType": "object",
+					"operator": "notNull",
+					"valueSource": "value",
+					"value": null,
+					"status": "matched",
+					"operands": { "actual": { "a": 1 } }
+				},
+				{
+					"kind": "rule",
+					"path": ["rules", 5],
+					"field": "empty",
+					"label": "空文本",
+					"dataType": "string",
+					"operator": "contains",
+					"valueSource": "value",
+					"value": "x",
+					"status": "notMatched",
+					"operands": { "actual": "", "expected": "x" }
+				}
+			]
+		},
+		"decisiveRules": [{ "path": ["rules", 5], "matched": false }]
+	}
+}

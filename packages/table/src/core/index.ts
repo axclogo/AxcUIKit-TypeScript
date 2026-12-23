@@ -1,4 +1,6 @@
 export { readRowKey } from './selection.js';
+export { DEFAULT_SELECTION_COLUMN_WIDTH } from './columns.js';
+export { getTableContentWidth, getTableFillerWidth, getTableScrollWidth } from './layout.js';
 
 /** Stable string or numeric row identity. Numeric and string keys remain distinct. */
 export type TableKey = string | number;

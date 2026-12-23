@@ -60,7 +60,34 @@ export function RuleEditor() {
 }
 ```
 
-`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action. Runtime helpers are public: `indexDecisionPlugins`, `newPluginPlan`, `isIdentifier`, `recordInputs`, `pluginFields`, `runPluginDecision`, `requiredText`, `validateHttp`, `httpRequest` and `javascript`.
+`newPluginPlan` creates an editable draft with an empty postcondition; complete it before execution or saving. Pass `onSave` to expose the validated save action; without it the editor never renders its own Save button. Runtime helpers are public: `indexDecisionPlugins`, `newPluginPlan`, `isIdentifier`, `recordInputs`, `pluginConditionFields`, `createPluginEvaluator`, `runPluginDecision`, `runPluginReport`, `requiredText`, `validateHttp`, `httpRequest` and `javascript`.
+
+### Configuration-only authoring
+
+Set `allowExecution={false}` when the host backend executes every plugin. Direct plugin tests, sample selection, sample
+output and decision simulation are not rendered, pending execution is aborted, and no interaction can call
+`plugin.execute`. Plugin configuration, output mappings, pre/post conditions and normal validation remain available.
+`samples` is optional in this mode, and `requireTest` does not block Save. Omitting the option preserves live behavior.
+
+```tsx
+<PluginDecisionEditor
+	value={plan}
+	onChange={setPlan}
+	catalog={catalog}
+	evaluator={evaluator}
+	plugins={plugins}
+	allowExecution={false}
+	onSave={saveOnHostPage}
+/>
+```
+
+### Host-provided issues
+
+`additionalIssues` accepts the shared `Issue` shape with paths relative to the complete `PluginPlan`. For example,
+`['precondition', 'rules', 0, 'field']` and `['postcondition', 'rules', 0, 'value']` annotate the corresponding condition
+controls. Other plan paths, including paths that no longer exist, appear on the plan marker. Issues do not alter the
+plan. Set `message` for host display text; without it, condition codes use UIKit's Chinese messages and other codes
+display their code. Host issues disable Save and execution actions until the host clears them.
 
 ## Presets and application responsibilities
 
@@ -132,11 +159,24 @@ Assistance can draft preconditions, postconditions, AI prompts and JavaScript so
 ## Runtime and evidence
 
 `JsonValue` and `JsonObject` are the JSON editor's types from `@axclogo/uikit/json-editor`; configuration,
-inputs and outputs are JSON objects, not a second JSON type hierarchy. `indexDecisionPlugins` builds a registry; `runPluginDecision` accepts `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and optional `onEvidence`. It asks Eval for precondition evaluation and mapped inputs, invokes the selected plugin, then returns the correlated result to Eval for output extraction and postcondition evaluation. At the Eval 0.4 protocol boundary, the runtime and editor map public field `options` to Eval's required `values`; the public catalog remains unchanged. Eval's operators match `@axclogo/eval/operators.json`. Eval itself performs no HTTP, model or script execution. A plan whose `plugin` is not in the registry cannot run: `runPluginDecision` throws `TypeError`, and the editor keeps the stored id visible as a disabled choice with a 插件未开放 error until the user picks a registered plugin.
+inputs and outputs are JSON objects, not a second JSON type hierarchy. `createPluginEvaluator(module)` adapts the
+complete `@axclogo/eval` package to the typed executor. `indexDecisionPlugins` builds a registry. Both
+`runPluginDecision` and `runPluginReport` accept `plan`, `catalog`, `record`, `plugins`, `evaluator`, `signal` and
+optional `onEvidence`; the former keeps simulation pre/post traces, while the editor uses the latter and returns a
+`PluginReport` from the same two phases. The runtime and editor map public field `options` to Eval's required `values`;
+the public catalog remains unchanged. `evaluator.conditionFields` and `evaluator.pluginFields` return the original
+record fields required by conditions and by both plugin phases. Eval's operators match
+`@axclogo/eval/operators.json`. Eval itself performs no HTTP, model or script execution. A plan whose `plugin` is not
+in the registry cannot run: the runtime throws `TypeError`, and the editor keeps the stored id visible as a disabled
+choice with a 插件未开放 error until the user picks a registered plugin.
 
 The editor also accepts `onEvidence`. Evidence snapshots include the attempted plan and evaluation outcome; the host decides whether to persist them. Errors and failed replies remain visible, and evidence callbacks are not silently swallowed. Persist `PluginPlan`, not transient test responses, request IDs or UI state. For protocol details and structured validation errors, consult the matching AxcEval API reference.
 
-The runtime callback adds `resultSource: "plugin" | "sample"` to each snapshot so stored sample simulations remain distinguishable from live execution. Plugin replies use public `status: "done"` or `status: "failed"`. At the Eval 0.4 boundary the runtime maps `done` to `ok` and maps Eval's outcome back to UIKit's `done`; the public contract never exposes `ok`. The editor and `PluginTextAssist` forward root refs, merge `className`/`style`, and pass native HTML attributes to their root elements.
+The runtime callback adds `resultSource: "plugin" | "sample"` to each snapshot so stored sample simulations remain
+distinguishable from live execution. Evidence outcomes use `succeeded` or `failed`; plugin replies use `ok` or
+`failed`. `reportPlugin` evidence carries `input.operation: "report"`. The editor accepts `renderReport(report)` for
+rich report rendering and otherwise shows the read-only report JSON. The editor and `PluginTextAssist` forward root
+refs, merge `className`/`style`, and pass native HTML attributes to their root elements.
 
 <!-- css-variables:start -->
 

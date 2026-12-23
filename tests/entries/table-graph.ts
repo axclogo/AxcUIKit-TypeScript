@@ -8,6 +8,8 @@ import type { RelationGraphProps } from '@axclogo/uikit/graph/relation';
 import type { GraphWorkbenchProps, GraphWorkbenchNodeData, GraphNodeEditorProps } from '@axclogo/uikit/graph/workbench';
 import type { RelationGraphInput } from '@axclogo/uikit/graph/core';
 import type { RowKey } from '@axclogo/uikit/table/core';
+import type { ConditionEditorProps, ConditionSimulationResultProps } from '@axclogo/uikit/condition';
+import type { PluginDecisionEditorProps } from '@axclogo/uikit/decision-plugins';
 
 type Row = { id: number };
 const rowKey: RowKey<Row> = 'id';
@@ -17,6 +19,14 @@ export const indexKey: RowKey<Row> = (_row: Row, index: number) => index;
 export const unknownKey: RowKey<{ id: unknown }> = 'id';
 const table = { rowKey, rows: [{ id: 1 }], columns: [{ key: 'id' }] } satisfies BaseTableProps<Row>;
 export const scrolled: BaseTableProps<Row> = { ...table, height: 320, virtualized: true };
+export const measuredFill: BaseTableProps<Row> = { ...table, height: 260, fillHeight: true, virtualized: true };
+// @ts-expect-error A virtualized explicit height must be numeric.
+export const invalidMeasuredFill: BaseTableProps<Row> = {
+	...table,
+	height: '260px',
+	fillHeight: true,
+	virtualized: true,
+};
 const conflictingSelection = { selectedRowKeys: [], defaultSelectedRowKeys: [] };
 // @ts-expect-error Controlled and initial keys cannot be combined.
 export const invalidSelection: BaseTableProps<Row>['selection'] = conflictingSelection;
@@ -48,3 +58,27 @@ export function workbench(
 }
 export const workspace: GraphWorkspaceProps = { children: null };
 export const relation: RelationGraphProps = { data: [], selected: null };
+export const hostIssues: NonNullable<ConditionEditorProps['additionalIssues']> = [
+	{ code: 'event.unavailable', path: ['rules', 0, 'field'], message: 'Field unavailable' },
+];
+export const externalResult: ConditionSimulationResultProps = {
+	fields: [],
+	value: { combinator: 'and', not: false, rules: [] },
+	result: {
+		matched: true,
+		trace: {
+			kind: 'group',
+			path: [],
+			combinator: 'and',
+			negated: false,
+			rawMatched: true,
+			matched: true,
+			children: [],
+		},
+		decisiveRules: [],
+	},
+};
+export const pluginAuthoring: Pick<PluginDecisionEditorProps, 'allowExecution' | 'additionalIssues' | 'samples'> = {
+	allowExecution: false,
+	additionalIssues: hostIssues,
+};

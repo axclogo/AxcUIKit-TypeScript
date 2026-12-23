@@ -62,7 +62,32 @@ export function RuleEditor() {
 
 `newPluginPlan` 创建包含空后置条件的草稿，执行、保存前须补全。传入 `onSave` 后显示保存操作，保存前会校验完整规则。
 运行时辅助函数均为公开导出：`indexDecisionPlugins`、`newPluginPlan`、`isIdentifier`、`recordInputs`、
-`pluginFields`、`runPluginDecision`、`requiredText`、`validateHttp`、`httpRequest` 和 `javascript`。
+`pluginConditionFields`、`createPluginEvaluator`、`runPluginDecision`、`runPluginReport`、`requiredText`、`validateHttp`、`httpRequest` 和 `javascript`。不传 `onSave` 时编辑器不显示自己的保存按钮，由宿主页面统一保存。
+
+### 仅配置模式
+
+宿主后端负责执行全部插件时，传入 `allowExecution={false}`。编辑器不显示直接测试、样本选择、样例输出和决策模拟入口，
+会取消正在执行的请求，并且任何交互都不会调用 `plugin.execute`。插件配置、输出映射、前置/后置条件及正常校验仍可编辑。
+此模式可不传 `samples`，`requireTest` 也不阻止保存。不传该选项时保持原有实时行为。
+
+```tsx
+<PluginDecisionEditor
+	value={plan}
+	onChange={setPlan}
+	catalog={catalog}
+	evaluator={evaluator}
+	plugins={plugins}
+	allowExecution={false}
+	onSave={saveOnHostPage}
+/>
+```
+
+### 宿主附加问题
+
+`additionalIssues` 接收共享 `Issue` 结构，路径相对完整 `PluginPlan`。例如
+`['precondition', 'rules', 0, 'field']` 和 `['postcondition', 'rules', 0, 'value']` 会标记对应条件控件。
+其他计划路径（包括已不存在的路径）显示在计划标记处。问题不会修改计划；传入 `message` 可提供显示文案，否则条件问题码使用
+UIKit 中文文案，其他问题码直接显示代码。宿主清除问题前，保存和执行操作保持禁用。
 
 ## 五种预置插件与职责边界
 
@@ -134,11 +159,17 @@ JavaScript 填写函数体，例如 `return { score: input.minimum + 1 };`，支
 ## 运行与留证
 
 `JsonValue` 与 `JsonObject` 直接使用 `@axclogo/uikit/json-editor` 的类型；配置、输入与输出统一为 JSON 对象，
-不维护第二套 JSON 类型。`indexDecisionPlugins` 创建注册表；`runPluginDecision` 接受 `plan`、`catalog`、`record`、`plugins`、`evaluator`、`signal` 和可选 `onEvidence`。它先由 Eval 判断前置并生成插件入参，再调用选中插件，将关联的结果交回 Eval 提取输出并判断后置。在 Eval 0.4 协议边界，运行时与编辑器把公开字段 `options` 映射为 Eval 要求的 `values`，公开目录保持不变；其操作符与 `@axclogo/eval/operators.json` 一致。Eval 本身不发 HTTP 请求、不执行模型或脚本。计划中的 `plugin` 不在注册表里时无法运行：`runPluginDecision` 抛出 `TypeError`，编辑器保留原 id 作为禁用选项并显示「插件未开放」，直到用户选择已注册的插件。
+不维护第二套 JSON 类型。`createPluginEvaluator(module)` 把完整 `@axclogo/eval` 包适配为类型化执行器；
+`indexDecisionPlugins` 创建注册表。`runPluginDecision` 与 `runPluginReport` 都接受 `plan`、`catalog`、`record`、
+`plugins`、`evaluator`、`signal` 和可选 `onEvidence`；前者保留 simulation 前后置轨迹，编辑器使用后者并在同一组
+两阶段调用后返回 `PluginReport`。运行时与编辑器把公开字段 `options` 映射为 Eval 要求的 `values`，公开目录保持
+不变。`evaluator.conditionFields` 与 `evaluator.pluginFields` 返回条件及插件两阶段需要的原始记录字段。操作符与
+`@axclogo/eval/operators.json` 一致。Eval 本身不发 HTTP 请求、不执行模型或脚本。计划中的 `plugin` 不在注册表里时
+无法运行：运行时抛出 `TypeError`，编辑器保留原 id 作为禁用选项并显示「插件未开放」，直到用户选择已注册的插件。
 
 编辑器同样接受 `onEvidence`。快照包含本次规则与判断结果，宿主自行决定是否保存。失败结果和错误保持可见；留证回调抛错不会被静默吞掉。持久化 `PluginPlan`，不要把临时测试结果、请求 ID 或 UI 状态写进协议。详细协议和结构化校验错误请查阅配套 AxcEval API 文档。
 
 运行编排回调会在每条快照加入 `resultSource: "plugin" | "sample"`，外部保存时可明确区分实际执行和样例模拟。
-插件回复公开状态统一为 `done` 或 `failed`；在 Eval 0.4 边界，运行时把 `done` 映射为 `ok`，再把 Eval
-结果映射回 UIKit 的 `done`，公开契约不暴露 `ok`。编辑器与
+证据结果状态为 `succeeded` 或 `failed`，插件回复状态为 `ok` 或 `failed`；`reportPlugin` 证据带有
+`input.operation: "report"`。编辑器接受 `renderReport(report)` 渲染富报告，未传时显示只读报告 JSON。编辑器与
 `PluginTextAssist` 都转发根元素 `ref`、合并 `className`/`style`，并把原生 HTML 属性传给根元素。

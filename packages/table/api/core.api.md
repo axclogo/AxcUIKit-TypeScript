@@ -5,6 +5,18 @@
 ```ts
 
 // @public
+export const DEFAULT_SELECTION_COLUMN_WIDTH = 40;
+
+// @public
+export function getTableContentWidth(element: Element): number;
+
+// @public
+export function getTableFillerWidth(element: Element, columnsWidth: number): number;
+
+// @public
+export function getTableScrollWidth(element: Element): number;
+
+// @public
 export function readRowKey<Row>(row: Row, rowKey: RowKey<Row>): TableKey;
 
 // @public

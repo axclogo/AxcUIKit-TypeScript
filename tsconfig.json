@@ -4,6 +4,7 @@
 		"lib": ["ES2022", "DOM", "DOM.Iterable"],
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
+		"resolveJsonModule": true,
 		"jsx": "react-jsx",
 		"strict": true,
 		"skipLibCheck": true,
@@ -15,8 +16,10 @@
 		"paths": {
 			"@axclogo/uikit/shared": ["./packages/shared/src/index.ts"],
 			"@axclogo/uikit/condition": ["./packages/condition/src/index.ts"],
+			"@axclogo/uikit/decision-plugins": ["./packages/decision-plugins/src/index.ts"],
 			"@axclogo/uikit/overlay": ["./packages/overlay/src/index.ts"],
 			"@axclogo/uikit/feedback": ["./packages/feedback/src/index.ts"],
+			"@axclogo/uikit/report": ["./packages/report/src/index.ts"],
 			"@axclogo/uikit/list": ["./packages/list/src/index.ts"],
 			"@axclogo/uikit/diff": ["./packages/diff/src/index.ts"],
 			"@axclogo/uikit/chat/markdown": ["./packages/chat/src/markdown/index.ts"],

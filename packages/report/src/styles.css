@@ -1,0 +1,249 @@
+/* Report-owned layout uses Semi tokens only; host adjustments are limited to the documented variables. */
+.axc-report {
+	display: grid;
+	box-sizing: border-box;
+	gap: 12px;
+	min-width: 0;
+	color: var(--semi-color-text-0);
+	font-size: 13px;
+}
+.axc-report-header {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+.axc-report-conclusion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	font-weight: 600;
+}
+.axc-report-final,
+.axc-report-line {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.axc-report-line {
+	display: flex;
+	gap: 6px 10px;
+	padding: 4px 12px;
+}
+.axc-report-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	min-width: 0;
+	padding-top: 6px;
+	border-top: 1px solid var(--axc-report-border-color, var(--semi-color-border));
+}
+.axc-report-strategy {
+	box-sizing: border-box;
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--axc-report-border-color, var(--semi-color-border));
+	border-radius: var(--axc-report-radius, var(--semi-border-radius-large));
+	background: var(--axc-report-background, var(--semi-color-bg-1));
+}
+.axc-report-strategy-header,
+.axc-report-branch-header,
+.axc-report-group-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	min-width: 0;
+}
+.axc-report-strategy-header {
+	padding: 6px 12px;
+	border-bottom: 1px solid var(--axc-report-border-color, var(--semi-color-border));
+	background: var(--axc-report-header-background, var(--semi-color-fill-0));
+}
+.axc-report-selected,
+.axc-report-description,
+.axc-report-reason,
+.axc-report-empty {
+	color: var(--semi-color-text-2);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+.axc-report-reason,
+.axc-report-empty {
+	margin: 0;
+	padding: 2px 12px 4px;
+}
+.axc-report-branches,
+.axc-report-branch,
+.axc-report-branch-body,
+.axc-report-condition,
+.axc-report-plugin {
+	display: grid;
+	min-width: 0;
+}
+/* Condition views compact to their own width, so a narrow panel on a wide screen also compacts. */
+.axc-report-condition {
+	container-type: inline-size;
+}
+.axc-report-branch + .axc-report-branch {
+	border-top: 1px solid var(--axc-report-border-color, var(--semi-color-border));
+}
+.axc-report-branch-header {
+	padding: 6px 12px;
+}
+.axc-report-branch-header > .axc-report-disclosure {
+	font-weight: 600;
+}
+.axc-report-branch-body {
+	padding-bottom: 8px;
+}
+.axc-report-summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+}
+.axc-report-disclosure {
+	flex: none;
+	max-width: 100%;
+	height: 24px;
+	padding-inline: 2px;
+	color: var(--semi-color-text-0);
+}
+/* Condition log: each group is a bordered block, nested groups indent inside their parent. */
+.axc-report-group {
+	box-sizing: border-box;
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	padding: 4px 8px 6px;
+	border: 1px solid var(--axc-report-border-color, var(--semi-color-border));
+	border-radius: var(--semi-border-radius-small);
+}
+.axc-report-group-root {
+	margin: 0 12px;
+}
+.axc-report-group-children {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+.axc-report-group-children > .axc-report-group {
+	margin-left: 16px;
+}
+.axc-report-rule {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	min-width: 0;
+	min-height: 28px;
+	padding: 2px 6px;
+	border-radius: var(--semi-border-radius-small);
+}
+.axc-report-rule[data-report-status='skipped'] {
+	color: var(--semi-color-text-2);
+}
+.axc-report-decisive {
+	background: var(--semi-color-fill-0);
+	box-shadow: inset 2px 0 0 var(--axc-report-accent, var(--semi-color-primary));
+}
+.axc-report-index,
+.axc-report-field,
+.axc-report-of {
+	color: var(--semi-color-text-2);
+}
+.axc-report-field {
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+.axc-report-label {
+	overflow-wrap: anywhere;
+}
+.axc-report-rule[data-report-status='skipped'] .axc-report-label {
+	color: var(--semi-color-text-2);
+}
+.axc-report-chip {
+	display: inline-block;
+	box-sizing: border-box;
+	max-width: 100%;
+	padding: 0 6px;
+	border: 1px solid var(--semi-color-border);
+	border-radius: var(--semi-border-radius-small);
+	background: var(--semi-color-fill-0);
+	color: var(--semi-color-text-0);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12px;
+	line-height: 20px;
+	overflow-wrap: anywhere;
+	vertical-align: middle;
+}
+.axc-report-pill {
+	display: inline-block;
+	box-sizing: border-box;
+	max-width: 100%;
+	padding: 0 8px;
+	border-radius: var(--semi-border-radius-small);
+	background: var(--semi-color-fill-1);
+	color: var(--semi-color-text-0);
+	font-size: 12px;
+	line-height: 20px;
+	overflow-wrap: anywhere;
+}
+.axc-report-hidden-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.axc-report-status-hint {
+	display: inline-flex;
+}
+.axc-report-phase {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	padding-bottom: 4px;
+}
+.axc-report-phase h4 {
+	margin: 0;
+	padding: 4px 12px;
+	color: var(--semi-color-text-1);
+	font-size: 12px;
+	font-weight: 600;
+}
+.axc-report-technical {
+	min-width: 0;
+	color: var(--semi-color-text-2);
+	font-size: 12px;
+}
+.axc-report-technical summary {
+	width: fit-content;
+	padding-block: 2px;
+	cursor: pointer;
+}
+.axc-report-technical .axc-report-line {
+	padding-inline: 0;
+}
+.axc-report-technical pre {
+	max-width: 100%;
+	max-height: 320px;
+	margin: 4px 0;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+@container (max-width: 760px) {
+	.axc-report-group-root {
+		margin-inline: 8px;
+	}
+	.axc-report-group-children > .axc-report-group {
+		margin-left: 8px;
+	}
+}

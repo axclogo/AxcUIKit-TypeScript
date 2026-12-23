@@ -6,9 +6,33 @@
 .axc-plugin-editor {
 	container-type: inline-size;
 	display: grid;
+	position: relative;
+	box-sizing: border-box;
 	color: var(--semi-color-text-0);
 	gap: 16px;
 	min-width: 0;
+}
+.axc-plugin-editor[data-has-issues] {
+	padding-right: 24px;
+}
+.axc-plugin-editor > .axc-plugin-hint {
+	position: absolute;
+	top: 0;
+	right: 8px;
+}
+.axc-plugin-issue-root {
+	position: absolute;
+	top: 4px;
+	right: 0;
+	z-index: 1;
+	color: var(--semi-color-danger);
+}
+.axc-plugin-issue-root:focus-visible {
+	outline: 2px solid var(--semi-color-primary);
+	outline-offset: 2px;
+}
+.axc-plugin-save {
+	justify-self: end;
 }
 .axc-plugin-section {
 	display: grid;

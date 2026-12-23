@@ -8,7 +8,7 @@ import {
 	newPluginPlan,
 	indexDecisionPlugins,
 	runPluginDecision,
-	pluginFields,
+	pluginConditionFields,
 	type DecisionPlugin,
 	type PluginEvaluator,
 	type PluginPlan,
@@ -48,7 +48,57 @@ function setup() {
 		},
 		requireTest: true,
 	};
+	const decidedReport = {
+		schemaVersion: 1 as const,
+		status: 'decided' as const,
+		requestId: 'test',
+		matched: true,
+		outputs: { score: 86 },
+		pre: null,
+		post: {
+			schemaVersion: 1 as const,
+			matched: true,
+			trace: {
+				kind: 'group' as const,
+				path: [],
+				combinator: 'and' as const,
+				negated: false,
+				status: 'matched' as const,
+				rawMatched: true,
+				children: [],
+			},
+			decisiveRules: [],
+		},
+	};
 	const evaluator: PluginEvaluator = {
+		conditionFields: () => ['minimum'],
+		pluginFields: () => ['minimum'],
+		reportPlugin(_p, _c, _r, reply) {
+			calls.push(reply ? 'complete' : 'start');
+			if (reply?.status === 'failed') throw new Error('Plugin failed');
+			return reply
+				? decidedReport
+				: {
+						schemaVersion: 1,
+						status: 'needPlugin',
+						requestId: 'test',
+						input: { minimum: 80 },
+						pre: null,
+						post: {
+							schemaVersion: 1,
+							trace: {
+								kind: 'group',
+								path: [],
+								combinator: 'and',
+								negated: false,
+								status: 'skipped',
+								reason: 'awaitingPlugin',
+								children: [],
+							},
+							decisiveRules: [],
+						},
+					};
+		},
 		pluginInput: () => ({ minimum: 80 }),
 		validatePlugin(plan) {
 			calls.push('save');
@@ -183,7 +233,7 @@ test('runtime preserves plugin failure cause and respects precondition short cir
 	assert.equal((await runPluginDecision(options)).status, 'skipped');
 	assert.throws(() => indexDecisionPlugins([s.plugin, s.plugin]), TypeError);
 	assert.deepEqual(
-		pluginFields(catalog.fields, { ...s.plan, plugin: 'ai' }).map((f) => f.name),
+		pluginConditionFields(catalog.fields, { ...s.plan, plugin: 'ai' }).map((f) => f.name),
 		['minimum', 'plugin.text', 'plugin.score'],
 	);
 });
@@ -209,8 +259,14 @@ test('sample evidence is tagged and callback failures remain observable', async 
 	const s = setup();
 	const original = s.evaluator.evaluatePlugin;
 	s.evaluator.evaluatePlugin = (plan, catalog, record, reply, evidence) => {
-		evidence?.({ kind: 'plugin', snapshotId: 'one', input: {}, outcome: {} });
-		return original(plan, catalog, record, reply);
+		const result = original(plan, catalog, record, reply);
+		evidence?.({
+			kind: 'plugin',
+			snapshotId: 'one',
+			input: JSON.parse(JSON.stringify({ plan, catalog, record, reply: reply ?? null })),
+			outcome: { status: 'succeeded', result },
+		});
+		return result;
 	};
 	const sources: string[] = [];
 	const options = {

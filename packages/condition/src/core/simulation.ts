@@ -76,17 +76,38 @@ export interface ConditionSimulation {
 	decisiveRules: DecisiveRule[];
 }
 
+/** Input snapshot emitted by `@axclogo/eval` for one simulation attempt. */
+export interface ConditionEvidenceInput {
+	/** Evaluator operation discriminator. */
+	operation: 'simulate';
+	/** Condition passed to the evaluator. */
+	condition: ConditionValue;
+	/** Evaluator catalog passed to the engine. */
+	catalog: ConditionCatalog;
+	/** Original record used for the simulation. */
+	record: Record<string, unknown>;
+	/** Whether an empty root condition was accepted. */
+	allowEmpty: boolean;
+}
+
 /** Optional evidence snapshot emitted by `@axclogo/eval` for one simulation. */
 export interface ConditionEvidence {
 	/** Evaluator-assigned snapshot identifier. */
 	snapshotId: string;
 	/** Evidence kind discriminator. */
 	kind: 'condition';
-	/** Record used for the simulation. */
-	input: Record<string, unknown>;
+	/** Complete evaluator input snapshot. */
+	input: ConditionEvidenceInput;
 	/** Successful simulation result or the evaluator's original failure. */
-	outcome: { status: 'done'; result: ConditionSimulation } | { status: 'failed'; error: unknown };
+	outcome: { status: 'succeeded'; result: ConditionSimulation } | { status: 'failed'; error: unknown };
 }
+
+/** Structural type of `@axclogo/eval`'s `conditionFields` export. */
+export type ConditionFieldsExecutor = (
+	condition: ConditionValue,
+	catalog: ConditionCatalog,
+	allowEmpty: boolean,
+) => string[];
 
 /**
  * Structural type of `@axclogo/eval`'s `simulateCondition` export. It validates and evaluates one record,

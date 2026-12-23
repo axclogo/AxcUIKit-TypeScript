@@ -6,6 +6,41 @@ import { BaseTable, DataTreeTable, DataCrudTable, DataAnalysisTable } from '../s
 afterEach(cleanup);
 const props = { rows: [{ id: 1 }, { id: 2 }], rowKey: 'id' as const, columns: [{ key: 'id' }] };
 const cell = (view: ReturnType<typeof render>, name: string) => view.getByRole('gridcell', { name });
+
+test('external widths update the real colgroup without replacing the Semi table', () => {
+	const view = render(
+		<BaseTable
+			{...props}
+			columns={[
+				{ key: 'id', width: 100, fixed: 'left' },
+				{ key: 'name', width: 140 },
+			]}
+		/>,
+	);
+	const table = view.container.querySelector('table')!;
+	view.rerender(
+		<BaseTable
+			{...props}
+			columns={[
+				{ key: 'id', width: 240, fixed: 'left' },
+				{ key: 'name', width: 180 },
+			]}
+		/>,
+	);
+	assert.equal(view.container.querySelector('table'), table);
+	assert.deepEqual(
+		[...table.querySelectorAll('col')].map((col) => col.style.width),
+		['240px', '180px'],
+	);
+});
+
+test('an explicit height overrides fillHeight measurement in the real body viewport', () => {
+	const view = render(<BaseTable {...props} fillHeight virtualized height={123} />);
+	assert.equal(view.container.querySelector<HTMLElement>('.semi-table-body')?.style.height, '123px');
+	view.rerender(<DataCrudTable {...props} fillHeight virtualized height={234} />);
+	assert.equal(view.container.querySelector<HTMLElement>('.semi-table-body')?.style.height, '234px');
+});
+
 test('base tables forward refs, native frame attributes and non-core Semi props', () => {
 	const ref = createRef<HTMLDivElement>();
 	const v = render(
@@ -49,9 +84,11 @@ test('composed tables forward native frame props and refs', () => {
 				colorRules: [],
 			}}
 			onConfigChange={() => {}}
+			tableProps={{ id: 'analysis-semi', tableLayout: 'fixed' }}
 		/>,
 	);
 	assert.equal(ref.current?.id, 'analysis');
+	assert.ok(v.container.querySelector('#analysis-semi'));
 	v.rerender(
 		<DataTreeTable
 			nodes={props.rows}

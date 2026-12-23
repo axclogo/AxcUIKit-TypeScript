@@ -41,7 +41,9 @@ const tableKeys = [
 /** The body sizing props of a composed table, kept as one `TableSizing` variant when forwarded to the body. */
 export function sizingProps(sizing: TableSizing): TableSizing {
 	if (!sizing.virtualized) return { height: sizing.height, fillHeight: sizing.fillHeight };
-	return sizing.fillHeight ? { virtualized: true, fillHeight: true } : { virtualized: true, height: sizing.height };
+	return sizing.fillHeight
+		? { virtualized: true, fillHeight: true, height: sizing.height }
+		: { virtualized: true, height: sizing.height };
 }
 /** Props a composed table applies to its own frame and never forwards to the body it renders. */
 const composedFrameKeys = new Set(['className', 'style', 'frameProps']);

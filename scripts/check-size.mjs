@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 const budgets = {
 	'decision-plugins': { js: 16000, css: 1500 },
+	report: { js: 24000, css: 4000 },
 	feedback: { js: 4000, css: 1000 },
 	drawer: { js: 4000, css: 1500 },
 	overlay: { js: 2000, css: 0 },

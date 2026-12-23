@@ -259,6 +259,9 @@ export type DataTreeTableProps<Row> = Omit<TablePresentation<Row>, 'selection' |
 };
 
 // @public
+export const DEFAULT_SELECTION_COLUMN_WIDTH = 40;
+
+// @public
 export interface DragLocation<Row> {
     row: Row;
     rowIndex: number;
@@ -269,6 +272,18 @@ export interface DragLocation<Row> {
 export type DropPosition = 'before' | 'inside' | 'after';
 
 // @public
+export function getActionColumnWidth<T>(actions: readonly TableAction<T>[], items: readonly T[], overflow?: number): number;
+
+// @public
+export function getTableContentWidth(element: Element): number;
+
+// @public
+export function getTableFillerWidth(element: Element, columnsWidth: number): number;
+
+// @public
+export function getTableScrollWidth(element: Element): number;
+
+// @public
 export function readRowKey<Row>(row: Row, rowKey: RowKey<Row>): TableKey;
 
 // @public
@@ -277,7 +292,9 @@ export type RowKey<Row> = {
 }[keyof Row] | ((row: Row) => TableKey);
 
 // @public
-export type SemiTableProps = Omit<ComponentProps<typeof Table>, 'columns' | 'dataSource' | 'rowKey' | 'loading' | 'empty' | 'pagination' | 'size' | 'bordered' | 'scroll' | 'resizable' | 'rowSelection' | 'components' | 'getVirtualizedListRef' | 'virtualized' | 'childrenRecordName' | 'expandedRowKeys' | 'hideExpandedColumn' | 'expandIcon' | 'indentSize' | 'expandRowByClick' | 'onExpand' | 'onRow' | 'onHeaderRow' | 'onGroupedRow' | 'groupBy' | 'renderGroupSection' | 'defaultExpandAllGroupRows' | 'className' | 'style' | 'title' | 'footer' | 'children'>;
+export type SemiTableProps = Omit<ComponentProps<typeof Table>, 'columns' | 'dataSource' | 'rowKey' | 'loading' | 'empty' | 'pagination' | 'size' | 'bordered' | 'scroll' | 'resizable' | 'rowSelection' | 'components' | 'getVirtualizedListRef' | 'virtualized' | 'childrenRecordName' | 'expandedRowKeys' | 'hideExpandedColumn' | 'expandIcon' | 'indentSize' | 'expandRowByClick' | 'onExpand' | 'onRow' | 'onHeaderRow' | 'onGroupedRow' | 'groupBy' | 'renderGroupSection' | 'defaultExpandAllGroupRows' | 'className' | 'style' | 'title' | 'footer' | 'children'> & {
+    tableLayout?: 'fixed' | 'auto';
+};
 
 // @public
 export type TableAction<T> = TableActionBase<T> & ({
@@ -450,7 +467,7 @@ export type TableSizing = {
     fillHeight?: false;
     virtualized: true;
 } | {
-    height?: never;
+    height?: number;
     fillHeight: true;
     virtualized: true;
 };

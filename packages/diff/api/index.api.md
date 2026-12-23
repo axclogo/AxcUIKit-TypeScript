@@ -103,6 +103,7 @@ export type DiffViewerProps = DiffViewerBaseProps & DiffViewerContent;
 // @public
 export interface Issue<Code extends string = string> {
     code: Code;
+    message?: string;
     params?: Readonly<Record<string, unknown>>;
     path: IssuePath;
 }

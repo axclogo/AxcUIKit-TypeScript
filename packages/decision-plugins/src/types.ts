@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 import type { JsonObject, JsonValue } from '@axclogo/uikit/json-editor';
-import type { AssistTransport, ConditionCatalog, ConditionSimulation, ConditionValue } from '@axclogo/uikit/condition';
+import type { Json, PluginReport, ReportEvidence } from '@axclogo/eval';
+import type {
+	AssistTransport,
+	ConditionCatalog,
+	ConditionFieldsExecutor,
+	ConditionSimulation,
+	ConditionValue,
+} from '@axclogo/uikit/condition';
+
+export type { PluginReport } from '@axclogo/eval';
 
 /** One HTTP query or header row. `value` is literal text or an input argument name. */
 export type PluginParameter = { key: string; source: 'literal' | 'input'; value: string };
@@ -91,7 +100,7 @@ export interface ResourceService {
 }
 /** Correlated reply returned to the evaluator after one plugin attempt. */
 export type PluginReply =
-	{ status: 'done'; requestId: string; result: JsonValue } | { status: 'failed'; requestId: string; error: JsonValue };
+	{ status: 'ok'; requestId: string; result: JsonValue } | { status: 'failed'; requestId: string; error: JsonValue };
 /** Outcome of one Eval plugin phase. */
 export type PluginEvaluation =
 	| { status: 'skipped'; pre: ConditionSimulation }
@@ -104,24 +113,34 @@ export type PluginEvaluation =
 			outputs: JsonObject;
 			post: ConditionSimulation;
 	  };
-/** Evaluator evidence for one plugin input and outcome snapshot. */
+/** Evaluator evidence for one plugin attempt. */
 export interface PluginEvidence {
 	/** Evidence kind discriminator. */
 	kind: 'plugin';
 	/** Evaluator-assigned snapshot identifier. */
 	snapshotId: string;
-	/** Inputs used for the attempted invocation. */
-	input: JsonObject;
-	/** Projected outputs or failure outcome. */
-	outcome: JsonObject;
+	/** Complete evaluator input snapshot, including plan, catalog, record, reply and optional report operation. */
+	input: Json;
+	/** Successful simulation/report result or the structured evaluator failure. */
+	outcome: { status: 'succeeded'; result: PluginEvaluation | PluginReport } | { status: 'failed'; error: JsonValue };
 }
 /** Evidence tagged so sample outputs cannot be mistaken for live plugin results. */
 export interface PluginRunEvidence extends PluginEvidence {
 	/** Origin of the result used for this evaluation. */
 	resultSource: 'plugin' | 'sample';
 }
+/** Report evidence emitted by `reportPlugin`. */
+export type PluginReportEvidence = Omit<ReportEvidence, 'kind' | 'outcome'> & {
+	kind: 'plugin';
+	outcome: { status: 'succeeded'; result: PluginReport } | { status: 'failed'; error: JsonValue };
+};
+
 /** Host-provided Eval capabilities used by the editor and runtime. */
 export interface PluginEvaluator {
+	/** Lists every original record field referenced by a condition, including field-reference targets. */
+	conditionFields: ConditionFieldsExecutor;
+	/** Lists every original record field required by both plugin phases and input bindings. */
+	pluginFields: (plan: PluginPlan, catalog: ConditionCatalog) => string[];
 	/** Maps record fields into plugin input arguments. */
 	pluginInput: (bindings: Record<string, string>, catalog: ConditionCatalog, record: JsonObject) => JsonObject;
 	/** Validates a complete plan before saving. */
@@ -136,4 +155,12 @@ export interface PluginEvaluator {
 		reply?: PluginReply,
 		evidence?: (snapshot: PluginEvidence) => void,
 	) => PluginEvaluation;
+	/** Produces a read-only report for one plugin phase without invoking the plugin. */
+	reportPlugin: (
+		plan: PluginPlan,
+		catalog: ConditionCatalog,
+		record: JsonObject,
+		reply?: PluginReply,
+		evidence?: (snapshot: PluginReportEvidence) => void,
+	) => PluginReport;
 }

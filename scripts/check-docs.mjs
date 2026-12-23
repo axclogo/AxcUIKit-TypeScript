@@ -132,17 +132,20 @@ function exportedNames() {
 	for (const pkg of readdirSync(join(root, 'packages'))) {
 		const folder = `packages/${pkg}/api`;
 		if (!exists(folder)) continue;
-		for (const file of readdirSync(join(root, folder)))
-			for (const [, name] of read(`${folder}/${file}`).matchAll(
+		for (const file of readdirSync(join(root, folder))) {
+			const report = read(`${folder}/${file}`);
+			for (const [, name] of report.matchAll(
 				/^export (?:declare )?(?:abstract )?(?:class|function|interface|type|const|enum|namespace) (\w+)/gm,
 			))
 				names.add(name);
+			for (const [, name] of report.matchAll(/^export \{ (\w+) \}$/gm)) names.add(name);
+		}
 	}
 	return names;
 }
 // Word stems UIKit exports start with. A documented name with one of these stems must be a current export.
 const stems =
-	/^(Axc|Assist|Analysis|Base|Chat|Choice|Code|Condition|Copy|Crud|Data|Decision|Diff|Dialog|Drawer|Form|Graph|Image|Issue|Json|List|Log|Model|Notify|Overlay|Param|Plugin|Relation|Sortable|Table|Tree|UIKit|Virtual)/;
+	/^(Axc|Assist|Analysis|Base|Chat|Choice|Code|Condition|Copy|Crud|Data|Decision|Diff|Dialog|Drawer|Form|Graph|Image|Issue|Json|List|Log|Model|Notify|Overlay|Param|Plugin|Relation|Report|Sortable|Table|Tree|UIKit|Virtual)/;
 // Product and third-party names that share a stem with UIKit exports.
 const external = new Set(['AxcEval', 'CodeMirror', 'JsonLogic']);
 /** Names in `text` that look like UIKit exports but are not exported, excluding identifiers its examples declare. */

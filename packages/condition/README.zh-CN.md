@@ -32,7 +32,7 @@ Axc 负责编辑和校验，不自行实现规则执行、调用模型或存储�
 
 - [安装](#安装)
 - [快速上手](#快速上手)
-- [三个组件](#三个组件)
+- [四个组件](#四个组件)
 - [API 参考](#api-参考)
 - [错误](#错误)
 - [界面](#界面)
@@ -86,7 +86,7 @@ export function Filter() {
 `onChange` 可能给出未完成的草稿。编辑器会把问题标在对应控件上。`parseCondition` 返回原始带类型值，
 或抛出 `ConditionValidationError`；模型候选解析与请求构建也抛出同一 `UIKitError` 子类，不保留联合结果路径。
 
-## 三个组件
+## 四个组件
 
 | 组件                 | 用途                           | 外部工作                                  |
 | -------------------- | ------------------------------ | ----------------------------------------- |
@@ -142,7 +142,7 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 
 结果包含最终是否通过、决定结果的条件、组逻辑（全部满足 / 任一满足 / 不全满足 / 都不满足）、短路位置及未执行节点。条件、字段目录、执行器或所选数据
 发生变化后，旧结果立即隐藏，不会冒充当前结果。条件或数据不合法时保持为 Eval 错误：组件显示错误，并通过
-`onError` 原样传出。证据回调为可选项，UIKit 不保留快照。
+`onError` 原样传出。证据回调为可选项，UIKit 不保留快照；证据结果状态为 `succeeded` 或 `failed`，插件回复状态为 `ok` 或 `failed`。
 
 ## API 参考
 
@@ -154,7 +154,7 @@ const [sampleId, setSampleId] = useState<string | null>('order-42');
 ### 组件属性
 
 两个编辑组件都接受目录属性，以及必填的 `value`、`onChange` 和可选的 `disabled`、`readOnly`；只读视图必须显式
-传入 `readOnly`。三个组件都转发根元素 `ref`、合并 `className` 与 `style`，并把原生 HTML 属性传给根元素。
+传入 `readOnly`。四个组件都转发根元素 `ref`、合并 `className` 与 `style`，并把原生 HTML 属性传给根元素。
 模拟组件使用独立的受控数据选择与执行契约。
 
 | 属性         | 类型                               | 说明                                                                                         |
@@ -204,9 +204,10 @@ type ConditionField = {
 | `parseConditionResult(input, catalog)`                             | 返回 `{ explanation, value }`，或抛出 `ConditionValidationError`。 |
 | `formatIssue(issue)` / `formatPath(path)`                          | 中文问题文案 / `$.rules[0].value`。                                |
 
-仅 React 入口导出：三个组件、`AssistAction` 及其属性类型。`conditionCatalogForEval(catalog)` 是显式的
-Eval 0.4 边界适配器，把公开字段 `options` 映射为 Eval 的 `values`，不修改公开目录；`ConditionSimulator`
-会自动执行该适配。
+仅 React 入口导出：四个组件、`AssistAction` 及其属性类型。`conditionCatalogForEval(catalog)` 是显式的
+Eval 边界适配器，把公开字段 `options` 映射为 Eval 的 `values`，不修改公开目录；`ConditionSimulator`
+会自动执行该适配。`ConditionFieldsExecutor` 对应 Eval 的 `conditionFields(condition, catalog, allowEmpty)`，
+按深度优先首次引用顺序返回字段及引用目标名，与短路无关。
 
 ## 错误
 
@@ -262,8 +263,8 @@ type ConditionIssue = { code: ConditionIssueCode; path: Array<string | number>; 
 
 - 缺少值时，行首显示红色 `*`。
 - 有问题的控件变红（`validateStatus="error"`），悬停或聚焦时在提示框中显示原因。
-- 整个组的问题（如空组）以简短红字显示在该组工具栏里。
-  嵌套组是缩进、带自己中性边框的区块，取反不改变颜色。达到 `maxLevels` 后隐藏“添加条件组”。
+- 整个组的问题（如空组）以红色 `*` 显示在该组规则下方的操作行里。
+  每个组左侧是蓝色括号，组逻辑以两个字竖排显示在括号中间（全部 / 任一 / 不全 / 都不），下拉菜单和悬停提示显示全称，每条规则和子组都挂在括号上。空组只占一行：组逻辑、红色 `*` 和添加按钮。嵌套组是虚线框，底部放添加条件、添加条件组和删除，取反不改变颜色。达到 `maxLevels` 后隐藏“添加条件组”。
   请导入 `@axclogo/uikit/condition/styles.css`。它只包含布局（间距、宽度、边框）并使用 Semi 的 CSS 变量，Semi 的浅色和深色主题自动生效。
 
 ## 条件协议
@@ -300,7 +301,7 @@ type ConditionIssue = { code: ConditionIssueCode; path: Array<string | number>; 
 | `array`             | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`            | `null` `notNull`                                                                                                                          |
 
-此表与 AxcEval 0.4 的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。Eval 0.4 仍要求 `values`；只在该外部依赖边界把 `options` 映射为 `values`。
+此表与完整 AxcEval 0.5 源码包的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。Eval 要求 `values`；只在该外部依赖边界把 `options` 映射为 `values`。
 
 `conditionSchema(catalog)` 与 parser 由同一张操作符表生成。它无法表达范围顺序、正则语法、日历有效性和时区偏移，
 所以符合 Schema 的输出仍须经过 `parseCondition`。

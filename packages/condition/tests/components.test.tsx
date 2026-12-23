@@ -200,7 +200,7 @@ test('a negated group under allowNot: false still shows its real option, marked 
 		/>,
 	);
 	const box = cell('条件组逻辑');
-	assert.equal(box.querySelector('.semi-select-selection')?.textContent, '都不满足');
+	assert.equal(box.querySelector('.axc-logic-trigger')?.getAttribute('title'), '都不满足');
 	assert.equal(invalid(box), true);
 	await hover(box);
 	assert.ok(screen.getByText('此处不支持条件组取反'));
@@ -249,7 +249,7 @@ test('the field list filters as you type', async () => {
 	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	const box = cell('条件字段');
-	fireEvent.click(box.querySelector('.semi-select')!);
+	fireEvent.click(box.querySelector('[role="combobox"]')!);
 	fireEvent.change(input(box), { target: { value: '内容' } });
 	const options = [...document.querySelectorAll('.semi-select-option-text')].map((node) => node.textContent);
 	assert.deepEqual(options, ['内容']);
@@ -348,7 +348,7 @@ test('readOnly and disabled lock every control', () => {
 		group({ field: 'body', operator: '=', value: 'y' }),
 	);
 	const locked = () =>
-		[...document.querySelectorAll<HTMLElement>('input, button, textarea, .semi-select')].every(
+		[...document.querySelectorAll<HTMLElement>('input, button, textarea, .semi-select, [role="combobox"]')].every(
 			(node) =>
 				(node as HTMLInputElement).disabled ||
 				node.getAttribute('aria-disabled') === 'true' ||
@@ -372,7 +372,7 @@ test('allowNot: false offers only the two plain group logics in every group', as
 		/>,
 	);
 	assert.equal(screen.getAllByRole('combobox', { name: '条件组逻辑' }).length, 2);
-	fireEvent.click(cell('条件组逻辑').querySelector('.semi-select')!);
+	fireEvent.click(cell('条件组逻辑').querySelector('[role="combobox"]')!);
 	assert.deepEqual(
 		screen.getAllByRole('option').map((option) => option.textContent),
 		['全部满足', '任一满足'],
@@ -395,8 +395,8 @@ test('one Select picks the group logic: each option sets combinator and not', as
 	const log: ConditionValue[] = [];
 	render(<Host log={log} initial={group({ field: 'title', operator: '=', value: 'x' })} />);
 	const box = cell('条件组逻辑');
-	assert.equal(box.querySelector('.semi-select-selection')?.textContent, '任一满足');
-	fireEvent.click(box.querySelector('.semi-select')!);
+	assert.equal(box.querySelector('.axc-logic-trigger')?.getAttribute('title'), '任一满足');
+	fireEvent.click(box.querySelector('[role="combobox"]')!);
 	assert.deepEqual(
 		screen.getAllByRole('option').map((option) => option.textContent),
 		['全部满足', '任一满足', '不全满足', '都不满足'],
@@ -410,7 +410,8 @@ test('one Select picks the group logic: each option sets combinator and not', as
 	] as const) {
 		await choose(cell('条件组逻辑'), label);
 		assert.deepEqual([log.at(-1)!.combinator, log.at(-1)!.not], [combinator, not], label);
-		assert.equal(cell('条件组逻辑').querySelector('.semi-select-selection')?.textContent, label);
+		assert.equal(cell('条件组逻辑').querySelector('.axc-logic-trigger')?.getAttribute('title'), label);
+		assert.equal(cell('条件组逻辑').querySelector('.axc-logic-trigger')?.textContent, label.slice(0, 2));
 	}
 });
 test('adding a rule is disabled when every field is disabled', () => {
@@ -465,13 +466,50 @@ test('a broken catalog fails loudly instead of rendering something half-working'
 		console.error = original;
 	}
 });
-test('nested groups are bordered, indented blocks; negation adds no styling', async () => {
+test('nested groups hang off the parent bracket; negation adds no styling', async () => {
 	const view = render(<Host initial={{ combinator: 'and', not: false, rules: [group()] }} />);
 	await choose(cell('条件组逻辑'), '都不满足');
 	const groups = view.container.querySelectorAll('.axc-group');
 	assert.equal(groups[0].hasAttribute('data-not'), false);
 	assert.equal(groups[0].className, 'axc-group');
-	assert.equal(groups[1].parentElement?.className, 'axc-subgroup');
+	assert.equal(groups[1].parentElement?.className, 'axc-branch axc-subgroup');
+	assert.equal(groups[1].closest('.axc-group-items')?.parentElement?.parentElement, groups[0]);
+});
+test('an empty group is one row with its logic and actions; the bracket appears with the first child', () => {
+	const view = render(<Host initial={group(group())} />);
+	const nested = view.container.querySelector<HTMLElement>('.axc-subgroup > .axc-group')!;
+	const row = nested.querySelector<HTMLElement>(':scope > .axc-group-empty')!;
+	assert.equal(nested.querySelector('.axc-group-tree'), null);
+	assert.ok(within(row).getByRole('combobox', { name: '条件组逻辑' }));
+	assert.ok(row.querySelector('.axc-required'), 'the empty-group marker stays in the row');
+	fireEvent.click(within(row).getByRole('button', { name: /添加条件$/ }));
+	const filled = view.container.querySelector<HTMLElement>('.axc-subgroup > .axc-group')!;
+	assert.equal(filled.querySelector(':scope > .axc-group-empty'), null);
+	assert.ok(filled.querySelector(':scope > .axc-group-tree .axc-branch .axc-rule'));
+	cleanup();
+	render(<ConditionEditor fields={fields} allowEmpty readOnly value={group()} onChange={() => {}} />);
+	assert.ok(screen.getByRole('combobox', { name: '条件组逻辑' }), 'a read-only empty root still shows its logic');
+	assert.equal(screen.queryByRole('button'), null);
+});
+test('the logic marker shows locked and invalid states without a raw protocol value', () => {
+	const marker = () => document.querySelector<HTMLElement>('.axc-logic-trigger')!;
+	render(
+		<ConditionEditor
+			fields={fields}
+			readOnly
+			value={group({ field: 'title', operator: '=', value: 'x' })}
+			onChange={() => {}}
+		/>,
+	);
+	assert.equal(marker().classList.contains('axc-logic-locked'), true);
+	assert.equal(marker().textContent, '任一');
+	assert.equal(marker().title, '任一满足');
+	cleanup();
+	const bad = { combinator: 'xor', not: false, rules: [{ field: 'title', operator: '=', value: 'x' }] };
+	render(<ConditionEditor fields={fields} value={bad as unknown as ConditionValue} onChange={() => {}} />);
+	assert.equal(marker().textContent, '无效');
+	assert.equal(marker().title, '无效组逻辑：{"combinator":"xor","not":false}');
+	assert.equal(marker().classList.contains('axc-logic-locked'), false);
 });
 test('every editor control is named after its role in the rule', () => {
 	render(

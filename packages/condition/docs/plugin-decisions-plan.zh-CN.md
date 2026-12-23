@@ -86,4 +86,4 @@ HTTP 新配置至少成功测试一次才能作为可运行规则保存。修改
 
 每个实现阶段在变更仓库跑完整门禁。UIKit 使用 `npm run verify`，覆盖 React 18/19、协议、类型、API 漂移和体积。Eval 使用仓库 CI 的 Rust、覆盖率、WASM/npm 和 Python 检查，新路径补充成功、非法输出及外部调用失败的用例。跨仓阶段对照同一批夹具。浏览器终验覆盖 HTTP 成功与失败、Worker 超时与取消、两条记录乱序完成、纯文本 AI 命中关键词、缺少宿主接口与辅助关闭。测试使用可控模型回调，不依赖付费模型效果。
 
-实现入口为 `@axclogo/uikit/decision-plugins`，具体接口以该模块中英文 README 和 API 参考为准。固定条件继续使用 `condition` 入口；旧 decision 协议独立保留，不参与新插件运行路径。提交和发布需另行授权。
+实现入口为 `@axclogo/uikit/decision-plugins`，具体接口以该模块中英文 README 和 API 参考为准。固定条件继续使用 `condition` 入口；旧 decision 接口与配置协议已删除，不参与插件运行路径，也没有兼容别名。提交和发布需另行授权。

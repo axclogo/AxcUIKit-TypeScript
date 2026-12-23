@@ -47,7 +47,14 @@ Drawer wraps Semi SideSheet in `@axclogo/uikit/drawer`. `@axclogo/uikit/overlay`
 
 ## Decision plugins
 
-- `@axclogo/uikit/decision-plugins` exports PluginDecisionEditor, builtinDecisionPlugins, runPluginDecision and PluginTextAssist. Import its stylesheet with the Condition and JSON Editor styles; the HTTP body uses the JSON editor. Eval 0.4 supplies validation, JSONPath mapping, two-phase execution and evidence; UIKit does not bundle WASM.
+- `@axclogo/uikit/decision-plugins` exports PluginDecisionEditor, builtinDecisionPlugins, createPluginEvaluator, runPluginDecision, runPluginReport and PluginTextAssist. Import its stylesheet with the Condition and JSON Editor styles; the HTTP body uses the JSON editor. The complete source-built Eval 0.5 package supplies validation, field queries, JSONPath mapping, two-phase execution, reports and evidence; UIKit does not embed WASM in component entries.
 - A plugin plan contains an optional precondition, one plugin and a mandatory postcondition. Built-ins are AI, model, JavaScript, HTTP and script. Model loading, resource catalogs and stored scripts remain host-owned. Missing services remain unavailable.
 - `AssistAction` in the Condition entry is a developer-enabled draft/preview/adopt primitive reusable by custom plugins. AI assistance is independent of runtime AI decisions.
 - [Plugin contract](./packages/decision-plugins/README.md)
+
+## Execution reports
+
+- `@axclogo/uikit/report` exports `StrategyExecutionReport`, `ConditionReportView` and `PluginReportView` plus the AxcEval report protocol types. Import `@axclogo/uikit/report/styles.css` and `@axclogo/uikit/feedback/styles.css`.
+- Reports are read-only: UIKit never evaluates conditions, selects branches, invokes plugins or fills missing durations. The host supplies strategy metadata, branch outcomes, final decisions, timestamps and durations.
+- This checkout vendors the complete source-built Eval package that provides `conditionFields`, `pluginFields`, `reportCondition`, `skipCondition` and `reportPlugin`; use `createPluginEvaluator` to adapt its runtime module.
+- [Report contract](./packages/report/README.md)
