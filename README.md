@@ -189,7 +189,7 @@ Use `@axclogo/uikit/graph/core` for relation parsing. Import RelationGraph from 
 
 Drawer and Code Editor are available from `@axclogo/uikit/drawer` and `@axclogo/uikit/code-editor`. Import `@axclogo/uikit/drawer/styles.css` for the drawer layout. [Drawer guide](./packages/drawer/README.md) · [Code Editor guide](./packages/code-editor/README.md)
 
-The plugin gallery runs the complete source-built `@axclogo/eval` 0.5.0 web package vendored for this checkout. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
+The plugin gallery runs the published `@axclogo/eval` 0.6.0 web package. `@axclogo/eval` (`^0.6.0`) is an optional peer: Condition, Decision Plugins and Report import its types, so install it when you use those entries. Run `npm run dev` and open [Condition](http://127.0.0.1:5178/#condition) and switch to 插件判断. The gallery exercises all five presets and a custom plugin; AI/model/script services use explicitly labeled local demonstration callbacks. HTTP and JavaScript run in the browser.
 
 Complete composer drafts, conditional replacement and pending queue recall are documented in the [Chat contract](./packages/chat/README.md#complete-drafts-and-asynchronous-queue-recall). Semi 2.79 development StrictMode portal limitations and the verified visibility pattern are documented in [Feedback](./packages/feedback/README.md#react-18-strictmode-and-semi-279-portals).
 

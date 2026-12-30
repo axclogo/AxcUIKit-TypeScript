@@ -1,6 +1,17 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import type { ConditionReport, HostSkipReason, Json as ReportJson, PluginReport, ReportNode } from '@axclogo/eval';
 
+/**
+ * A host decision as it should be read. UIKit shows `label` as written and never interprets it; the host chooses the
+ * emphasis with `tone`.
+ */
+export interface HostDecision {
+	/** Display text, such as the host's own word for pass or reject. */
+	label: string;
+	/** `success` shows the decision in light green; omitted shows it in neutral grey. */
+	tone?: 'success';
+}
+
 /** Host-owned outcome of one configured strategy branch. */
 export type HostBranchOutcome =
 	| { status: 'evaluated'; report: ConditionReport | PluginReport }
@@ -18,11 +29,8 @@ export interface HostReportBranch {
 	branchId: string;
 	/** Host label such as If, Else if 1 or Else. */
 	label: string;
-	/**
-	 * Decision configured for this branch, not the final execution decision. A string is shown as written; any other
-	 * value is shown as compact JSON. UIKit never interprets decision names.
-	 */
-	configuredDecision: ReportJson;
+	/** Decision configured for this branch, not the final execution decision. */
+	configuredDecision: HostDecision;
 	/** Optional host text saying what this branch decides, shown after the decision as written. */
 	description?: string;
 	/** Recorded outcome; UIKit does not schedule or infer it. */
@@ -64,8 +72,8 @@ export interface HostExecutionReport {
 	startedAt?: string;
 	/** Host-measured total duration; absent means unknown, not zero. */
 	durationMs?: number;
-	/** Final host decision, distinct from each branch's configured decision; displayed like `configuredDecision`. */
-	finalDecision?: ReportJson;
+	/** Final host decision, distinct from each branch's configured decision. */
+	finalDecision?: HostDecision;
 	/** Strategies in host execution order. */
 	strategies: HostReportStrategy[];
 }

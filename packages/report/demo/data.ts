@@ -1,6 +1,6 @@
 import type { ConditionCatalog } from '@axclogo/uikit/condition';
 import type { ConditionReport, PluginReport } from '@axclogo/eval';
-import type { HostExecutionReport } from '../src/index.js';
+import type { HostDecision, HostExecutionReport } from '../src/index.js';
 import conditionFixture from '../tests/fixtures/condition.json';
 import pluginFixture from '../tests/fixtures/plugins.json';
 import extraFixture from '../tests/fixtures/extra.json';
@@ -26,7 +26,7 @@ const decidedBranch = (
 	branchId: string,
 	label: string,
 	report: ConditionReport | PluginReport,
-	configuredDecision: HostExecutionReport['strategies'][number]['branches'][number]['configuredDecision'],
+	configuredDecision: HostDecision,
 ) => ({
 	branchId,
 	label,
@@ -40,7 +40,7 @@ export const completedReport: HostExecutionReport = {
 	status: 'completed',
 	startedAt: '2026-12-23T10:30:00Z',
 	durationMs: 42,
-	finalDecision: '通过',
+	finalDecision: { label: '通过', tone: 'success' },
 	strategies: [
 		{
 			strategyId: 'condition-strategy',
@@ -50,17 +50,17 @@ export const completedReport: HostExecutionReport = {
 			mode: '正式运行',
 			selectedBranchId: 'else',
 			branches: [
-				{ ...decidedBranch('if', 'If', expected, '拒绝'), description: '账号未启用' },
+				{ ...decidedBranch('if', 'If', expected, { label: '拒绝' }), description: '账号未启用' },
 				{
 					branchId: 'else-if-1',
 					label: 'Else if 1',
-					configuredDecision: '拒绝',
+					configuredDecision: { label: '拒绝' },
 					outcome: { status: 'skipped', reason: 'notSelected' },
 				},
 				{
 					branchId: 'else',
 					label: 'Else',
-					configuredDecision: '通过',
+					configuredDecision: { label: '通过', tone: 'success' },
 					description: '其余情况',
 					outcome: { status: 'selectedElse' },
 				},
@@ -75,11 +75,14 @@ export const completedReport: HostExecutionReport = {
 			selectedBranchId: 'plugin-if',
 			durationMs: 18,
 			branches: [
-				{ ...decidedBranch('plugin-if', 'If', pluginDecided, '通过'), description: '插件评分达标' },
+				{
+					...decidedBranch('plugin-if', 'If', pluginDecided, { label: '通过', tone: 'success' }),
+					description: '插件评分达标',
+				},
 				{
 					branchId: 'plugin-else',
 					label: 'Else',
-					configuredDecision: '拒绝',
+					configuredDecision: { label: '拒绝' },
 					outcome: { status: 'skipped', reason: 'earlierBranchMatched', report: skipExpected },
 				},
 			],
@@ -91,8 +94,8 @@ export const completedReport: HostExecutionReport = {
 			executionOrder: 3,
 			durationMs: 9,
 			branches: [
-				decidedBranch('not-if', 'If', notReport, '拒绝'),
-				decidedBranch('values-else-if', 'Else if 1', valuesReport, '拒绝'),
+				decidedBranch('not-if', 'If', notReport, { label: '拒绝' }),
+				decidedBranch('values-else-if', 'Else if 1', valuesReport, { label: '拒绝' }),
 			],
 		},
 	],
@@ -111,11 +114,11 @@ export const pendingReport: HostExecutionReport = {
 			executionOrder: 1,
 			selectedBranchId: 'waiting-if',
 			branches: [
-				decidedBranch('waiting-if', 'If', pluginNeed, '通过'),
+				decidedBranch('waiting-if', 'If', pluginNeed, { label: '通过', tone: 'success' }),
 				{
 					branchId: 'waiting-else',
 					label: 'Else',
-					configuredDecision: '拒绝',
+					configuredDecision: { label: '拒绝' },
 					outcome: { status: 'skipped', reason: 'notSelected' },
 				},
 			],
@@ -140,13 +143,13 @@ export const failedReport: HostExecutionReport = {
 				{
 					branchId: 'failed-if',
 					label: 'If',
-					configuredDecision: '通过',
+					configuredDecision: { label: '通过', tone: 'success' },
 					outcome: { status: 'failed', error: '记录缺少必需字段' },
 				},
 				{
 					branchId: 'failed-else',
 					label: 'Else',
-					configuredDecision: '拒绝',
+					configuredDecision: { label: '拒绝' },
 					outcome: { status: 'skipped', reason: 'upstreamFailed' },
 				},
 			],

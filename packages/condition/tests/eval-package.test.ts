@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 
 test('the installed complete Eval package exposes every runtime and report artifact', async () => {
 	const manifest = require('@axclogo/eval/package.json') as { version: string; exports: Record<string, unknown> };
-	assert.equal(manifest.version, '0.5.0');
+	assert.equal(manifest.version, '0.6.0');
 	for (const subpath of ['./web', './node', './operators.json', './web/axc_eval_wasm_bg.wasm'])
 		assert.ok(manifest.exports[subpath], subpath);
 	const root = dirname(require.resolve('@axclogo/eval/package.json'));

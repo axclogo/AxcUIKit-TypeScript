@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: CodeEditor reconfiguration.** `CodeEditor` passed a new `basicSetup` object on every render, and react-codemirror reconfigures the whole view when that prop changes identity, so every parent re-render (each typed character in a controlled host) rebuilt the configuration. `basicSetup` is now memoized; only a real theme or read-only change reconfigures the view.
+
+- **Breaking: report decisions.** `HostReportBranch.configuredDecision` and `HostExecutionReport.finalDecision` are `HostDecision { label, tone? }` instead of any JSON value. The label is shown as written in a wrapping pill, light green for `tone: 'success'` and neutral grey otherwise; UIKit never reads the label to choose a color. `ReportStatus` is no longer exported, and the strategy mode is a quiet grey label.
+- **Report emphasis.** The host-selected branch has a primary outline, a thicker accent bar and an outlined 命中 tag, with no fill. Condition results are bordered chips that report operator results, not judgments: 满足 has a primary border and tint, 不满足 is neutral and 未执行 is dashed, never green or red; only a host failure is a solid red tag. Condition groups have a header strip.
+- **Condition editor.** The group logic marker is outlined instead of filled. Nested groups share one opaque surface, so the marker hides the bracket line at every depth.
+- **Eval peer.** `@axclogo/eval` `^0.6.0` is an optional peer dependency, because the Condition, Decision Plugins and Report declarations import its types. Development uses the published 0.6.0 package instead of a vendored tarball.
+
 ## 0.16.0 (2026-12-23)
 
 - **Execution reports.** New `@axclogo/uikit/report` entry with `StrategyExecutionReport`, `ConditionReportView` and `PluginReportView`. It renders AxcEval `reportCondition`, `skipCondition` and `reportPlugin` results without evaluating conditions, selecting branches, invoking plugins or inventing durations. The host envelope owns strategy metadata, branch outcomes, configured/final decisions, optional branch descriptions, errors and timing; duplicate strategy or branch IDs and a `selectedBranchId` that names no branch throw `TypeError`. Reports support decisive-rule highlighting, status/skip filters, controlled collapse, exact JSON export, narrow-container reflow and dark mode. Report types are imported from the complete Eval package instead of duplicated.

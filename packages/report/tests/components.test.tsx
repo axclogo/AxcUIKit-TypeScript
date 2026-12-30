@@ -155,6 +155,13 @@ test('strategy shell shows branch decisions, final decision and host metadata on
 	assert.equal(branch.textContent, 'If不满足决策拒绝账号未启用');
 	assert.equal(branch.querySelector('.axc-report-description')!.textContent, '账号未启用');
 	assert.doesNotMatch(strategy.textContent!, /耗时/);
+	const selected = [...strategy.querySelectorAll('.axc-report-branch-selected')];
+	assert.deepEqual(
+		selected.map((item) => item.getAttribute('data-branch-status')),
+		['selectedElse'],
+		'only the host-selected branch is marked',
+	);
+	assert.equal(selected[0].querySelector('.axc-report-hit')!.textContent, '命中');
 	const elseBranch = view.container.querySelector<HTMLElement>('[data-branch-status="selectedElse"]')!;
 	assert.match(elseBranch.textContent!, /进入 Else.*前面分支均未满足，进入 Else 分支/);
 	assert.equal(elseBranch.querySelector('.axc-report-condition'), null);
@@ -169,20 +176,20 @@ test('strategy shell shows branch decisions, final decision and host metadata on
 	assert.match(failed.container.textContent!, /上游执行失败，本分支未执行/);
 });
 
-test('decisions and errors are shown as the host wrote them, never interpreted', () => {
+test('decisions show their host label as written; only the host tone chooses the color', () => {
 	const strategy = completedReport.strategies[0];
 	const report: HostExecutionReport = {
 		...completedReport,
-		finalDecision: { action: 'allow', code: 'c0' },
+		finalDecision: { label: 'deny', tone: 'success' },
 		strategies: [
 			{
 				...strategy,
 				branches: [
-					{ ...strategy.branches[0], configuredDecision: 'deny' },
-					{ ...strategy.branches[1], configuredDecision: 7 },
+					{ ...strategy.branches[0], configuredDecision: { label: '通过' } },
+					{ ...strategy.branches[1], configuredDecision: { label: '放行', tone: 'success' } },
 					{
 						...strategy.branches[2],
-						configuredDecision: { action: 'review' },
+						configuredDecision: { label: '拒绝' },
 						outcome: { status: 'failed', error: { code: 'E1', message: 'boom' } },
 					},
 				],
@@ -192,19 +199,39 @@ test('decisions and errors are shown as the host wrote them, never interpreted',
 	const view = render(<StrategyExecutionReport report={report} />);
 	const headers = [...view.container.querySelectorAll('.axc-report-branch-header')].map((item) => item.textContent);
 	assert.deepEqual(headers, [
-		'If不满足决策deny账号未启用',
-		'Else if 1未执行决策7',
-		'Else执行失败决策{"action":"review"}其余情况',
+		'If不满足决策通过账号未启用',
+		'Else if 1未执行决策放行',
+		'Else命中执行失败决策拒绝其余情况',
 	]);
-	assert.equal(
-		view.container.querySelector('.axc-report-final')!.textContent,
-		'最终决策{"action":"allow","code":"c0"}',
+	const tones = [...view.container.querySelectorAll('.axc-report-branch-header .axc-report-pill')].map((pill) =>
+		pill.classList.contains('axc-report-pill-success'),
 	);
+	assert.deepEqual(tones, [false, true, false], 'the label 通过 alone never turns green');
+	const final = view.container.querySelector('.axc-report-final .axc-report-pill')!;
+	assert.equal(final.textContent, 'deny');
+	assert.equal(final.classList.contains('axc-report-pill-success'), true);
 	assert.equal(
 		view.container.querySelector('[data-branch-status="failed"] .axc-report-branch-body .axc-report-chip')!.textContent,
 		'{"code":"E1","message":"boom"}',
 	);
-	assert.doesNotMatch(view.container.textContent!, /允许|拒绝|审核/);
+	const failure = view.container.querySelector('[data-branch-status="failed"] .axc-report-branch-header .semi-tag')!;
+	assert.equal(failure.textContent, '执行失败', 'a host failure is the only status shown as a tag');
+});
+
+test('condition results are operator chips, never green, red or iconified judgments', () => {
+	const view = render(<ConditionReportView report={fixture.expected} showSummary={false} />);
+	const statuses = [...view.container.querySelectorAll<HTMLElement>('.axc-report-status')];
+	assert.deepEqual(
+		statuses.map((status) => [status.tagName, status.dataset.status, status.textContent]),
+		[
+			['SPAN', 'notMatched', '不满足'],
+			['SPAN', 'matched', '满足'],
+			['SPAN', 'notMatched', '不满足'],
+			['SPAN', 'skipped', '未执行'],
+			['SPAN', 'skipped', '未执行'],
+		],
+	);
+	assert.equal(view.container.querySelectorAll('.axc-report-rule .semi-tag, .axc-report-rule .semi-icon').length, 0);
 });
 
 test('strategy filters, collapse controls and pending reports work through real controls', () => {
@@ -311,13 +338,18 @@ test('host text wraps in pills and the strategy mode is host text too', () => {
 			report={{
 				...completedReport,
 				strategies: [
-					{ ...strategy, mode: '试运行', branches: [{ ...strategy.branches[2], configuredDecision: long }] },
+					{
+						...strategy,
+						mode: '试运行',
+						branches: [{ ...strategy.branches[2], configuredDecision: { label: long } }],
+					},
 				],
 			}}
 		/>,
 	);
 	const pills = [...view.container.querySelectorAll('.axc-report-pill')].map((pill) => pill.textContent);
-	assert.deepEqual(pills, ['通过', '试运行', long]);
+	assert.deepEqual(pills, ['通过', long]);
+	assert.equal(view.container.querySelector('.axc-report-mode')!.textContent, '试运行');
 });
 
 test('duplicate ids and a missing selected branch are configuration errors', () => {

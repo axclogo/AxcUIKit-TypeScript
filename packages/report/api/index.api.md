@@ -111,10 +111,16 @@ export type HostBranchOutcome = {
 };
 
 // @public
+export interface HostDecision {
+    label: string;
+    tone?: 'success';
+}
+
+// @public
 export interface HostExecutionReport {
     durationMs?: number;
     executionId: string;
-    finalDecision?: Json;
+    finalDecision?: HostDecision;
     schemaVersion: 1;
     startedAt?: string;
     status: 'completed' | 'pending' | 'failed';
@@ -124,7 +130,7 @@ export interface HostExecutionReport {
 // @public
 export interface HostReportBranch {
     branchId: string;
-    configuredDecision: Json;
+    configuredDecision: HostDecision;
     description?: string;
     label: string;
     outcome: HostBranchOutcome;
@@ -175,9 +181,6 @@ export interface ReportFilter {
 }
 
 export { ReportNode }
-
-// @public
-export type ReportStatus = EvaluatedStatus | 'skipped' | 'failed' | 'completed' | 'pending' | 'needPlugin' | 'decided' | 'pluginSkipped' | 'selectedElse';
 
 // @public
 export interface ReportTreeControls {

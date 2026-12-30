@@ -301,7 +301,7 @@ type ConditionIssue = { code: ConditionIssueCode; path: Array<string | number>; 
 | `array`             | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`            | `null` `notNull`                                                                                                                          |
 
-此表与完整 AxcEval 0.5 源码包的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。Eval 要求 `values`；只在该外部依赖边界把 `options` 映射为 `values`。
+此表与 AxcEval 0.6 的 `@axclogo/eval/operators.json`（求值器冻结的操作符协议）一致，测试会逐项比对。Eval 要求 `values`；只在该外部依赖边界把 `options` 映射为 `values`。
 
 `conditionSchema(catalog)` 与 parser 由同一张操作符表生成。它无法表达范围顺序、正则语法、日历有效性和时区偏移，
 所以符合 Schema 的输出仍须经过 `parseCondition`。

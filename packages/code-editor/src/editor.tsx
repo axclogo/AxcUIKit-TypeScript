@@ -268,6 +268,9 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
 		if (extensions) result.push(...extensions);
 		return result;
 	}, [label, describedBy, invalid, readOnly, disabled, language, wrap, extensions, canRun, canSave, theme]);
+	// react-codemirror reconfigures the whole view whenever basicSetup changes identity, so it must stay stable.
+	const themed = theme === undefined;
+	const basicSetup = useMemo(() => ({ ...(themed && tokenSetup), ...(readOnly && readOnlySetup) }), [themed, readOnly]);
 	return (
 		<ReactCodeMirror
 			{...htmlProps}
@@ -285,7 +288,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
 			autoFocus={autoFocus}
 			readOnly={readOnly || disabled}
 			editable={!disabled}
-			basicSetup={{ ...(theme === undefined && tokenSetup), ...(readOnly && readOnlySetup) }}
+			basicSetup={basicSetup}
 			indentWithTab={false}
 		/>
 	);

@@ -33,10 +33,11 @@
 	box-sizing: border-box;
 	width: 22px;
 	padding: 5px 0;
+	border: 1px solid var(--semi-color-primary);
 	border-radius: 11px;
-	background: var(--semi-color-primary);
-	/* bg-0 is white in light mode and near-black in dark mode, where the primary blue is too light for white text. */
-	color: var(--semi-color-bg-0);
+	/* Opaque so the bracket line does not show through the outlined marker. */
+	background: var(--axc-condition-background, var(--semi-color-bg-1));
+	color: var(--semi-color-primary);
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1;
@@ -46,13 +47,13 @@
 }
 /* Disabled or read-only: still readable, but no longer looks like a button. */
 .axc-logic-locked {
-	background: var(--semi-color-primary-light-default);
-	color: var(--semi-color-primary);
+	border-color: var(--semi-color-border);
+	color: var(--semi-color-text-2);
 	cursor: not-allowed;
 }
 .axc-logic-error {
-	background: var(--semi-color-danger);
-	color: var(--semi-color-bg-0);
+	border-color: var(--semi-color-danger);
+	color: var(--semi-color-danger);
 }
 .axc-group-items {
 	display: flex;
@@ -112,11 +113,20 @@
 .axc-branch:only-child::after {
 	top: 50%;
 }
+/*
+ * Nested groups and their markers share one opaque surface (a fill-0 tint over the editor background), so an outlined
+ * marker hides the bracket line that runs behind it at every depth.
+ */
+.axc-subgroup > .axc-group,
+.axc-subgroup .axc-logic-trigger {
+	background:
+		linear-gradient(var(--semi-color-fill-0), var(--semi-color-fill-0)),
+		var(--axc-condition-background, var(--semi-color-bg-1));
+}
 .axc-subgroup > .axc-group {
 	padding: 8px;
 	border-style: dashed;
 	border-radius: var(--semi-border-radius-medium);
-	background: var(--semi-color-fill-0);
 }
 .axc-group-actions {
 	position: relative;

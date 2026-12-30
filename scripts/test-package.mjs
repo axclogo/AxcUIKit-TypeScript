@@ -15,10 +15,13 @@ if (component !== 'condition' && existsSync(root + 'core/index.ts'))
 	gates.push({ scope: root + 'core/', lines: 98, branches: 95, functions: 93 });
 const folder = mkdtempSync(join(tmpdir(), 'axc-coverage-'));
 const lcov = join(folder, 'lcov.info');
+// Node 22 needs this flag for Eval's real WebAssembly entry points; Node 24 loads them by default.
+const runtimeFlags = process.versions.node.startsWith('22.') ? ['--experimental-wasm-modules'] : [];
 try {
 	const run = spawnSync(
 		process.execPath,
 		[
+			...runtimeFlags,
 			'--import',
 			'tsx',
 			'--import',

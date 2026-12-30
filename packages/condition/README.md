@@ -359,7 +359,7 @@ The interface is Chinese only; there are no locale options. Every control is a S
 | `array`             | `contains` `doesNotContain` `containsAny` `containsAll` `null` `notNull`                                                                  |
 | `object`            | `null` `notNull`                                                                                                                          |
 
-This table is the same as `@axclogo/eval/operators.json` from the complete AxcEval 0.5 source package, the evaluator's frozen operator protocol; the test suite compares them entry by entry. Eval expects `values`; map `options` to `values` only at that external dependency boundary.
+This table is the same as `@axclogo/eval/operators.json` from AxcEval 0.6, the evaluator's frozen operator protocol; the test suite compares them entry by entry. Eval expects `values`; map `options` to `values` only at that external dependency boundary.
 
 `conditionSchema(catalog)` is generated from the same operator table as the parser. It cannot express
 range order, regex syntax, calendar validity or datetime offsets, so schema-valid output must still go through `parseCondition`.

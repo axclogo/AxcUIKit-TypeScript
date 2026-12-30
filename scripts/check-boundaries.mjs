@@ -206,7 +206,7 @@ if (
 	failures.push('package.json: unexpected runtime dependency');
 if (
 	Object.keys(pkg.peerDependencies ?? {}).some(
-		(name) => !['react', 'react-dom', ...SEMI, ...GRAPH_PEERS, 'mermaid'].includes(name),
+		(name) => !['react', 'react-dom', ...SEMI, ...GRAPH_PEERS, 'mermaid', '@axclogo/eval'].includes(name),
 	)
 )
 	failures.push('package.json: unexpected peer dependency');

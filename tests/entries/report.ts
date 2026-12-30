@@ -27,14 +27,16 @@ const report: HostExecutionReport = {
 	executionId: 'execution',
 	status: 'completed',
 	durationMs: 0,
-	finalDecision: null,
+	finalDecision: { label: '通过', tone: 'success' },
 	strategies: [
 		{
 			strategyId: 'strategy',
 			version: '1',
 			name: 'Strategy',
 			executionOrder: 1,
-			branches: [{ branchId: 'if', label: 'If', configuredDecision: false, outcome: { status: 'selectedElse' } }],
+			branches: [
+				{ branchId: 'if', label: 'If', configuredDecision: { label: '拒绝' }, outcome: { status: 'selectedElse' } },
+			],
 		},
 	],
 };

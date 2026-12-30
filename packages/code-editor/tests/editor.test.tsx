@@ -38,6 +38,23 @@ test('external text, accessibility and extension changes update the existing sou
 	assert.equal(textbox.getAttribute('contenteditable'), 'false');
 });
 
+test('parent re-renders with unchanged options never reconfigure the view', () => {
+	let reconfigured = 0;
+	const extensions = [
+		EditorView.updateListener.of((update) => {
+			reconfigured += update.transactions.filter((transaction) => transaction.reconfigured).length;
+		}),
+	];
+	const editor = (value: string, readOnly = false) => (
+		<CodeEditor label="Source" value={value} onChange={() => {}} extensions={extensions} readOnly={readOnly} />
+	);
+	const view = render(editor('a'));
+	for (const value of ['ab', 'abc', 'abcd']) view.rerender(editor(value));
+	assert.equal(view.getByRole('textbox').textContent, 'abcd');
+	assert.equal(reconfigured, 0, 'typing that re-renders the parent keeps the configuration');
+	view.rerender(editor('abcd', true));
+	assert.equal(reconfigured, 1, 'a real option change still reconfigures once');
+});
 test('invalid and disabled states mark the editor frame', () => {
 	const view = render(<CodeEditor label="Source" value="a" invalid autoGrow minHeight={80} maxHeight={300} />);
 	const frame = () => view.container.querySelector('.cm-editor')!;

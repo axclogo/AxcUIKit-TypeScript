@@ -4,6 +4,7 @@ export { PluginReportView, pluginGroupPaths, type PluginReportViewProps } from '
 export { StrategyExecutionReport, type StrategyExecutionReportProps } from './StrategyExecutionReport.js';
 export type {
 	HostBranchOutcome,
+	HostDecision,
 	HostReportBranch,
 	HostReportStrategy,
 	HostExecutionReport,
@@ -11,7 +12,6 @@ export type {
 	ReportViewProps,
 	ReportTreeControls,
 } from './types.js';
-export type { ReportStatus } from './StatusBadge.js';
 export type {
 	Json,
 	Path,

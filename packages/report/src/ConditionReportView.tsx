@@ -26,7 +26,10 @@ export interface ConditionReportViewProps extends ReportViewProps, ReportTreeCon
 type GroupReport = Extract<ReportNode, { kind: 'group' }>;
 type RuleReport = Extract<ReportNode, { kind: 'rule' }>;
 
-/** Built-in operators without a comparison value, read from the Condition operator table. */
+/**
+ * Built-in operators without a comparison value, read from the Condition operator table. The number table lists every
+ * built-in unary operator (null, notNull, isZero, isNotZero).
+ */
 const builtInUnary = new Set(
 	operatorsFor({ name: 'value', label: 'value', dataType: 'number' })
 		.filter((item) => item.valueShape === 'none')
@@ -99,7 +102,7 @@ function RuleSentence({ node, context }: { node: RuleReport; context: TreeContex
 			<span className="axc-report-field">{node.field}</span>
 			<span className="axc-report-of">{text.valueOf}</span>
 			{node.status !== 'skipped' && <ValueChip value={node.operands.actual} />}
-			<span className="axc-report-operator">{operator}</span>
+			<span>{operator}</span>
 			{!unary && target !== undefined && (
 				<>
 					<span className="axc-report-label">{target}</span>

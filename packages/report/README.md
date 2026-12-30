@@ -9,10 +9,11 @@ missing operands.
 ## Install
 
 ```sh
-npm install @axclogo/uikit react @douyinfe/semi-ui @douyinfe/semi-icons
+npm install @axclogo/uikit @axclogo/eval react @douyinfe/semi-ui @douyinfe/semi-icons
 ```
 
-Peers: React ^18.3 and Semi UI / Semi Icons ^2.79.0. Load Semi CSS once in the host.
+Peers: React ^18.3, Semi UI / Semi Icons ^2.79.0 and `@axclogo/eval` ^0.6.0, whose report types the public
+declarations import. Load Semi CSS once in the host.
 
 ```ts
 import '@axclogo/uikit/report/styles.css';
@@ -52,13 +53,16 @@ strategy's branches; otherwise `StrategyExecutionReport` throws `TypeError` duri
 Missing durations render as `—`; a real `0` renders as `0ms`. Configured branch decisions and the final host decision
 are displayed separately. Else selection is host data and never creates a synthetic condition tree.
 
-The report contains no business vocabulary. Decisions and errors are shown exactly as the host wrote them: a string is
-display text (pass `'拒绝'`, not `'deny'`, if that is what users should read) and any other JSON value is shown as
-compact JSON. UIKit never maps decision names, colors decisions or reads fields such as `action`, `code` or `message`.
+The report contains no business vocabulary. A decision is `{ label, tone? }`: `label` is shown exactly as written, and
+`tone: 'success'` shows it in light green while omitting `tone` shows it in neutral grey. UIKit never reads the label to
+choose a color, so `{ label: '通过' }` stays grey. Errors are shown as written: a string as text, any other JSON value as
+compact JSON.
 
 ## Report semantics
 
-- `matched` is 满足, `notMatched` is 不满足, `skipped` is 未执行 and host `failed` is 执行失败.
+- `matched` is 满足, `notMatched` is 不满足 and `skipped` is 未执行. They are neutral text, because they report what an
+  operator produced rather than a good or bad outcome; the decision carries the emphasis. Only a host `failed` branch is a
+  solid red 执行失败 tag.
 - Groups read 全部满足 / 任一满足, or 不全满足 / 都不满足 when negated. Group status is already the post-negation result;
   UIKit does not negate it again.
 - Skipped rules have no operands; they read as their configured condition (`标题 title 的值 不为空`). Hovering 未执行 shows the
@@ -70,7 +74,8 @@ compact JSON. UIKit never maps decision names, colors decisions or reads fields 
   `matched`.
 - Plugin `needPlugin` means waiting for the host, not a negative result. `pre: null` means no precondition is configured.
 
-Each branch reads `If 不满足 决策 <host decision> <host description>`; the description says what the branch decides and
+Each branch reads `If 不满足 决策 [label] description`; the host-selected branch has a primary outline, a thicker
+accent bar and an outlined 命中 tag; the description says what the branch decides and
 wraps on narrow screens. Each rule is one numbered sentence: `#1 label field 的值 actual operator expected
 status`, with values in monospace chips; long values wrap and are never cut off. Rule numbers follow the
 full tree, so filters never renumber. Each group is a bordered block headed by its logic and status, and nested groups
@@ -80,8 +85,7 @@ value (`"0"`, `"null"`, `""`) is quoted, and arrays and objects are compact JSON
 
 ## AxcEval integration
 
-This checkout vendors the complete source-built `@axclogo/eval` 0.5.0 package, including the report APIs and shared
-report declarations. Generate reports in the host with that package, then pass the plain JSON results to these views:
+`@axclogo/eval` 0.6.0 provides the report APIs and the shared report declarations. Generate reports in the host with that package, then pass the plain JSON results to these views:
 
 ```ts
 import { reportCondition, skipCondition, reportPlugin } from '@axclogo/eval/web';

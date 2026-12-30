@@ -5,7 +5,7 @@ import type { ConditionCatalog } from '@axclogo/uikit/condition';
 import { ConditionReportView, conditionGroupPaths } from './ConditionReportView.js';
 import { PluginReportView, pluginGroupPaths } from './PluginReportView.js';
 import { StatusBadge, type ReportStatus } from './StatusBadge.js';
-import { HostValue } from './values.js';
+import { DecisionPill, ValueChip } from './values.js';
 import { assertHostReport } from './host-report.js';
 import { text } from './core/locales/index.js';
 import type { HostBranchOutcome, HostExecutionReport, ReportFilter, ReportViewProps } from './types.js';
@@ -89,7 +89,7 @@ export const StrategyExecutionReport = forwardRef<HTMLDivElement, StrategyExecut
 			if (outcome.status === 'failed')
 				return (
 					<div className="axc-report-line">
-						<HostValue value={outcome.error} />
+						{typeof outcome.error === 'string' ? <span>{outcome.error}</span> : <ValueChip value={outcome.error} />}
 					</div>
 				);
 			if (outcome.status === 'selectedElse') return <p className="axc-report-reason">{text.elseSelected}</p>;
@@ -143,7 +143,7 @@ export const StrategyExecutionReport = forwardRef<HTMLDivElement, StrategyExecut
 						{report.finalDecision !== undefined && (
 							<span className="axc-report-final">
 								{text.finalDecision}
-								<HostValue value={report.finalDecision} pill />
+								<DecisionPill decision={report.finalDecision} />
 							</span>
 						)}
 					</div>
@@ -201,7 +201,7 @@ export const StrategyExecutionReport = forwardRef<HTMLDivElement, StrategyExecut
 						<section className="axc-report-strategy" key={key}>
 							<div className="axc-report-strategy-header">
 								{disclosure(key, `#${strategy.executionOrder} ${strategy.name}`, strategyContentId)}
-								{strategy.mode && <HostValue value={strategy.mode} pill />}
+								{strategy.mode && <span className="axc-report-mode">{strategy.mode}</span>}
 								{selected && (
 									<span className="axc-report-selected">
 										{text.labeled(text.selectedBranch)}
@@ -219,15 +219,23 @@ export const StrategyExecutionReport = forwardRef<HTMLDivElement, StrategyExecut
 											const branchContentId = `${strategyContentId}-${branchIndex}`;
 											return (
 												<section
-													className="axc-report-branch"
+													className={[
+														'axc-report-branch',
+														branch.branchId === strategy.selectedBranchId && 'axc-report-branch-selected',
+													]
+														.filter(Boolean)
+														.join(' ')}
 													key={branchKey}
 													data-branch-status={branch.outcome.status}
 												>
 													<div className="axc-report-branch-header">
 														{disclosure(branchKey, branch.label, branchContentId)}
+														{branch.branchId === strategy.selectedBranchId && (
+															<span className="axc-report-hit">{text.hit}</span>
+														)}
 														<StatusBadge status={branchStatus(branch.outcome)} />
-														<span className="axc-report-label">{text.decision}</span>
-														<HostValue value={branch.configuredDecision} pill />
+														<span className="axc-report-decision-label">{text.decision}</span>
+														<DecisionPill decision={branch.configuredDecision} />
 														{branch.description !== undefined && (
 															<span className="axc-report-description">{branch.description}</span>
 														)}

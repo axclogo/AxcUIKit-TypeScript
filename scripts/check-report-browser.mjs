@@ -137,7 +137,7 @@ try {
 	const clipped = await page.evaluate(() => {
 		const long = '没有空格的超长宿主文字'.repeat(6);
 		const card = document.querySelector('.axc-report-strategy');
-		for (const selector of ['.axc-report-pill', '.axc-report-description', '.axc-report-chip'])
+		for (const selector of ['.axc-report-pill', '.axc-report-mode', '.axc-report-description', '.axc-report-chip'])
 			card.querySelector(selector).textContent = long;
 		// The screen-reader-only label is clipped on purpose.
 		return [...card.querySelectorAll(':not(.axc-report-hidden-label)')]
@@ -154,7 +154,14 @@ try {
 	await page.waitForTimeout(50);
 	const pairs = await page.evaluate(() => {
 		const card = getComputedStyle(document.querySelector('.axc-report-strategy')).backgroundColor;
-		return ['.axc-report-status', '.axc-report-pill', '.axc-report-chip'].map((selector) => {
+		return [
+			'.axc-report-status',
+			'.axc-report-status[data-status="matched"]',
+			'.axc-report-hit',
+			'.axc-report-pill',
+			'.axc-report-pill-success',
+			'.axc-report-chip',
+		].map((selector) => {
 			const style = getComputedStyle(document.querySelector(selector));
 			return { selector, text: style.color, background: style.backgroundColor, card };
 		});
